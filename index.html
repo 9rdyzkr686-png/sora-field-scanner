@@ -97,7 +97,7 @@ canvas.pix { display:block; width:100%; border:3px solid #0f380f; background:#9b
     <div class="small dim">マーカーや地域をタップすると拡大して見られます。？＝未探索の果て　⌂＝集落　☆＝星見の塔　⌒＝道　▽＝遺跡</div>
   </div>
   <div id="peekPanel" class="panel warm hidden">
-    <div class="amber">■ <span id="peekTitle">のぞき窓</span></div>
+    <div class="amber">■ <span id="peekTitle">のぞき窓</span> <span id="peekNavWrap"><button class="ghost" onclick="peekNav(-1)">◀</button><button class="ghost" onclick="peekNav(1)">▶</button></span> <span id="peekPos" class="small"></span></div>
     <canvas id="peekCanvas" class="pix" width="960" height="540"></canvas>
     <div id="peekChips"></div>
     <button class="sub2" onclick="closePeek()">▶ とじる</button>
@@ -2189,10 +2189,50 @@ function openPeek(desc) {
   el("peekChips").innerHTML = chips;
   el("peekPanel").className = "panel warm";
   buildPlace(peek.region);
+  updatePeekNav();
   if (el("peekPanel").scrollIntoView) { try { el("peekPanel").scrollIntoView(); } catch (e) {} }
 }
 function closePeek() { peek = null; placeActors = []; el("peekPanel").className = "panel warm hidden"; }
 function mapTap(gx, gy) { var d = peekSubjectAt(gx, gy); if (d) openPeek(d); return d; }
+/* Places worth zooming into, in touring order: settlements first (by stage),
+   then places where notable individuals are, then other discovered regions.
+   Within a group: map reading order (region id ascending). Undiscovered
+   regions are never included. */
+function viewablePlaces() {
+  var out = [], seen = {}, id, i;
+  var withSt = [];
+  for (id = 0; id < TOTAL_REGIONS; id++) if (S.regions[id]) { var st = settlementAt(id); if (st) withSt.push({ id: id, stage: st.stage }); }
+  withSt.sort(function (a, b) { return b.stage - a.stage || a.id - b.id; });
+  for (i = 0; i < withSt.length; i++) { out.push(withSt[i].id); seen[withSt[i].id] = 1; }
+  var note = {};
+  note[S.loc] = 1;
+  for (i = 0; i < S.friends.length; i++) { var f = S.friends[i]; if (f.status === "home") note[f.homeLoc] = 1; }
+  for (i = 0; i < S.people.length; i++) { var p = S.people[i]; if (!p.diedDay && p.role !== "kuu" && (p.notable || p.kuuChild || p.taught || p.role === "leader" || p.role === "founder")) note[p.loc] = 1; }
+  for (id = 0; id < TOTAL_REGIONS; id++) if (S.regions[id] && note[id] && !seen[id]) { out.push(id); seen[id] = 1; }
+  for (id = 0; id < TOTAL_REGIONS; id++) if (S.regions[id] && !seen[id]) { out.push(id); seen[id] = 1; }
+  return out;
+}
+function updatePeekNav() {
+  var w = el("peekNavWrap"), pos = el("peekPos");
+  if (!w) return;
+  var list = peek ? viewablePlaces() : [];
+  if (!peek || list.length < 2) { w.style.display = "none"; if (pos) pos.innerHTML = ""; return; }
+  w.style.display = "";
+  var idx = -1, i;
+  for (i = 0; i < list.length; i++) if (list[i] === peek.region) idx = i;
+  if (pos) pos.innerHTML = idx >= 0 ? (idx + 1) + "/" + list.length : "";
+}
+function peekNav(dir) {
+  if (!peek) return;
+  var list = viewablePlaces();
+  if (list.length < 2) return;
+  var idx = -1, i;
+  for (i = 0; i < list.length; i++) if (list[i] === peek.region) idx = i;
+  if (idx < 0) idx = dir > 0 ? -1 : 0;
+  var nid = list[(idx + dir + list.length) % list.length];
+  var d = peekSubjectAt(regX(nid), regY(nid));
+  if (d) openPeek(d);
+}
 /* ============ PLACE VIEW (top-down GB-style town/terrain view) ============ */
 var PT = 24, PCOLS = 20, PROWS = 11;
 var _placeCv = null, _placeKey = "", _place = null, placeActors = [], _placeSig = "";
