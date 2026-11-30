@@ -1573,15 +1573,15 @@ function treeDraw(c, x, y, season, snow) {
   c.beginPath(); c.moveTo(x - 1, y - 18); c.lineTo(x + 12, y - 18); c.lineTo(x + 5, y - 32); c.closePath(); c.fill();
 }
 var _bgCv = null, _bgKey = "";
-function sceneBgKey() {
-  var st = settlementAt(S.loc), gp = groupAt(S.loc), rn = ruinAt(S.loc);
-  return [S.loc, seasonNow(), isNight() ? 1 : 0, st ? st.stage : -1, st ? st.buildings.join(",") : "", st ? st.damage : 0, gp ? 1 : 0, rn ? 1 : 0, (S.festivalFx && S.festivalFx.region === S.loc) ? 1 : 0, (S.caravan && S.caravan.region === S.loc) ? 1 : 0].join("|");
+function bgKeyFor(loc) {
+  var st = settlementAt(loc), gp = groupAt(loc), rn = ruinAt(loc);
+  return [loc, S.worldSeed, seasonNow(), isNight() ? 1 : 0, st ? st.stage : -1, st ? st.buildings.join(",") : "", st ? st.damage : 0, gp ? 1 : 0, rn ? 1 : 0, (S.festivalFx && S.festivalFx.region === loc) ? 1 : 0, (S.caravan && S.caravan.region === loc) ? 1 : 0].join("|");
 }
-function buildSceneBg() {
-  if (!_bgCv) { _bgCv = document.createElement("canvas"); _bgCv.width = 640; _bgCv.height = 360; }
-  var c = _bgCv.getContext("2d");
-  c.setTransform(2, 0, 0, 2, 0, 0);
-  var loc = S.loc, terr = regionInfo(loc).terr, season = seasonNow(), night = isNight(), winter = season === 3;
+function sceneBgKey() { return bgKeyFor(S.loc); }
+function renderBgInto(cv, loc) {
+  var c = cv.getContext("2d");
+  c.setTransform(cv.width / 320, 0, 0, cv.width / 320, 0, 0);
+  var terr = regionInfo(loc).terr, season = seasonNow(), night = isNight(), winter = season === 3;
   R2(c, 0, 0, 320, 180, skyColor());
   if (night) {
     var sx = [20, 70, 130, 200, 260, 300, 45, 160, 230], sy = [12, 25, 8, 18, 10, 28, 35, 30, 38], si;
@@ -1657,6 +1657,10 @@ function buildSceneBg() {
   if (S.caravan && S.caravan.region === loc) {
     R2(c, 20, 148, 20, 10, "#8d6e63"); R2(c, 24, 142, 12, 6, "#f8b800"); R2(c, 22, 158, 4, 4, "#0f380f"); R2(c, 34, 158, 4, 4, "#0f380f");
   }
+}
+function buildSceneBg() {
+  if (!_bgCv) { _bgCv = document.createElement("canvas"); _bgCv.width = 640; _bgCv.height = 360; }
+  renderBgInto(_bgCv, S.loc);
   _bgKey = sceneBgKey();
   return _bgCv;
 }
@@ -2153,16 +2157,29 @@ function openPeek(desc) {
 }
 function closePeek() { peek = null; peekActors = []; el("peekPanel").className = "panel warm hidden"; }
 function mapTap(gx, gy) { var d = peekSubjectAt(gx, gy); if (d) openPeek(d); return d; }
+var _peekBgCv = null, _peekBgKey = "";
+function buildPeekBg(region) {
+  if (!_peekBgCv) { _peekBgCv = document.createElement("canvas"); _peekBgCv.width = 640; _peekBgCv.height = 360; }
+  renderBgInto(_peekBgCv, region);
+  _peekBgKey = bgKeyFor(region);
+}
 function drawPeek() {
   if (!peek) return;
   var cv = el("peekCanvas");
   if (!cv || !cv.getContext) return;
   var c = cv.getContext("2d");
-  var terr = regionInfo(peek.region || S.loc).terr, winter = seasonNow() === 3;
-  R2(c, 0, 0, 640, 260, skyColor());
-  R2(c, 0, 260, 640, 100, terr === "雪原" || winter ? "#eef6fb" : (terr === "山" ? "#9aa5a1" : (terr === "湖" || terr === "湖畔" ? "#3f9fd8" : "#69b96b")));
-  if (terr === "森") { treeDraw(c, 60, 268, seasonNow(), winter); treeDraw(c, 520, 264, seasonNow(), winter); }
-  var i;
+  var region = (typeof peek.region === "number") ? peek.region : S.loc;
+  if (bgKeyFor(region) !== _peekBgKey) buildPeekBg(region);
+  c.drawImage(_peekBgCv, 0, _peekBgCv.height * 0.07, _peekBgCv.width, _peekBgCv.height * 0.93, 0, 0, 640, 360);
+  var wx = weatherAt(region), i;
+  if (wx === "雨" || wx === "嵐") {
+    c.strokeStyle = "#4fc3f7"; c.beginPath();
+    for (i = 0; i < 22; i++) { var rx = (i * 47 + frameN * 9) % 660, ry = (i * 31 + frameN * 14) % 360; c.moveTo(rx, ry); c.lineTo(rx - 5, ry + 14); }
+    c.stroke();
+  } else if (wx === "雪") {
+    c.fillStyle = "#ffffff";
+    for (i = 0; i < 24; i++) { var fx3 = (i * 41 + frameN * 2) % 640, fy3 = (i * 29 + frameN * 4) % 360; c.fillRect(fx3, fy3, 3, 3); }
+  }
   for (i = 0; i < peekActors.length; i++) {
     var a = peekActors[i];
     a.st = peek.act === "rest" ? "rest" : (peek.act === "build" ? "build" : (peek.act === "teach" || peek.act === "social" ? "meet" : (peek.act === "play" ? "play" : (peek.act === "run" ? "run" : "wander"))));
@@ -2441,7 +2458,7 @@ S.lastVisit = new Date().getTime();
 letterText = "";
 jlog("新しい旅が始まった", 1, "▶");
 chron("世界の始まり ― 子クーの旅が始まった");
-actorsLoc = -1; _bgKey = ""; _mapKey = "";
+actorsLoc = -1; _bgKey = ""; _mapKey = ""; _peekBgKey = "";
 saveAdv(); buildActors(); renderAll();
 el("campNote").innerHTML = "リセットしました。新しい旅が始まります。";
 }
