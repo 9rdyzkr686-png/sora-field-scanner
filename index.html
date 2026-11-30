@@ -159,6 +159,7 @@ body.tod-night #termHead { color: var(--crt-cyan); }
   <div class="panel">
     <div id="worldStats"></div>
     <canvas id="mapCanvas" class="pix" width="960" height="720"></canvas>
+    <div id="mapNote" class="small"></div>
     <div>
       <button class="ghost" onclick="panMap(0,-1)">▲</button><button class="ghost" onclick="panMap(-1,0)">◀</button><button class="ghost" onclick="panMap(1,0)">▶</button><button class="ghost" onclick="panMap(0,1)">▼</button><button class="ghost" onclick="panHome()">⌂ クーの場所</button>
     </div>
@@ -273,7 +274,10 @@ body.tod-night #termHead { color: var(--crt-cyan); }
   <div class="panel">
     <div>思い出：<span id="keepLine"></span></div>
     <div id="genLine" class="small"></div>
-    <div class="small">メモ：この端末は、もとは観測端末「KUU FIELD SCANNER」だった。子クーは今、自分の意思で旅をしている。私たちはそれを見守る観察者。</div>
+    <div id="glyphShelf" class="small"></div>
+    <div class="small">メモ：この端末は、もとは観測端末「KUU FIELD SCANNER」だった。子クーは今、自分の意思で旅をしている。私たちはそれを見守る観察者。――この端末には、同じ形式の系列機がある。</div>
+    <button class="ghost" onclick="sibToggle()">▶ 系列端末（-6 シリーズ）</button>
+    <div id="sibList" class="small dim hidden">PORTAL-6（玄関）／ KUU-01（子クー）／ AI-6 ／ BOARD-6（情報ボード）／ OSHI-6 ／ RADIO-6 ／ HIMA-6 ／ DENSETSU-6 ／ ORBIT-6 ／ RDR-6 ― みな、同じ空の下で動いている。</div>
   </div>
   <div class="panel">
     <div class="amber">■ 旅の記録（日誌＋世界のあゆみ）</div>
@@ -722,7 +726,7 @@ function baseState() {
     expansions: 0, lastExpandDay: 0, skyCt: 0, landNames: {}, songs: [], fads: [], wishes: [], wishesDone: [], trinkets: [], desk: [], fad: null, recentExp: null,
     eclipse: null, eclipseToday: 0, climateEv: null, micro: null, sleepTalk: "", sleepTalkUntil: 0, traces: null, traceProp: null, diary: [], scraps: [],
     memos: { p: {}, r: {} }, wordMem: [], snackShareDay: 0, obsFilter: 0, diaryFxUntil: 0,
-    glyphsDone: 0, hugeMoonUntil: 0, thanksPend: [], carrier: null, homecomingGen: 0, genStartDay: 0, lastGiftDay: -9, lastFullMoon: -9, guideSeen: 0, starGlowUntil: 0 };
+    glyphsDone: 0, hugeMoonUntil: 0, thanksPend: [], carrier: null, homecomingGen: 0, genStartDay: 0, lastGiftDay: -9, lastFullMoon: -9, guideSeen: 0, starGlowUntil: 0, dilemmaDay: 0, errands: [], meteorNoteFor: -1, windRumorDay: 0, briskUntil: 0, moveStreak: 0, wakeDay: 0 };
 }
 function freshState() {
   var old = readOldSave();
@@ -1126,6 +1130,7 @@ function arrive(loc) {
     jlog(locName(loc) + " に初めて着いた！★スタンプ", 1, "▶");
     S.visited[loc] = 1;
   }
+  v8Arrive(loc, isNew);
   var rate = exploreRate();
   if (rate >= 0.5 && !S.popFlags.expl50) { S.popFlags.expl50 = 1; chron("惑星の半分が見えてきた"); jlog("世界の半分が見えてきた！", 1, "◉"); }
   if (rate >= 0.9 && !S.popFlags.expl90) { S.popFlags.expl90 = 1; chron("惑星の果てが見えてきた"); jlog("惑星の果てが見えてきた！", 1, "◉"); }
@@ -1192,6 +1197,7 @@ function arrive(loc) {
   }
 }
 function moveStep() {
+  var leaveSt8 = settlementAt(S.loc);
   var opts0 = neighborsOf(S.loc), opts = [], oi;
   for (oi = 0; oi < opts0.length; oi++) if (!isSea(opts0[oi])) opts.push(opts0[oi]);
   if (!opts.length) opts = opts0;
@@ -1202,6 +1208,8 @@ function moveStep() {
   if (unexp.length && Math.random() < 0.55) dest = pick(unexp);
   if (dest < 0) { for (i = 0; i < opts.length; i++) { if (!S.visited[opts[i]] && Math.random() < 0.7) { dest = opts[i]; break; } } }
   if (dest < 0) dest = pick(opts);
+  if (Math.random() < 0.25) { var lk8 = [], li8; for (li8 = 0; li8 < opts.length; li8++) if (regionInfo(opts[li8]).terr === terrLike()) lk8.push(opts[li8]); if (lk8.length && regionInfo(dest).terr !== terrLike()) dest = pick(lk8); }
+  if (leaveSt8 && dest !== S.loc) { if (quirkOf().k === "wave" && Math.random() < quirkChance()) jlog("クーは集落を出る前に、振り返って小さく手を振った", 0, "・"); else if (Math.random() < 0.25) jlog("クーは出発前に、深く深呼吸をした", 0, "・"); }
   S.nowAct = locName(dest) + " へ移動中";
   setAct("run", 2);
   arrive(dest);
@@ -1231,7 +1239,7 @@ function befriend(sp, how, forceCont) {
   if (dup) nick = nick + "2世";
   var f = { uid: S.nextUid++, key: sp.key, nick: nick, metDay: dayOf(), metLoc: S.loc,
     bornDay: dayOf() - age0, lifespan: lifespan, quirk: pick(QUIRKS), status: "travel", foreign: fcont > 0 ? fcont : 0,
-    homeLoc: -1, diedDay: 0, leftDay: 0,
+    homeLoc: -1, diedDay: 0, leftDay: 0, bond: 0, lastSeenDay: dayOf(),
     hist: [{ d: dayOf(), t: locName(S.loc) + " であった" }, { d: dayOf(), t: how === "battle" ? "戦いのあと仲間になった" : "いっしょに旅をはじめた" }] };
   S.friends.push(f);
   jlog(sp.name + "「" + nick + "」が仲間になった！", 1, "♥");
@@ -1298,12 +1306,13 @@ function exploreStep() {
   S.nowAct = locName(S.loc) + " を探検中";
   setAct("explore", 2);
   if (Math.random() < 0.5) encounter();
-  else if (Math.random() < 0.3) jlog(pick(FLAVOR), 0, "・");
+  else if (Math.random() < 0.3) { var terrW8 = regionInfo(S.loc).terr; if ((terrW8 === "森" || terrW8 === "草原") && Math.random() < 0.3) jlog(pick(["新しい鹿の足跡が、露で光っていた", "遠くで鳥の群れが鳴きながら渡っていった", "獣道らしい細い道が、森の奥へ続いている", "木の上で、小動物が実をかじる音がした"]), 0, "・"); else jlog(pick(FLAVOR), 0, "・"); }
 }
 function simStep() {
   S.steps++;
   if (hourOf() === 0) dayTick();
   var h = hourOf();
+  if (h === 5 && S.wakeDay !== dayOf()) { S.wakeDay = dayOf(); if (Math.random() < 0.55) jlog(pick(["クーは大きく伸びをして、耳の寝癖をぶるぶる直した", "朝だ。クーは寝癖のついた耳を気にしながら、大きく伸びをした"]), 0, "・"); }
   if (S.disFx && S.steps > S.disFx.until) S.disFx = null;
   if (S.festivalFx && S.steps > S.festivalFx.until) S.festivalFx = null;
   if (S.resting) {
@@ -1353,20 +1362,35 @@ function simStep() {
   }
   if (!S.micro && Math.random() < 0.02) {
     var terrM = regionInfo(S.loc).terr;
-    S.micro = { kind: (weatherOf() === "雨" || terrM === "湖" || terrM === "湖畔") ? "puddle" : pick(["dandelion", "cat", "dandelion"]), until: S.steps + 8 };
+    var mk8;
+    if (weatherOf() === "雨" && !settlementAt(S.loc)) mk8 = Math.random() < 0.5 ? "leaf" : "puddle";
+    else if (weatherOf() === "雨" || terrM === "湖" || terrM === "湖畔") mk8 = "puddle";
+    else if ((h >= 6 && h <= 8) || (h >= 16 && h <= 18)) mk8 = Math.random() < 0.45 ? "shadow" : pick(["dandelion", "cat"]);
+    else mk8 = pick(["dandelion", "cat", "dandelion"]);
+    S.micro = { kind: mk8, until: S.steps + 8 };
+    jlog(mk8 === "leaf" ? "クーは大きな葉っぱを傘にして、雨宿りしている" : (mk8 === "shadow" ? "クーは長く伸びた自分の影を、踏んでは跳んで遊んでいる" : (mk8 === "cat" ? "クーは野良の小動物と、じっとにらめっこしている" : (mk8 === "puddle" ? "クーは水たまりに小石を投げて、波紋を眺めた" : "クーは綿毛をふーっと吹いて、飛んでいくのを眺めた"))), 0, "・");
   }
   var r = Math.random();
-  if (r < (S.climateEv && (S.climateEv.kind === "rain" || S.climateEv.kind === "snow") ? 0.22 : 0.38)) moveStep();
-  else if (r < 0.85) exploreStep();
-  else { S.nowAct = locName(S.loc) + " でのんびり"; setAct("wander", 2); if (Math.random() < 0.25) {
+  var mvP8 = (S.climateEv && (S.climateEv.kind === "rain" || S.climateEv.kind === "snow") ? 0.22 : 0.38);
+  var terrNow8 = regionInfo(S.loc).terr;
+  if (terrNow8 === terrDislike()) mvP8 += 0.08; else if (terrNow8 === terrLike()) mvP8 -= 0.05;
+  if (S.briskUntil > S.steps) mvP8 += 0.06;
+  if (r < mvP8) { S.moveStreak++; moveStep(); }
+  else if (r < 0.85) { S.moveStreak = 0; exploreStep(); }
+  else { S.moveStreak = 0; S.nowAct = locName(S.loc) + " でのんびり"; setAct("wander", 2); if (Math.random() < 0.25) {
     var cond7 = conditionOf();
     if (cond7 === "hungry" && Math.random() < 0.25) jlog("クーのお腹が小さく鳴った（……おやつ、ほしいなあ）", 0, "・");
     if (cond7 === "hungry" && Math.random() < 0.12) setAct("rest", 2);
     if (cond7 === "homesick" && Math.random() < 0.2) jlog("クーはふと、故郷の空を思い出しているみたい", 0, "・");
     if (cond7 === "happy" && actors.length && actors[0]) actors[0].bub = "♪";
+    var q8 = quirkOf();
+    if (q8.k === "dawn" && h >= 5 && h <= 7 && Math.random() < 0.3 * quirkChance()) { if (actors.length && actors[0] && !actors[0].bub) actors[0].bub = "✶"; if (Math.random() < 0.4) jlog("クーは朝の空に、小さくあいさつした", 0, "・"); }
+    if (q8.k === "polish" && Math.random() < 0.2 * quirkChance()) jlog("クーはお気に入りの石を取り出して、袖でこつこつ磨いた", 0, "・");
+    if (travFriends().length && Math.random() < 0.08) jlog(pick(["クーがくしゃみをしたら、隣の仲間もつられてくしゃみをした", "仲間のあくびが、クーにもうつった"]), 0, "・");
     if (S.starGlowUntil > S.steps && Math.random() < 0.012 && actors.length && actors[0] && !actors[0].bub) actors[0].bub = "いま、見ててくれたでしょ？";
     if (S.wordMem && S.wordMem.length && Math.random() < 0.3) { var wm = S.wordMem[rnd(S.wordMem.length)]; jlog("……そういえば、そらの声が言ってた『" + wm.w + "』って、こういうことかなあ", 0, "・"); }
     else if (S.recentExp && dayOf() <= S.recentExp.until && Math.random() < 0.4) jlog(pick({ sea: ["波の音のまねをした「ざざーん」", "水平線をぼんやり眺めた"], star: ["昼間から空を見上げていた", "星の名前を思い出そうとした"], ruin: ["遺跡の石の感触を思い出していた"], fest: ["祭りの歌を鼻歌でうたった"] }[S.recentExp.k] || FLAVOR), 0, "・");
+    else if (Math.random() < 0.5) jlog(mutterLine(), 0, "・");
     else jlog(pick(FLAVOR), 0, "・");
   } }
 }
@@ -1397,7 +1421,7 @@ function dayTick() {
     if (stl && dayOf() - f.metDay >= 10 && Math.random() < 0.04) {
       f.status = "home";
       f.homeLoc = S.loc;
-      f.leftDay = dayOf();
+      f.leftDay = dayOf(); f.lastSeenDay = dayOf();
       f.hist.push({ d: dayOf(), t: stl.name + " に住むことにした" });
       jlog("「" + f.nick + "」は " + stl.name + " に住むことにした", 1, "⌂");
     }
@@ -1505,6 +1529,120 @@ function dayTick() {
   inhabDay();
   annivDay();
   v6Day();
+  v8Day();
+}
+var GLYPH_MARKS = ["✶", "♥", "▲", "●", "✧"];
+var DILEMMAS = [
+  { a: "分かれ道で、クーは鳥の声のする方へ歩いた", b: "分かれ道で、クーは風の匂いのする方へ歩いた" },
+  { a: "クーは川辺で長く休み、流れに小枝を流して眺めた", b: "クーは川辺を足早に渡り、先を急いだ" },
+  { a: "クーは知らない実を、においだけ嗅いで置いていった", b: "クーは知らない実をひとつ、そっと齧ってみた" },
+  { a: "高い丘で、クーは雲が近くなるまで座っていた", b: "高い丘で、クーは故郷の方角を長く眺めた" },
+  { a: "クーは落とし物のハンカチを、木の枝にかけておいた", b: "クーは落とし物のハンカチを、近くの集落に届けた" },
+  { a: "雨上がり、クーは虹のたもとを探しに少し遠回りした", b: "雨上がり、クーは濡れた靴を乾かしてから出発した" }
+];
+function dilemmaLine() {
+  var r = RNG(hashStr("dilemma:" + _wseed + ":" + dayOf()));
+  var d = DILEMMAS[Math.floor(r() * DILEMMAS.length)];
+  return r() < 0.5 ? d.a : d.b;
+}
+var WIND_RUMORS = [
+  "遠い大陸では、空を泳ぐ魚が目撃されたとか、されなかったとか",
+  "世界のどこかで、誰も鳴らしていない鐘が鳴ったという噂",
+  "旅人のあいだでは、月夜にだけ現れる道の話が囁かれている",
+  "海の向こうの町では、星を読む老人が増えているらしい",
+  "どこかの遺跡で、新しい文字が見つかったかもしれないという話",
+  "風の便りでは、今年は実りが例年と違うとか、同じだとか"
+];
+function terrLike() { return TERRAINS[hashStr("terrL:" + _wseed + ":" + S.gen) % TERRAINS.length]; }
+function terrDislike() { var t = terrLike(), k = 0; while (TERRAINS[(hashStr("terrD:" + _wseed + ":" + S.gen) + k) % TERRAINS.length] === t) k++; return TERRAINS[(hashStr("terrD:" + _wseed + ":" + S.gen) + k) % TERRAINS.length]; }
+var SNACK_NAMES = ["星のかけらクッキー", "雲マシュマロ", "月夜のビスケット", "虹色ドロップ", "森の木の実バー", "雪のシュガー", "流れ星ゼリー"];
+function snackLikeIdx() { return hashStr("snkL:" + _wseed + ":" + S.gen) % 7; }
+function snackDislikeIdx() { var k = 0; while ((hashStr("snkD:" + _wseed + ":" + S.gen) + k) % 7 === snackLikeIdx()) k++; return (hashStr("snkD:" + _wseed + ":" + S.gen) + k) % 7; }
+var KUU_QUIRKS = [
+  { k: "dawn", t: "夜明けに空へあいさつする" },
+  { k: "sniff", t: "初めての土地では、まず土の匂いを嗅ぐ" },
+  { k: "polish", t: "お気に入りの石を磨く" },
+  { k: "wave", t: "出発のとき、振り返って手を振る" }
+];
+function quirkOf() { return KUU_QUIRKS[hashStr("quirk:" + _wseed + ":" + S.gen) % KUU_QUIRKS.length]; }
+function quirkChance() { var age = Math.max(0, dayOf() - (S.genStartDay || 0)); return 0.25 + 0.75 * clamp(age / 60, 0, 1); }
+function toneOf() { if (S.gen <= 1 && S.lv < 5) return 0; if (S.gen <= 2 && S.lv < 12) return 1; return 2; }
+var MUTTERS = [
+  ["きょうは いい てんき！", "あしもとに ちいさな はな！", "おなか すいたなあ", "あっちに いってみよ！"],
+  ["いい天気だ。足取りも軽い", "小さな花が咲いている", "そろそろ何か食べたいな", "あの丘の向こう、気になるな"],
+  ["いい天気だな。こういう日は遠くまで見える", "足元の花は、もう季節の顔だ", "腹が減った。どこかで休もう", "あの丘の向こうに、何かある気がする"]
+];
+function mutterLine() { var t = MUTTERS[toneOf()]; return pick(t); }
+function moonIcon() { var ph = moonPhase(); if (ph <= 1 || ph >= 28) return "🌑"; if (ph <= 5) return "🌒"; if (ph <= 9) return "🌓"; if (ph <= 12) return "🌔"; if (ph <= 16) return "🌕"; if (ph <= 20) return "🌖"; if (ph <= 24) return "🌗"; return "🌘"; }
+function meteorStartAfter(d) { var off = _wseed % 25, k = 0, s; while (true) { s = 40 + k * 75 + off; if (s > d) return s; k++; } }
+function graffitiOf(region) {
+  var syms = ["⌘", "◐", "◇", "✚", "∿", "△"];
+  var r = RNG(_wseed * 131 + region * 7919 + 17);
+  var n = 3 + Math.floor(r() * 3), out = "", i;
+  for (i = 0; i < n; i++) out += syms[Math.floor(r() * syms.length)] + " ";
+  return out;
+}
+function regXY8(id) { if (id < EXP_BASE) return [id % GRID_W, Math.floor(id / GRID_W)]; var t = id - EXP_BASE; return [(t % EXP_EW) - EXP_M, Math.floor(t / EXP_EW) - EXP_M]; }
+function compassDir() {
+  var hp = regXY8(S.homeLoc), kp = regXY8(S.loc);
+  var hx = hp[0], hy = hp[1];
+  var kx = kp[0], ky = kp[1];
+  var dx = kx - hx, dy = ky - hy;
+  if (!dx && !dy) return "故郷そのもの";
+  var dirs = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
+  var ang = Math.atan2(dx, -dy);
+  var idx = Math.round(ang / (Math.PI / 4));
+  idx = ((idx % 8) + 8) % 8;
+  return dirs[idx];
+}
+function v8Day() {
+  var i;
+  for (i = 0; i < S.friends.length; i++) { var f = S.friends[i]; if (f.status === "travel") f.lastSeenDay = dayOf(); if (typeof f.bond !== "number") f.bond = 0; }
+  if (dayOf() > 1 && S.dilemmaDay !== dayOf()) { S.dilemmaDay = dayOf(); jlog(dilemmaLine(), 0, "◆"); }
+  if (dayOf() % 100 === 0 && S.windRumorDay !== dayOf()) { S.windRumorDay = dayOf(); chron("[風聞] " + pick(WIND_RUMORS), 0); }
+  var ms = meteorStartAfter(dayOf());
+  if (dayOf() === ms - 3 && S.meteorNoteFor !== ms) { S.meteorNoteFor = ms; jlog("星読みの噂では、あと三日ほどで大きな流星群が見えるそうだ", 1, "✦"); }
+  var metSince8 = dayOf() - 40 - (_wseed % 25);
+  if (metSince8 >= 0 && metSince8 % 75 === 0 && (!S.climateEv || dayOf() > S.climateEv.until)) { S.climateEv = { kind: "meteor", until: dayOf() + 2 + (hashStr("met:" + _wseed + ":" + dayOf()) % 3) }; chron("流星週間のはじまり ― 空の記録", 0); jlog("今夜から、流星週間がはじまる", 1, "✦"); }
+}
+function v8Arrive(loc, isNew) {
+  var terr = regionInfo(loc).terr, st = settlementAt(loc), i;
+  if (terr === terrDislike() && Math.random() < 0.3) jlog("クーは" + terr + "の手前で、少しだけ慎重に足を運んだ（この地かたちは、少し苦手らしい）", 0, "・");
+  else if (terr === terrLike() && Math.random() < 0.18) jlog("クーは" + terr + "に足を踏み入れた。なんだか足取りが軽い（この地かたちは、好きらしい）", 0, "・");
+  if (isNew && quirkOf().k === "sniff" && Math.random() < quirkChance()) jlog("クーは初めての土地で、まず土の匂いをくんくん嗅いだ", 0, "・");
+  if (S.moveStreak >= 6) { if (Math.random() < 0.7) jlog("長い移動の果てに、クーは腰を下ろして、深く息をついた。やりきった顔をしている", 0, "・"); S.moveStreak = 0; }
+  if (st) {
+    for (i = 0; i < S.friends.length; i++) {
+      var f = S.friends[i];
+      if (f.status !== "home" || f.homeLoc !== loc || f.diedDay) continue;
+      var gap = dayOf() - (f.lastSeenDay || f.metDay || dayOf());
+      if (gap < 1) continue;
+      if (f.bond < 5) f.bond++;
+      f.lastSeenDay = dayOf();
+      if (gap >= 30) { jlog(f.nick + "と久しぶりの再会！しばらく離れていた分、話が弾んだ", 1, "♥"); f.hist.push({ d: dayOf(), t: "クーと久しぶりに再会した（絆が深まった）" }); }
+      else if (Math.random() < 0.5) { jlog(f.nick + "と再会した", 0, "・"); f.hist.push({ d: dayOf(), t: "クーと再会した" }); }
+      if (f.bond >= 3 && gap >= 1) {
+        if (Math.random() < 0.3) { addTrinket(f.nick + "からの贈り物", st.name, f.nick); }
+        else if (S.errands.length < 3 && Math.random() < 0.3) {
+          var cands = [], ci;
+          for (ci = 0; ci < S.people.length; ci++) { var pp = S.people[ci]; if (!pp.diedDay && pp.settle && pp.settle !== st.name && (pp.notable || pp.kuuChild)) cands.push(pp); }
+          if (cands.length) { var tgt = pick(cands); S.errands.push({ from: f.nick, toName: tgt.name, toSettle: tgt.settle }); jlog(f.nick + "から伝言を預かった。「" + tgt.settle + "」の" + tgt.name + "へ ― 『元気でやっているか』", 1, "✉"); f.hist.push({ d: dayOf(), t: "クーに伝言を託した" }); }
+        }
+      }
+    }
+    if (S.errands.length) {
+      var keep = [];
+      for (i = 0; i < S.errands.length; i++) {
+        var er = S.errands[i];
+        if (er.toSettle === st.name) {
+          jlog(er.from + "の伝言を、" + er.toName + "に届けた。" + er.toName + "は嬉しそうに頷いた", 1, "✉");
+          for (var pi = 0; pi < S.people.length; pi++) if (S.people[pi].name === er.toName && !S.people[pi].diedDay) S.people[pi].hist.push({ d: dayOf(), t: er.from + "からの伝言が、クーを介して届いた" });
+          for (var fi2 = 0; fi2 < S.friends.length; fi2++) if (S.friends[fi2].nick === er.from && S.friends[fi2].bond < 5) S.friends[fi2].bond++;
+        } else keep.push(er);
+      }
+      S.errands = keep;
+    }
+  }
 }
 function settleName() {
   var nm = "", tries = 0, i, ok;
@@ -2498,7 +2636,7 @@ function letterDay() {
   if (!canNet) return;
   if (Math.random() > 0.03) return;
   var senders = [], i;
-  for (i = 0; i < S.friends.length; i++) if (S.friends[i].status === "home") senders.push({ name: S.friends[i].nick, region: S.friends[i].homeLoc });
+  for (i = 0; i < S.friends.length; i++) if (S.friends[i].status === "home") { senders.push({ name: S.friends[i].nick, region: S.friends[i].homeLoc }); if ((S.friends[i].bond || 0) >= 3) senders.push({ name: S.friends[i].nick, region: S.friends[i].homeLoc }); }
   for (i = 0; i < S.people.length; i++) { var p = S.people[i]; if (!p.diedDay && p.settle && (p.kuuChild || p.notable)) senders.push({ name: p.name, region: p.loc }); }
   if (!senders.length) return;
   var sd = pick(senders);
@@ -3120,7 +3258,9 @@ function chooseTarget(a) {
 }
 function actorTick(a) {
   a.t--;
-  if (a.kind === "kuu" && S.micro && S.micro.kind === "cat" && S.steps < S.micro.until) { a.st = "meet"; a.tx = a.x; a.ty = a.y; }
+  if (a.kind === "kuu" && S.micro && S.steps < S.micro.until && S.micro.kind === "cat") { a.st = "meet"; a.tx = a.x; a.ty = a.y; }
+  else if (a.kind === "kuu" && S.micro && S.steps < S.micro.until && S.micro.kind === "shadow") { a.st = "play"; a.tx = a.x; a.ty = a.y; }
+  else if (a.kind === "kuu" && S.micro && S.steps < S.micro.until && S.micro.kind === "leaf") { a.st = "rest"; a.tx = a.x; a.ty = a.y; }
   else if (a.t <= 0) { chooseTarget(a); a.t = 26 + rnd(40); }
   if (a.kind === "kuu" && a.st === "rest" && S.kuuSick <= 0) a.flip = (Math.floor(frameN / 55 + a.seed) % 2) ? 1 : 0;
   if (a.kind === "kuu" && S.fad && S.fad.k === "hum" && a.st === "wander" && Math.floor(frameN / 16) % 3 === 0) a.bub = "♪";
@@ -3297,6 +3437,14 @@ function drawScene() {
       var pr = (frameN % 24) / 24 * 9;
       c.beginPath(); if (c.arc) c.arc(kaT.x + 10, kaT.y + 1, pr, 0, 6.3); c.stroke();
       c.beginPath(); if (c.arc) c.arc(kaT.x + 10, kaT.y + 1, pr * 0.55, 0, 6.3); c.stroke();
+    } else if (S.micro.kind === "shadow") {
+      c.fillStyle = "rgba(15,40,20,.32)";
+      var shx8 = kaT.x + ((hourOf() < 12) ? -14 : 14), shy8 = kaT.y + 2;
+      c.beginPath(); if (c.ellipse) c.ellipse(shx8, shy8, 15, 3.4, 0, 0, 6.3); else if (c.arc) c.arc(shx8, shy8, 8, 0, 6.3); c.fill();
+      kaT.bub = "♪";
+    } else if (S.micro.kind === "leaf") {
+      c.fillStyle = "#2e7d32"; c.beginPath(); if (c.ellipse) c.ellipse(kaT.x + 2, kaT.y - 16, 11, 4.5, -0.4, 0, 6.3); else if (c.arc) c.arc(kaT.x + 2, kaT.y - 16, 7, 0, 6.3); c.fill();
+      c.fillStyle = "#43a047"; c.fillRect(kaT.x - 4, kaT.y - 17, 9, 2);
     }
   }
   if (S.sleepTalk && S.steps < S.sleepTalkUntil && kaT) {
@@ -3570,6 +3718,8 @@ function drawMap() {
   for (vy7 = 0; vy7 < VIEW_H; vy7++) for (vx7 = 0; vx7 < VIEW_W; vx7++) {
     id7 = regId(S.pan.x + vx7, S.pan.y + vy7);
     if (!S.regions[id7] && !isSea(id7)) { var al7 = 0.25 + 0.2 * Math.sin((frameN * 60 + (id7 * 137) % 2400) / 380); c.fillStyle = "rgba(154,223,255," + al7.toFixed(2) + ")"; c.fillRect(vx7 * CELL + 36, vy7 * CELL + 36, 7, 7); }
+    if (!inWorldXY(S.pan.x + vx7, S.pan.y + vy7)) { c.fillStyle = "rgba(219,228,236,0.6)"; c.fillRect(vx7 * CELL, vy7 * CELL, CELL, CELL); c.fillStyle = "rgba(219,228,236,0.35)"; c.fillRect(vx7 * CELL, vy7 * CELL + ((id7 * 7) % 3) * 24, CELL, 16); }
+    if (id7 === S.loc) { var wx8 = weatherAt(id7); var wic8 = wx8 === "雨" ? "☂" : (wx8 === "雪" ? "❄" : (wx8 === "嵐" ? "⚡" : (wx8 === "くもり" ? "☁" : "☀"))); c.fillStyle = "#fdf6d8"; c.font = "bold 13px monospace"; c.fillText(wic8, vx7 * CELL + 3, vy7 * CELL + 15); }
     if (moonFullTonight() && isNight() && isSea(id7)) { var nb7 = neighborsOf(id7), land7 = false, ni7; for (ni7 = 0; ni7 < nb7.length; ni7++) if (!isSea(nb7[ni7])) land7 = true; if (land7) { c.fillStyle = "rgba(160,255,220,0.5)"; c.fillRect(vx7 * CELL + 14 + (id7 * 13) % 40, vy7 * CELL + 20 + (id7 * 29) % 40, 3, 3); c.fillRect(vx7 * CELL + 50 - (id7 * 7) % 30, vy7 * CELL + 54 - (id7 * 11) % 30, 2, 2); } }
   }
   var mh7 = marketHost();
@@ -3740,6 +3890,10 @@ function openPeek(desc) {
       for (ri9 = 0; ri9 < rl.length; ri9++) rh += '<div class="small">' + esc(rl[ri9]) + "</div>";
       ph.innerHTML = (ph.innerHTML || "") + rh;
     }
+    if (ruinAt(peek.region)) ph.innerHTML = (ph.innerHTML || "") + '<div class="small dim">遺跡の壁の落書き： ' + graffitiOf(peek.region) + " ― 誰が刻んだのか、もう分からない</div>";
+    var st8m = settlementAt(peek.region);
+    if (st8m) { var mw8 = weatherAt(peek.region); var mut8 = mw8 === "雨" ? "雨宿りの住民「やまないねえ」" : (mw8 === "雪" ? "住民の独り言「今年の雪は深いね」" : (st8m.epi > 0 ? "住民の独り言「薬草、足りるかな…」" : pick(["住民の独り言「今日のパンはよく焼けた」", "住民の独り言「旅の人の話、面白かったな」", "住民の独り言「畑の調子は上々」", "住民の独り言「星がよく見える夜になりそう」"]))); ph.innerHTML = (ph.innerHTML || "") + '<div class="small dim">' + esc(mut8) + "</div>"; }
+    ph.innerHTML = (ph.innerHTML || "") + '<div style="margin-top:4px"><button class="ghost" onclick="showPlaceJournal()">▶ この場所の日誌</button></div>';
   }
   var pcv7 = el("peekCanvas"); if (pcv7 && pcv7.classList) { pcv7.classList.remove("focusIn"); if (pcv7.offsetWidth !== undefined) { var pw7 = pcv7.offsetWidth; } pcv7.classList.add("focusIn"); }
   el("peekPanel").className = "panel warm";
@@ -3748,7 +3902,7 @@ function openPeek(desc) {
   if (el("peekPanel").scrollIntoView) { try { el("peekPanel").scrollIntoView(); } catch (e) {} }
 }
 function closePeek() { peek = null; placeActors = []; closeHouse(); el("peekPanel").className = "panel warm hidden"; }
-function mapTap(gx, gy) { var d = peekSubjectAt(gx, gy); if (d) openPeek(d); return d; }
+function mapTap(gx, gy) { var mn8 = el("mapNote"); if (!inWorldXY(gx, gy)) { if (mn8) mn8.innerHTML = "霧の向こうは、まだ誰の地図にもない ― 世界が広がれば、霧も晴れるかもしれない"; return null; } if (mn8) mn8.innerHTML = ""; var d = peekSubjectAt(gx, gy); if (d) openPeek(d); return d; }
 /* Places worth zooming into, in touring order: settlements first (by stage),
    then places where notable individuals are, then other discovered regions.
    Within a group: map reading order (region id ascending). Undiscovered
@@ -4097,6 +4251,17 @@ function drawPlaceBg(c, L) {
   }
   for (i = 0; i < L.ruins.length; i++) drawStruct(c, L, { kind: "ruin", tx: L.ruins[i].tx, ty: L.ruins[i].ty, dmg: false });
   for (i = 0; i < L.houses.length; i++) drawStruct(c, L, L.houses[i]);
+  if (L.houses.length) {
+    var prng8 = RNG(_wseed * 977 + L.region * 331 + 7), phi8;
+    for (phi8 = 0; phi8 < L.houses.length; phi8++) {
+      var ph8 = L.houses[phi8], px8 = ph8.tx * PT, py8 = ph8.ty * PT;
+      if (prng8() < 0.6) { R2(c, px8 + 19, py8 + 18, 4, 4, "#8d5a3a"); R2(c, px8 + 20, py8 + 13, 2, 5, "#3f9d4e"); }
+      if (phi8 + 1 < L.houses.length && !L.winter && weatherAt(L.region) !== "雨" && weatherAt(L.region) !== "雪" && prng8() < 0.5) {
+        var nh8 = L.houses[phi8 + 1];
+        if (nh8.ty === ph8.ty && nh8.tx > ph8.tx) { var lx8 = px8 + 24, rx8 = nh8.tx * PT; c.strokeStyle = "rgba(60,50,40,.6)"; c.beginPath(); c.moveTo(lx8, py8 + 4); c.lineTo(rx8, py8 + 4); c.stroke(); var cl8 = ["#e8e3d5", "#c96f4b", "#7ba05b", "#5b84ae"], ci8; for (ci8 = 0; ci8 < 3; ci8++) R2(c, lx8 + 4 + ci8 * 7, py8 + 4, 5, 6, cl8[Math.floor(prng8() * 4)]); }
+      }
+    }
+  }
   for (i = 0; i < L.extras.length; i++) drawStruct(c, L, L.extras[i]);
   if (L.landmark) drawStruct(c, L, { kind: L.landmark.kind, tx: L.landmark.tx, ty: L.landmark.ty, dmg: false });
   if (S.festivalFx && S.festivalFx.region === L.region) {
@@ -4495,7 +4660,7 @@ el("stLv").innerHTML = "Lv" + S.lv;
 el("stSkill").innerHTML = S.kuuSkill ? "／ 技:" + SKILLS[S.kuuSkill] + "Lv" + S.kuuSkillLv : "";
 el("stCond").innerHTML = (S.kuuSick > 0 ? " ✚病気" : "") + (S.kuuInj > 0 ? " ✚ケガ" : "");
 el("stDay").innerHTML = "世界 " + worldAgeText();
-el("stSeason").innerHTML = SEASON_ICONS[seasonNow()] + SEASONS[seasonNow()];
+el("stSeason").innerHTML = SEASON_ICONS[seasonNow()] + SEASONS[seasonNow()] + " " + moonIcon();
 el("stWx").innerHTML = esc(weatherOf());
 var pips = "", pn = Math.round(S.hp / maxHp() * 10), pi;
 for (pi = 0; pi < 10; pi++) pips += (pi < pn)? "♥": '<span class="off">♥</span>';
@@ -4565,7 +4730,7 @@ return (sum7 ? '<div style="margin-bottom:6px">' + sum7 + "</div>" : "") + (h ||
 function closeIntro() { S.introSeen = 1; saveAdv(); renderAdv();}
 function closeDigest() { S.pendingDigest = null; saveAdv(); renderAdv();}
 function renderMap() {
-el("worldStats").innerHTML = "◉ 世界年齢：" + worldAgeText() + "（" + SEASON_ICONS[seasonNow()] + SEASONS[seasonNow()] + "・" + ERAS[S.civStage] + "）<br>♥ 人口：約" + totalPop() + " ／ 群れ：" + S.groups.length + " ／ 集落・町：" + S.settlements.length + " ／ 遺跡：" + S.ruins.length + "<br>▲ 文明：<b>" + ERAS[S.civStage] + "</b>(発展 " + S.devPts + ")" + (S.moonOutpost? " ／ ☆ 月の前哨地あり": "") + (S.caravan? " ／ ● キャラバン巡回中": "") + "<br>★ クー" + S.gen + "世の家系 ／ 先代：" + S.lineage.length + "人 ／ 死亡記録：" + S.stats.deaths + "(病気 " + S.stats.illDeaths + "・災害 " + S.stats.disDeaths + "）" + civListText();
+el("worldStats").innerHTML = "◉ 世界年齢：" + worldAgeText() + "（" + SEASON_ICONS[seasonNow()] + SEASONS[seasonNow()] + "・" + ERAS[S.civStage] + "）<br>♥ 人口：約" + totalPop() + " ／ 群れ：" + S.groups.length + " ／ 集落・町：" + S.settlements.length + " ／ 遺跡：" + S.ruins.length + "<br>▲ 文明：<b>" + ERAS[S.civStage] + "</b>(発展 " + S.devPts + ")" + (S.moonOutpost? " ／ ☆ 月の前哨地あり": "") + (S.caravan? " ／ ● キャラバン巡回中": "") + "<br>★ クー" + S.gen + "世の家系 ／ 先代：" + S.lineage.length + "人 ／ 死亡記録：" + S.stats.deaths + "(病気 " + S.stats.illDeaths + "・災害 " + S.stats.disDeaths + "）" + civListText() + "<br>🧭 いまのクーは、故郷「" + esc(S.homeSettle || "はじまりの地") + "」から " + compassDir() + " の方にいる";
 var ch = "";
 if (!S.chronicle.length) ch = "<div>まだ大きな出来事はありません。世界は静かに育っています。</div>";
 var i;
@@ -4589,6 +4754,7 @@ function friendCard(f) {
   h += '<div class="nm">「' + esc(f.nick) + "」</div>";
   h += '<div class="small">' + esc(sp.name) + "／" + esc(sp.attr) + "</div>";
   h += '<div class="small stamp">' + friendStatusGlyph(f) + "</div>";
+  if (f.status !== "memorial") h += '<div class="small">絆：' + "★★★★★".substring(0, f.bond || 0) + '<span class="off">' + "★★★★★".substring(0, 5 - (f.bond || 0)) + "</span></div>";
   h += '<div class="small">' + f.metDay + "日目 " + esc(locName(f.metLoc)) + " で出会った</div>";
   h += '<div class="small">いっしょに ' + friendDays(f) + " 日</div>";
   h += '<div class="small">' + esc(f.quirk) + "</div>";
@@ -4669,11 +4835,23 @@ function offlineSteps(ms) {
   if (steps > OFFLINE_CAP) steps = OFFLINE_CAP;
   return steps;
 }
+function sibToggle() { var d = el("sibList"); if (d) d.className = (d.className.indexOf("hidden") >= 0) ? "small dim" : "small dim hidden"; }
+function showPlaceJournal() {
+  var ph = el("peekHist"); if (!ph || !peek) return;
+  var nm = locName(peek.region), st = settlementAt(peek.region), lines = [], i;
+  for (i = S.journal.length - 1; i >= 0; i--) { var t = S.journal[i].t; if (t.indexOf(nm) >= 0 || (st && t.indexOf(st.name) >= 0)) lines.push(S.journal[i].d + "日目： " + t); if (lines.length >= 30) break; }
+  var h = '<div class="small dim" style="margin-top:4px">― 「' + esc(nm) + '」の日誌（表示だけの絞り込み）―</div>';
+  if (lines.length) { for (i = 0; i < lines.length; i++) h += '<div class="small">' + esc(lines[i]) + "</div>"; } else h += '<div class="small">この場所に触れた日誌は、まだありません。</div>';
+  h += '<div style="margin-top:4px"><button class="ghost" onclick="openPeek(peek)">▶ もどす</button></div>';
+  ph.innerHTML = h;
+}
 function renderCamp() {
 el("keepLine").innerHTML = S.keepsake > 0? ("おもいでのかけら ×" + S.keepsake + "（前の旅と先代たちの形見）"): "おもいでのかけら：まだない";
 el("genLine").innerHTML = "いまのクー：" + S.gen + "世（" + kuuAge() + "歳）" + (S.kuuSkill? " ／ 技：" + SKILLS[S.kuuSkill] + " Lv" + S.kuuSkillLv: "") + (S.lastSucc? " ／ 先代" + S.lastSucc.prevGen + "世は" + (CAUSES[S.lastSucc.prevCause] || "") + "で星になった": "");
 var si2;
 for (si2 = 0; si2 < 3; si2++) { var sb2 = el("spd" + si2); if (sb2) sb2.className = (S.speed === si2)? "ghost on": "ghost"; }
+var gs8 = el("glyphShelf");
+if (gs8) { var gm8 = "", gi8; for (gi8 = 0; gi8 < GLYPH_LORE.length; gi8++) gm8 += (gi8 < (S.glyph || 0) ? '<span style="color:#7CFC9A">' + GLYPH_MARKS[gi8] + "</span>" : '<span class="off">◆</span>') + " "; gs8.innerHTML = "解読できた古代文字：" + gm8 + (S.glyphsDone ? "（五つの文字は、ひとつになった）" : ""); }
 el("aiToggleBtn").innerHTML = "AI回線：" + (S.aiOn? "ON": "OFF");
 el("voiceToggleBtn").innerHTML = "ボイス：" + (S.voiceOn? "ON": "OFF");
 el("giftNote").innerHTML = "今日の残り：" + giftLeft() + " 回";
@@ -4732,9 +4910,12 @@ var wd7 = new Date().getDay(), wknd7 = (wd7 === 0 || wd7 === 6);
 var snack7 = ["日曜の焼き菓子", "月曜の干し芋", "火曜の木の実クッキー", "水曜の蜂蜜あめ", "木曜の焼き栗", "金曜の星型せんべい", "土曜の特大パフェ風おやつ"][wd7];
 S.hp = Math.min(maxHp(), S.hp + Math.floor(maxHp() * 0.3 * (wknd7 ? 1.2 : 1)));
 gainExp(1);
-jlog("そらの向こうから贈り物が届いた！" + (wknd7 ? "今日は休日、" : "") + snack7 + "。子クーは大喜び", 1, "♥");
+var sPref8 = (wd7 === snackLikeIdx()) ? 1 : ((wd7 === snackDislikeIdx()) ? -1 : 0);
+if (sPref8 > 0) { S.briskUntil = S.steps + DAY_STEPS; giftFxUntil = frameN + 1300; jlog("そらの向こうから贈り物が届いた！" + snack7 + "。クー" + S.gen + "世の大好物だったみたいで、ひときわ大きく跳ねた！", 1, "♥"); }
+else if (sPref8 < 0) jlog("そらの向こうから贈り物が届いた。" + snack7 + "。子クーは礼儀正しく、でも少しだけ小さく頷いた（どうやらこの味は、あまり得意ではないらしい）", 1, "♥");
+else jlog("そらの向こうから贈り物が届いた！" + (wknd7 ? "今日は休日、" : "") + snack7 + "。子クーは大喜び", 1, "♥");
 setAct("social", 3);
-el("talkText").innerHTML = "わあ、おやつだ！ありがとう、相棒。もぐもぐ…元気出たよ！";
+el("talkText").innerHTML = sPref8 > 0 ? "わあ！これ、ぼくの大好物！ありがとう、相棒。もぐもぐ…足取りまで軽くなっちゃう！" : (sPref8 < 0 ? "ありがとう、相棒。もぐ…うん、元気出たよ（少しだけ、顔が真剣だった）" : ["わあ、おやつだ！ありがとう、相棒。もぐもぐ…元気出たよ！", "わあ、おやつだ！ありがとう。もぐもぐ…うん、旅の疲れが取れていく。", "おやつだ。ありがとう、見ててくれる相棒。もぐもぐ…よし、また歩ける。"][toneOf()]);
 saveAdv(); renderAll();
 }
 function takeLetter() {
@@ -4769,6 +4950,9 @@ gainExp(LETTER_EXP);
 saveAdv();
 }
 function resetGame() {
+var expOk8 = false;
+try { expOk8 = window.confirm("リセットの前に、観測データ（セーブ）を書き出しておきますか？\n［OK］書き出しへ案内します（リセットはしません）\n［キャンセル］そのままリセットの確認へ進みます"); } catch (e) { expOk8 = false; }
+if (expOk8) { saveAdv(); exportSave(); var cn8 = el("campNote"); if (cn8) cn8.innerHTML = "書き出しました（下の「記録の書き出し・復元」欄のテキストを控えてください）。リセットする時は、もう一度リセットボタンを押してください。"; var stx8 = el("saveText"); if (stx8 && stx8.scrollIntoView) { try { stx8.scrollIntoView(); } catch (e) {} } return; }
 var ok = false;
 try { ok = window.confirm("ぼうけんをリセットしますか？旅の記録は消えます（前の端末のセーブには触れません）。");} catch (e) { ok = false;}
 if (!ok) return;
@@ -5507,6 +5691,9 @@ function openKuuCard() {
   h += '<div class="small">' + kuuAge() + "歳／Lv" + S.lv + "／" + esc(S.nowAct) + "</div>";
   if (S.kuuSkill) h += '<div class="small">技：' + SKILLS[S.kuuSkill] + " Lv" + S.kuuSkillLv + "</div>";
   if (S.fad) h += '<div class="small">マイブーム：' + esc(S.fad.t) + "</div>";
+  h += '<div class="small">好きな地かたち：' + terrLike() + "／苦手：" + terrDislike() + "</div>";
+  h += '<div class="small">クセ：' + esc(quirkOf().t) + "</div>";
+  h += '<div class="small">おやつの好み：' + SNACK_NAMES[snackLikeIdx()] + "が大好物／" + SNACK_NAMES[snackDislikeIdx()] + "は少し苦手</div>";
   if (S.recentExp && dayOf() <= S.recentExp.until) h += '<div class="small dim">最近の体験が、まだ仕草に残っている</div>';
   h += '<div class="small" style="text-align:left">持ち物（ガラクタ）：';
   if (S.trinkets && S.trinkets.length) {
@@ -5618,6 +5805,7 @@ function fillDefaultsV3() {
   var d = baseState(), k;
   for (k in d) { if (d.hasOwnProperty(k) && typeof S[k] === "undefined") S[k] = d[k]; }
   _wseed = S.worldSeed || 1;
+  var _fi8; for (_fi8 = 0; _fi8 < S.friends.length; _fi8++) { if (typeof S.friends[_fi8].bond !== "number") S.friends[_fi8].bond = 0; if (typeof S.friends[_fi8].lastSeenDay !== "number") S.friends[_fi8].lastSeenDay = S.friends[_fi8].metDay || 0; }
   if (!S.fcivs || !S.fcivs.length) S.fcivs = genFcivs();
 }
 function init() {
