@@ -100,8 +100,15 @@ body.tod-night #termHead { color: var(--crt-cyan); }
 @keyframes giftArc { 0% { opacity: 1; transform: translate(0,0); } 100% { opacity: 0; transform: translate(30px, 130px); } }
 .focusIn { animation: focusIn .4s ease-out; }
 @keyframes focusIn { from { filter: blur(4px); opacity: .6; } to { filter: blur(0); opacity: 1; } }
+#personOverlay { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 65; display: none; }
+#personOverlay.show { display: block; }
+#personShade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(3,10,4,.74); }
+#personPanel { position: absolute; left: 50%; top: 4vh; transform: translateX(-50%); width: 94vw; max-width: 500px; max-height: 88vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; margin: 0; }
+#personOverlay.show #personPanel { animation: cardIn .18s ease-out; }
+@keyframes cardIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+#personX { float: right; padding: 0 9px; margin: 0; line-height: 1.5; }
 @media (min-width: 700px) { body { background: radial-gradient(ellipse at center, #12260f 0%, #060d05 78%) !important; } body.tod-night { background: radial-gradient(ellipse at center, #0a1408 0%, #030603 78%) !important; } }
-@media (prefers-reduced-motion: reduce) { #scanlines, #clockDot, .typewriter, #digestChips > *, .focusIn, #bootScan .bsFill, #sigMeter.sigflash { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { #scanlines, #clockDot, .typewriter, #digestChips > *, .focusIn, #bootScan .bsFill, #sigMeter.sigflash, #personOverlay.show #personPanel { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -186,11 +193,14 @@ body.tod-night #termHead { color: var(--crt-cyan); }
   </div>
 </div>
 
-<div id="personPanel" class="panel warm hidden">
-  <div class="amber">■ <span id="personTitle">だれか</span></div>
-  <div id="personBody"></div>
-  <div id="personMemo"></div>
-  <button class="sub2" onclick="closePersonCard()">▶ とじる</button>
+<div id="personOverlay">
+  <div id="personShade" onclick="closePersonCard()"></div>
+  <div id="personPanel" class="panel warm">
+    <div class="amber">■ <span id="personTitle">だれか</span> <button class="ghost" id="personX" onclick="closePersonCard()">✕</button></div>
+    <div id="personBody"></div>
+    <div id="personMemo"></div>
+    <button class="sub2" onclick="closePersonCard()">▶ とじる</button>
+  </div>
 </div>
 
 <div id="scrCamp" class="hidden">
@@ -5410,14 +5420,35 @@ function savePersonMemo(kind, key) {
   saveAdv();
   el("personMemo").innerHTML = '<span class="small dim">メモを残しました</span>' + memoRowHTML(kind, key);
 }
+var _cardScrollY = null;
+function pageScrollY() {
+  try { if (typeof window !== "undefined" && typeof window.scrollY === "number") return window.scrollY; } catch (e) {}
+  try { if (typeof document !== "undefined" && document.documentElement) return document.documentElement.scrollTop || 0; } catch (e) {}
+  return 0;
+}
 function openPersonCard(title, bodyHTML, memoKind, memoKey) {
   el("personTitle").innerHTML = esc(title);
   el("personBody").innerHTML = bodyHTML;
   el("personMemo").innerHTML = memoKind ? memoRowHTML(memoKind, memoKey) : "";
-  el("personPanel").className = "panel warm";
-  if (el("personPanel").scrollIntoView) { try { el("personPanel").scrollIntoView(); } catch (e) {} }
+  var ov = el("personOverlay");
+  if (ov && ov.className !== "show") {
+    _cardScrollY = pageScrollY();
+    try { if (document && document.body && document.body.style) document.body.style.overflow = "hidden"; } catch (e) {}
+  }
+  var pp = el("personPanel");
+  if (pp) pp.scrollTop = 0;
+  if (ov) ov.className = "show";
 }
-function closePersonCard() { personDesc = null; if (el("personPanel")) el("personPanel").className = "panel warm hidden"; }
+function closePersonCard() {
+  personDesc = null;
+  var ov = el("personOverlay");
+  if (ov) ov.className = "";
+  try { if (document && document.body && document.body.style) document.body.style.overflow = ""; } catch (e) {}
+  if (_cardScrollY !== null) {
+    try { if (pageScrollY() !== _cardScrollY && typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, _cardScrollY); } catch (e) {}
+    _cardScrollY = null;
+  }
+}
 function showPersonUid(uid) { var p = personByUid(uid); if (p) { openPersonCardFor(p); return; } var f = friendByUid(uid); if (f) openFriendCardFor(f); }
 function histHTML(hist, max) {
   var h = '<div class="hist">', i, list = hist || [];
