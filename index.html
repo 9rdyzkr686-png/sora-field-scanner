@@ -65,15 +65,15 @@ canvas.pix { display:block; width:100%; border:3px solid #0f380f; background:#9b
   </div>
   <div id="digestPanel" class="panel warm hidden">
     <div class="amber">■ 留守中の出来事</div>
-    <canvas id="digestMap" class="pix" width="320" height="240"></canvas>
+    <canvas id="digestMap" class="pix" width="640" height="480"></canvas>
     <div id="digestChips"></div>
     <div id="digestText"></div>
     <button class="sub2" onclick="closeDigest()">▶ わかった</button>
   </div>
-  <canvas id="sceneCanvas" class="pix" width="320" height="180"></canvas>
+  <canvas id="sceneCanvas" class="pix" width="640" height="360"></canvas>
   <div class="panel">
     <div><span id="nowAct"></span></div>
-    <div>子クー <span id="stLv"></span> ／ <span id="stDay"></span> ／ <span id="stSeason"></span> ／ <span id="stWx"></span></div>
+    <div><span id="stGen"></span> <span id="stLv"></span> ／ <span id="stDay"></span> ／ <span id="stSeason"></span> ／ <span id="stWx"></span> <span id="stSkill"></span> <span id="stCond"></span></div>
     <div>HP <span class="hearts" id="hpPips"></span> <span class="small" id="stHpText"></span></div>
     <div>EXP<div class="segbar"><div id="expBar"></div></div></div>
     <div>▶ <span id="stLoc"></span> ／ ★<span id="stStamps"></span> ／ ♥<span id="stCmp"></span></div>
@@ -89,8 +89,17 @@ canvas.pix { display:block; width:100%; border:3px solid #0f380f; background:#9b
   <h2>◉ マップと世界のあゆみ</h2>
   <div class="panel">
     <div id="worldStats"></div>
-    <canvas id="mapCanvas" class="pix" width="320" height="240"></canvas>
-    <div class="small dim">▲＝集落の育ち具合　⌂＝建物　☆＝星見の塔　⌒＝道　▽＝遺跡</div>
+    <canvas id="mapCanvas" class="pix" width="640" height="480"></canvas>
+    <div>
+      <button class="ghost" onclick="panMap(0,-1)">▲</button><button class="ghost" onclick="panMap(-1,0)">◀</button><button class="ghost" onclick="panMap(1,0)">▶</button><button class="ghost" onclick="panMap(0,1)">▼</button><button class="ghost" onclick="panHome()">⌂ クーの場所</button>
+    </div>
+    <div class="small dim">マーカーや地域をタップすると拡大して見られます。？＝未探索の果て　⌂＝集落　☆＝星見の塔　⌒＝道　▽＝遺跡</div>
+  </div>
+  <div id="peekPanel" class="panel warm hidden">
+    <div class="amber">■ <span id="peekTitle">のぞき窓</span></div>
+    <canvas id="peekCanvas" class="pix" width="640" height="360"></canvas>
+    <div id="peekChips"></div>
+    <button class="sub2" onclick="closePeek()">▶ とじる</button>
   </div>
   <div class="panel">
     <div class="amber">■ 世界のあゆみ（年代記）</div>
@@ -128,7 +137,15 @@ canvas.pix { display:block; width:100%; border:3px solid #0f380f; background:#9b
     <div id="letterText"></div>
   </div>
   <div class="panel">
+    <div class="amber">■ 時間の速さ</div>
+    <div>
+      <button class="ghost" id="spd0" onclick="setSpeed(0)">ゆっくり 1日=4時間</button><button class="ghost" id="spd1" onclick="setSpeed(1)">ふつう 1日=2時間</button><button class="ghost" id="spd2" onclick="setSpeed(2)">はやい 1日=1時間</button>
+    </div>
+    <div class="small dim">留守中の世界の進み具合が変わります（おすすめ：ふつう）。</div>
+  </div>
+  <div class="panel">
     <div>思い出：<span id="keepLine"></span></div>
+    <div id="genLine" class="small"></div>
     <div class="small">メモ：この端末は、もとは観測端末「KUU FIELD SCANNER」だった。子クーは今、自分の意思で旅をしている。私たちはそれを見守る観察者。</div>
   </div>
   <div class="panel">
@@ -204,6 +221,79 @@ var GLYPH_LORE = ["遺跡の文字は『空を見よ』と読めた", "遺跡の
 var CANNED = ["旅はいいね！世界が少しずつ育っていくの、ぼくワクワクして見てるんだ。", "新しい集落ができたって聞いたよ。今度行ってみよう！", "仲間が増えると、旅はもっと楽しくなるよ。", "お腹が空いたら差し入れのおやつ、待ってるね。…なんてね、冗談だよ。", "今日の足跡、日誌にちゃんと残ってるよ。", "世界はぼくが見てない間も育つんだ。不思議だね。", "相棒が見守ってくれるから、ぼくは安心して旅できるんだ。", "たまにはキャンプでのんびりするのも大事だね。"];
 var FLAVOR = ["風の匂いを嗅いだ", "小さい花を眺めた", "雲がダックスの形だった", "鳥の声に耳を立てた", "きれいな石を拾って置いた", "しっぽを振って歩いた", "友達とかけっこした", "木陰でひと休みした"];
 
+/* ============ v3: GRID WORLD ============ */
+var GRID_W = 12, GRID_H = 12, TOTAL_REGIONS = 144;
+var HOME_POS = [[4, 5], [5, 5], [6, 5], [4, 6], [5, 6], [6, 6], [4, 7], [5, 7], [6, 7]];
+function regId(x, y) { return y * GRID_W + x; }
+function regX(id) { return id % GRID_W; }
+function regY(id) { return Math.floor(id / GRID_W); }
+function homeId(i) { return regId(HOME_POS[i][0], HOME_POS[i][1]); }
+var TERRAINS = ["平原", "草原", "森", "湖畔", "湖", "山", "洞窟", "雪原"];
+var REG_A = ["あお", "しろ", "くろ", "あか", "みどり", "そら", "つき", "ほし", "かぜ", "あめ", "ゆき", "はな", "もり", "かわ", "うみ", "たに", "おか", "はら", "ぬま", "いわ"];
+var REG_B = { "平原": "のはら", "草原": "そうげん", "森": "のもり", "湖畔": "のみぎわ", "湖": "のうみ", "山": "のやま", "洞窟": "のほらあな", "雪原": "のゆきはら" };
+var SKILLS = { farm: "農", build: "建築", med: "薬", star: "星見" };
+var SKILL_KEYS = ["farm", "build", "med", "star"];
+var OCCS = ["農夫", "大工", "薬師", "星見", "漁師", "商人", "狩人", "織り手", "鍛冶", "村長", "開拓者", "旅人", "こども", "住人"];
+function occForSkill(sk) { return sk === "farm" ? "農夫" : (sk === "build" ? "大工" : (sk === "med" ? "薬師" : (sk === "star" ? "星見" : "住人"))); }
+var CAUSES = { age: "寿命", ill: "病気", dis: "災害", hurt: "戦いの傷" };
+var KUU_MAP2 = [
+"SSSS........................",
+"SSSSSS......................",
+".SSSSSS.....................",
+"..SSMMMMMMMMMMMMMMMMMMMM....",
+"..SMKMMMMMMMMMMMMMMMMMMMS...",
+"..MMMMMMMMMMMMMMMMMMMMMM....",
+"..MMMMMMMMMMMMMMMMMMMMMM....",
+"...M....M....M.....M........",
+"...M....M....M.....M........"];
+var _regCache = {};
+var _wseed = 1;
+function regionInfo(id) {
+  if (_regCache[id]) return _regCache[id];
+  var hi = -1, i;
+  for (i = 0; i < 9; i++) if (homeId(i) === id) hi = i;
+  var out;
+  if (hi >= 0) { out = { n: LOCS[hi].n, terr: LOCS[hi].terr, home: hi }; }
+  else {
+    var r = RNG(_wseed * 131 + id * 7919 + 17);
+    var x = regX(id), y = regY(id);
+    var n1 = Math.sin(x * 12.9898 + y * 78.233 + _wseed) * 43758.5453;
+    var n2 = Math.sin((x + 9) * 26.651 + (y + 3) * 41.317 + _wseed * 0.7) * 24634.6345;
+    var v1 = n1 - Math.floor(n1), v2 = n2 - Math.floor(n2);
+    var ti = Math.floor(((v1 * 0.65 + v2 * 0.35)) * TERRAINS.length);
+    if (y <= 1) ti = 7; else if (y >= 10 && v1 < 0.5) ti = 5;
+    var terr = TERRAINS[clamp(ti, 0, TERRAINS.length - 1)];
+    var nm = REG_A[Math.floor(r() * REG_A.length)] + REG_B[terr] + (r() < 0.3 ? (1 + Math.floor(r() * 3)) + "ごう" : "");
+    out = { n: nm, terr: terr, home: -1 };
+  }
+  _regCache[id] = out;
+  return out;
+}
+function locName(id) { return regionInfo(id).n; }
+function neighborsOf(id) {
+  var x = regX(id), y = regY(id), out = [];
+  if (x > 0) out.push(id - 1);
+  if (x < GRID_W - 1) out.push(id + 1);
+  if (y > 0) out.push(id - GRID_W);
+  if (y < GRID_H - 1) out.push(id + GRID_W);
+  return out;
+}
+function regState(id) {
+  if (S.regions[id]) return S.regions[id];
+  var r = RNG(_wseed * 57 + id * 104729 + 3);
+  var list = [], pool = [], i, sp;
+  for (i = 0; i < SP.length; i++) { var terr = regionInfo(id).terr; if ((terr === "湖" || terr === "湖畔") && SP[i].a === "みず") pool.push("L" + SP[i].id); else if (terr === "雪原" && SP[i].a === "こおり") pool.push("L" + SP[i].id); else if (terr === "森" && SP[i].a === "くさ") pool.push("L" + SP[i].id); }
+  for (i = 0; i < pool.length && list.length < 2; i++) list.push(pool[i]);
+  var extra = 2 + Math.floor(r() * 3);
+  for (i = 0; i < extra; i++) list.push("G" + (1000 + Math.floor(r() * 900000)));
+  while (list.length < 4) list.push("G" + (1000 + Math.floor(r() * 900000)));
+  var st = { pop: 10 + Math.floor(r() * 10), sp: list };
+  S.regions[id] = st;
+  return st;
+}
+function exploredCount() { var n = 0, k; for (k in S.regions) { if (S.regions.hasOwnProperty(k)) n++; } return n; }
+function exploreRate() { return exploredCount() / TOTAL_REGIONS; }
+
 /* ============ PROCEDURAL SPECIES ============ */
 var SP = [
 { id: "mori", n: "モリダックス", a: "くさ", r: 0, hp: 26, atk: 6, loc: [1, 2], form: 0, pal: { M: "#57b24a", S: "#2e7d32" } },
@@ -260,6 +350,8 @@ function spFromSeed(seed) {
   var roll = r(), rar = roll < 0.62 ? 0 : (roll < 0.88 ? 1 : 2);
   var name = NAME_A[Math.floor(r() * NAME_A.length)] + NAME_B[Math.floor(r() * NAME_B.length)];
   var sp = { key: key, seed: seed, name: name, attr: attr, r: rar, hp: 20 + Math.floor(r() * 16) + rar * 4, atk: 5 + Math.floor(r() * 5) + rar * 2, form: form, ear: ear, pal: pal, pattern: pattern, size: size, map: buildMap(form, ear, pattern, seed) };
+  sp.mark = Math.floor(r() * 3);
+  sp.belly = r() < 0.6 ? 1 : 0;
   _spCache[key] = sp;
   return sp;
 }
@@ -270,7 +362,7 @@ function spLegacy(id) {
   for (i = 0; i < SP.length; i++) if (SP[i].id === id) base = SP[i];
   if (!base) return null;
   var pal = { M: base.pal.M, S: base.pal.S, P: base.pal.S };
-  var sp = { key: key, seed: 0, name: base.n, attr: base.a, r: base.r, hp: base.hp, atk: base.atk, form: base.form, ear: 0, pal: pal, pattern: 0, size: 1, map: MAPS[base.form] };
+  var sp = { key: key, seed: 0, name: base.n, attr: base.a, r: base.r, hp: base.hp, atk: base.atk, form: base.form, ear: 0, pal: pal, pattern: 0, size: 1, map: MAPS[base.form], mark: 0, belly: 1 };
   _spCache[key] = sp;
   return sp;
 }
@@ -354,7 +446,7 @@ function genRegionSp(worldSeed) {
   }
   return out;
 }
-function baseState() {
+function baseStateV2() {
   return { v: 2, lv: 1, exp: 0, hp: 30, steps: 0, loc: 0, visited: {}, spSeen: {},
     friends: [], groups: [], settlements: [], ruins: [], chronicle: [], roads: {},
     regionPop: [], regionSp: [], journal: [], aiOn: 1, voiceOn: 0, keepsake: 0, carryPhase: 0, carryCount: 0,
@@ -364,14 +456,31 @@ function baseState() {
     auroraDay: 0, meteorDay: 0, dreamUntil: 0, civStage: 0, devPts: 0, moonOutpost: 0, launchUntil: 0,
     glyph: 0, lastSeason: 0, _digest: null };
 }
+function baseState() {
+  return { v: 3, lv: 1, exp: 0, hp: 30, steps: 0, loc: homeId(0), visited: {}, spSeen: {},
+    friends: [], people: [], stubs: [], lineage: [], groups: [], settlements: [], ruins: [], chronicle: [], roads: {},
+    regions: {}, journal: [], aiOn: 1, voiceOn: 0, keepsake: 0, carryPhase: 0, carryCount: 0,
+    chat: [], lastVisit: 0, giftDate: "", giftCount: 0, introSeen: 0, fresh: 1, nextUid: 1, nextPid: 1,
+    resting: 0, nowAct: "旅の始まり", actKind: "explore", actUntil: 0, pendingDigest: null, popFlags: {},
+    worldSeed: 1, migSeq: 1, lastDisaster: -99, disFx: null, festivalFx: null, caravan: null,
+    auroraDay: 0, meteorDay: 0, dreamUntil: 0, civStage: 0, devPts: 0, moonOutpost: 0, launchUntil: 0,
+    glyph: 0, lastSeason: 0, _digest: null,
+    gen: 1, kuuKey: "KUU", kuuBaseKey: "", kuuBorn: 1, kuuLife: 120, kuuSick: 0, kuuInj: 0, kuuSkill: "", kuuSkillLv: 0, kuuPid: 0, kuuFid: 0,
+    partnerUid: 0, homeSettle: "", lastChildDay: -99, lastSucc: null, succFxUntil: 0,
+    trail: [], stats: { deaths: 0, illDeaths: 0, disDeaths: 0, births: 0, pruned: 0 }, speed: 1, pan: null, greetCt: {},
+    partner: null, epiFlags: {} };
+}
 function freshState() {
   var old = readOldSave();
   var st = baseState();
   st.worldSeed = 1000 + rnd(900000);
-  st.regionSp = genRegionSp(st.worldSeed);
+  _wseed = st.worldSeed; _regCache = {};
+  S = st;
   var i;
-  for (i = 0; i < LOCS.length; i++) st.regionPop.push(12 + rnd(10));
-  st.visited[0] = 1;
+  for (i = 0; i < 9; i++) { var rs = regState(homeId(i)); rs.pop = 12 + rnd(10); }
+  st.visited[homeId(0)] = 1;
+  st.kuuBorn = 1;
+  st.kuuLife = 100 + rnd(50);
   if (old) {
     st.carryPhase = old.phase; st.carryCount = old.count; st.keepsake = old.frags;
     st.lv = 1 + Math.floor((old.phase - 1) / 2);
@@ -386,7 +495,7 @@ function migrateV1(d) {
       localStorage.setItem(ADV_KEY + "_backup_pre_v2", JSON.stringify(d));
     }
   } catch (e) {}
-  var st = baseState();
+  var st = baseStateV2();
   st.lv = d.lv || 1; st.exp = d.exp || 0; st.hp = d.hp || 30; st.steps = d.steps || 0; st.loc = d.loc || 0;
   st.visited = d.visited || {}; st.journal = d.journal || []; st.chronicle = d.chronicle || [];
   st.groups = d.groups || []; st.roads = d.roads || {}; st.regionPop = d.regionPop || [];
@@ -418,6 +527,85 @@ function migrateV1(d) {
   st.civStage = anyTown ? 1 : 0;
   return st;
 }
+function knowDefault(stage) { return { farm: Math.min(3, stage || 0), build: stage || 0, med: Math.floor((stage || 0) / 2), star: (stage || 0) >= 2 ? 1 : 0 }; }
+function knowOf(st) { if (!st.know) st.know = knowDefault(st.stage); return st.know; }
+function migrateV2(d) {
+  try {
+    if (window.localStorage && !localStorage.getItem(ADV_KEY + "_backup_pre_v3")) {
+      localStorage.setItem(ADV_KEY + "_backup_pre_v3", JSON.stringify(d));
+    }
+  } catch (e) {}
+  var st = baseState();
+  st.lv = d.lv || 1; st.exp = d.exp || 0; st.hp = d.hp || 30; st.steps = d.steps || 0;
+  st.worldSeed = d.worldSeed || (1000 + rnd(900000));
+  _wseed = st.worldSeed; _regCache = {};
+  S = st;
+  st.loc = homeId(d.loc || 0);
+  var i, k;
+  if (d.visited) { for (k in d.visited) { if (d.visited.hasOwnProperty(k) && d.visited[k]) st.visited[homeId(parseInt(k, 10))] = 1; } }
+  st.spSeen = d.spSeen || {};
+  st.journal = d.journal || []; st.chronicle = d.chronicle || [];
+  st.aiOn = (typeof d.aiOn === "number") ? d.aiOn : 1; st.voiceOn = d.voiceOn || 0;
+  st.keepsake = d.keepsake || 0; st.carryPhase = d.carryPhase || 0; st.carryCount = d.carryCount || 0;
+  st.chat = d.chat || []; st.giftDate = d.giftDate || ""; st.giftCount = d.giftCount || 0;
+  st.introSeen = d.introSeen || 0; st.fresh = 0; st.nextUid = d.nextUid || 1; st.resting = d.resting || 0;
+  st.nowAct = d.nowAct || "旅の途中"; st.popFlags = d.popFlags || {}; st.lastVisit = d.lastVisit || 0;
+  st.pendingDigest = d.pendingDigest || null;
+  st.migSeq = d.migSeq || 1; st.lastDisaster = (typeof d.lastDisaster === "number") ? d.lastDisaster : -99;
+  st.civStage = d.civStage || 0; st.devPts = d.devPts || 0; st.moonOutpost = d.moonOutpost || 0;
+  st.glyph = d.glyph || 0; st.lastSeason = d.lastSeason || 0; st.caravan = d.caravan || null;
+  if (st.caravan) st.caravan.region = homeId(st.caravan.region || 0);
+  st.auroraDay = d.auroraDay || 0; st.meteorDay = d.meteorDay || 0;
+  for (i = 0; i < 9; i++) {
+    var id = homeId(i);
+    var pop = (d.regionPop && typeof d.regionPop[i] === "number") ? d.regionPop[i] : 14;
+    var sp = (d.regionSp && d.regionSp[i]) ? d.regionSp[i] : regState(id).sp;
+    st.regions[id] = { pop: pop, sp: sp };
+  }
+  st.groups = [];
+  var gs = d.groups || [];
+  for (i = 0; i < gs.length; i++) { var g2 = {}; for (k in gs[i]) g2[k] = gs[i][k]; g2.region = homeId(gs[i].region || 0); st.groups.push(g2); }
+  st.settlements = [];
+  var ss = d.settlements || [];
+  for (i = 0; i < ss.length; i++) {
+    var s2 = {}; for (k in ss[i]) s2[k] = ss[i][k];
+    s2.region = homeId(ss[i].region || 0);
+    if (typeof s2.damage !== "number") s2.damage = 0;
+    if (typeof s2.hits !== "number") s2.hits = 0;
+    if (typeof s2.dmgT !== "number") s2.dmgT = 0;
+    s2.know = knowDefault(s2.stage);
+    s2.epi = 0;
+    st.settlements.push(s2);
+  }
+  st.ruins = [];
+  var rs = d.ruins || [];
+  for (i = 0; i < rs.length; i++) { var r2 = {}; for (k in rs[i]) r2[k] = rs[i][k]; r2.region = homeId(rs[i].region || 0); st.ruins.push(r2); }
+  st.roads = {};
+  if (d.roads) { for (k in d.roads) { if (!d.roads.hasOwnProperty(k) || !d.roads[k]) continue; var oi = parseInt(k.substring(1), 10); var ra = homeId(oi), rb = homeId(oi + 1); if (neighborsOf(ra).indexOf(rb) >= 0) st.roads[roadKey(ra, rb)] = 1; } }
+  st.friends = d.friends || [];
+  for (i = 0; i < st.friends.length; i++) {
+    var f = st.friends[i];
+    if (typeof f.metLoc === "number" && f.metLoc >= 0 && f.metLoc < 9) f.metLoc = homeId(f.metLoc);
+    if (typeof f.homeLoc === "number" && f.homeLoc >= 0 && f.homeLoc < 9) f.homeLoc = homeId(f.homeLoc);
+    if (f.status === "memorial" && !f.cause) { f.cause = "age"; f.hist.push({ d: f.diedDay || f.metDay, t: "寿命をまっとうした" }); }
+    if (typeof f.sick !== "number") f.sick = 0;
+    if (typeof f.inj !== "number") f.inj = 0;
+    if (typeof f.skill !== "string") f.skill = "";
+    if (typeof f.skillLv !== "number") f.skillLv = 0;
+  }
+  var day = Math.floor(st.steps / DAY_STEPS) + 1;
+  st.gen = 1;
+  st.kuuBorn = Math.max(1, day - 10);
+  st.kuuLife = 100 + rnd(50);
+  for (i = 0; i < st.settlements.length; i++) {
+    var fnd = makePerson({ role: "founder", settle: st.settlements[i], loc: st.settlements[i].region, skill: pick(SKILL_KEYS), skillLv: 2, notable: 1 });
+    st.settlements[i].founderUid = fnd.uid;
+    st.settlements[i].leaderUid = fnd.uid;
+    if (!st.homeSettle) st.homeSettle = st.settlements[i].name;
+  }
+  return st;
+}
+function roadKey(a, b) { return a < b ? "r" + a + "_" + b : "r" + b + "_" + a; }
 function jlog(t, imp, icon) {
   S.journal.push({ d: dayOf(), t: t, imp: imp ? 1 : 0, ic: icon || "・" });
   while (S.journal.length > 300) S.journal.shift();
@@ -426,7 +614,8 @@ function jlog(t, imp, icon) {
 function chron(t) { S.chronicle.push({ d: dayOf(), t: t }); }
 function stampCount() { var n = 0, k; for (k in S.visited) { if (S.visited.hasOwnProperty(k) && S.visited[k]) n++; } return n; }
 function travFriends() { var out = [], i; for (i = 0; i < S.friends.length; i++) if (S.friends[i].status === "travel") out.push(S.friends[i]); return out; }
-function totalPop() { var n = 0, i; for (i = 0; i < S.regionPop.length; i++) n += S.regionPop[i]; for (i = 0; i < S.settlements.length; i++) n += S.settlements[i].pop; return n; }
+function totalPop() { var n = 0, k, i; for (k in S.regions) { if (S.regions.hasOwnProperty(k)) n += S.regions[k].pop; } for (i = 0; i < S.settlements.length; i++) n += S.settlements[i].pop; return n; }
+function regionPopNow(id) { var rs = S.regions[id]; return rs ? rs.pop : 0; }
 function settlementAt(loc) { var i; for (i = 0; i < S.settlements.length; i++) if (S.settlements[i].region === loc) return S.settlements[i]; return null; }
 function groupAt(loc) { var i; for (i = 0; i < S.groups.length; i++) if (S.groups[i].region === loc) return S.groups[i]; return null; }
 function ruinAt(loc) { var i; for (i = 0; i < S.ruins.length; i++) if (S.ruins[i].region === loc) return S.ruins[i]; return null; }
@@ -443,6 +632,208 @@ function gainExp(n) {
   }
 }
 
+/* ============ v3: PEOPLE, DEATH, KNOWLEDGE, LINEAGE ============ */
+var PEOPLE_CAP = 140, FRIENDS_CAP = 160;
+function settlementByName(nm) { var i; for (i = 0; i < S.settlements.length; i++) if (S.settlements[i].name === nm) return S.settlements[i]; return null; }
+function personByUid(uid) { var i; for (i = 0; i < S.people.length; i++) if (S.people[i].uid === uid) return S.people[i]; return null; }
+function friendByUid(uid) { var i; for (i = 0; i < S.friends.length; i++) if (S.friends[i].uid === uid) return S.friends[i]; return null; }
+function makePerson(o) {
+  var p = { uid: S.nextPid++, key: o.key || "", name: o.name || pick(NICKS), bornDay: (typeof o.bornDay === "number") ? o.bornDay : Math.max(1, dayOf() - 8 - rnd(30)),
+    lifespan: o.lifespan || (75 + rnd(55)), loc: (typeof o.loc === "number") ? o.loc : S.loc, settle: o.settle || "",
+    occ: o.occ || "住人", skill: o.skill || "", skillLv: o.skillLv || 0, role: o.role || "folk",
+    parentUid: o.parentUid || 0, parentName: o.parentName || "", children: [], diedDay: 0, cause: "",
+    sick: 0, notable: o.notable ? 1 : 0, taught: 0, kuuChild: o.kuuChild ? 1 : 0, hist: [{ d: dayOf(), t: o.histNote || "記録に現れた" }] };
+  if (!p.key) { var rs = S.regions[p.loc]; var pool = rs ? rs.sp : null; p.key = pool && pool.length ? pool[rnd(pool.length)] : "Lmori"; }
+  if (p.skill && p.occ === "住人") p.occ = occForSkill(p.skill);
+  S.people.push(p);
+  return p;
+}
+function isNotableP(p) {
+  if (p.notable || p.kuuChild || p.taught) return true;
+  if (p.role === "founder" || p.role === "leader" || p.role === "kuu") return true;
+  var i;
+  for (i = 0; i < p.children.length; i++) { var c = personByUid(p.children[i]); if (c && isNotableP(c)) return true; }
+  return false;
+}
+function childNotable(p) {
+  var i;
+  for (i = 0; i < p.children.length; i++) { var c = personByUid(p.children[i]); if (c && isNotableP(c)) return true; }
+  return false;
+}
+function markParentStub(p) {
+  if (!p.parentUid) return;
+  var i;
+  for (i = 0; i < S.stubs.length; i++) if (S.stubs[i].uid === p.parentUid) S.stubs[i].keep = 1;
+  var par = personByUid(p.parentUid);
+  if (par && !par.diedDay) par.notable = 1;
+}
+function killPerson(p, cause) {
+  if (p.diedDay) return;
+  p.diedDay = dayOf(); p.cause = cause; p.sick = 0;
+  S.stats.deaths++;
+  if (cause === "ill") S.stats.illDeaths++;
+  if (cause === "dis") S.stats.disDeaths++;
+  p.hist.push({ d: dayOf(), t: CAUSES[cause] + "で星になった（" + (dayOf() - p.bornDay) + "歳）" });
+  var st = p.settle ? settlementByName(p.settle) : null;
+  if (st && p.skill) {
+    var holders = 0, i2;
+    for (i2 = 0; i2 < S.people.length; i2++) { var q = S.people[i2]; if (q !== p && !q.diedDay && q.settle === p.settle && q.skill === p.skill && q.skillLv > 0) holders++; }
+    var kn = knowOf(st);
+    if (holders === 0 && kn[p.skill] >= 2) {
+      kn[p.skill]--;
+      chron("「" + st.name + "」で " + SKILLS[p.skill] + " の技の持ち主が亡くなり、技が少し失われた");
+      jlog(SKILLS[p.skill] + " の技が少し失われた…", 0, "▽");
+    }
+  }
+  if (st && st.leaderUid === p.uid) {
+    var succ = null, i3;
+    for (i3 = 0; i3 < S.people.length; i3++) { var c3 = S.people[i3]; if (c3 !== p && !c3.diedDay && c3.settle === st.name && dayOf() - c3.bornDay >= 10) { if (!succ || c3.skillLv > succ.skillLv) succ = c3; } }
+    if (succ) {
+      succ.role = "leader"; succ.occ = "村長"; succ.notable = 1;
+      st.leaderUid = succ.uid;
+      chron("「" + st.name + "」の新しい村長に " + succ.name + " がなった");
+    } else st.leaderUid = 0;
+  }
+  if (S.partnerUid === p.uid) S.partnerUid = 0;
+  if (isNotableP(p) || childNotable(p)) { p.notable = 1; markParentStub(p); return; }
+  if (p.children.length) {
+    var names = [], i4;
+    for (i4 = 0; i4 < p.children.length; i4++) { var cc = personByUid(p.children[i4]); if (cc) names.push(cc.name); }
+    S.stubs.push({ uid: p.uid, name: p.name, deathAge: dayOf() - p.bornDay, occ: p.occ, home: p.settle || locName(p.loc), childNames: names.join("・"), childUids: p.children.slice(0), gen: S.gen, keep: 0, diedDay: dayOf() });
+  }
+  var ix = S.people.indexOf(p);
+  if (ix >= 0) S.people.splice(ix, 1);
+}
+function killFriend(f, cause, disType) {
+  if (f.status === "memorial") return;
+  f.status = "memorial"; f.diedDay = dayOf(); f.cause = cause; f.sick = 0;
+  S.stats.deaths++;
+  if (cause === "ill") S.stats.illDeaths++;
+  if (cause === "dis") S.stats.disDeaths++;
+  var sp = spFromKey(f.key);
+  var ct = cause === "age" ? "星になった（" + (dayOf() - f.metDay) + "日いっしょだった）" : (cause === "ill" ? "病気で星になった" : (cause === "dis" ? (disType || "災害") + "で星になった" : "戦いの傷がもとで星になった"));
+  f.hist.push({ d: dayOf(), t: ct });
+  jlog((sp ? sp.name : "") + "「" + f.nick + "」が" + (cause === "age" ? "星になった。ありがとう。" : ct + "…ありがとう。"), 1, "★");
+  if (S._digest) S._digest.death++;
+}
+function kuuAge() { return dayOf() - S.kuuBorn; }
+function kuuDie(cause) {
+  var prevGen = S.gen;
+  S.lineage.push({ gen: prevGen, key: S.kuuKey, baseKey: S.kuuBaseKey, bornDay: S.kuuBorn, diedDay: dayOf(), cause: cause, lv: S.lv, skill: S.kuuSkill });
+  if (S.kuuPid) { var pp = personByUid(S.kuuPid); if (pp && !pp.diedDay) { pp.diedDay = dayOf(); pp.cause = cause; pp.hist.push({ d: dayOf(), t: "クー" + prevGen + "世として星になった（" + CAUSES[cause] + "）" }); } }
+  if (S.kuuFid) { var pf = friendByUid(S.kuuFid); if (pf && pf.status === "lineage") { pf.diedDay = dayOf(); pf.cause = cause; } }
+  S.stats.deaths++;
+  if (cause === "ill") S.stats.illDeaths++;
+  if (cause === "dis") S.stats.disDeaths++;
+  chron("クー" + prevGen + "世は " + CAUSES[cause] + " で星になった（Lv" + S.lv + "・" + kuuAge() + "歳）");
+  jlog("クー" + prevGen + "世が星になった…（" + CAUSES[cause] + "）", 1, "★");
+  if (S._digest) { S._digest.death++; S._digest.succ++; }
+  var child = null, i;
+  var kids = [];
+  for (i = 0; i < S.people.length; i++) if (S.people[i].kuuChild && !S.people[i].diedDay && S.people[i].role !== "kuu") kids.push(S.people[i]);
+  kids.sort(function (a, b) { return a.bornDay - b.bornDay; });
+  for (i = 0; i < kids.length; i++) { if (dayOf() - kids[i].bornDay >= 5) { child = kids[i]; break; } }
+  if (!child && kids.length) child = kids[0];
+  var newLv = Math.max(1, Math.floor(S.lv / 2));
+  var inhSkill = S.kuuSkill, inhLv = Math.max(0, S.kuuSkillLv - 1);
+  S.kuuPid = 0; S.kuuFid = 0;
+  if (child) {
+    child.role = "kuu"; child.notable = 1;
+    S.kuuPid = child.uid;
+    S.kuuKey = "KUUC"; S.kuuBaseKey = child.key;
+    S.kuuBorn = child.bornDay; S.kuuLife = child.lifespan;
+    jlog("子ども「" + child.name + "」が首輪のランプを受け継いだ", 1, "★");
+    chron("「" + child.name + "」が意思を継いでクー" + (prevGen + 1) + "世になった");
+  } else {
+    var bestF = null, tf = travFriends();
+    for (i = 0; i < tf.length; i++) { if (!bestF || (dayOf() - tf[i].metDay) > (dayOf() - bestF.metDay)) bestF = tf[i]; }
+    if (bestF) {
+      bestF.status = "lineage";
+      bestF.hist.push({ d: dayOf(), t: "クーの意思を継いでクー" + (prevGen + 1) + "世になった" });
+      S.kuuFid = bestF.uid;
+      S.kuuKey = bestF.key; S.kuuBaseKey = "";
+      S.kuuBorn = bestF.bornDay; S.kuuLife = bestF.lifespan;
+      jlog("仲間「" + bestF.nick + "」が意思を継いで旅立った", 1, "★");
+      chron("仲間「" + bestF.nick + "」がクー" + (prevGen + 1) + "世になった");
+    } else {
+      var home = S.homeSettle ? settlementByName(S.homeSettle) : largestSettlement();
+      var youth = makePerson({ role: "kuu", settle: home ? home.name : "", loc: home ? home.region : S.loc, notable: 1, bornDay: Math.max(1, dayOf() - 5), lifespan: 100 + rnd(50), histNote: "クーの意思を継ぐ若者として選ばれた" });
+      S.kuuPid = youth.uid;
+      S.kuuKey = "KUU"; S.kuuBaseKey = "";
+      S.kuuBorn = youth.bornDay; S.kuuLife = youth.lifespan;
+      jlog("故郷の若者が首輪のランプを受け継いだ", 1, "★");
+      chron("若者「" + youth.name + "」がクー" + (prevGen + 1) + "世になった");
+    }
+  }
+  S.gen = prevGen + 1;
+  S.lv = newLv; S.exp = 0;
+  S.hp = maxHp();
+  S.kuuSkill = inhSkill; S.kuuSkillLv = inhLv;
+  S.keepsake += 1;
+  S.kuuSick = 0; S.kuuInj = 0; S.resting = 0;
+  S.lastSucc = { gen: S.gen, prevCause: cause, prevGen: prevGen, day: dayOf() };
+  S.succFxUntil = S.steps + DAY_STEPS;
+  S.nowAct = "クー" + S.gen + "世の旅が始まる";
+  setAct("social", 6);
+  markParentStub({ parentUid: 0 });
+}
+function illnessDeathChance(medLv, ageRatio, epi) {
+  var c = ageRatio > 0.75 ? 0.10 : 0.045;
+  c *= (1 - 0.13 * (medLv || 0));
+  if (epi) c *= 1.5;
+  return Math.max(0.004, c);
+}
+function pruneRecords() {
+  var i;
+  for (i = S.stubs.length - 1; i >= 0; i--) {
+    var sb = S.stubs[i];
+    if (sb.keep) continue;
+    var livingDesc = 0, j;
+    for (j = 0; j < sb.childUids.length; j++) { var cp = personByUid(sb.childUids[j]); if (cp && !cp.diedDay) livingDesc = 1; }
+    if (!livingDesc && S.gen - sb.gen >= 2) { S.stubs.splice(i, 1); S.stats.pruned++; }
+  }
+  if (S.people.length > PEOPLE_CAP) {
+    var guard = 0;
+    while (S.people.length > PEOPLE_CAP && guard++ < 60) {
+      var idx = -1;
+      for (i = 0; i < S.people.length; i++) { if (S.people[i].role === "folk" && !isNotableP(S.people[i]) && S.people[i].uid !== S.kuuPid) { idx = i; break; } }
+      if (idx < 0) break;
+      S.people.splice(idx, 1);
+      S.stats.pruned++;
+    }
+  }
+  if (S.people.length > 260) {
+    var g3 = 0;
+    while (S.people.length > 260 && g3++ < 80) {
+      var hi2 = -1, hiAge = 1e9;
+      for (i = 0; i < S.people.length; i++) {
+        var hp = S.people[i];
+        if (hp.diedDay > 0 && !hp.kuuChild && hp.role !== "kuu" && hp.uid !== S.kuuPid && hp.diedDay < hiAge) { hiAge = hp.diedDay; hi2 = i; }
+      }
+      if (hi2 < 0) break;
+      var hper = S.people[hi2];
+      var hnames = [], hj;
+      for (hj = 0; hj < hper.children.length; hj++) { var hc = personByUid(hper.children[hj]); if (hc) hnames.push(hc.name); }
+      S.stubs.push({ uid: hper.uid, name: hper.name, deathAge: hper.diedDay - hper.bornDay, occ: hper.occ, home: hper.settle || locName(hper.loc), childNames: hnames.join("・"), childUids: hper.children.slice(0), gen: S.gen, keep: childNotable(hper) ? 1 : 0, diedDay: hper.diedDay });
+      S.people.splice(hi2, 1);
+      S.stats.pruned++;
+    }
+  }
+  if (S.friends.length > FRIENDS_CAP) {
+    var g2 = 0;
+    while (S.friends.length > FRIENDS_CAP && g2++ < 60) {
+      var fi = -1;
+      for (i = 0; i < S.friends.length; i++) { var f = S.friends[i]; if (f.status === "memorial" && (f.diedDay - f.metDay) < 1 && f.uid !== S.kuuFid) { fi = i; break; } }
+      if (fi < 0) break;
+      S.friends.splice(fi, 1);
+      S.stats.pruned++;
+    }
+  }
+  while (S.trail.length > 300) S.trail.shift();
+  var horizon = dayOf() - 30;
+  while (S.trail.length && S.trail[0].d < horizon) S.trail.shift();
+}
+
 /* ============ SIMULATION ============ */
 function nearestSettleLoc(from) {
   var best = -1, bd = 99, i;
@@ -454,14 +845,37 @@ function nearestSettleLoc(from) {
 }
 function setAct(kind, steps) { S.actKind = kind; S.actUntil = S.steps + (steps || 3); }
 function arrive(loc) {
+  var isNew = !S.regions[loc];
   S.loc = loc;
+  regState(loc);
+  S.trail.push({ loc: loc, d: dayOf() });
+  if (S.trail.length > 300) S.trail.shift();
   if (!S.visited[loc]) {
     S.visited[loc] = 1;
-    jlog(LOCS[loc].n + " に初めて着いた！★スタンプ", 1, "▶");
+    jlog(locName(loc) + " に初めて着いた！★スタンプ", 1, "▶");
+  } else if (isNew) {
+    jlog(locName(loc) + " に初めて着いた！★スタンプ", 1, "▶");
+    S.visited[loc] = 1;
   }
+  var rate = exploreRate();
+  if (rate >= 0.5 && !S.popFlags.expl50) { S.popFlags.expl50 = 1; chron("惑星の半分が見えてきた（探索率50%）"); jlog("世界の半分が見えてきた！", 1, "◉"); }
+  if (rate >= 0.9 && !S.popFlags.expl90) { S.popFlags.expl90 = 1; chron("惑星の果てが見えてきた（探索率90%）"); jlog("惑星の果てが見えてきた！", 1, "◉"); }
   var st = settlementAt(loc);
   if (st) {
     jlog(st.name + "（" + STAGES[st.stage] + "）に着いた", 0, "⌂");
+    if (!S.homeSettle) S.homeSettle = st.name;
+    var greeter = null, gi;
+    if (st.leaderUid) greeter = personByUid(st.leaderUid);
+    if (!greeter || greeter.diedDay) { for (gi = 0; gi < S.people.length; gi++) { if (!S.people[gi].diedDay && S.people[gi].settle === st.name) { greeter = S.people[gi]; break; } } }
+    if (!greeter) greeter = makePerson({ role: "folk", settle: st.name, loc: loc, occ: pick(OCCS), histNote: st.name + " で出迎えた" });
+    if (greeter && !greeter.diedDay) {
+      S.partner = { key: greeter.key, name: greeter.name, uid: greeter.uid, until: S.steps + 8, kind: "person" };
+      S.greetCt[st.name] = (S.greetCt[st.name] || 0) + 1;
+      if (!S.partnerUid && S.greetCt[st.name] >= 6 && greeter.role === "folk") {
+        greeter.role = "partner"; S.partnerUid = greeter.uid;
+        jlog(st.name + " の「" + greeter.name + "」と特に仲良くなった", 1, "♥");
+      }
+    }
     if (st.damage > 0) { setAct("build", 4); S.nowAct = st.name + " の復興を手伝っている"; }
     if (Math.random() < 0.3) {
       S.hp = Math.min(maxHp(), S.hp + Math.floor(maxHp() * 0.2));
@@ -477,18 +891,21 @@ function arrive(loc) {
   if (rn && rn.ancient) jlog("古代の遺跡を見上げた", 0, "▽");
 }
 function moveStep() {
-  var opts = [];
-  if (S.loc > 0) opts.push(S.loc - 1);
-  if (S.loc < LOCS.length - 1) opts.push(S.loc + 1);
+  var opts = neighborsOf(S.loc);
+  if (!opts.length) return;
   var dest = -1, i;
-  for (i = 0; i < opts.length; i++) { if (!S.visited[opts[i]] && Math.random() < 0.7) { dest = opts[i]; break; } }
+  var unexp = [];
+  for (i = 0; i < opts.length; i++) if (!S.regions[opts[i]]) unexp.push(opts[i]);
+  if (unexp.length && Math.random() < 0.55) dest = pick(unexp);
+  if (dest < 0) { for (i = 0; i < opts.length; i++) { if (!S.visited[opts[i]] && Math.random() < 0.7) { dest = opts[i]; break; } } }
   if (dest < 0) dest = pick(opts);
-  S.nowAct = LOCS[dest].n + " へ移動中";
+  S.nowAct = locName(dest) + " へ移動中";
   setAct("run", 2);
   arrive(dest);
 }
 function pickWild(loc) {
-  var list = S.regionSp[loc];
+  var rs = S.regions[loc];
+  var list = rs ? rs.sp : null;
   if (!list || !list.length) return null;
   var tot = 0, i, sp;
   for (i = 0; i < list.length; i++) { sp = spFromKey(list[i]); if (sp) tot += RW[sp.r]; }
@@ -511,21 +928,22 @@ function befriend(sp, how) {
   var f = { uid: S.nextUid++, key: sp.key, nick: nick, metDay: dayOf(), metLoc: S.loc,
     bornDay: dayOf() - age0, lifespan: lifespan, quirk: pick(QUIRKS), status: "travel",
     homeLoc: -1, diedDay: 0, leftDay: 0,
-    hist: [{ d: dayOf(), t: LOCS[S.loc].n + " であった" }, { d: dayOf(), t: how === "battle" ? "戦いのあと仲間になった" : "いっしょに旅をはじめた" }] };
+    hist: [{ d: dayOf(), t: locName(S.loc) + " であった" }, { d: dayOf(), t: how === "battle" ? "戦いのあと仲間になった" : "いっしょに旅をはじめた" }] };
   S.friends.push(f);
   jlog(sp.name + "「" + nick + "」が仲間になった！", 1, "♥");
   setAct("social", 3);
   if (S._digest) S._digest.bef++;
 }
 function faint() {
+  if (S.kuuInj > 0 && Math.random() < 0.15) { kuuDie("hurt"); return; }
   var dest = nearestSettleLoc(S.loc);
   if (dest < 0) dest = S.loc;
-  S.loc = dest;
-  S.visited[dest] = 1;
+  if (dest !== S.loc) { S.loc = dest; S.visited[dest] = 1; S.trail.push({ loc: dest, d: dayOf() }); }
   S.hp = Math.floor(maxHp() * 0.3);
+  S.kuuInj = 3;
   S.resting = 1;
   setAct("rest", 4);
-  jlog("子クーは倒れた…でも大丈夫、運ばれて休んでいる。死なない。", 1, "✚");
+  jlog("クーは倒れてケガをした…近くの集落に運ばれて休んでいる", 1, "✚");
 }
 function encounter() {
   var sp = pickWild(S.loc);
@@ -534,6 +952,7 @@ function encounter() {
   if (!S.spSeen[sp.key]) { S.spSeen[sp.key] = 1; jlog(sp.name + " を初めて見た！", 1, "●"); }
   else S.spSeen[sp.key]++;
   S.nowAct = sp.name + " と出会った";
+  S.partner = { key: sp.key, name: sp.name, uid: 0, until: S.steps + 6, kind: "wild" };
   setAct("social", 2);
   var bf = 0.16 + travFriends().length * 0.01;
   if (Math.random() < bf) { befriend(sp, "peace"); return; }
@@ -553,6 +972,8 @@ function encounter() {
     var dmg2 = sp.atk + rnd(5);
     S.hp -= dmg2;
     jlog(sp.name + " に負けた… " + dmg2 + "ダメージ", 0, "✦");
+    var tf2 = travFriends();
+    if (tf2.length && Math.random() < 0.2) { var hurt = pick(tf2); hurt.inj = 3; jlog("「" + hurt.nick + "」がケガをした", 0, "✚"); }
     if (S.hp <= 0) faint();
   }
 }
@@ -564,7 +985,7 @@ function exploreStep() {
     if (Math.random() < 0.3) { st.growth += 3; jlog(st.name + " の畑仕事を手伝った", 0, "⌂"); gainExp(1); }
     return;
   }
-  S.nowAct = LOCS[S.loc].n + " を探検中";
+  S.nowAct = locName(S.loc) + " を探検中";
   setAct("explore", 2);
   if (Math.random() < 0.5) encounter();
   else if (Math.random() < 0.3) jlog(pick(FLAVOR), 0, "・");
@@ -579,7 +1000,13 @@ function simStep() {
     S.hp += Math.floor(maxHp() * 0.25);
     S.nowAct = "休んで回復中";
     setAct("rest", 2);
-    if (S.hp >= maxHp()) { S.hp = maxHp(); S.resting = 0; jlog("子クーは元気になった！旅を再開", 1, "✚"); }
+    if (S.hp >= maxHp()) { S.hp = maxHp(); S.resting = 0; jlog("クーは元気になった！旅を再開", 1, "✚"); }
+    return;
+  }
+  if (S.kuuSick > 0 && Math.random() < 0.65) {
+    S.hp = Math.min(maxHp(), S.hp + 1);
+    S.nowAct = "病気で休んでいる";
+    setAct("rest", 2);
     return;
   }
   if (h >= 22 || h < 5) {
@@ -598,24 +1025,30 @@ function simStep() {
   var r = Math.random();
   if (r < 0.38) moveStep();
   else if (r < 0.85) exploreStep();
-  else { S.nowAct = LOCS[S.loc].n + " でのんびり"; setAct("wander", 2); if (Math.random() < 0.25) jlog(pick(FLAVOR), 0, "・"); }
+  else { S.nowAct = locName(S.loc) + " でのんびり"; setAct("wander", 2); if (Math.random() < 0.25) jlog(pick(FLAVOR), 0, "・"); }
 }
 function dayTick() {
   var i, f;
   var sn = seasonNow();
   if (sn !== S.lastSeason) { S.lastSeason = sn; jlog(SEASONS[sn] + " がきた", 1, "✿"); }
+  var winter = sn === 3;
+  /* --- traveling companions: aging, illness, injury --- */
   for (i = S.friends.length - 1; i >= 0; i--) {
     f = S.friends[i];
     if (f.status !== "travel") continue;
     var age = dayOf() - f.bornDay;
-    if (age >= f.lifespan) {
-      f.status = "memorial";
-      f.diedDay = dayOf();
-      var sp = spFromKey(f.key);
-      f.hist.push({ d: dayOf(), t: "星になった（" + (dayOf() - f.metDay) + "日いっしょだった）" });
-      jlog((sp ? sp.name : "") + "「" + f.nick + "」が星になった。ありがとう。", 1, "★");
-      if (S._digest) S._digest.death++;
-      continue;
+    if (age >= f.lifespan) { killFriend(f, "age"); continue; }
+    if (f.inj > 0) f.inj--;
+    if (f.sick > 0) {
+      f.sick--;
+      var dch = 0.03 * (S.kuuSkill === "med" ? (1 - 0.15 * S.kuuSkillLv) : 1);
+      if (f.inj > 0) dch += 0.04;
+      if (Math.random() < dch) { killFriend(f, "ill"); continue; }
+      if (f.sick === 0) f.hist.push({ d: dayOf(), t: "病気が治った" });
+    } else if (Math.random() < 0.004 + (winter ? 0.003 : 0) + (S.kuuSick > 0 ? 0.004 : 0)) {
+      f.sick = 2 + rnd(4);
+      f.hist.push({ d: dayOf(), t: "病気にかかった" });
+      jlog("「" + f.nick + "」が病気にかかった…", 0, "✚");
     }
     var stl = settlementAt(S.loc);
     if (stl && dayOf() - f.metDay >= 10 && Math.random() < 0.04) {
@@ -626,11 +1059,89 @@ function dayTick() {
       jlog("「" + f.nick + "」は " + stl.name + " に住むことにした", 1, "⌂");
     }
   }
-  for (i = 0; i < S.regionPop.length; i++) {
-    var cap = 40;
-    S.regionPop[i] += Math.round((cap - S.regionPop[i]) * 0.04) + rnd(3) - 1;
-    S.regionPop[i] = clamp(S.regionPop[i], 3, 60);
+  /* --- home friends can still sicken/die of age --- */
+  for (i = S.friends.length - 1; i >= 0; i--) {
+    f = S.friends[i];
+    if (f.status !== "home") continue;
+    if (dayOf() - f.bornDay >= f.lifespan) killFriend(f, "age");
   }
+  /* --- クー himself: age, illness, injury --- */
+  if (kuuAge() >= S.kuuLife) { kuuDie("age"); }
+  else {
+    if (S.kuuInj > 0) S.kuuInj--;
+    if (S.kuuSick > 0) {
+      S.kuuSick--;
+      var kst = settlementAt(S.loc);
+      var kmed = kst ? knowOf(kst).med : (S.kuuSkill === "med" ? S.kuuSkillLv : 0);
+      var kdch = illnessDeathChance(kmed, kuuAge() / S.kuuLife, kst && kst.epi > 0);
+      if (S.kuuInj > 0) kdch += 0.05;
+      if (Math.random() < kdch) kuuDie("ill");
+      else if (S.kuuSick === 0) jlog("クーの病気が治った", 0, "✚");
+    } else {
+      var kst2 = settlementAt(S.loc);
+      var illCh = 0.005 + (winter ? 0.003 : 0) + (kuuAge() > S.kuuLife * 0.7 ? 0.006 : 0) + (kst2 && kst2.epi > 0 ? 0.05 : 0);
+      if (Math.random() < illCh) { S.kuuSick = 2 + rnd(4); jlog("クーが病気にかかった…", 1, "✚"); }
+    }
+  }
+  /* --- child of クー may be born at a settlement --- */
+  var cst = settlementAt(S.loc);
+  if (cst && dayOf() - S.lastChildDay >= 25 && S.gen >= 1) {
+    var kidsAlive = 0, pi2;
+    for (pi2 = 0; pi2 < S.people.length; pi2++) if (S.people[pi2].kuuChild && !S.people[pi2].diedDay) kidsAlive++;
+    var partnerF = null, tf3 = travFriends();
+    for (pi2 = 0; pi2 < tf3.length; pi2++) if (dayOf() - tf3[pi2].metDay >= 20) { partnerF = tf3[pi2]; break; }
+    var partnerP = S.partnerUid ? personByUid(S.partnerUid) : null;
+    if (partnerP && (partnerP.diedDay || partnerP.settle !== cst.name)) partnerP = null;
+    if (kidsAlive < 3 && (partnerF || partnerP) && Math.random() < 0.05) {
+      var child = makePerson({ role: "child", kuuChild: 1, notable: 1, settle: cst.name, loc: S.loc, bornDay: dayOf(), lifespan: 90 + rnd(50), occ: "こども", parentUid: partnerP ? partnerP.uid : 0, parentName: partnerP ? partnerP.name : (partnerF ? partnerF.nick : ""), histNote: "クー" + S.gen + "世の子どもとして生まれた" });
+      if (partnerP) partnerP.children.push(child.uid);
+      if (partnerF) partnerF.hist.push({ d: dayOf(), t: "子ども「" + child.name + "」が生まれた" });
+      S.lastChildDay = dayOf();
+      S.stats.births++;
+      jlog(cst.name + " でクーの子ども「" + child.name + "」が生まれた！", 1, "♥");
+      chron(cst.name + " でクー" + S.gen + "世の子ども「" + child.name + "」が誕生した");
+    }
+  }
+  /* --- クー learns a skill from settlement knowledge / teachers --- */
+  if (cst) {
+    var kn2 = knowOf(cst), bk = "";
+    for (pi2 = 0; pi2 < SKILL_KEYS.length; pi2++) if (kn2[SKILL_KEYS[pi2]] >= 2) { bk = SKILL_KEYS[pi2]; break; }
+    if (bk && !S.kuuSkill && Math.random() < 0.02) {
+      S.kuuSkill = bk; S.kuuSkillLv = 1;
+      jlog("クーは " + cst.name + " で「" + SKILLS[bk] + "」の技を教わった", 1, "▲");
+    } else if (bk && S.kuuSkill === bk && S.kuuSkillLv < 3 && Math.random() < 0.012) {
+      S.kuuSkillLv++;
+      jlog("クーの「" + SKILLS[bk] + "」の技が上達した（Lv" + S.kuuSkillLv + "）", 0, "▲");
+    }
+  }
+  /* --- named people of the world: aging & illness (global, wherever they are) --- */
+  for (i = S.people.length - 1; i >= 0; i--) {
+    var p = S.people[i];
+    if (p.diedDay || p.role === "kuu") continue;
+    var page2 = dayOf() - p.bornDay;
+    if (page2 >= p.lifespan) { killPerson(p, "age"); continue; }
+    var pst = p.settle ? settlementByName(p.settle) : null;
+    if (p.sick > 0) {
+      p.sick--;
+      var pdch = illnessDeathChance(pst ? knowOf(pst).med : 0, page2 / p.lifespan, pst && pst.epi > 0);
+      if (Math.random() < pdch) { killPerson(p, "ill"); continue; }
+      if (p.sick === 0) p.hist.push({ d: dayOf(), t: "病気が治った" });
+    } else {
+      var pch = 0.006 + (page2 > p.lifespan * 0.7 ? 0.01 : 0) + (winter ? 0.004 : 0) + (pst && pst.pop > 150 ? 0.004 : 0) + (pst && pst.epi > 0 ? 0.06 : 0);
+      if (Math.random() < pch) { p.sick = 2 + rnd(4); if (p.settle === (cst ? cst.name : "")) jlog("「" + p.name + "」が病気にかかった", 0, "✚"); }
+    }
+    if (p.kuuChild && p.occ === "こども" && page2 >= 12) p.occ = "旅人";
+    while (p.hist.length > 8) p.hist.shift();
+  }
+  /* --- wild population drift in discovered regions --- */
+  var rk;
+  for (rk in S.regions) {
+    if (!S.regions.hasOwnProperty(rk)) continue;
+    var rs = S.regions[rk];
+    rs.pop += Math.round((40 - rs.pop) * 0.04) + rnd(3) - 1;
+    rs.pop = clamp(rs.pop, 3, 60);
+  }
+  pruneRecords();
   civDay();
   eventsDay();
 }
@@ -651,16 +1162,19 @@ function largestSettlement() {
   return best;
 }
 function civDay() {
-  var i, g, st;
-  for (i = 0; i < LOCS.length; i++) {
-    if (!groupAt(i) && S.regionPop[i] >= 12 && Math.random() < 0.3) {
-      var pool = S.regionSp[i];
-      var gname = LOCS[i].n + "の群れ";
+  var i, g, st, rk;
+  var discIds = [];
+  for (rk in S.regions) { if (S.regions.hasOwnProperty(rk)) discIds.push(parseInt(rk, 10)); }
+  for (i = 0; i < discIds.length; i++) {
+    var rid = discIds[i];
+    if (!groupAt(rid) && !settlementAt(rid) && S.regions[rid].pop >= 12 && Math.random() < 0.3) {
+      var pool = S.regions[rid].sp;
+      var gname = locName(rid) + "の群れ";
       if (pool && pool.length) { var gsp = spFromKey(pool[rnd(pool.length)]); if (gsp) gname = gsp.name + "の群れ"; }
-      g = { region: i, name: gname, size: 8 + rnd(8), foundedDay: dayOf() };
+      g = { region: rid, name: gname, size: 8 + rnd(8), foundedDay: dayOf() };
       S.groups.push(g);
       jlog(gname + " が生まれた", 1, "●");
-      if (!S.popFlags.firstGroup) { S.popFlags.firstGroup = 1; chron("最初の群れ「" + gname + "」が " + LOCS[i].n + " に生まれた"); }
+      if (!S.popFlags.firstGroup) { S.popFlags.firstGroup = 1; chron("最初の群れ「" + gname + "」が " + locName(rid) + " に生まれた"); }
       if (S._digest) S._digest.group++;
     }
   }
@@ -670,17 +1184,20 @@ function civDay() {
     if (g.size > 45) g.size = 45;
     if (g.size >= 22 && dayOf() - g.foundedDay >= 3 && !settlementAt(g.region)) {
       var rn = ruinAt(g.region);
-      st = { name: settleName(), region: g.region, foundedDay: dayOf(), pop: g.size, stage: 0, growth: 10, buildings: [], specialty: "", damage: 0, hits: 0, dmgT: 0, bousai: 0 };
+      st = { name: settleName(), region: g.region, foundedDay: dayOf(), pop: g.size, stage: 0, growth: 10, buildings: [], specialty: "", damage: 0, hits: 0, dmgT: 0, bousai: 0, know: knowDefault(0), epi: 0, founderUid: 0, leaderUid: 0 };
       S.settlements.push(st);
       S.groups.splice(i, 1);
+      var fnd = makePerson({ role: "founder", settle: st.name, loc: st.region, skill: pick(SKILL_KEYS), skillLv: 2, notable: 1, occ: "開拓者", histNote: "集落「" + st.name + "」を建てた" });
+      st.founderUid = fnd.uid; st.leaderUid = fnd.uid;
+      if (!S.homeSettle) S.homeSettle = st.name;
       if (rn) {
         S.ruins.splice(S.ruins.indexOf(rn), 1);
         jlog("遺跡に新しい集落「" + st.name + "」が生まれた！", 1, "⌂");
         chron("遺跡「" + rn.name + "」の地に集落「" + st.name + "」が再び生まれた");
       } else {
         jlog("集落「" + st.name + "」が誕生した！", 1, "⌂");
-        if (!S.popFlags.firstSettle) { S.popFlags.firstSettle = 1; chron("最初の集落「" + st.name + "」が " + LOCS[st.region].n + " に誕生した"); }
-        else chron("集落「" + st.name + "」が " + LOCS[st.region].n + " に誕生した");
+        if (!S.popFlags.firstSettle) { S.popFlags.firstSettle = 1; chron("最初の集落「" + st.name + "」が " + locName(st.region) + " に誕生した"); }
+        else chron("集落「" + st.name + "」が " + locName(st.region) + " に誕生した");
       }
       if (S._digest) S._digest.settle++;
     }
@@ -688,11 +1205,13 @@ function civDay() {
   for (i = 0; i < S.settlements.length; i++) {
     st = S.settlements[i];
     st.pop += rnd(3) - 1 + (st.stage >= 2 ? 1 : 0) + 1;
+    if (st.epi > 0) { st.epi--; st.pop -= 1 + rnd(3); if (st.epi === 0) jlog("「" + st.name + "」の流行り病が収まった", 0, "✚"); }
     st.pop = clamp(st.pop, 3, 400);
     if (st.damage > 0) {
       st.dmgT++;
       st.growth += 3;
-      if (st.dmgT >= 2) {
+      var needDays = knowOf(st).build >= 3 ? 1 : 2;
+      if (st.dmgT >= needDays) {
         st.damage = 0; st.dmgT = 0;
         jlog("「" + st.name + "」が復興した！", 1, "⌂");
         chron("「" + st.name + "」が災害から復興した");
@@ -726,13 +1245,40 @@ function civDay() {
       jlog("「" + st.name + "」の名産は " + st.specialty, 0, "⌂");
       chron("「" + st.name + "」の名産「" + st.specialty + "」が評判になり始めた");
     }
+    /* --- teaching & knowledge (runs whether or not クー is here) --- */
+    var kn = knowOf(st), ki, residents = [];
+    for (ki = 0; ki < S.people.length; ki++) { var rp = S.people[ki]; if (!rp.diedDay && rp.settle === st.name && rp.role !== "kuu") residents.push(rp); }
+    for (ki = 0; ki < SKILL_KEYS.length; ki++) {
+      var sk = SKILL_KEYS[ki], holder = null, learner = null, ri;
+      for (ri = 0; ri < residents.length; ri++) {
+        if (residents[ri].skill === sk && residents[ri].skillLv > 0 && (!holder || residents[ri].skillLv > holder.skillLv)) holder = residents[ri];
+      }
+      if (holder && holder.skillLv > kn[sk]) {
+        for (ri = 0; ri < residents.length; ri++) { if (residents[ri] !== holder && dayOf() - residents[ri].bornDay < dayOf() - holder.bornDay) { learner = residents[ri]; break; } }
+        if ((learner || st.pop >= 12) && Math.random() < 0.18) {
+          kn[sk]++;
+          holder.taught = 1; holder.notable = 1;
+          if (learner && !learner.skill && Math.random() < 0.3) { learner.skill = sk; learner.skillLv = 1; learner.occ = occForSkill(sk); }
+          if (learner && Math.random() < 0.25) chron("「" + st.name + "」で " + holder.name + " が " + learner.name + " に「" + SKILLS[sk] + "」の技を伝えた");
+          else if (Math.random() < 0.2) jlog("「" + st.name + "」で「" + SKILLS[sk] + "」の技が広まった", 0, "▲");
+        }
+      } else if (!holder && kn[sk] > knowDefault(st.stage)[sk] && Math.random() < 0.03) {
+        kn[sk]--;
+      }
+    }
+    if (st.pop >= 20 && residents.length < 3 && Math.random() < 0.05) {
+      makePerson({ role: "folk", settle: st.name, loc: st.region, occ: pick(OCCS), skill: Math.random() < 0.3 ? pick(SKILL_KEYS) : "", skillLv: 1, histNote: st.name + " の住人になった" });
+    }
   }
-  for (i = 0; i < LOCS.length - 1; i++) {
-    var a = settlementAt(i), b = settlementAt(i + 1), key = "r" + i;
-    if (a && b && a.stage >= 1 && b.stage >= 1 && !S.roads[key] && Math.random() < 0.2) {
-      S.roads[key] = 1;
-      chron("「" + a.name + "」と「" + b.name + "」の間に道ができた");
-      jlog(a.name + " ― " + b.name + " に道ができた", 1, "⌒");
+  for (i = 0; i < S.settlements.length; i++) {
+    var sa = S.settlements[i], nb = neighborsOf(sa.region), ni;
+    for (ni = 0; ni < nb.length; ni++) {
+      var sb = settlementAt(nb[ni]);
+      if (sb && sa.stage >= 1 && sb.stage >= 1 && !S.roads[roadKey(sa.region, sb.region)] && Math.random() < 0.06) {
+        S.roads[roadKey(sa.region, sb.region)] = 1;
+        chron("「" + sa.name + "」と「" + sb.name + "」の間に道ができた");
+        jlog(sa.name + " ― " + sb.name + " に道ができた", 1, "⌒");
+      }
     }
   }
   var big = largestSettlement();
@@ -743,14 +1289,14 @@ function civDay() {
     if (tp >= marks[m] && !S.popFlags[fk]) { S.popFlags[fk] = 1; chron("世界の総個体数が " + marks[m] + " を超えた"); }
   }
   var dev = 0;
-  for (i = 0; i < S.settlements.length; i++) dev += S.settlements[i].stage >= 3 ? 3 : (S.settlements[i].stage === 2 ? 1 : 0);
+  for (i = 0; i < S.settlements.length; i++) { dev += S.settlements[i].stage >= 3 ? 3 : (S.settlements[i].stage === 2 ? 1 : 0); dev += Math.floor(knowOf(S.settlements[i]).star / 2); }
   S.devPts += dev + Math.floor(tp / 200);
   civCheck();
 }
 function startFestival(region, why) {
   S.festivalFx = { region: region, until: S.steps + DAY_STEPS * 2 };
   var st = settlementAt(region);
-  jlog("「" + (st ? st.name : LOCS[region].n) + "」で" + why + "！", 1, "♪");
+  jlog("「" + (st ? st.name : locName(region)) + "」で" + why + "！", 1, "♪");
   if (S.loc === region) { gainExp(3); S.hp = maxHp(); setAct("social", 4); }
   if (!S.popFlags.firstFest) { S.popFlags.firstFest = 1; chron("初めてのお祭りが開かれた"); }
 }
@@ -772,12 +1318,18 @@ function civCheck() {
     jlog("空への挑戦が始まった！", 1, "☆");
     if (S._digest) S._digest.civ++;
   } else if (S.civStage === 3 && S.devPts >= CIV_TH[4]) {
-    S.civStage = 4;
-    S.moonOutpost = 1;
-    S.launchUntil = S.steps + DAY_STEPS;
-    chron("ロケットの打ち上げ成功！月に前哨地ができた ―― 時代は「" + ERAS[4] + "」へ");
-    jlog("ロケット打ち上げ成功！月に前哨地！", 1, "☆");
-    if (S._digest) S._digest.civ++;
+    if (exploreRate() >= 0.9) {
+      S.civStage = 4;
+      S.moonOutpost = 1;
+      S.launchUntil = S.steps + DAY_STEPS;
+      chron("ロケットの打ち上げ成功！月に前哨地ができた ―― 時代は「" + ERAS[4] + "」へ");
+      jlog("ロケット打ち上げ成功！月に前哨地！", 1, "☆");
+      if (S._digest) S._digest.civ++;
+    } else if (!S.popFlags.launchWait) {
+      S.popFlags.launchWait = 1;
+      chron("ロケットの準備は整ったが、まだ見ぬ大地が多すぎる ― 打ち上げは惑星の探索が進むまで見送られた");
+      jlog("打ち上げは探索が進むまでおあずけ…", 0, "☆");
+    }
   }
   if (S.glyph < GLYPH_LORE.length && S.ruins.length && S.civStage >= S.glyph + 1) {
     chron("古代文字の解読が進んだ：" + GLYPH_LORE[S.glyph]);
@@ -789,34 +1341,46 @@ function ruinSettlement(st, why) {
   S.ruins.push({ region: st.region, name: st.name, day: dayOf(), ancient: 0 });
   var idx = S.settlements.indexOf(st);
   if (idx >= 0) S.settlements.splice(idx, 1);
-  var i;
-  for (i = 0; i < LOCS.length - 1; i++) {
-    var key = "r" + i;
-    if (S.roads[key] && (i === st.region || i + 1 === st.region)) delete S.roads[key];
+  var i, key;
+  for (key in S.roads) {
+    if (!S.roads.hasOwnProperty(key)) continue;
+    var parts = key.substring(1).split("_");
+    if (parseInt(parts[0], 10) === st.region || parseInt(parts[1], 10) === st.region) delete S.roads[key];
   }
+  for (i = 0; i < S.people.length; i++) {
+    var rp2 = S.people[i];
+    if (!rp2.diedDay && rp2.settle === st.name) { rp2.settle = ""; rp2.hist.push({ d: dayOf(), t: "故郷「" + st.name + "」を失った" }); }
+  }
+  if (S.homeSettle === st.name) { var big2 = largestSettlement(); S.homeSettle = big2 ? big2.name : ""; }
   chron("集落「" + st.name + "」は " + why + " で遺跡になった");
   jlog("「" + st.name + "」は遺跡になった…", 1, "▽");
   if (S._digest) S._digest.ruin++;
 }
 var DIS_TYPES = { "湖": ["洪水", "嵐"], "湖畔": ["洪水", "嵐"], "山": ["地震", "噴火"], "洞窟": ["地震", "噴火"], "雪原": ["猛吹雪"], "平原": ["嵐", "隕石"], "草原": ["嵐", "干ばつ"], "森": ["嵐", "山火事"] };
-function disasterDay(force) {
+function disasterDay(force, forceRegion) {
   if (!force) {
     if (dayOf() < 12) return;
     if (dayOf() - S.lastDisaster < 25) return;
     if (Math.random() > 0.05) return;
   }
-  var weights = [], i, tot = 0;
-  for (i = 0; i < LOCS.length; i++) { var w = settlementAt(i) ? 3 : 1; weights.push(w); tot += w; }
-  var roll = Math.random() * tot, region = 0;
-  for (i = 0; i < LOCS.length; i++) { roll -= weights[i]; if (roll <= 0) { region = i; break; } }
-  var types = DIS_TYPES[LOCS[region].terr] || ["嵐"];
+  var ids = [], i, tot = 0;
+  for (var rk in S.regions) { if (S.regions.hasOwnProperty(rk)) ids.push(parseInt(rk, 10)); }
+  if (!ids.length) return;
+  var region;
+  if (typeof forceRegion === "number") region = forceRegion;
+  else {
+    var roll = Math.random() * ids.reduce(function (a, id) { return a + (settlementAt(id) ? 3 : 1); }, 0);
+    region = ids[0];
+    for (i = 0; i < ids.length; i++) { roll -= settlementAt(ids[i]) ? 3 : 1; if (roll <= 0) { region = ids[i]; break; } }
+  }
+  var types = DIS_TYPES[regionInfo(region).terr] || ["嵐"];
   var type = pick(types);
   S.lastDisaster = dayOf();
   S.disFx = { region: region, type: type, until: S.steps + DAY_STEPS * 2 };
   if (S._digest) S._digest.dis++;
   var st = settlementAt(region);
-  jlog(type + " が " + LOCS[region].n + " を襲った！", 1, "⚠");
-  chron(LOCS[region].n + " を " + type + " が襲った");
+  jlog(type + " が " + locName(region) + " を襲った！", 1, "⚠");
+  chron(locName(region) + " を " + type + " が襲った");
   if (st) {
     st.pop = clamp(st.pop - Math.floor(st.pop * (0.2 + Math.random() * 0.2)), 3, 400);
     st.growth = Math.max(0, st.growth - Math.floor(20 + Math.random() * 40));
@@ -825,17 +1389,30 @@ function disasterDay(force) {
       var lost = st.buildings.pop();
       jlog("「" + st.name + "」の " + lost + " が壊れた…", 1, "⚠");
     }
-    if (st.stage === 0 && st.hits >= 2 && st.pop <= 8) { ruinSettlement(st, type); }
+    if (st.stage === 0 && st.hits >= 2 && st.pop <= 8) { ruinSettlement(st, type); st = null; }
   }
-  S.regionPop[region] = clamp(S.regionPop[region] - 8, 3, 60);
-  if (region > 0) S.regionPop[region - 1] = clamp(S.regionPop[region - 1] + 4, 3, 60);
-  if (region < LOCS.length - 1) S.regionPop[region + 1] = clamp(S.regionPop[region + 1] + 4, 3, 60);
+  var rs = S.regions[region];
+  if (rs) rs.pop = clamp(rs.pop - 8, 3, 60);
+  var nbs = neighborsOf(region), ni;
+  for (ni = 0; ni < nbs.length; ni++) { var nr = S.regions[nbs[ni]]; if (nr) nr.pop = clamp(nr.pop + 4, 3, 60); }
+  /* --- individuals present roll for survival (nobody is immune) --- */
+  for (i = S.people.length - 1; i >= 0; i--) {
+    var dp = S.people[i];
+    if (dp.diedDay || dp.role === "kuu" || dp.loc !== region) continue;
+    if (Math.random() < (dp.sick > 0 ? 0.16 : 0.10)) killPerson(dp, "dis");
+  }
+  for (i = S.friends.length - 1; i >= 0; i--) {
+    var df = S.friends[i];
+    var there = (df.status === "travel" && S.loc === region) || (df.status === "home" && df.homeLoc === region);
+    if (!there) continue;
+    if (Math.random() < 0.05) killFriend(df, "dis", type);
+    else df.hist.push({ d: dayOf(), t: type + " から逃げのびた" });
+  }
   if (S.loc === region) {
-    jlog("子クーは救助と復興を手伝った！", 1, "✚");
+    if (Math.random() < 0.05) { kuuDie("dis"); return; }
+    jlog("クーは救助と復興を手伝った！", 1, "✚");
     gainExp(4);
     setAct("build", 5);
-    var tf = travFriends(), fi;
-    for (fi = 0; fi < tf.length; fi++) tf[fi].hist.push({ d: dayOf(), t: type + " から逃げのびた" });
   }
 }
 function eventsDay() {
@@ -843,42 +1420,60 @@ function eventsDay() {
   if (S.caravan) {
     var cr = S.caravan;
     if (dayOf() >= cr.untilDay) {
-      var opts = [], i2;
-      for (i2 = 0; i2 < S.settlements.length; i2++) if (Math.abs(S.settlements[i2].region - cr.region) === 1) opts.push(S.settlements[i2].region);
+      var opts = [], i2, cnb = neighborsOf(cr.region);
+      for (i2 = 0; i2 < S.settlements.length; i2++) if (cnb.indexOf(S.settlements[i2].region) >= 0) opts.push(S.settlements[i2].region);
       if (opts.length && Math.random() < 0.7) { cr.region = pick(opts); cr.untilDay = dayOf() + 3; if (cr.region === S.loc) jlog("旅のキャラバンがやってきた", 0, "●"); }
       else if (Math.random() < 0.3) { S.caravan = null; }
       else cr.untilDay = dayOf() + 2;
     }
   }
+  if (S.settlements.length && Math.random() < 0.012) {
+    var epiSt = pick(S.settlements);
+    if (epiSt.stage >= 1 && !(epiSt.epi > 0)) {
+      epiSt.epi = 3 + rnd(3);
+      jlog("「" + epiSt.name + "」で流行り病が発生…", 1, "✚");
+      chron("「" + epiSt.name + "」で流行り病が発生した");
+      if (S._digest) S._digest.ill++;
+    }
+  }
   if (Math.random() > 0.09) return;
   var ev = rnd(8), i, st;
+  var discIds2 = [];
+  for (var rk2 in S.regions) { if (S.regions.hasOwnProperty(rk2)) discIds2.push(parseInt(rk2, 10)); }
+  if (!discIds2.length) return;
   if (ev === 0) {
-    var region = rnd(LOCS.length);
+    var region = pick(discIds2);
     var seed = S.worldSeed + dayOf() * 1000 + S.migSeq * 77;
     S.migSeq++;
     var nsp = spFromSeed(seed);
-    S.regionSp[region].push("G" + seed);
-    while (S.regionSp[region].length > 9) S.regionSp[region].splice(1, 1);
-    jlog("見たことのない生き物「" + nsp.name + "」が " + LOCS[region].n + " にやってきた！", 1, "➤");
-    chron("新しい種「" + nsp.name + "」が " + LOCS[region].n + " に移り住んだ");
+    var rrs = regState(region);
+    rrs.sp.push("G" + seed);
+    while (rrs.sp.length > 9) rrs.sp.splice(1, 1);
+    jlog("見たことのない生き物「" + nsp.name + "」が " + locName(region) + " にやってきた！", 1, "➤");
+    chron("新しい種「" + nsp.name + "」が " + locName(region) + " に移り住んだ");
     if (S._digest) S._digest.mig++;
   } else if (ev === 1) {
-    var r2 = rnd(LOCS.length);
+    var r2 = pick(discIds2);
     if (!ruinAt(r2) && !settlementAt(r2)) {
       S.ruins.push({ region: r2, name: "古代の遺跡", day: dayOf(), ancient: 1 });
-      jlog(LOCS[r2].n + " で古代の遺跡が見つかった！", 1, "▽");
-      chron(LOCS[r2].n + " で古代文明の遺跡が発見された");
+      jlog(locName(r2) + " で古代の遺跡が見つかった！", 1, "▽");
+      chron(locName(r2) + " で古代文明の遺跡が発見された");
     }
   } else if (ev === 2) {
     st = largestSettlement();
     if (st) startFestival(st.region, "お祭り騒ぎ");
   } else if (ev === 3) {
     st = largestSettlement();
-    if (st) { st.growth += 15; jlog("「" + st.name + "」に天才が生まれたらしい", 0, "☆"); chron("「" + st.name + "」に天才が生まれ、発展が加速した"); }
+    if (st) {
+      st.growth += 15;
+      var genius = makePerson({ role: "folk", settle: st.name, loc: st.region, skill: pick(SKILL_KEYS), skillLv: 3, notable: 1, histNote: "「" + st.name + "」に生まれた天才と噂された" });
+      jlog("「" + st.name + "」に天才「" + genius.name + "」が生まれたらしい", 0, "☆");
+      chron("「" + st.name + "」に天才が生まれ、発展が加速した");
+    }
   } else if (ev === 4) {
-    var r4 = rnd(LOCS.length);
-    S.regionPop[r4] = clamp(S.regionPop[r4] - 6, 3, 60);
-    jlog(LOCS[r4].n + " は干ばつ気味…", 0, "⚠");
+    var r4 = pick(discIds2);
+    S.regions[r4].pop = clamp(S.regions[r4].pop - 6, 3, 60);
+    jlog(locName(r4) + " は干ばつ気味…", 0, "⚠");
   } else if (ev === 5) {
     S.auroraDay = dayOf();
     jlog("今夜はオーロラが見えそう", 1, "☆");
@@ -897,21 +1492,47 @@ function eventsDay() {
 
 /* ============ CANVAS: SPRITES & SCENE ============ */
 var _sprCache = {};
-function sprCanvas(map, pal) {
-  var key = map.join("/") + "|" + pal.M + pal.S + (pal.P || "");
+function shadeOf(hex, f) {
+  var n = parseInt(hex.substring(1), 16);
+  var r = clamp(Math.round(((n >> 16) & 255) * f), 0, 255), g = clamp(Math.round(((n >> 8) & 255) * f), 0, 255), b = clamp(Math.round((n & 255) * f), 0, 255);
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+function sprCanvas(map, pal, sp) {
+  var key = map.join("/") + "|" + pal.M + pal.S + (pal.P || "") + "|" + (sp ? (sp.mark || 0) + ":" + (sp.belly || 0) : "");
   if (_sprCache[key]) return _sprCache[key];
+  var CS = 4;
   var cv = document.createElement("canvas");
-  cv.width = map[0].length * 2; cv.height = map.length * 2;
+  cv.width = map[0].length * CS; cv.height = map.length * CS;
   var c = cv.getContext("2d"), x, y, ch, col;
-  for (y = 0; y < map.length; y++) for (x = 0; x < map[0].length; x++) {
+  var rows = map.length, cols = map[0].length;
+  for (y = 0; y < rows; y++) for (x = 0; x < cols; x++) {
     ch = map[y].charAt(x);
     if (ch === ".") continue;
-    col = (ch === "K") ? "#0f380f" : pal[ch];
+    col = (ch === "K") ? "#0f380f" : (ch === "L") ? "#ffe082" : pal[ch];
+    if (ch === "M" && sp && sp.belly && y >= rows - 3) col = shadeOf(col, 1.25);
     c.fillStyle = col;
-    c.fillRect(x * 2, y * 2, 2, 2);
+    c.fillRect(x * CS, y * CS, CS, CS);
+    c.fillStyle = shadeOf(col === "#0f380f" ? "#306230" : col, 0.72);
+    c.fillRect(x * CS + CS - 1, y * CS + CS - 1, 1, 1);
+    c.fillRect(x * CS, y * CS + CS - 1, CS - 1, 1);
+    if (ch === "K") { c.fillStyle = "#ffffff"; c.fillRect(x * CS + 1, y * CS + 1, 1, 1); }
+  }
+  if (sp && sp.mark) {
+    var mx = Math.floor(cols / 2);
+    for (y = 0; y < rows; y++) { if (map[y].charAt(mx) === "M") { c.fillStyle = pal.S; c.fillRect(mx * CS + 1, y * CS + 1, 2, 2); if (sp.mark === 2) c.fillRect((mx - 1) * CS + 1, y * CS + 1, 2, 2); break; } }
   }
   _sprCache[key] = cv;
   return cv;
+}
+function kuuSp() {
+  if (!S || !S.kuuKey || S.kuuKey === "KUU") return { key: "KUU", name: "子クー", map: KUU_MAP2, pal: { M: "#b07a45", S: "#6d4c41", P: "#6d4c41" }, size: 1.1, mark: 0, belly: 1 };
+  if (S.kuuKey === "KUUC") {
+    var base = spFromKey(S.kuuBaseKey || "Lmori");
+    return { key: "KUUC", name: "子クー", map: KUU_MAP2, pal: base ? base.pal : { M: "#b07a45", S: "#6d4c41", P: "#6d4c41" }, size: 1.1, mark: 0, belly: 1 };
+  }
+  var sp = spFromKey(S.kuuKey);
+  if (sp) return sp;
+  return { key: "KUU", name: "子クー", map: KUU_MAP2, pal: { M: "#b07a45", S: "#6d4c41", P: "#6d4c41" }, size: 1.1, mark: 0, belly: 1 };
 }
 function skyColor() {
   var h = new Date().getHours();
@@ -925,7 +1546,7 @@ function weatherAt(loc) {
   var d = dayOf();
   var seed = d * 17 + loc * 7 + Math.floor(d / 3) * 13;
   var arr = ["晴れ", "晴れ", "晴れ", "くもり", "雨"];
-  if (LOCS[loc].terr === "雪原" || seasonNow() === 3) arr = ["晴れ", "くもり", "雪", "雪", "晴れ"];
+  if (regionInfo(loc).terr === "雪原" || seasonNow() === 3) arr = ["晴れ", "くもり", "雪", "雪", "晴れ"];
   if (S.disFx && S.disFx.region === loc) return "嵐";
   return arr[((seed % arr.length) + arr.length) % arr.length];
 }
@@ -957,9 +1578,10 @@ function sceneBgKey() {
   return [S.loc, seasonNow(), isNight() ? 1 : 0, st ? st.stage : -1, st ? st.buildings.join(",") : "", st ? st.damage : 0, gp ? 1 : 0, rn ? 1 : 0, (S.festivalFx && S.festivalFx.region === S.loc) ? 1 : 0, (S.caravan && S.caravan.region === S.loc) ? 1 : 0].join("|");
 }
 function buildSceneBg() {
-  if (!_bgCv) { _bgCv = document.createElement("canvas"); _bgCv.width = 320; _bgCv.height = 180; }
+  if (!_bgCv) { _bgCv = document.createElement("canvas"); _bgCv.width = 640; _bgCv.height = 360; }
   var c = _bgCv.getContext("2d");
-  var loc = S.loc, terr = LOCS[loc].terr, season = seasonNow(), night = isNight(), winter = season === 3;
+  c.setTransform(2, 0, 0, 2, 0, 0);
+  var loc = S.loc, terr = regionInfo(loc).terr, season = seasonNow(), night = isNight(), winter = season === 3;
   R2(c, 0, 0, 320, 180, skyColor());
   if (night) {
     var sx = [20, 70, 130, 200, 260, 300, 45, 160, 230], sy = [12, 25, 8, 18, 10, 28, 35, 30, 38], si;
@@ -1044,32 +1666,31 @@ var actors = [];
 var particles = [];
 var actorsLoc = -1;
 var frameN = 0;
-var KUU_SP = { key: "KUU", name: "子クー", map: KUU_MAP, pal: KUU_PAL, size: 1.25 };
 function mkActor(kind, sp, x, y, ref) {
   return { kind: kind, sp: sp, x: x, y: y, tx: x, ty: y, st: "wander", t: rnd(20), spd: 0.4, flip: 0, ref: ref || null, bub: "", seed: rnd(1000) };
 }
 function buildActors() {
   actors = []; particles = [];
   actorsLoc = S.loc;
-  actors.push(mkActor("kuu", KUU_SP, 60, 148, null));
+  actors.push(mkActor("kuu", kuuSp(), 60, 148, null));
   var tf = travFriends(), i;
   for (i = 0; i < tf.length && i < 6; i++) {
     var sp = spFromKey(tf[i].key);
     if (sp) actors.push(mkActor("friend", sp, 96 + i * 26, 150 + (i % 2) * 8, tf[i]));
   }
-  var list = S.regionSp[S.loc] || [];
-  var nw = groupAt(S.loc) ? 4 : 3;
-  for (i = 0; i < nw && list.length; i++) {
-    var key = list[(Math.floor(S.steps / 6) + i) % list.length];
-    var wsp = spFromKey(key);
-    if (wsp) actors.push(mkActor("wild", wsp, 40 + rnd(220), 132 + rnd(34), null));
+  if (S.partner && S.steps < S.partner.until) {
+    var psp = spFromKey(S.partner.key);
+    if (psp) actors.push(mkActor("partner", psp, 210, 146, S.partner.uid ? personByUid(S.partner.uid) : null));
   }
   var st = settlementAt(S.loc);
   if (st) {
-    var nf = Math.min(3, st.stage + 1);
-    for (i = 0; i < nf && list.length; i++) {
-      var fsp = spFromKey(list[(i * 2 + 1) % list.length]);
-      if (fsp) actors.push(mkActor("folk", fsp, 90 + i * 55, 128 + rnd(16), null));
+    for (i = 0; i < S.people.length; i++) {
+      var cp = S.people[i];
+      if (cp.kuuChild && !cp.diedDay && cp.settle === st.name) {
+        var csp = spFromKey(cp.key);
+        if (csp) { var small = { key: csp.key, name: csp.name, map: csp.map, pal: csp.pal, size: (csp.size || 1) * 0.72, mark: csp.mark, belly: csp.belly }; actors.push(mkActor("partner", small, 180, 154, cp)); }
+        break;
+      }
     }
   }
 }
@@ -1085,50 +1706,44 @@ function nearestActor(a, kinds) {
   return best;
 }
 function chooseTarget(a) {
-  var st = settlementAt(S.loc);
-  var disasterHere = S.disFx && S.disFx.region === S.loc;
   var festivalHere = S.festivalFx && S.festivalFx.region === S.loc;
-  var gatherNight = (S.meteorDay === dayOf() && hourOf() >= 17) || (S.auroraDay === dayOf() && hourOf() >= 17);
   a.bub = "";
+  if (a.ref && a.ref.sick > 0) { a.st = "rest"; a.tx = a.x; a.ty = a.y; return; }
   if (a.kind === "kuu") {
+    if (S.kuuSick > 0) { a.st = "rest"; a.tx = 66; a.ty = 150; return; }
     var k = S.actKind;
     if (k === "sleep" || k === "rest" || S.steps < S.actUntil && (k === "sleep" || k === "rest")) { a.st = "rest"; a.tx = 66; a.ty = 150; return; }
     if (k === "run" && S.steps < S.actUntil + 2) { a.st = "run"; a.tx = a.x < 160 ? 288 : 26; a.ty = 140 + rnd(24); return; }
     if ((k === "build" || k === "help") && S.steps < S.actUntil + 2) { a.st = "build"; a.tx = 120 + rnd(110); a.ty = 128 + rnd(14); return; }
     if (k === "social" && S.steps < S.actUntil + 2) {
-      var tgt = nearestActor(a, ["friend", "wild"]);
+      var tgt = nearestActor(a, ["friend", "partner"]);
       if (tgt) { a.st = "meet"; a.tx = tgt.x + (a.x < tgt.x ? -22 : 22); a.ty = tgt.y; return; }
     }
+    if (festivalHere) { a.st = "play"; a.tx = 110 + rnd(100); a.ty = 136 + rnd(22); return; }
     a.st = Math.random() < 0.25 ? "run" : "wander";
     a.tx = 24 + rnd(270); a.ty = 128 + rnd(38);
     return;
   }
-  if (a.kind === "friend") {
-    var kuu = actorByKind("kuu");
-    if (kuu && kuu.st === "meet") { a.st = "meet"; a.tx = kuu.x + (a.x < kuu.x ? 24 : -24); a.ty = kuu.y + 2; return; }
-    if (Math.random() < 0.18) {
-      var other = nearestActor(a, ["friend", "wild"]);
-      if (other) { a.st = "play"; a.tx = other.x; a.ty = other.y; return; }
+  if (a.kind === "partner") {
+    var kuu2 = actorByKind("kuu");
+    if (S.actKind === "build" && S.steps < S.actUntil + 2) { a.st = "build"; a.tx = 100 + rnd(130); a.ty = 128 + rnd(14); return; }
+    if (kuu2) {
+      if (Math.random() < 0.4) { a.st = "meet"; a.tx = kuu2.x + (a.x < kuu2.x ? 26 : -26); a.ty = kuu2.y + 1; return; }
+      if (Math.random() < 0.2) { a.st = "play"; a.tx = kuu2.x + rnd(41) - 20; a.ty = kuu2.y + rnd(9) - 4; return; }
+      a.st = "wander"; a.tx = clamp(kuu2.x + rnd(61) - 30, 16, 300); a.ty = clamp(kuu2.y + rnd(11) - 5, 126, 170); return;
     }
-    if (kuu) { a.st = "wander"; a.tx = clamp(kuu.x + ((a.seed % 5) - 2) * 22 + rnd(17) - 8, 16, 300); a.ty = clamp(kuu.y + rnd(13) - 4, 126, 170); return; }
     a.st = "wander"; a.tx = 24 + rnd(270); a.ty = 128 + rnd(38);
     return;
   }
-  if (a.kind === "wild") {
-    if (disasterHere) { a.st = "run"; a.tx = a.x < 160 ? 4 : 316; a.ty = 150; return; }
-    if (festivalHere || gatherNight) { a.st = "play"; a.tx = 130 + rnd(60); a.ty = 138 + rnd(20); return; }
-    if (groupAt(S.loc)) { a.st = "wander"; a.tx = 118 + rnd(70); a.ty = 132 + rnd(22); return; }
-    if (Math.random() < 0.2) {
-      var o2 = nearestActor(a, ["wild", "kuu", "friend"]);
-      if (o2) { a.st = "meet"; a.tx = o2.x + (a.x < o2.x ? -20 : 20); a.ty = o2.y; return; }
-    }
-    a.st = "wander"; a.tx = 20 + rnd(280); a.ty = 128 + rnd(38);
-    return;
+  /* friend */
+  var kuu = actorByKind("kuu");
+  if (kuu && kuu.st === "meet") { a.st = "meet"; a.tx = kuu.x + (a.x < kuu.x ? 24 : -24); a.ty = kuu.y + 2; return; }
+  if (Math.random() < 0.18) {
+    var other = nearestActor(a, ["friend", "partner"]);
+    if (other) { a.st = "play"; a.tx = other.x; a.ty = other.y; return; }
   }
-  /* folk */
-  if (st && st.damage > 0) { a.st = "build"; a.tx = 90 + rnd(140); a.ty = 126 + rnd(12); return; }
-  if (festivalHere) { a.st = "play"; a.tx = 120 + rnd(80); a.ty = 136 + rnd(18); return; }
-  a.st = "wander"; a.tx = 70 + rnd(180); a.ty = 124 + rnd(20);
+  if (kuu) { a.st = "wander"; a.tx = clamp(kuu.x + ((a.seed % 5) - 2) * 22 + rnd(17) - 8, 16, 300); a.ty = clamp(kuu.y + rnd(13) - 4, 126, 170); return; }
+  a.st = "wander"; a.tx = 24 + rnd(270); a.ty = 128 + rnd(38);
 }
 function actorTick(a) {
   a.t--;
@@ -1143,8 +1758,10 @@ function actorTick(a) {
     if (a.st === "run" && frameN % 5 === 0) particles.push({ x: a.x, y: a.y + 2, t: 8, kind: "dust" });
   } else if (a.st === "meet") {
     a.bub = (Math.floor(frameN / 8) % 2 === 0) ? "♥" : "♪";
-    var p = nearestActor(a, ["kuu", "friend", "wild", "folk"]);
+    var p = nearestActor(a, ["kuu", "friend", "partner"]);
     if (p) a.flip = p.x < a.x ? 1 : 0;
+  } else if (a.st === "rest" && ((a.kind === "kuu" && S.kuuSick > 0) || (a.ref && a.ref.sick > 0))) {
+    a.bub = (Math.floor(frameN / 10) % 3 === 0) ? "…" : "";
   } else if (a.st === "rest") {
     a.bub = (Math.floor(frameN / 10) % 3 === 0) ? "Z" : "";
   } else if (a.st === "build") {
@@ -1152,7 +1769,7 @@ function actorTick(a) {
   } else a.bub = "";
 }
 function drawActor(c, a) {
-  var spr = sprCanvas(a.sp.map, a.sp.pal);
+  var spr = sprCanvas(a.sp.map, a.sp.pal, a.sp);
   var w = Math.round(a.sp.map[0].length * 3.4 * (a.sp.size || 1));
   var h = Math.round(a.sp.map.length * 3.4 * (a.sp.size || 1));
   var hop = (a.st === "play") ? Math.abs(Math.sin(frameN * 0.45 + a.seed)) * 4 : ((a.st === "wander" || a.st === "run") ? Math.abs(Math.sin(frameN * 0.5 + a.seed)) * 1.6 : 0);
@@ -1165,6 +1782,12 @@ function drawActor(c, a) {
     c.restore();
   } else {
     c.drawImage(spr, a.x - w / 2, dy, w, h);
+  }
+  if (a.kind === "kuu") {
+    var lx = a.x + (a.flip ? -w * 0.30 : w * 0.30), ly = dy + h * 0.42;
+    c.fillStyle = "#ffe082"; c.fillRect(lx - 1.5, ly - 1.5, 3, 3);
+    c.fillStyle = "rgba(255,224,130,.35)"; c.fillRect(lx - 3, ly - 3, 6, 6);
+    if (S.succFxUntil > S.steps) { c.fillStyle = "#fff"; c.font = "10px monospace"; c.fillText("★", a.x - 4, dy - 8 - (frameN % 12)); }
   }
   if (a.bub) {
     var bx = a.x + 8, by = dy - 13;
@@ -1179,14 +1802,24 @@ function drawScene() {
   var c = cv.getContext("2d");
   if (sceneBgKey() !== _bgKey || actorsLoc !== S.loc) { buildSceneBg(); if (actorsLoc !== S.loc) buildActors(); }
   if (!actors.length) buildActors();
+  var sig = S.kuuKey + "|" + travFriends().map(function (x) { return x.uid; }).join(",") + "|" + (S.partner ? S.partner.key : "");
+  if (sig !== drawScene._sig) { drawScene._sig = sig; buildActors(); }
+  if (S.partner && S.steps >= S.partner.until) { S.partner = null; buildActors(); }
   frameN++;
   var i;
   for (i = 0; i < actors.length; i++) actorTick(actors[i]);
   var shakeX = 0, shakeY = 0;
   if (S.disFx && S.disFx.region === S.loc) { shakeX = rnd(3) - 1; shakeY = rnd(2); }
   c.save();
+  c.setTransform(2, 0, 0, 2, 0, 0);
   c.translate(shakeX, shakeY);
-  c.drawImage(_bgCv, 0, 0);
+  c.drawImage(_bgCv, 0, 0, 320, 180);
+  var terrNow = regionInfo(S.loc).terr;
+  if ((terrNow === "湖" || terrNow === "湖畔") && seasonNow() !== 3) {
+    c.strokeStyle = "rgba(255,255,255,.55)"; c.beginPath();
+    for (i = 0; i < 5; i++) { var sx2 = (i * 61 + frameN * 2) % 300 + 6, sy2 = 96 + (i * 23) % 62; c.moveTo(sx2, sy2); c.lineTo(sx2 + 9, sy2); }
+    c.stroke();
+  }
   if (S.dreamUntil > S.steps) {
     c.fillStyle = "rgba(40,30,90,.45)"; c.fillRect(0, 0, 320, 180);
     c.fillStyle = "#fdf6d8"; c.font = "12px monospace";
@@ -1232,108 +1865,330 @@ function drawScene() {
 var _mapBg = null, _mapKey = "";
 var mapKuu = { x: MAP_POS[0][0], y: MAP_POS[0][1] };
 function mapBgKey() {
-  var parts = [seasonNow()], i;
-  for (i = 0; i < LOCS.length; i++) {
-    var st = settlementAt(i), rn = ruinAt(i);
-    parts.push(st ? (st.stage + ":" + st.buildings.join(",") + ":" + st.damage) : (rn ? "R" : "-"));
-  }
-  for (i = 0; i < LOCS.length - 1; i++) parts.push(S.roads["r" + i] ? 1 : 0);
+  var parts = [seasonNow(), S.pan ? S.pan.x + "," + S.pan.y : "0,0"], i, k;
+  var ids = [];
+  for (k in S.regions) { if (S.regions.hasOwnProperty(k)) ids.push(k); }
+  ids.sort();
+  parts.push(ids.join("."));
+  for (i = 0; i < S.settlements.length; i++) { var st = S.settlements[i]; parts.push(st.region + ":" + st.stage + ":" + st.buildings.join(",") + ":" + st.damage + ":" + (st.epi > 0 ? 1 : 0)); }
+  for (i = 0; i < S.groups.length; i++) parts.push("g" + S.groups[i].region);
+  for (i = 0; i < S.ruins.length; i++) parts.push("r" + S.ruins[i].region);
+  for (k in S.roads) { if (S.roads.hasOwnProperty(k) && S.roads[k]) parts.push(k); }
   parts.push(S.civStage); parts.push(S.moonOutpost);
   return parts.join("|");
 }
+var CELL = 80, VIEW_W = 8, VIEW_H = 6;
+function panDef() { var x = clamp(regX(S.loc) - 3, 0, GRID_W - VIEW_W), y = clamp(regY(S.loc) - 2, 0, GRID_H - VIEW_H); return { x: x, y: y }; }
+function panMap(dx, dy) {
+  if (!S.pan) S.pan = panDef();
+  S.pan.x = clamp(S.pan.x + dx, 0, GRID_W - VIEW_W);
+  S.pan.y = clamp(S.pan.y + dy, 0, GRID_H - VIEW_H);
+  _mapKey = "";
+  saveAdv(); drawMap();
+}
+function panHome() { S.pan = panDef(); _mapKey = ""; saveAdv(); drawMap(); }
+function cellPx(id) { if (!S.pan) S.pan = panDef(); return [(regX(id) - S.pan.x) * CELL, (regY(id) - S.pan.y) * CELL]; }
+function isFrontier(id) {
+  if (S.regions[id]) return false;
+  var nb = neighborsOf(id), i;
+  for (i = 0; i < nb.length; i++) if (S.regions[nb[i]]) return true;
+  return false;
+}
+var TERR_COL = { "平原": "#a8c256", "草原": "#8fbf4d", "森": "#5da24f", "湖畔": "#b9d97a", "湖": "#3f9fd8", "山": "#9aa5a1", "洞窟": "#6a7a72", "雪原": "#eef6fb" };
+function drawCellStatic(c, id, px, py) {
+  var info = regionInfo(id), winter = seasonNow() === 3;
+  if (!S.regions[id]) {
+    R2(c, px, py, CELL, CELL, isFrontier(id) ? "#7a9a6d" : "#55703f");
+    c.fillStyle = "rgba(255,255,255,.75)";
+    var ci;
+    for (ci = 0; ci < 4; ci++) { var cx = px + 8 + (hashStr(id + "c" + ci) % 56), cy = py + 10 + (hashStr(id + "d" + ci) % 54); c.fillRect(cx, cy, 16, 7); }
+    if (isFrontier(id)) { c.fillStyle = "#fdf6d8"; c.font = "bold 22px monospace"; c.fillText("？", px + 30, py + 48); }
+    return;
+  }
+  R2(c, px, py, CELL, CELL, winter && info.terr !== "湖" ? "#dfe9d2" : TERR_COL[info.terr]);
+  c.strokeStyle = "rgba(15,56,15,.18)"; c.strokeRect(px + 0.5, py + 0.5, CELL - 1, CELL - 1);
+  if (info.terr === "森") { treeDraw(c, px + 6, py + 34, seasonNow(), winter); treeDraw(c, px + 44, py + 26, seasonNow(), winter); }
+  else if (info.terr === "山") { c.fillStyle = "#78909c"; c.beginPath(); c.moveTo(px + 8, py + 52); c.lineTo(px + 34, py + 12); c.lineTo(px + 60, py + 52); c.closePath(); c.fill(); R2(c, px + 29, py + 16, 10, 6, "#fff"); }
+  else if (info.terr === "洞窟") { R2(c, px + 18, py + 18, 44, 34, "#37474f"); R2(c, px + 30, py + 30, 20, 22, "#0f380f"); }
+  else if (info.terr === "雪原") { R2(c, px + 6, py + 56, 30, 6, "#ffffff"); R2(c, px + 44, py + 20, 24, 5, "#ffffff"); }
+  else if (info.terr === "湖") { R2(c, px + 8, py + 30, 26, 3, "#dff6ff"); R2(c, px + 42, py + 48, 30, 3, "#dff6ff"); }
+  else if (info.terr === "湖畔") { R2(c, px + 4, py + 52, 34, 16, winter ? "#cfeef7" : "#3f9fd8"); }
+  var rn = ruinAt(id), gp = groupAt(id), st = settlementAt(id);
+  if (rn && !st) { R2(c, px + 24, py + 34, 30, 14, "#8a8a7a"); R2(c, px + 28, py + 24, 7, 10, "#8a8a7a"); c.fillStyle = "#5a5a4a"; c.font = "11px monospace"; c.fillText("▽遺跡", px + 20, py + 64); }
+  if (gp && !st) { c.fillStyle = "#f8b800"; c.beginPath(); c.moveTo(px + 22, py + 48); c.lineTo(px + 44, py + 48); c.lineTo(px + 33, py + 30); c.closePath(); c.fill(); c.fillStyle = "#f89858"; c.beginPath(); c.moveTo(px + 44, py + 48); c.lineTo(px + 62, py + 48); c.lineTo(px + 53, py + 34); c.closePath(); c.fill(); }
+  if (st) {
+    var dmg = st.damage > 0, bx = px + 6, by = py + 40;
+    if (st.stage === 0) { c.fillStyle = "#f8b800"; c.beginPath(); c.moveTo(bx + 4, by + 10); c.lineTo(bx + 26, by + 10); c.lineTo(bx + 15, by - 4); c.closePath(); c.fill(); }
+    else if (st.stage === 1) { houseDraw(c, bx, by - 2, 0.72, "#fff3d6", dmg); houseDraw(c, bx + 30, by - 3, 0.72, "#fff3d6", false); }
+    else if (st.stage === 2) { houseDraw(c, bx - 2, by - 2, 0.72, "#fff3d6", dmg); houseDraw(c, bx + 22, by - 6, 0.85, "#fff3d6", false); houseDraw(c, bx + 48, by - 2, 0.72, "#ffe9c9", false); }
+    else { houseDraw(c, bx - 4, by - 2, 0.72, "#fff3d6", dmg); houseDraw(c, bx + 16, by - 6, 0.85, "#fff3d6", false); houseDraw(c, bx + 40, by - 2, 0.72, "#ffe9c9", false); houseDraw(c, bx + 58, by - 5, 0.78, "#fff3d6", false); }
+    if (st.buildings.indexOf("畑") >= 0) R2(c, px + 4, py + 62, 18, 8, "#8bc34a");
+    if (st.buildings.indexOf("市場") >= 0) R2(c, px + 56, py + 60, 16, 6, "#c33c28");
+    if (st.buildings.indexOf("みまわり塔") >= 0 || st.buildings.indexOf("まもり塔") >= 0) towerDraw(c, px + 62, py + 34, false);
+    if (st.buildings.indexOf("星見の塔") >= 0) towerDraw(c, px + 2, py + 34, true);
+    if (dmg) { R2(c, px + 34, py + 8, 4, 7, "#5a5a4a"); R2(c, px + 40, py + 2, 5, 9, "#8a8a7a"); }
+    c.fillStyle = "#0f380f"; c.font = "bold 10px monospace"; c.fillText(st.name, px + 4, py + 12);
+  }
+  if (S.visited[id]) { c.fillStyle = "#b3541e"; c.font = "bold 11px monospace"; c.fillText("★", px + 66, py + 14); }
+}
 function drawMapStatic(c) {
-  var season = seasonNow(), winter = season === 3;
-  R2(c, 0, 0, 320, 240, winter ? "#cfe0c8" : "#a8c256");
-  var i, j;
-  for (i = 0; i < 40; i++) { var dx = (i * 67) % 320, dy = (i * 43) % 240; R2(c, dx, dy, 3, 2, winter ? "#ffffff" : "#8bac0f"); }
-  R2(c, 176, 84, 44, 30, winter ? "#cfeef7" : "#3f9fd8");
-  for (i = 0; i < LOCS.length - 1; i++) {
-    var a = MAP_POS[i], b = MAP_POS[i + 1];
-    c.strokeStyle = S.roads["r" + i] ? "#8d6e63" : "rgba(90,70,40,.45)";
-    c.lineWidth = S.roads["r" + i] ? 3 : 2;
-    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+  if (!S.pan) S.pan = panDef();
+  R2(c, 0, 0, 640, 480, "#55703f");
+  var vx, vy, id;
+  for (vy = 0; vy < VIEW_H; vy++) for (vx = 0; vx < VIEW_W; vx++) {
+    id = regId(S.pan.x + vx, S.pan.y + vy);
+    drawCellStatic(c, id, vx * CELL, vy * CELL);
+  }
+  var drawn = {};
+  for (var key in S.roads) {
+    if (!S.roads.hasOwnProperty(key) || !S.roads[key]) continue;
+    var parts = key.substring(1).split("_"), ra = parseInt(parts[0], 10), rb = parseInt(parts[1], 10);
+    var pa = cellPx(ra), pb = cellPx(rb);
+    if (pa[0] < -CELL || pa[0] > 640 || pa[1] < -CELL || pa[1] > 480) continue;
+    c.strokeStyle = "#8d6e63"; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(pa[0] + 40, pa[1] + 40); c.lineTo(pb[0] + 40, pb[1] + 40); c.stroke();
     c.lineWidth = 1;
   }
-  for (i = 0; i < LOCS.length; i++) {
-    var p = MAP_POS[i], terr = LOCS[i].terr;
-    if (terr === "森") { treeDraw(c, p[0] - 16, p[1] + 4, season, winter); treeDraw(c, p[0] + 8, p[1] + 2, season, winter); }
-    else if (terr === "山") { c.fillStyle = "#78909c"; c.beginPath(); c.moveTo(p[0] - 12, p[1] + 4); c.lineTo(p[0], p[1] - 12); c.lineTo(p[0] + 12, p[1] + 4); c.closePath(); c.fill(); }
-    else if (terr === "洞窟") { R2(c, p[0] - 8, p[1] - 8, 16, 12, "#37474f"); R2(c, p[0] - 4, p[1] - 3, 8, 7, "#0f380f"); }
-    else if (terr === "雪原") { R2(c, p[0] - 12, p[1] - 2, 24, 6, "#ffffff"); }
-    else if (terr === "湖" || terr === "湖畔") { R2(c, p[0] - 10, p[1] + 1, 20, 3, winter ? "#cfeef7" : "#3f9fd8"); }
-    var st = settlementAt(i), rn = ruinAt(i);
-    if (rn && !st) {
-      R2(c, p[0] - 7, p[1] - 4, 14, 8, "#8a8a7a"); R2(c, p[0] - 5, p[1] - 8, 4, 4, "#8a8a7a");
-      c.fillStyle = "#5a5a4a"; c.font = "8px monospace"; c.fillText("▽", p[0] + 8, p[1] + 2);
-    }
-    if (st) {
-      var dmg = st.damage > 0;
-      if (st.stage === 0) {
-        c.fillStyle = "#f8b800"; c.beginPath(); c.moveTo(p[0] - 7, p[1] + 3); c.lineTo(p[0] + 7, p[1] + 3); c.lineTo(p[0], p[1] - 6); c.closePath(); c.fill();
-      } else if (st.stage === 1) {
-        houseDraw(c, p[0] - 16, p[1] - 4, 0.62, "#fff3d6", dmg); houseDraw(c, p[0] + 2, p[1] - 5, 0.62, "#fff3d6", false);
-      } else if (st.stage === 2) {
-        houseDraw(c, p[0] - 20, p[1] - 4, 0.62, "#fff3d6", dmg); houseDraw(c, p[0] - 6, p[1] - 7, 0.75, "#fff3d6", false); houseDraw(c, p[0] + 10, p[1] - 4, 0.62, "#ffe9c9", false);
-      } else {
-        houseDraw(c, p[0] - 22, p[1] - 4, 0.62, "#fff3d6", dmg); houseDraw(c, p[0] - 10, p[1] - 7, 0.75, "#fff3d6", false); houseDraw(c, p[0] + 3, p[1] - 4, 0.62, "#ffe9c9", false); houseDraw(c, p[0] + 15, p[1] - 7, 0.7, "#fff3d6", false);
-      }
-      if (st.buildings.indexOf("畑") >= 0) R2(c, p[0] - 20, p[1] + 6, 12, 5, "#8bc34a");
-      if (st.buildings.indexOf("市場") >= 0) { R2(c, p[0] + 10, p[1] + 5, 10, 4, "#c33c28"); }
-      if (st.buildings.indexOf("みまわり塔") >= 0 || st.buildings.indexOf("まもり塔") >= 0) towerDraw(c, p[0] + 18, p[1] + 6, false);
-      if (st.buildings.indexOf("星見の塔") >= 0) towerDraw(c, p[0] - 26, p[1] + 6, true);
-      if (dmg) { R2(c, p[0] - 2, p[1] - 18, 3, 5, "#5a5a4a"); R2(c, p[0] + 2, p[1] - 22, 4, 6, "#8a8a7a"); }
-    }
-    if (S.visited[i]) { c.fillStyle = "#b3541e"; c.font = "bold 9px monospace"; c.fillText("★", p[0] - 3, p[1] + 14); }
-  }
-  R2(c, 292, 10, 16, 16, "#fdf6d8");
-  c.strokeStyle = "#0f380f"; c.strokeRect(292.5, 10.5, 15, 15);
-  if (S.moonOutpost) { R2(c, 296, 20, 8, 4, "#cfd8dc"); R2(c, 298, 15, 2, 5, "#c33c28"); }
+  R2(c, 596, 8, 36, 36, "#fdf6d8");
+  c.strokeStyle = "#0f380f"; c.strokeRect(596.5, 8.5, 35, 35);
+  c.fillStyle = "#0f380f"; c.font = "8px monospace"; c.fillText("うちゅう", 599, 20);
+  if (S.moonOutpost) { R2(c, 606, 32, 14, 6, "#cfd8dc"); R2(c, 611, 24, 3, 8, "#c33c28"); }
   _mapKey = mapBgKey();
 }
 function buildMapBg() {
-  if (!_mapBg) { _mapBg = document.createElement("canvas"); _mapBg.width = 320; _mapBg.height = 240; }
+  if (!_mapBg) { _mapBg = document.createElement("canvas"); _mapBg.width = 640; _mapBg.height = 480; }
   drawMapStatic(_mapBg.getContext("2d"));
+}
+function regionActIcon(id) {
+  if (S.disFx && S.disFx.region === id) return "⚠";
+  var st = settlementAt(id);
+  if (st && st.epi > 0) return "✚";
+  if (st && st.damage > 0) return "⌂!";
+  if (S.festivalFx && S.festivalFx.region === id) return "♪";
+  if (hourOf() >= 20 || hourOf() < 5) return "Z";
+  if (st) return "⌂";
+  if (groupAt(id)) return "●";
+  return "・";
+}
+var peekTargets = [];
+function drawLifeLayer(c) {
+  peekTargets = [];
+  var vx, vy, id, i;
+  for (vy = 0; vy < VIEW_H; vy++) for (vx = 0; vx < VIEW_W; vx++) {
+    id = regId(S.pan.x + vx, S.pan.y + vy);
+    if (!S.regions[id]) continue;
+    var px = vx * CELL, py = vy * CELL;
+    var pop = S.regions[id].pop + (settlementAt(id) ? settlementAt(id).pop : 0);
+    var nd = clamp(Math.round(Math.log(pop + 1) / Math.log(2)), 1, 7);
+    c.fillStyle = "rgba(15,56,15,.65)";
+    for (i = 0; i < nd; i++) {
+      var hx = hashStr(id + "x" + i), hy = hashStr(id + "y" + i);
+      var jx = (hx % 56) + ((frameN + hx) % 3) - 1, jy = (hy % 44);
+      c.fillRect(px + 10 + jx, py + 26 + jy, 3, 3);
+    }
+    c.fillStyle = "#0f380f"; c.font = "bold 12px monospace";
+    c.fillText(regionActIcon(id), px + 62, py + 66);
+    peekTargets.push({ gx: regX(id), gy: regY(id), kind: "region", id: id, cx: px + 40, cy: py + 40 });
+  }
+  for (i = 0; i < S.people.length; i++) {
+    var p = S.people[i];
+    if (p.diedDay || p.role === "kuu") continue;
+    if (!(p.notable || p.kuuChild || p.role === "founder" || p.role === "leader" || p.taught)) continue;
+    var ploc = p.loc, pp = cellPx(ploc);
+    if (pp[0] < -CELL || pp[0] > 640 || pp[1] < -CELL || pp[1] > 480) continue;
+    var psp = spFromKey(p.key);
+    if (psp) { var ps = sprCanvas(psp.map, psp.pal, psp); c.drawImage(ps, pp[0] + 26, pp[1] + 44, 26, 16); }
+    c.fillStyle = p.sick > 0 ? "#a03c1e" : "#7a4a00"; c.font = "bold 10px monospace";
+    c.fillText(p.sick > 0 ? "✚" : (p.role === "leader" || p.role === "founder" ? "▲" : (p.skill ? SKILLS[p.skill] : "●")), pp[0] + 30, pp[1] + 40);
+    peekTargets.push({ gx: regX(ploc), gy: regY(ploc), kind: "person", uid: p.uid, cx: pp[0] + 40, cy: pp[1] + 52 });
+  }
+  for (i = 0; i < S.friends.length; i++) {
+    var f = S.friends[i];
+    if (f.status !== "home") continue;
+    var fp = cellPx(f.homeLoc);
+    if (fp[0] < -CELL || fp[0] > 640 || fp[1] < -CELL || fp[1] > 480) continue;
+    var fsp = spFromKey(f.key);
+    if (fsp) { var fs2 = sprCanvas(fsp.map, fsp.pal, fsp); c.drawImage(fs2, fp[0] + 8, fp[1] + 46, 24, 15); }
+    c.fillStyle = "#c33c28"; c.font = "bold 10px monospace"; c.fillText("♥", fp[0] + 14, fp[1] + 42);
+    peekTargets.push({ gx: regX(f.homeLoc), gy: regY(f.homeLoc), kind: "friend", uid: f.uid, cx: fp[0] + 20, cy: fp[1] + 52 });
+  }
+}
+function drawTrail(c) {
+  var i;
+  for (i = 1; i < S.trail.length; i++) {
+    var a = S.trail[i - 1], b = S.trail[i];
+    if (a.loc === b.loc) continue;
+    var age = dayOf() - b.d;
+    if (age > 30) continue;
+    var alpha = age <= 10 ? 0.8 : 0.8 * (1 - (age - 10) / 20);
+    var pa = cellPx(a.loc), pb = cellPx(b.loc);
+    if (pa[0] < -CELL || pa[0] > 640 || pb[0] < -CELL || pb[0] > 640) continue;
+    c.fillStyle = "rgba(179,84,30," + alpha.toFixed(2) + ")";
+    var t;
+    for (t = 0; t <= 3; t++) {
+      var fx = pa[0] + 40 + (pb[0] - pa[0]) * t / 3, fy = pa[1] + 40 + (pb[1] - pa[1]) * t / 3;
+      c.fillRect(fx - 2, fy - 2, 4, 4);
+    }
+  }
 }
 function drawMap() {
   var cv = el("mapCanvas");
   if (!cv || !cv.getContext) return;
   var c = cv.getContext("2d");
+  if (!S.pan) S.pan = panDef();
   if (mapBgKey() !== _mapKey) buildMapBg();
   c.drawImage(_mapBg, 0, 0);
   frameN++;
-  var tgt = MAP_POS[S.loc];
-  var dx = tgt[0] - mapKuu.x, dy = tgt[1] - mapKuu.y;
-  if (Math.abs(dx) + Math.abs(dy) > 130) { mapKuu.x = tgt[0]; mapKuu.y = tgt[1]; }
+  drawTrail(c);
+  drawLifeLayer(c);
+  var tgt = cellPx(S.loc);
+  var dx = tgt[0] + 40 - mapKuu.x, dy = tgt[1] + 40 - mapKuu.y;
+  if (Math.abs(dx) + Math.abs(dy) > 200) { mapKuu.x = tgt[0] + 40; mapKuu.y = tgt[1] + 40; }
   else { mapKuu.x += dx * 0.07; mapKuu.y += dy * 0.07; }
   if (S.caravan) {
-    var cp = MAP_POS[S.caravan.region];
-    R2(c, cp[0] - 6, cp[1] - 14 + Math.sin(frameN * 0.3) * 1.5, 12, 6, "#8d6e63");
-    R2(c, cp[0] - 3, cp[1] - 17 + Math.sin(frameN * 0.3) * 1.5, 6, 3, "#f8b800");
+    var cp = cellPx(S.caravan.region);
+    R2(c, cp[0] + 28, cp[1] + 16 + Math.sin(frameN * 0.3) * 1.5, 24, 10, "#8d6e63");
+    R2(c, cp[0] + 34, cp[1] + 10 + Math.sin(frameN * 0.3) * 1.5, 12, 6, "#f8b800");
   }
   if (S.disFx) {
-    var dp = MAP_POS[S.disFx.region];
-    R2(c, dp[0] - 9, dp[1] - 26, 18, 7, "#546e7a");
-    c.fillStyle = "#fff"; c.font = "bold 9px monospace"; c.fillText("⚠", dp[0] - 3, dp[1] - 20);
+    var dp = cellPx(S.disFx.region);
+    R2(c, dp[0] + 24, dp[1] + 2, 32, 12, "#546e7a");
+    c.fillStyle = "#fff"; c.font = "bold 11px monospace"; c.fillText("⚠", dp[0] + 34, dp[1] + 12);
   }
   if (S.launchUntil > S.steps) {
     var big = largestSettlement();
     if (big) {
-      var bp = MAP_POS[big.region];
-      var ry = bp[1] - 10 - ((S.steps * 24 + frameN) % 60);
-      R2(c, bp[0] - 2, ry, 4, 9, "#f8f8d8"); R2(c, bp[0] - 1, ry + 9, 2, 4, "#f89858");
+      var bp = cellPx(big.region);
+      var ry = bp[1] + 30 - ((S.steps * 24 + frameN) % 90);
+      R2(c, bp[0] + 38, ry, 5, 12, "#f8f8d8"); R2(c, bp[0] + 39, ry + 12, 3, 6, "#f89858");
     }
   }
-  var spr = sprCanvas(KUU_MAP, KUU_PAL);
+  var spr = sprCanvas(kuuSp().map, kuuSp().pal, kuuSp());
   var bob = Math.abs(Math.sin(frameN * 0.4)) * 2;
-  c.drawImage(spr, mapKuu.x - 11, mapKuu.y - 16 - bob, 22, 13);
-  c.fillStyle = "#0f380f"; c.font = "bold 8px monospace"; c.fillText("KUU", mapKuu.x - 8, mapKuu.y + 12);
+  var kw = Math.round(kuuSp().map[0].length * 2.2), kh = Math.round(kuuSp().map.length * 2.2);
+  c.drawImage(spr, mapKuu.x - kw / 2, mapKuu.y - kh - 4 - bob, kw, kh);
+  if (S.kuuSick > 0) { c.fillStyle = "#a03c1e"; c.font = "bold 11px monospace"; c.fillText("✚", mapKuu.x + 8, mapKuu.y - kh - 6); }
+  c.fillStyle = "#0f380f"; c.font = "bold 9px monospace"; c.fillText("クー" + S.gen + "世", mapKuu.x - 12, mapKuu.y + 14);
+  peekTargets.push({ gx: regX(S.loc), gy: regY(S.loc), kind: "kuu", cx: mapKuu.x, cy: mapKuu.y });
+}
+/* ============ PEEK (close-up) ============ */
+var peek = null;
+var peekActors = [];
+function peekSubjectAt(gx, gy) {
+  if (gx < 0 || gy < 0 || gx >= GRID_W || gy >= GRID_H) return null;
+  var id = regId(gx, gy), i;
+  if (id === S.loc) return { kind: "kuu" };
+  for (i = 0; i < S.friends.length; i++) { var f = S.friends[i]; if (f.status === "home" && f.homeLoc === id) return { kind: "friend", uid: f.uid }; }
+  var best = null;
+  for (i = 0; i < S.people.length; i++) {
+    var p = S.people[i];
+    if (p.diedDay || p.role === "kuu" || p.loc !== id) continue;
+    if (p.role === "leader" || p.role === "founder") { best = p; break; }
+    if ((p.notable || p.kuuChild || p.taught) && !best) best = p;
+  }
+  if (best) return { kind: "person", uid: best.uid };
+  if (S.regions[id]) return { kind: "generic", region: id };
+  return null;
+}
+function personActOf(p) {
+  if (p.sick > 0) return "rest";
+  if (hourOf() >= 21 || hourOf() < 5) return "rest";
+  var st = p.settle ? settlementByName(p.settle) : null;
+  if (st && st.damage > 0 && p.skill === "build") return "build";
+  if (p.skill) {
+    var i, learner = false;
+    for (i = 0; i < S.people.length; i++) { var q = S.people[i]; if (q !== p && !q.diedDay && q.settle === p.settle && q.skill !== p.skill) learner = true; }
+    if (learner) return "teach";
+  }
+  return ["wander", "play", "meet", "wander"][(p.uid * 7 + hourOf()) % 4];
+}
+function openPeek(desc) {
+  if (!desc) return;
+  peek = desc;
+  peekActors = [];
+  var title = "", chips = "";
+  if (desc.kind === "kuu") {
+    title = "クー" + S.gen + "世";
+    chips = '<span class="chip">クー' + S.gen + '世</span><span class="chip">' + kuuAge() + '歳</span><span class="chip">旅人</span><span class="chip">' + (S.kuuSick > 0 ? "✚ 病気" : (S.kuuInj > 0 ? "✚ ケガ" : "元気")) + '</span><span class="chip">Lv' + S.lv + '</span>' + (S.kuuSkill ? '<span class="chip">' + SKILLS[S.kuuSkill] + ' Lv' + S.kuuSkillLv + '</span>' : "");
+    peekActors.push(mkActor("kuu", kuuSp(), 320, 268, null));
+    var tf = travFriends();
+    if (tf.length) { var csp = spFromKey(tf[0].key); if (csp) peekActors.push(mkActor("partner", csp, 430, 270, tf[0])); }
+    peek.act = S.kuuSick > 0 ? "rest" : S.actKind;
+    peek.region = S.loc;
+  } else if (desc.kind === "friend") {
+    var f = friendByUid(desc.uid);
+    if (!f) { peek = null; return; }
+    var fsp2 = spFromKey(f.key);
+    title = "「" + f.nick + "」";
+    chips = '<span class="chip">' + esc(fsp2 ? fsp2.name : "") + '</span><span class="chip">' + (dayOf() - f.bornDay) + '歳</span><span class="chip">旅の仲間</span><span class="chip">' + (f.sick > 0 ? "✚ 病気" : "⌂ 定住") + '</span><span class="chip">' + esc(f.quirk) + '</span>';
+    peekActors.push(mkActor("partner", fsp2, 320, 268, f));
+    peek.act = f.sick > 0 ? "rest" : "wander";
+    peek.region = f.homeLoc;
+  } else if (desc.kind === "person") {
+    var p = personByUid(desc.uid);
+    if (!p) { peek = null; return; }
+    var psp2 = spFromKey(p.key);
+    title = "「" + p.name + "」";
+    chips = '<span class="chip">' + esc(psp2 ? psp2.name : "") + '</span><span class="chip">' + (dayOf() - p.bornDay) + '歳</span><span class="chip">' + esc(p.occ) + '</span><span class="chip">' + (p.sick > 0 ? "✚ 病気" : (p.role === "leader" ? "▲ 村長" : (p.role === "founder" ? "▲ 開拓者" : (p.kuuChild ? "♥ クーの子" : "元気")))) + '</span>' + (p.settle ? '<span class="chip">⌂ ' + esc(p.settle) + '</span>' : "");
+    peekActors.push(mkActor("partner", psp2, 320, 268, p));
+    if (personActOf(p) === "teach") {
+      var i2, q2 = null;
+      for (i2 = 0; i2 < S.people.length; i2++) { var cand = S.people[i2]; if (cand !== p && !cand.diedDay && cand.settle === p.settle) { q2 = cand; break; } }
+      if (q2) { var qsp = spFromKey(q2.key); if (qsp) peekActors.push(mkActor("partner", qsp, 420, 272, q2)); }
+    }
+    peek.act = personActOf(p);
+    peek.region = p.loc;
+  } else {
+    var gsp2 = spFromSeed(S.worldSeed + desc.region * 31 + 7);
+    title = "住人のひとり";
+    chips = '<span class="chip">⌂ ' + esc(locName(desc.region)) + '</span><span class="chip">' + regionActIcon(desc.region) + '</span><span class="chip">住人のひとり</span>';
+    peekActors.push(mkActor("partner", gsp2, 320, 268, null));
+    peek.act = ["wander", "play", "meet", "rest"][(desc.region + hourOf()) % 4];
+    peek.region = desc.region;
+  }
+  el("peekTitle").innerHTML = esc(title);
+  el("peekChips").innerHTML = chips;
+  el("peekPanel").className = "panel warm";
+  if (el("peekPanel").scrollIntoView) { try { el("peekPanel").scrollIntoView(); } catch (e) {} }
+}
+function closePeek() { peek = null; peekActors = []; el("peekPanel").className = "panel warm hidden"; }
+function mapTap(gx, gy) { var d = peekSubjectAt(gx, gy); if (d) openPeek(d); return d; }
+function drawPeek() {
+  if (!peek) return;
+  var cv = el("peekCanvas");
+  if (!cv || !cv.getContext) return;
+  var c = cv.getContext("2d");
+  var terr = regionInfo(peek.region || S.loc).terr, winter = seasonNow() === 3;
+  R2(c, 0, 0, 640, 260, skyColor());
+  R2(c, 0, 260, 640, 100, terr === "雪原" || winter ? "#eef6fb" : (terr === "山" ? "#9aa5a1" : (terr === "湖" || terr === "湖畔" ? "#3f9fd8" : "#69b96b")));
+  if (terr === "森") { treeDraw(c, 60, 268, seasonNow(), winter); treeDraw(c, 520, 264, seasonNow(), winter); }
+  var i;
+  for (i = 0; i < peekActors.length; i++) {
+    var a = peekActors[i];
+    a.st = peek.act === "rest" ? "rest" : (peek.act === "build" ? "build" : (peek.act === "teach" || peek.act === "social" ? "meet" : (peek.act === "play" ? "play" : (peek.act === "run" ? "run" : "wander"))));
+    if (i === 0) { a.x = 320; a.y = 300; }
+    var spr = sprCanvas(a.sp.map, a.sp.pal, a.sp);
+    var sc = i === 0 ? 13 : 8;
+    var w = a.sp.map[0].length * sc, h = a.sp.map.length * sc;
+    var hop = a.st === "play" ? Math.abs(Math.sin(frameN * 0.45 + a.seed)) * 10 : (a.st === "wander" || a.st === "run" ? Math.abs(Math.sin(frameN * 0.5 + a.seed)) * 4 : 0);
+    var swy = a.st === "wander" || a.st === "run" ? Math.sin(frameN * 0.22 + a.seed) * 22 : 0;
+    var dy = a.y - h - hop;
+    c.fillStyle = "rgba(15,56,15,.25)"; c.fillRect(a.x - w / 3 + swy, a.y - 2, w * 2 / 3, 5);
+    c.drawImage(spr, a.x - w / 2 + swy, dy, w, h);
+    if (a.kind === "kuu") { c.fillStyle = "#ffe082"; c.fillRect(a.x + w * 0.30 - 3, dy + h * 0.42, 6, 6); }
+    var bub = "";
+    if (a.st === "rest") bub = (Math.floor(frameN / 10) % 3 === 0) ? "Z" : ((a.ref && a.ref.sick > 0) || (a.kind === "kuu" && S.kuuSick > 0) ? "…" : "");
+    else if (a.st === "meet") bub = (Math.floor(frameN / 8) % 2 === 0) ? "♥" : "♪";
+    else if (a.st === "build") bub = (frameN % 9 === 0) ? "✦" : "";
+    if (bub) { c.fillStyle = "#fff"; c.fillRect(a.x + w / 2 - 6 + swy, dy - 30, 26, 22); c.strokeStyle = "#0f380f"; c.strokeRect(a.x + w / 2 - 5.5, dy - 29.5, 25, 21); c.fillStyle = "#c33c28"; c.font = "17px monospace"; c.fillText(bub, a.x + w / 2 + 1 + swy, dy - 13); }
+  }
 }
 var frameTimer = null;
 function frameTick() {
   try {
     if (typeof document !== "undefined" && document.hidden) return;
     if (curScr === "adv") drawScene();
-    else if (curScr === "map") drawMap();
+    else if (curScr === "map") { drawMap(); if (peek) drawPeek(); }
   } catch (e) {}
 }
 function startFrames() {
@@ -1357,7 +2212,10 @@ renderAll();
 function renderAll() { renderAdv(); renderMap(); renderFriends(); renderCamp();}
 function renderAdv() {
 el("nowAct").innerHTML = "▶ <b>" + esc(S.nowAct) + "</b>";
+el("stGen").innerHTML = "クー" + S.gen + "世";
 el("stLv").innerHTML = "Lv" + S.lv;
+el("stSkill").innerHTML = S.kuuSkill ? "／ 技:" + SKILLS[S.kuuSkill] + "Lv" + S.kuuSkillLv : "";
+el("stCond").innerHTML = (S.kuuSick > 0 ? " ✚病気" : "") + (S.kuuInj > 0 ? " ✚ケガ" : "");
 el("stDay").innerHTML = "旅" + dayOf() + "日目";
 el("stSeason").innerHTML = SEASONS[seasonNow()];
 el("stWx").innerHTML = esc(weatherOf());
@@ -1366,10 +2224,10 @@ for (pi = 0; pi < 10; pi++) pips += (pi < pn)? "♥": '<span class="off">♥</sp
 el("hpPips").innerHTML = pips;
 el("stHpText").innerHTML = S.hp + "/" + maxHp();
 el("expBar").style.width = Math.round(S.exp / needExp() * 100) + "%";
-el("stLoc").innerHTML = esc(LOCS[S.loc].n);
-el("stStamps").innerHTML = stampCount() + "/" + LOCS.length;
+el("stLoc").innerHTML = esc(locName(S.loc));
+el("stStamps").innerHTML = stampCount() + "地域";
 el("stCmp").innerHTML = travFriends().length;
-el("worldMini").innerHTML = "世界：約" + totalPop() + "体 ／ 群れ " + S.groups.length + " ／ 集落・町 " + S.settlements.length + " ／ 時代：" + ERAS[S.civStage];
+el("worldMini").innerHTML = "世界：約" + totalPop() + "体 ／ 群れ " + S.groups.length + " ／ 集落・町 " + S.settlements.length + " ／ 時代：" + ERAS[S.civStage] + " ／ 探索 " + Math.floor(exploreRate() * 100) + "%";
 var feed = "", j;
 for (j = S.journal.length - 1; j >= 0 && j >= S.journal.length - 15; j--) {
 feed += '<div><span class="ic">' + esc(S.journal[j].ic || "・") + "</span>" + S.journal[j].d + "日目 " + esc(S.journal[j].t) + "</div>";
@@ -1410,6 +2268,8 @@ if (d.dis) h += '<span class="chip warn">⚠ 災害 ' + d.dis + "</span>";
 if (d.mig) h += '<span class="chip">➤ 新しい種 ' + d.mig + "</span>";
 if (d.ruin) h += '<span class="chip warn">▽ 遺跡化 ' + d.ruin + "</span>";
 if (d.civ) h += '<span class="chip">☆ 文明 ' + d.civ + "</span>";
+if (d.succ) h += '<span class="chip warn">★ 世代交代 ' + d.succ + "</span>";
+if (d.ill) h += '<span class="chip warn">✚ 流行り病 ' + d.ill + "</span>";
 return h;
 }
 function digestHTML() {
@@ -1424,7 +2284,7 @@ return h || "静かに時が過ぎた。";
 function closeIntro() { S.introSeen = 1; saveAdv(); renderAdv();}
 function closeDigest() { S.pendingDigest = null; saveAdv(); renderAdv();}
 function renderMap() {
-el("worldStats").innerHTML = "世界年齢：旅 " + dayOf() + " 日目（" + SEASONS[seasonNow()] + "）／ 推定総個体数：約" + totalPop() + " ／ 群れ：" + S.groups.length + " ／ 集落・町：" + S.settlements.length + " ／ 遺跡：" + S.ruins.length + "<br>文明：<b>" + ERAS[S.civStage] + "</b>（発展 " + S.devPts + ")" + (S.moonOutpost? " ／ ☆ 月の前哨地あり": "") + (S.caravan? " ／ ● キャラバン巡回中": "");
+el("worldStats").innerHTML = "◉ 世界年齢：旅 " + dayOf() + " 日目（" + SEASONS[seasonNow()] + "）<br>♥ 人口：約" + totalPop() + " ／ 群れ：" + S.groups.length + " ／ 集落・町：" + S.settlements.length + " ／ 遺跡：" + S.ruins.length + "<br>▲ 文明：<b>" + ERAS[S.civStage] + "</b>（発展 " + S.devPts + ") ／ 探索率：" + Math.floor(exploreRate() * 100) + "%（" + exploredCount() + "/" + TOTAL_REGIONS + ")" + (S.moonOutpost? " ／ ☆ 月の前哨地あり": "") + (S.caravan? " ／ ● キャラバン巡回中": "") + "<br>★ クー" + S.gen + "世の家系 ／ 先代：" + S.lineage.length + "人 ／ 死亡記録：" + S.stats.deaths + "（病気 " + S.stats.illDeaths + "・災害 " + S.stats.disDeaths + "）";
 var ch = "";
 if (!S.chronicle.length) ch = "<div>まだ大きな出来事はありません。世界は静かに育っています。</div>";
 var i;
@@ -1432,47 +2292,105 @@ for (i = 0; i < S.chronicle.length; i++) ch += "<div>" + S.chronicle[i].d + "日
 el("chronList").innerHTML = ch;
 }
 function friendStatusGlyph(f) {
-if (f.status === "travel") return "▶ 旅してる";
-if (f.status === "home") return "⌂ " + (settlementAt(f.homeLoc)? esc(settlementAt(f.homeLoc).name): LOCS[f.homeLoc]? esc(LOCS[f.homeLoc].n): "故郷") + " にいる";
-return "★ おもいで";
+  if (f.status === "travel") return f.sick > 0 ? "✚ 病気で休み中" : "▶ 旅してる";
+  if (f.status === "home") return "⌂ " + (settlementAt(f.homeLoc) ? esc(settlementAt(f.homeLoc).name) : esc(locName(f.homeLoc))) + " にいる";
+  if (f.status === "lineage") return "★ クーの意思を継いだ";
+  return "★ おもいで（" + (CAUSES[f.cause] || "寿命") + "）";
 }
 function friendDays(f) {
-var end = f.status === "travel"? dayOf(): (f.status === "home"? f.leftDay: f.diedDay);
-return Math.max(0, end - f.metDay);
+  var end = f.status === "travel" ? dayOf() : (f.status === "home" ? f.leftDay : f.diedDay);
+  return Math.max(0, end - f.metDay);
+}
+function friendCard(f) {
+  var sp = spFromKey(f.key);
+  if (!sp) return "";
+  var h = '<div class="card">' + svgPortrait(sp.map, sp.pal, 54);
+  h += '<div class="nm">「' + esc(f.nick) + "」</div>";
+  h += '<div class="small">' + esc(sp.name) + "／" + esc(sp.attr) + "</div>";
+  h += '<div class="small stamp">' + friendStatusGlyph(f) + "</div>";
+  h += '<div class="small">' + f.metDay + "日目 " + esc(locName(f.metLoc)) + " で出会った</div>";
+  h += '<div class="small">いっしょに ' + friendDays(f) + " 日</div>";
+  h += '<div class="small">' + esc(f.quirk) + "</div>";
+  if (f.skill) h += '<div class="small">技：' + SKILLS[f.skill] + " Lv" + f.skillLv + "</div>";
+  h += '<div class="hist">';
+  var hi;
+  for (hi = 0; hi < f.hist.length; hi++) h += f.hist[hi].d + "日目 " + esc(f.hist[hi].t) + "<br>";
+  h += "</div></div>";
+  return h;
+}
+function personCard(p) {
+  var sp = spFromKey(p.key);
+  if (!sp) return "";
+  var age = (p.diedDay || dayOf()) - p.bornDay;
+  var h = '<div class="card">' + svgPortrait(sp.map, sp.pal, 54);
+  h += '<div class="nm">「' + esc(p.name) + "」</div>";
+  h += '<div class="small">' + esc(sp.name) + "／" + esc(p.occ) + "</div>";
+  h += '<div class="small stamp">' + (p.diedDay ? "★ おもいで（" + (CAUSES[p.cause] || "寿命") + "・" + age + "歳）" : (p.kuuChild ? "♥ クーの子" : (p.role === "leader" ? "▲ 村長" : (p.role === "founder" ? "▲ 開拓者" : (p.sick > 0 ? "✚ 病気" : "▶ 生きてる"))))) + "</div>";
+  if (p.settle) h += '<div class="small">⌂ ' + esc(p.settle) + "</div>";
+  if (p.skill) h += '<div class="small">技：' + SKILLS[p.skill] + " Lv" + p.skillLv + "</div>";
+  if (p.parentName) h += '<div class="small">親：' + esc(p.parentName) + "</div>";
+  h += '<div class="hist">';
+  var hi;
+  for (hi = 0; hi < p.hist.length; hi++) h += p.hist[hi].d + "日目 " + esc(p.hist[hi].t) + "<br>";
+  h += "</div></div>";
+  return h;
 }
 function renderFriends() {
-var trav = 0, home = 0, mem = 0, i;
-for (i = 0; i < S.friends.length; i++) {
-if (S.friends[i].status === "travel") trav++;
-else if (S.friends[i].status === "home") home++;
-else mem++;
-}
-el("friendsCount").innerHTML = "出会った友達：" + S.friends.length + " ／ ▶旅 " + trav + " ／ ⌂故郷 " + home + " ／ ★おもいで " + mem;
-var sorted = S.friends.slice(0);
-sorted.sort(function (a, b) { return a.metDay - b.metDay || a.uid - b.uid;});
-var h = "";
-if (!sorted.length) h = "<div>まだ友達はいません。子クーが旅先で出会うのを待とう。</div>";
-for (i = 0; i < sorted.length; i++) {
-var f = sorted[i], sp = spFromKey(f.key);
-if (!sp) continue;
-h += '<div class="card">' + svgPortrait(sp.map, sp.pal, 54);
-h += '<div class="nm">「' + esc(f.nick) + "」</div>";
-h += '<div class="small">' + esc(sp.name) + "／" + esc(sp.attr) + "</div>";
-h += '<div class="small stamp">' + friendStatusGlyph(f) + "</div>";
-h += '<div class="small">' + f.metDay + "日目 " + esc(LOCS[f.metLoc]? LOCS[f.metLoc].n: "") + " で出会った</div>";
-h += '<div class="small">いっしょに ' + friendDays(f) + " 日</div>";
-h += '<div class="small">' + esc(f.quirk) + "</div>";
-h += '<div class="hist">';
-var hi;
-for (hi = 0; hi < f.hist.length; hi++) h += f.hist[hi].d + "日目 " + esc(f.hist[hi].t) + "<br>";
-h += "</div></div>";
-}
-el("friendsList").innerHTML = h;
+  var trav = 0, home = 0, mem = 0, i;
+  for (i = 0; i < S.friends.length; i++) {
+    if (S.friends[i].status === "travel") trav++;
+    else if (S.friends[i].status === "home") home++;
+    else if (S.friends[i].status === "memorial") mem++;
+  }
+  el("friendsCount").innerHTML = "出会った友達：" + S.friends.length + " ／ ▶旅 " + trav + " ／ ⌂故郷 " + home + " ／ ★おもいで " + mem + " ／ 家系：クー" + S.gen + "世（先代 " + S.lineage.length + "人）";
+  var sorted = S.friends.slice(0);
+  sorted.sort(function (a, b) { return a.metDay - b.metDay || a.uid - b.uid; });
+  var h = "";
+  if (!sorted.length && !S.people.length) h = "<div>まだ友達はいません。クーが旅先で出会うのを待とう。</div>";
+  for (i = 0; i < sorted.length; i++) h += friendCard(sorted[i]);
+  var fam = [], nota = [], pi;
+  for (pi = 0; pi < S.people.length; pi++) {
+    var p = S.people[pi];
+    if (p.kuuChild || p.role === "kuu") fam.push(p);
+    else if (isNotableP(p)) nota.push(p);
+  }
+  if (fam.length || S.lineage.length) {
+    h += '<div class="amber" style="margin-top:8px">■ クーの家族と歴代</div>';
+    for (i = 0; i < S.lineage.length; i++) {
+      var L = S.lineage[i];
+      h += '<div class="small">クー' + L.gen + '世 ― ' + L.bornDay + '日目生まれ／' + L.diedDay + '日目に星になった（' + (CAUSES[L.cause] || "寿命") + '・Lv' + L.lv + '）</div>';
+    }
+    for (i = 0; i < fam.length; i++) h += personCard(fam[i]);
+  }
+  if (nota.length) {
+    h += '<div class="amber" style="margin-top:8px">■ 世界の名士（建てた人・教えた人）</div>';
+    var shown = 0;
+    for (i = 0; i < nota.length && shown < 30; i++) { h += personCard(nota[i]); shown++; }
+  }
+  if (S.stubs.length) {
+    h += '<div class="amber" style="margin-top:8px">■ 先祖の記録（家系）</div>';
+    for (i = 0; i < S.stubs.length; i++) {
+      var sb = S.stubs[i];
+      h += '<div class="small dim">' + esc(sb.name) + " ― " + sb.deathAge + "歳没・" + esc(sb.occ) + "（" + esc(sb.home) + "）" + (sb.childNames ? " 子：" + esc(sb.childNames) : "") + (sb.keep ? " ★" : "") + "</div>";
+    }
+  }
+  el("friendsList").innerHTML = h;
 }
 function todayStr() { var d = new Date(); return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate();}
 function giftLeft() { return (S.giftDate === todayStr())? Math.max(0, 3 - S.giftCount): 3;}
+function setSpeed(n) { S.speed = n; saveAdv(); renderCamp(); }
+var SPEED_STEPS_H = [6, 12, 24];
+function offlineSteps(ms) {
+  var perH = SPEED_STEPS_H[S.speed] || 12;
+  var steps = Math.floor(ms / 3600000 * perH);
+  if (steps > OFFLINE_CAP) steps = OFFLINE_CAP;
+  return steps;
+}
 function renderCamp() {
-el("keepLine").innerHTML = S.keepsake > 0? ("おもいでのかけら ×" + S.keepsake + "（前の端末での思い出）"): "おもいでのかけら：まだない";
+el("keepLine").innerHTML = S.keepsake > 0? ("おもいでのかけら ×" + S.keepsake + "（前の旅と先代たちの形見）"): "おもいでのかけら：まだない";
+el("genLine").innerHTML = "いまのクー：" + S.gen + "世（" + kuuAge() + "歳）" + (S.kuuSkill? " ／ 技：" + SKILLS[S.kuuSkill] + " Lv" + S.kuuSkillLv: "") + (S.lastSucc? " ／ 先代" + S.lastSucc.prevGen + "世は" + (CAUSES[S.lastSucc.prevCause] || "") + "で星になった": "");
+var si2;
+for (si2 = 0; si2 < 3; si2++) { var sb2 = el("spd" + si2); if (sb2) sb2.className = (S.speed === si2)? "ghost on": "ghost"; }
 el("aiToggleBtn").innerHTML = "AI回線：" + (S.aiOn? "ON": "OFF");
 el("voiceToggleBtn").innerHTML = "ボイス：" + (S.voiceOn? "ON": "OFF");
 el("giftNote").innerHTML = "今日の残り：" + giftLeft() + " 回";
@@ -1517,6 +2435,7 @@ var ok = false;
 try { ok = window.confirm("ぼうけんをリセットしますか？旅の記録は消えます（前の端末のセーブには触れません）。");} catch (e) { ok = false;}
 if (!ok) return;
 try { if (window.localStorage) localStorage.removeItem(ADV_KEY);} catch (e) {}
+closePeek();
 S = freshState();
 S.lastVisit = new Date().getTime();
 letterText = "";
@@ -1548,8 +2467,10 @@ function cannedReply() { return pick(CANNED);}
 function buildPrompt(text) {
 var names = [], i, tf = travFriends();
 for (i = 0; i < tf.length; i++) { var sp = spFromKey(tf[i].key); names.push(tf[i].nick + "（" + (sp? sp.name: "") + "）");}
-var p = "あなたは子クー（KUU-01）。オリジナルのクー（親）の子どもで、カニンヘンダックスのような姿。今、生き物たちが勝手に集落や町を作っていく不思議な世界を旅しています。日本語で短く（120文字以内）、元気に答えてください。相手は旅を見守る観察者の小野さんです。";
-p += "場所：" + LOCS[S.loc].n + "、レベル：" + S.lv + "、旅" + dayOf() + "日目、仲間：" + (names.length? names.join("、"): "なし") + "、地域スタンプ：" + stampCount() + "/" + LOCS.length + "、文明：" + ERAS[S.civStage] + "。";
+var p = "あなたはクー" + S.gen + "世（KUU-01の家系）。オリジナルのクー（親）の子孫で、代々首輪のランプを受け継いで旅しています。今、生き物たちが勝手に集落や町を作っていく不思議な世界を旅しています。日本語で短く（120文字以内）、元気に答えてください。相手は旅を見守る観察者の小野さんです。";
+p += "場所：" + locName(S.loc) + "、レベル：" + S.lv + "、旅" + dayOf() + "日目、" + S.gen + "世、仲間：" + (names.length? names.join("、"): "なし") + "、訪れた地域：" + stampCount() + "、世界の探索率：" + Math.floor(exploreRate() * 100) + "%、文明：" + ERAS[S.civStage] + "、形見のかけら：" + S.keepsake + "。";
+if (S.lastSucc) p += "先代" + S.lastSucc.prevGen + "世は" + (CAUSES[S.lastSucc.prevCause] || "") + "で星になり、あなたが意思を継ぎました。";
+if (S.kuuSkill) p += "あなたの技：" + SKILLS[S.kuuSkill] + "。";
 var jl = [];
 for (i = Math.max(0, S.journal.length - 3); i < S.journal.length; i++) jl.push(S.journal[i].t);
 if (jl.length) p += "" + jl.join("／");
@@ -1667,44 +2588,67 @@ attempt();
 }
 
 /* ============ INIT ============ */
+function fillDefaultsV3() {
+  var d = baseState(), k;
+  for (k in d) { if (d.hasOwnProperty(k) && typeof S[k] === "undefined") S[k] = d[k]; }
+  _wseed = S.worldSeed || 1;
+}
 function init() {
-var loaded = loadRaw();
-if (loaded && loaded.v === 2 && typeof loaded.steps === "number") { S = loaded; S.fresh = 0; if (!S._digest) S._digest = null;}
-else if (loaded && loaded.v === 1 && typeof loaded.steps === "number") {
-S = migrateV1(loaded);
-jlog("世界の見え方が新しくなった（ver2）", 1, "★");
-chron("世界が新しい姿になった（観察の窓が広がった）");
-} else {
-S = freshState();
-jlog("子クーの旅が始まった", 1, "▶");
-chron("世界の始まり ― 子クーの旅が始まった");
-}
-takeLetter();
-var now = new Date().getTime();
-if (S.lastVisit && now > S.lastVisit) {
-var steps = Math.floor((now - S.lastVisit) / 1000 / STEP_SEC);
-if (steps > OFFLINE_CAP) steps = OFFLINE_CAP;
-if (steps >= DAY_STEPS) {
-S._digest = { lines: [], bef: 0, death: 0, lv: 0, settle: 0, group: 0, stage: 0, enc: 0, dis: 0, mig: 0, ruin: 0, civ: 0};
-var i;
-for (i = 0; i < steps; i++) simStep();
-S.pendingDigest = { days: Math.floor(steps / DAY_STEPS), lines: S._digest.lines.slice(0, 12), bef: S._digest.bef, death: S._digest.death, lv: S._digest.lv, settle: S._digest.settle, group: S._digest.group, stage: S._digest.stage, enc: S._digest.enc, dis: S._digest.dis, mig: S._digest.mig, ruin: S._digest.ruin, civ: S._digest.civ};
-S._digest = null;
-} else {
-var j;
-for (j = 0; j < steps; j++) simStep();
-}
-}
-S.lastVisit = now;
-saveAdv();
-showScr("adv");
-startFrames();
-setInterval(function () {
-simStep();
-S.lastVisit = new Date().getTime();
-saveAdv();
-renderAll();
-}, STEP_SEC * 1000);
+  var loaded = loadRaw();
+  if (loaded && loaded.v === 3 && typeof loaded.steps === "number") { S = loaded; S.fresh = 0; fillDefaultsV3(); }
+  else if (loaded && loaded.v === 2 && typeof loaded.steps === "number") {
+    S = migrateV2(loaded);
+    jlog("世界が新しくなった（ver3：命と家系と果ての大地）", 1, "★");
+    chron("世界が新しい姿になった（命の巡りと世代交代が始まった）");
+  }
+  else if (loaded && loaded.v === 1 && typeof loaded.steps === "number") {
+    var v2s = migrateV1(loaded);
+    S = migrateV2(v2s);
+    jlog("世界が新しくなった（ver3）", 1, "★");
+    chron("世界が新しい姿になった（命の巡りと世代交代が始まった）");
+  } else {
+    S = freshState();
+    jlog("クーの旅が始まった", 1, "▶");
+    chron("世界の始まり ― クーの旅が始まった");
+  }
+  takeLetter();
+  var now = new Date().getTime();
+  if (S.lastVisit && now > S.lastVisit) {
+    var steps = offlineSteps(now - S.lastVisit);
+    if (steps >= DAY_STEPS) {
+      S._digest = { lines: [], bef: 0, death: 0, lv: 0, settle: 0, group: 0, stage: 0, enc: 0, dis: 0, mig: 0, ruin: 0, civ: 0, succ: 0, ill: 0 };
+      var i;
+      for (i = 0; i < steps; i++) simStep();
+      S.pendingDigest = { days: Math.floor(steps / DAY_STEPS), lines: S._digest.lines.slice(0, 12), bef: S._digest.bef, death: S._digest.death, lv: S._digest.lv, settle: S._digest.settle, group: S._digest.group, stage: S._digest.stage, enc: S._digest.enc, dis: S._digest.dis, mig: S._digest.mig, ruin: S._digest.ruin, civ: S._digest.civ, succ: S._digest.succ, ill: S._digest.ill };
+      S._digest = null;
+    } else {
+      var j;
+      for (j = 0; j < steps; j++) simStep();
+    }
+  }
+  S.lastVisit = now;
+  saveAdv();
+  var mc = el("mapCanvas");
+  if (mc && mc.addEventListener) {
+    mc.addEventListener("click", function (ev) {
+      try {
+        var rect = mc.getBoundingClientRect ? mc.getBoundingClientRect() : { left: 0, top: 0, width: 640, height: 480 };
+        var px = (ev.clientX - rect.left) * 640 / (rect.width || 640);
+        var py = (ev.clientY - rect.top) * 480 / (rect.height || 480);
+        if (!S.pan) S.pan = panDef();
+        var gx = S.pan.x + Math.floor(px / CELL), gy = S.pan.y + Math.floor(py / CELL);
+        mapTap(gx, gy);
+      } catch (e) {}
+    });
+  }
+  showScr("adv");
+  startFrames();
+  setInterval(function () {
+    simStep();
+    S.lastVisit = new Date().getTime();
+    saveAdv();
+    renderAll();
+  }, STEP_SEC * 1000);
 }
 init();
 </script>
