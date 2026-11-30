@@ -1511,7 +1511,10 @@ function shadeOf(hex, f) {
   return "rgb(" + r + "," + g + "," + b + ")";
 }
 function sprCanvas(map, pal, sp) {
-  var key = map.join("/") + "|" + pal.M + pal.S + (pal.P || "") + "|" + (sp ? (sp.mark || 0) + ":" + (sp.belly || 0) : "");
+  /* Flat portrait style (same as svgPortrait): one flat fill per cell.
+     No per-cell bevel lines, no fur speckles, no belly shading, no mark patch —
+     deliberate pattern markings live in the map itself as "P" cells. */
+  var key = map.join("/") + "|" + pal.M + pal.S + (pal.P || "");
   if (_sprCache[key]) return _sprCache[key];
   var CS = 6;
   var cv = document.createElement("canvas");
@@ -1522,23 +1525,9 @@ function sprCanvas(map, pal, sp) {
     ch = map[y].charAt(x);
     if (ch === ".") continue;
     col = (ch === "K") ? "#0f380f" : (ch === "L") ? "#ffe082" : (ch === "W") ? "#fff3d6" : pal[ch];
-    if (ch === "M" && sp && sp.belly && y >= rows - 3) col = shadeOf(col, 1.25);
-    var base = (col === "#0f380f") ? "#306230" : col;
     c.fillStyle = col;
     c.fillRect(x * CS, y * CS, CS, CS);
-    c.fillStyle = shadeOf(base, 1.16);
-    c.fillRect(x * CS, y * CS, CS, 1);
-    c.fillRect(x * CS, y * CS, 1, CS);
-    c.fillStyle = shadeOf(base, 0.74);
-    c.fillRect(x * CS, y * CS + CS - 1, CS, 1);
-    c.fillRect(x * CS + CS - 1, y * CS, 1, CS);
-    c.fillRect(x * CS + CS - 2, y * CS + CS - 2, 1, 1);
-    if (ch === "M" && ((x * 31 + y * 17 + cols) % 5 === 0)) { c.fillStyle = shadeOf(col, 0.9); c.fillRect(x * CS + 2, y * CS + 3, 2, 1); }
     if (ch === "K") { c.fillStyle = "#ffffff"; c.fillRect(x * CS + 1, y * CS + 1, 2, 2); }
-  }
-  if (sp && sp.mark) {
-    var mx = Math.floor(cols / 2);
-    for (y = 0; y < rows; y++) { if (map[y].charAt(mx) === "M") { c.fillStyle = pal.S; c.fillRect(mx * CS + 1, y * CS + 1, 2, 2); if (sp.mark === 2) c.fillRect((mx - 1) * CS + 1, y * CS + 1, 2, 2); break; } }
   }
   _sprCache[key] = cv;
   return cv;
