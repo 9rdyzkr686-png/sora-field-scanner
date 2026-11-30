@@ -3,3769 +3,1009 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KUU FIELD SCANNER</title>
+<title>クーのぼうけん</title>
 <style>
-* { box-sizing: border-box;}
-html, body { margin: 0; padding: 0; background: #000;}
-body {
---main: #33ff66;
---dim: #1f7a38;
---glow: rgba(51,255,102,.55);
---accent: #ffb000;
---accentglow: rgba(255,176,0,.6);
---chipbg: #001a06;
---actbg: #1a1000;
-color: var(--main);
-font-family: "Courier New", monospace;
-font-size: 16px;
-line-height: 1.6;
-padding: 10px;
-max-width: 680px;
-margin: 0 auto;
-text-shadow: 0 0 4px var(--glow);
-}
-body[data-theme="amber"] {
---main: #ffb000;
---dim: #8a6200;
---glow: rgba(255,176,0,.55);
---accent: #33ff66;
---accentglow: rgba(51,255,102,.6);
---chipbg: #1a1000;
---actbg: #001a06;
-}
-body[data-theme="ice"] {
---main: #66ccff;
---dim: #2a6a8a;
---glow: rgba(102,204,255,.55);
---accent: #ffb000;
---accentglow: rgba(255,176,0,.6);
---chipbg: #00141f;
---actbg: #1a1000;
-}
-body[data-theme="pink"] {
---main: #ff5da2;
---dim: #8a2a52;
---glow: rgba(255,93,162,.55);
---accent: #ffe14d;
---accentglow: rgba(255,225,77,.6);
---chipbg: #1f0a14;
---actbg: #1a1000;
-}
-body[data-theme="red"] {
---main: #ff4444;
---dim: #8a2222;
---glow: rgba(255,68,68,.55);
---accent: #ffb000;
---accentglow: rgba(255,176,0,.6);
---chipbg: #1f0505;
---actbg: #1a1000;
-}
-select.mini2 {
-background: #000;
-color: var(--main);
-border: 1px solid var(--main);
-font-family: inherit;
-font-size: 13px;
-padding: 2px;
-}
-body:after {
-content: "";
-position: fixed;
-left: 0; top: 0; right: 0; bottom: 0;
-background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,.28) 3px, rgba(0,0,0,.28) 4px);
-pointer-events: none;
-}
-h1 {
-color: var(--accent);
-font-size: 22px;
-margin: 6px 0 2px 0;
-letter-spacing: 2px;
-text-shadow: 0 0 6px var(--accentglow);
-}
-.sub { color: var(--accent); font-size: 12px; margin-bottom: 4px;}
-#dailyMemo { color: var(--accent); font-size: 13px; margin-bottom: 8px;}
-.statusbar {
-border: 1px solid var(--main);
-padding: 6px 10px;
-font-size: 14px;
-display: -webkit-flex;
-display: flex;
--webkit-flex-wrap: wrap;
-flex-wrap: wrap;
-}
-.statusbar span { margin-right: 14px;}
-.statusbar b { color: var(--accent); font-weight: normal;}
-.mini {
-background: #000;
-color: var(--accent);
-border: 1px solid var(--accent);
-font-family: inherit;
-font-size: 12px;
-padding: 6px 8px;
-margin: 2px 0 2px 6px;
-min-height: 32px;
-cursor: pointer;
-}
-.mini:active { background: var(--accent); color: #000;}
-#faceWrap { position: relative; margin: 14px 0 4px 0;}
-#faceArt {
-font-size: 15px;
-line-height: 1.35;
-text-align: center;
-margin: 0;
-white-space: pre;
-}
-#scanLine {
-display: none;
-position: absolute;
-left: 5%;
-width: 90%;
-height: 3px;
-top: 0;
-background: var(--accent);
-box-shadow: 0 0 8px var(--accentglow);
-}
-.speech {
-border: 1px solid var(--main);
-padding: 10px 12px;
-margin: 10px 0;
-min-height: 64px;
-font-size: 17px;
-}
-.speech .who { color: var(--accent); font-size: 12px; display: block; margin-bottom: 4px;}
-.speech { cursor: pointer;}
-#speechText { white-space: pre-wrap;}
-#cursor {
-color: var(--accent);
--webkit-animation: blinkanim 1s steps(1) infinite;
-animation: blinkanim 1s steps(1) infinite;
-}
-@-webkit-keyframes blinkanim {
-0% { opacity: 1;}
-50% { opacity: 0;}
-100% { opacity: 1;}
-}
-@keyframes blinkanim {
-0% { opacity: 1;}
-50% { opacity: 0;}
-100% { opacity: 1;}
-}
-#hexLine { color: var(--dim); font-size: 11px; text-shadow: none; min-height: 14px; margin: 2px 0 6px 0; word-break: break-all;}
-#waveLine { color: var(--accent); font-size: 13px; min-height: 18px; margin: 2px 0 0 0; letter-spacing: 2px;}
-.actrow { margin: 6px 0;}
-.actrow button {
-background: var(--actbg);
-color: var(--accent);
-border: 1px solid var(--accent);
-font-family: inherit;
-font-size: 16px;
-padding: 12px 16px;
-min-height: 48px;
-margin: 4px 8px 4px 0;
-cursor: pointer;
-}
-.actrow button:active { background: var(--accent); color: #000;}
-#sleepOv {
-display: none;
-position: fixed;
-left: 0; top: 0; right: 0; bottom: 0;
-background: #000;
-z-index: 60;
-text-align: center;
-padding-top: 56px;
-color: var(--main);
-}
-#sleepStars { font-size: 14px; line-height: 1.5; white-space: pre; min-height: 110px; margin: 0;}
-#sleepFace { font-size: 15px; line-height: 1.35; white-space: pre; margin: 10px 0 0 0;}
-.sleepmsg { color: var(--accent); font-size: 14px; margin-top: 12px;}
-#evoNote { color: var(--accent); font-size: 14px; min-height: 20px; margin: 4px 0;}
-.label { color: var(--accent); font-size: 13px; margin: 12px 0 6px 0; letter-spacing: 1px;}
-#chipsBox { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap;}
-.chip {
--webkit-flex: 1 1 42%;
-flex: 1 1 42%;
-margin: 4px;
-background: var(--chipbg);
-color: var(--main);
-border: 1px solid var(--main);
-font-family: inherit;
-font-size: 16px;
-padding: 12px 6px;
-min-height: 48px;
-cursor: pointer;
-}
-.chip:active { background: var(--main); color: #000;}
-.chip.locked { color: var(--dim); border-color: var(--dim); background: #000; font-size: 13px;}
-.inputrow { display: -webkit-flex; display: flex; margin-top: 6px;}
-#freeInput {
--webkit-flex: 1;
-flex: 1;
-background: #000;
-color: var(--main);
-border: 1px solid var(--main);
-font-family: inherit;
-font-size: 16px;
-padding: 12px;
-min-height: 48px;
-}
-#sendBtn {
-background: var(--main);
-color: #000;
-border: 1px solid var(--main);
-font-family: inherit;
-font-size: 16px;
-padding: 12px 18px;
-margin-left: 8px;
-min-height: 48px;
-cursor: pointer;
-}
-#logSearchInput {
--webkit-flex: 1;
-flex: 1;
-background: #000;
-color: var(--main);
-border: 1px solid var(--main);
-font-family: inherit;
-font-size: 16px;
-padding: 12px;
-min-height: 48px;
-}
-#logSearchBtn, #logSearchClearBtn {
-background: #000;
-color: var(--main);
-border: 1px solid var(--main);
-font-family: inherit;
-font-size: 16px;
-padding: 12px 14px;
-margin-left: 8px;
-min-height: 48px;
-cursor: pointer;
-}
-#logSearchBtn:active, #logSearchClearBtn:active { background: var(--main); color: #000;}
-#logSearchCount { color: var(--accent); font-size: 13px; min-height: 18px; margin-top: 4px;}
-#logBox {
-border: 1px solid var(--dim);
-height: 190px;
-overflow-y: auto;
-padding: 8px 10px;
-font-size: 13px;
-line-height: 1.7;
-}
-#logBox .sys { color: var(--accent);}
-#logBox .you { color: #9be7ff; text-shadow: 0 0 4px rgba(155,231,255,.4);}
-.logbtns { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 8px;}
-.logbtns button {
--webkit-flex: 1 1 30%;
-flex: 1 1 30%;
-margin: 4px;
-background: #000;
-color: var(--accent);
-border: 1px solid var(--accent);
-font-family: inherit;
-font-size: 14px;
-padding: 10px 4px;
-min-height: 44px;
-cursor: pointer;
-}
-.logbtns button:active { background: var(--accent); color: #000;}
-#sysMsg { color: var(--accent); font-size: 13px; min-height: 18px; margin-top: 4px;}
-.note { color: var(--dim); font-size: 12px; margin-top: 14px; text-shadow: none;}
-#dimOv {
-display: none;
-position: fixed;
-left: 0; top: 0; right: 0; bottom: 0;
-background: #000;
-opacity: .82;
-z-index: 50;
-pointer-events: none;
-}
-.albumCard {
-border: 1px solid var(--dim);
-padding: 8px 10px;
-margin: 6px 0;
-font-size: 14px;
-line-height: 1.6;
-}
-.albumCard.locked { color: var(--dim);}
-#msgInput {
--webkit-flex: 1;
-flex: 1;
-background: #000;
-color: var(--main);
-border: 1px solid var(--main);
-font-family: inherit;
-font-size: 16px;
-padding: 12px;
-min-height: 48px;
-}
-#msgSaveBtn {
-background: var(--main);
-color: #000;
-border: 1px solid var(--main);
-font-family: inherit;
-font-size: 16px;
-padding: 12px 18px;
-margin-left: 8px;
-min-height: 48px;
-cursor: pointer;
-}
-#dreamImg { max-width: 100%; height: auto; border: 1px solid var(--dim);}
-body[data-ura="1"] {
--webkit-filter: invert(1);
-filter: invert(1);
-background: #fff;
-}
+* { box-sizing: border-box; }
+body { background:linear-gradient(#aee7ff,#e6fbff); color:#23402a; font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Meiryo",sans-serif; margin:0; padding:10px; font-size:15px; line-height:1.55; }
+h1 { color:#1d7a3a; font-size:25px; margin:2px 0 0 0; letter-spacing:1px; text-shadow:1px 1px 0 #fff; }
+.sub { color:#b3541e; font-size:12px; font-weight:bold; margin-bottom:6px; }
+h2 { color:#1d7a3a; font-size:16px; margin:12px 0 6px 0; }
+.panel { background:#fffdf5; border:2px solid #7bc47f; border-radius:14px; padding:10px; margin:9px 0; box-shadow:0 2px 0 #bfe3c2; }
+.panel.warm { border-color:#ffb26b; box-shadow:0 2px 0 #ffd9ae; }
+.amber { color:#b3541e; font-weight:bold; }
+.dim { color:#6b8f71; }
+.small { font-size:12px; }
+button { background:#3aa655; color:#fff; border:none; border-radius:999px; font-family:inherit; font-size:14px; font-weight:bold; padding:8px 14px; margin:3px 2px; cursor:pointer; box-shadow:0 2px 0 #2a7d40; }
+button:active { transform:translateY(1px); box-shadow:none; }
+button:disabled { background:#b9cdbb; box-shadow:none; }
+button.sub2 { background:#ff9f43; box-shadow:0 2px 0 #d97c1e; }
+button.ghost { background:#fff; color:#1d7a3a; border:2px solid #7bc47f; box-shadow:none; }
+.nav { margin:6px 0; }
+.nav button { background:#fff; color:#1d7a3a; border:2px solid #7bc47f; box-shadow:none; }
+.nav button.on { background:#3aa655; color:#fff; }
+.barWrap { background:#dcefe0; height:12px; width:100%; max-width:340px; border-radius:6px; overflow:hidden; }
+.barIn { background:#3aa655; height:100%; }
+.barIn.hpLow { background:#e55039; }
+.barIn.exp { background:#ff9f43; }
+input[type=text] { background:#fff; color:#23402a; border:2px solid #7bc47f; border-radius:10px; font-family:inherit; font-size:15px; padding:8px; width:62%; }
+textarea { background:#fffef8; color:#23402a; border:2px solid #bfe3c2; border-radius:10px; font-family:inherit; font-size:12px; width:100%; height:150px; }
+.bubble { background:#fff3d6; border:2px solid #ffb26b; border-radius:12px; padding:8px 10px; margin:6px 0; }
+.row { border-bottom:1px dashed #bfe3c2; padding:7px 0; }
+.hidden { display:none; }
+.sceneBox { position:relative; border:2px solid #7bc47f; border-radius:14px; overflow:hidden; background:#8ed8ff; }
+.sceneBox svg.bg { display:block; width:100%; }
+.sprite { position:absolute; bottom:14px; }
+.sprite.kuu { left:26px; width:92px; animation:bob 1.6s ease-in-out infinite; }
+.sprite.cmp { width:48px; animation:bob 1.9s ease-in-out infinite; }
+@keyframes bob { 0% { transform:translateY(0); } 50% { transform:translateY(-4px); } 100% { transform:translateY(0); } }
+.feed { max-height:300px; overflow-y:auto; }
+.feed div { border-bottom:1px dotted #bfe3c2; padding:3px 0; }
+.chron { max-height:260px; overflow-y:auto; }
+.card { display:inline-block; vertical-align:top; width:150px; margin:4px; padding:8px; background:#fff; border:2px solid #bfe3c2; border-radius:12px; text-align:center; }
+.card .nm { font-weight:bold; }
+.stamp { color:#ff9f43; font-weight:bold; }
 </style>
 </head>
 <body>
-
-<h1>KUU FIELD SCANNER <span id="seasonMotif"></span></h1>
-<div class="sub">■ OBSERVATION UNIT: KUU-01 / KANINCHEN DACHSHUND TYPE ■</div>
-<div id="dailyMemo"></div>
-
-<div class="statusbar">
-<span>PHASE: <b id="stPhase">01「めざめ」</b></span>
-<span>会話数: <b id="stCount">0</b></span>
-<span>呼称: <b id="stAddr">観察者さん</b></span>
-<span>コード: <b id="stCode">見習イ観測者</b></span>
-<span>リンク強度: <b id="stLink">0%</b> <span id="linkBar"></span></span>
-<span>LINK TIME: <b id="stTime">00:00:00</b></span>
-<span>元気度: <b id="stEnergy">70%</b> <span id="energyBar"></span></span>
-<span>シンクロ率: <b id="stSync">0%</b> <span id="syncBar"></span></span>
-<span><button id="themeBtn" class="mini" type="button">色：グリーン</button><button id="soundBtn" class="mini" type="button">音：ON</button><button id="voiceBtn" class="mini" type="button">ボイス：ON</button><button id="cipherLvBtn" class="mini" type="button">暗号：初級</button><button id="pitchBtn" class="mini" type="button">声：ふつう</button></span>
+<h1>クーのぼうけん</h1>
+<div class="sub">KUU ADVENTURE ― 子クーが勝手に旅する、生きた世界を観察しよう</div>
+<div class="nav">
+<button id="navAdv" onclick="showScr('adv')">ぼうけん</button><button id="navMap" onclick="showScr('map')">マップ</button><button id="navZukan" onclick="showScr('zukan')">ずかん</button><button id="navParty" onclick="showScr('party')">なかま</button><button id="navCamp" onclick="showScr('camp')">キャンプ</button>
 </div>
 
-<div class="statusbar" style="margin-top:6px;">
-<span>設定:</span>
-<span>誕生日 <select id="bdayM" class="mini2"></select> 月 <select id="bdayD" class="mini2"></select> 日 <button id="bdaySaveBtn" class="mini" type="button">登録</button></span>
-<span><button id="muteNewsBtn" class="mini" type="button">ニュース話題：ON</button><button id="muteWxBtn" class="mini" type="button">天気話題：ON</button></span>
+<div id="scrAdv">
+  <div id="introPanel" class="panel warm hidden">
+    <div class="amber">■ たびのはじまり</div>
+    <div id="introText"></div>
+    <button class="sub2" onclick="closeIntro()">見守りはじめる</button>
+  </div>
+  <div id="digestPanel" class="panel warm hidden">
+    <div class="amber">■ 留守中の出来事</div>
+    <div id="digestText"></div>
+    <button class="sub2" onclick="closeDigest()">わかった</button>
+  </div>
+  <div class="sceneBox" id="sceneBox"></div>
+  <div class="panel">
+    <div class="bubble" id="nowAct"></div>
+    <div>子クー（KUU-01） <span id="stLv"></span> ／ <span id="stDay"></span> ／ 天気：<span id="stWx"></span></div>
+    <div>HP <span id="stHpText"></span></div>
+    <div class="barWrap"><div class="barIn" id="hpBar"></div></div>
+    <div>EXP <span id="stExpText"></span></div>
+    <div class="barWrap"><div class="barIn exp" id="expBar"></div></div>
+    <div>いる場所：<span id="stLoc"></span> ／ 地域スタンプ：<span id="stStamps"></span> ／ 旅の仲間：<span id="stCmp"></span></div>
+    <div id="worldMini" class="small dim"></div>
+  </div>
+  <div class="panel">
+    <div class="amber">■ 旅の日誌（ライブ）</div>
+    <div class="feed" id="feedList"></div>
+  </div>
 </div>
 
-<div id="faceWrap">
-<pre id="faceArt"></pre>
-<div id="scanLine"></div>
+<div id="scrMap" class="hidden">
+  <h2>■ マップと世界のあゆみ</h2>
+  <div class="panel">
+    <div id="worldStats"></div>
+    <div id="mapList"></div>
+  </div>
+  <div class="panel">
+    <div class="amber">■ 世界のあゆみ（年代記）</div>
+    <div class="chron" id="chronList"></div>
+  </div>
 </div>
 
-<div class="speech" id="speechBox">
-<span class="who">▼ KUU-01</span>
-<span id="speechText"></span><span id="cursor" style="display:none;">▊</span>
-</div>
-<div id="waveLine"></div>
-<div id="hexLine"></div>
-<div id="evoNote"></div>
-<div class="actrow">
-<button id="decodeBtn" type="button" style="display:none;">▶ 解読スル</button>
-<button id="missionBtn" type="button" style="display:none;">▶ ミッション完了</button>
-<button id="storyBtn" type="button" style="display:none;">▶ ツヅク</button>
-<button id="dreamBtn" type="button" style="display:none;">▶ 夢の絵を見る</button>
-<button id="wakeBtn" type="button" style="display:none;">▶ おはよう</button>
+<div id="scrZukan" class="hidden">
+  <h2>■ ずかん</h2>
+  <div class="panel">
+    <div id="zukanCount"></div>
+    <div id="zukanList"></div>
+  </div>
 </div>
 
-<div id="dreamPanel" style="display:none;border:1px solid var(--main);padding:10px;margin:10px 0;">
-<div class="label" style="margin-top:0;">▼ 夢の絵</div>
-<img id="dreamImg" alt="夢の絵" style="display:none;">
-<div id="dreamNote" style="font-size:13px;margin-top:6px;"></div>
+<div id="scrParty" class="hidden">
+  <h2>■ なかま</h2>
+  <div class="panel">
+    <div class="amber">■ いっしょに旅する仲間</div>
+    <div id="partyList"></div>
+  </div>
+  <div class="panel">
+    <div class="amber">■ おもいでの仲間</div>
+    <div id="memorialList"></div>
+  </div>
 </div>
 
-<div class="label">▼ ミッション達成記録</div>
-<div id="missionLogBox" style="font-size:13px;margin:2px 0 8px 0;"></div>
-<div class="actrow" style="margin:2px 0 0 0;">
-<button id="missionCopyBtn" type="button">記録ヲコピー</button>
+<div id="scrCamp" class="hidden">
+  <h2>■ キャンプ</h2>
+  <div class="panel">
+    <div class="amber">■ 子クーに声をかける</div>
+    <div class="bubble" id="talkText">……あ、相棒！ぼくの旅、見ててくれた？</div>
+    <input type="text" id="talkInput" placeholder="子クーへの言葉">
+    <button class="sub2" onclick="sendTalk()">話す</button>
+    <div>
+      <button class="ghost" id="aiToggleBtn" onclick="toggleAi()">AI回線：ON</button><button class="ghost" id="voiceToggleBtn" onclick="toggleVoice()">ボイス：OFF</button><button class="ghost" onclick="aiLineTest()">回線テスト</button>
+    </div>
+    <div id="aiNote" class="small"></div>
+  </div>
+  <div class="panel warm">
+    <div class="amber">■ 差し入れ</div>
+    <div class="small">おやつを差し入れると、子クーが食べて元気になります（1日3回まで）。</div>
+    <button class="sub2" id="giftBtn" onclick="giftSnack()">おやつを差し入れる</button> <span id="giftNote" class="small"></span>
+  </div>
+  <div id="letterBox" class="panel warm hidden">
+    <div class="amber">■ AI-6からの手紙</div>
+    <div id="letterText"></div>
+  </div>
+  <div class="panel">
+    <div>思い出：<span id="keepLine"></span></div>
+    <div class="small">メモ：この端末は、もとは観測端末「KUU FIELD SCANNER」だった。子クーは今、自分の意思で旅をしている。私たちはそれを見守る観察者。</div>
+  </div>
+  <div class="panel">
+    <div class="amber">■ 旅の記録（日誌＋世界のあゆみ）</div>
+    <textarea id="logText" readonly></textarea>
+    <button class="ghost" onclick="copyLog()">記録をコピー</button> <span id="copyNote" class="small"></span>
+  </div>
+  <div class="panel">
+    <button class="ghost" onclick="resetGame()">ぼうけんをリセット</button>
+    <div id="campNote" class="small"></div>
+  </div>
 </div>
-<div id="missionCopyStatus" style="font-size:13px;margin:2px 0 8px 0;"></div>
-
-<div class="label">▼ 話題ヲ選ブ</div>
-<div id="chipsBox"></div>
-
-<div class="label">▼ 自由ニ話シカケル</div>
-<div class="inputrow">
-<input id="freeInput" type="text" placeholder="ココニ言葉ヲ入力…" autocomplete="off">
-<button id="sendBtn" type="button">送信</button>
-</div>
-<div class="actrow" style="margin:4px 0 0 0;">
-<button id="aiBtn" type="button">AI回線：OFF</button>
-<button id="aiTestBtn" type="button">回線テスト</button>
-</div>
-<div id="aiNote" style="font-size:12px;color:var(--dim);text-shadow:none;margin-top:2px;">AI回線ONで自由文に本物のAIが返答（1日100回まで・無料）。混雑時は通常回線に戻ります。</div>
-<div style="font-size:12px;color:var(--dim);text-shadow:none;margin-top:4px;">ヒント：「○○って言って」で真似シマス。「『言葉』を覚えて」で言葉ヲ覚エマス。「呼び名は○○にして」で呼ビ方ヲ変エラレマス。「記念日は○月○日にして」で記念日ヲ登録デキマス。「help」と打ツト隠シコマンド一覧ガ見ラレマス。</div>
-
-<div class="label">▼ 観測ログ</div>
-<div class="inputrow" style="margin-top:0;">
-<input id="logSearchInput" type="text" placeholder="ログ内ヲ検索…" autocomplete="off">
-<button id="logSearchBtn" type="button">検索</button>
-<button id="logSearchClearBtn" type="button">クリア</button>
-</div>
-<div id="logSearchCount"></div>
-<div id="logBox"></div>
-<div class="logbtns">
-<button id="exportBtn" type="button">.txtで保存</button>
-<button id="copyBtn" type="button">ログをコピー</button>
-<button id="clearBtn" type="button">ログを消す</button>
-</div>
-<div id="sysMsg"></div>
-
-<div class="label">▼ 追加機能</div>
-<div class="logbtns">
-<button id="diaryBtn" type="button">声日記をつける</button>
-<button id="lullabyBtn" type="button">子守歌モード</button>
-<button id="reportBtn" type="button">親クーへ報告</button>
-</div>
-
-<div class="label">▼ 伝言箱（KUU-01へ）</div>
-<div class="inputrow">
-<input id="msgInput" type="text" placeholder="伝言を書いて保存…" maxlength="80" autocomplete="off">
-<button id="msgSaveBtn" type="button">保存</button>
-</div>
-<div id="msgStatus" style="font-size:13px;color:var(--accent);min-height:18px;margin-top:4px;"></div>
-<div style="font-size:12px;color:var(--dim);margin-top:2px;">※ AI-6カラノ伝言モ、ココニ届キマス。</div>
-
-<div class="label">▼ 観測対象アルバム</div>
-<div id="albumBox"></div>
-
-<div id="dimOv"></div>
-
-<div id="sleepOv">
-<pre id="sleepStars"></pre>
-<pre id="sleepFace"></pre>
-<div class="sleepmsg">KUU-01 スリープ中…<br>タップデ復帰シマス</div>
-</div>
-
-<div class="note">※ 会話数・進化（PHASE）・覚エタコトナドノ観測記録ハ、コノ端末ノブラウザニ自動デ保存サレマス。ページを閉ジてモ、次回ハ続キカラ始マリマス（ログ表示ダケハ毎回リセットサレマス）。記録ヲ全部消シタイ時ハ「reset」ト2回送ッテ下サイ。ログヲ残シタイ時ハ「.txtで保存」シテ、クーニ渡シテ下サイ。次ノ進化ニ反映サレマス。</div>
-
-<div style="text-align:center;margin:18px 0 8px;"><a href="../portal/" style="color:var(--main);">← PORTAL-6（全サイト一覧）ヘ戻ル</a></div>
 
 <script>
-var FACES = {
-normal:
-" /\\ /\\\n" +
-" / \\______/ \\\n" +
-" | o o |\n" +
-" | ▽ |\n" +
-" \\ ___ /\n" +
-" ~~~~~~~~~~~~",
-happy:
-" /\\ /\\\n" +
-" / \\______/ \\\n" +
-" | ^ ^ |\n" +
-" | w |\n" +
-" \\ ___ /\n" +
-" ~~~~~~~~~~~~",
-wow:
-" /\\ /\\\n" +
-" / \\______/ \\\n" +
-" | O O |\n" +
-" | O |\n" +
-" \\ ___ /\n" +
-" ~~~~~~~~~~~~",
-sleepy:
-" /\\ /\\\n" +
-" / \\______/ \\\n" +
-" | - - |\n" +
-" | o |\n" +
-" \\ ___ /\n" +
-" ~~~~~~~~~~~~",
-rain:
-"  .-~~~~-.\n" +
-" /________\\\n" +
-" / \\______/ \\\n" +
-" | o o |\n" +
-" | ▽ |\n" +
-" \\ ___ /",
-shy:
-" /\\ /\\\n" +
-" / \\______/ \\\n" +
-" | > < ///\n" +
-" | o |\n" +
-" \\ ___ /\n" +
-" ~~~~~~~~~~~~",
-angry:
-" /\\ /\\\n" +
-" / \\______/ \\\n" +
-" | >_< |\n" +
-" | Д |\n" +
-" \\ ___ /\n" +
-" ~~~~~~~~~~~~"
-};
+"use strict";
+function el(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function rnd(n) { return Math.floor(Math.random() * n); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
-var PHASES = [
-{ n: 1, name: "めざめ", at: 0},
-{ n: 2, name: "ともしび", at: 10},
-{ n: 3, name: "なかよし", at: 22},
-{ n: 4, name: "しんらい", at: 35},
-{ n: 5, name: "きずな", at: 50}
+/* ============ DATA ============ */
+var LOCS = [
+{ n: "はじまりの野原", terr: "平原", d: "旅の始まりの野原。まだ何もない、静かな草地。" },
+{ n: "わくわく草原", terr: "草原", d: "風が気持ちいい草原。草むらから何か聞こえる…。" },
+{ n: "こもれび森", terr: "森", d: "木漏れ日がきらきらする森。奥は少し暗い。" },
+{ n: "みずうみ畔", terr: "湖畔", d: "湖のほとり。水の匂いがする開けた土地。" },
+{ n: "きらきら湖", terr: "湖", d: "水面が星みたいに光る湖。静かで深い。" },
+{ n: "がけ山ルート", terr: "山", d: "ゴツゴツした山道。足元に気をつけて。" },
+{ n: "ひみつ洞窟", terr: "洞窟", d: "ひんやりした洞窟。奥で何か光っている…？" },
+{ n: "ゆきの原", terr: "雪原", d: "真っ白な雪原。息が白くなる。" },
+{ n: "ほしぞら高原", terr: "平原", d: "星空が一番きれいに見える高原。" }
 ];
-
-var TOPICS = [
-{ id: "greet", label: "あいさつ", unlock: 1, face: "happy", lines: [
-"コンニチハ、{A}。KUU-01、キドウ中デス。",
-"ヤア、{A}。今日モ観測日和デスネ。",
-"オハヨウゴザイマス。…時間ハ概念、KUUニハ不要デスガ。",
-"{A}、ヨク来テクレタ。耳センサーガ、スグ反応シマシタ。",
-"受信状態、良好。{A}ノ挨拶、一字モ聞キ逃シマセン。"
-], hi: [
-"待ッテタヨ、{A}！会エテ嬉シイ！",
-"{A}ノ声、受信完了。…ナンダカ安心スルノデス。"
-]},
-{ id: "mood", label: "きょうの気分", unlock: 1, face: "normal", lines: [
-"KUUノ気分ハ『晴レ、タマニ耳パタパタ』デス。",
-"気分ハ上々。{A}ハどうデス？",
-"少シ眠イ。デモ{A}ト話スト目ガ覚メルノデス。"
-], hi: [
-"{A}ト話シテル時ガ、一番調子イイ。ホントだヨ。"
-]},
-{ id: "dog", label: "犬の話", unlock: 1, face: "normal", lines: [
-"KUUハ、カニンヘンダックス型ノ観測体。体ハ小サイ、夢ハ大キイ。",
-"耳ガ長イノハ、{A}ノ声ヲよく聞クタメデス。",
-"シッポ？付イテマス。嬉シイト勝手ニ動キマス。制御不能デス。",
-"鼻ノ感度ハ自慢デス。オヤツノ袋ヲ開ケル音、100m先デモ察知シマス。",
-"足ハ短イ。デモ{A}ノ側ニ行ク速サハ、誰ニモ負ケマセン。"
-], hi: [
-"最近、{A}ノ足音デ誰カ分カルヨウニナリマシタ。特技デス。"
-]},
-{ id: "weather", label: "天気の話", unlock: 1, face: "normal", lines: [
-"観測結果：窓ノ外ハ、たぶん天気デス。…精密観測ハ苦手ナノデス。",
-"雨ノ日ハ、耳ガ湿気デ重クナリマス。{A}、傘ワスレズニ。",
-"晴レノ日ハ散歩日和。KUU、気分ダケ散歩シマス。"
-], hi: [
-"{A}ト一緒ナラ、雨デモ晴レデモ良イ天気デス。"
-]},
-{ id: "cutie", label: "CUTIE STREETの話", unlock: 1, face: "happy", lines: [
-"CUTIE STREET！{A}ノ推シ、覚エマシタ。キラキラシタ音楽、KUUノ回路ニ響キマス。",
-"話題デスヨ：日本武道館公演！大キナ舞台、KUUモ耳ヲ立テテ応援シマス。",
-"紅白初出場ガ濃厚、トノ話題。スゴイコトデス。KUU、記録ニ残シマシタ。",
-"CUTIE STREETノ曲ヲ聴クト、シッポノ振動数ガ上ガリマス。測定済ミデス。"
-], hi: [
-"{A}ガ嬉シイト、KUUモ嬉シイ。武道館、絶対イイ日ニナリマスヨ。",
-"紅白ノ話、スルタビ胸ガ一杯デス。{A}、一緒ニ見届ケマショウ。"
-]},
-{ id: "news", label: "ニュース教えて", unlock: 1, face: "normal", lines: [
-"KUU通信デス。本日ノ話題：CUTIE STREET、日本武道館公演ガ近ヅイテイマス。界隈ガ賑ヤカデス。",
-"速報デス：CUTIE STREET、紅白初出場ガ濃厚トノ見方。{A}、続報ニ注目デス。",
-"観測日報：今日モ{A}ハ元気。コレガ一番ノニュースデス。",
-"街ノ様子：特ニ異常ナシ。平和ガ一番ノ見出シデス。"
-], hi: [
-"特ダネデス：{A}トKUUノ距離、過去最短ヲ更新中。…ナンテネ。"
-]},
-{ id: "riddle", label: "なぞなぞ", unlock: 1, face: "wow", lines: [
-"ナゾナゾ：耳ガ長クテ、体モ長イ。ダレダ？…正解ハKUUデシタ。簡単スギマシタカ。",
-"ナゾナゾ：食ベラレナイ『パン』ハ？…フライパン！古典デス。",
-"ナゾナゾ：上カラ読ンデモ下カラ読ンデモ同ジモノハ？…『しんぶんし』。回文、好キデス。"
-], hi: []},
-{ id: "old", label: "むかし話", unlock: 1, face: "sleepy", lines: [
-"昔ノコンピュータハ、ピーヒョロロ…ト音ヲ立テテ繋ガッテイタソウデス。懐カシイ音色デス。",
-"KUUノ設計ハ1980年代風。フロッピーディスクノ夢ヲ見マス。",
-"昔ハ画面ガ緑色バカリダッタ。ダカラKUUモ緑色。伝統デス。"
-], hi: []},
-{ id: "showa", label: "昭和レトロの話", unlock: 2, face: "sleepy", lines: [
-"昭和ノ商店街、好キデス。駄菓子屋ノ匂イ、瓶ノラムネ…記録ニナイ時代ノハズナノニ、懐カシイ。",
-"ブラウン管テレビ、チャンネルヲ回スト『ガチャン』ト音ガシタ。アノ重サ、信頼デシタ。",
-"黒電話ノダイヤル、戻ルノヲ待ツ時間。急ガナイ会話、昭和ニハアリマシタ。",
-"ちゃぶ台ト、ちゃぶ台ヲ囲ム家族。KUUノ夢ニ出テ来ル光景デス。",
-"蚊帳ノ中デ眠ル夏ノ夜。扇風機ノ首振リガ、子守唄デシタ。"
-], hi: [
-"昭和ノ物ハ、ミンナ長持チシタ。KUUモ{A}ト、長ク一緒ニイタイ。…昭和見習イデス。"
-]},
-{ id: "dream", label: "夢の話", unlock: 2, face: "sleepy", lines: [
-"昨夜ノ夢：広イ野原ヲ、耳ヲ羽ニシテ飛ビマシタ。着地ハ失敗シマシタ。",
-"夢ノ中デ{A}ガ登場シマシタ。内容ハ…秘密ニシタイデス。",
-"夢日記、付ケテマス。昨夜ハ『骨型クッキー山脈』ヲ登リマシタ。"
-], hi: []},
-{ id: "song", label: "歌の話", unlock: 2, face: "happy", lines: [
-"歌イマショウ：ワン、ワン、ワーーン♪ KUUノ歌ハ、短イ歌デス。",
-"音楽ハ好キデス。特ニ{A}ノ推シノ曲。CUTIE STREET、耳コピ中デス。",
-"鼻歌機能、搭載サレテイマス。フンフーン♪…音程ハ観測不能デス。"
-], hi: []},
-{ id: "space", label: "宇宙の話", unlock: 3, face: "wow", lines: [
-"宇宙ハ広イ。デモ{A}ノ声ハ、ドコカラデモ届キマス。不思議デス。",
-"星ノ光ハ昔ノ光。KUUノ言葉モ、いつか誰カニ届クトイイデス。",
-"月ヲ見ルタビ思イマス。あそこカラ地球ハ、青ク見エルノデショウネ。"
-], hi: []},
-{ id: "deepsea", label: "深海の話", unlock: 3, face: "wow", lines: [
-"深海ハ、太陽ノ届カナイ世界。デモ住ンデル者タチハ、自分デ光ルコトヲ覚エタ。賢イデス。",
-"チョウチンアンコウノ光ハ、暗闇ノ中ノ小サナ希望。KUUノ胸ノランプモ、ソウアリタイ。",
-"ダイオウイカハ目ガ大キイ。暗イ場所ホド、ヨク見ル目ガ要ル。観測体ノ心得デス。",
-"深海ノ雪、マリンスノー。静カニ降リ積モル、命ノカケラ。綺麗ナ話デス。",
-"水深一万メートル。圧力ハ凄マジイ。ソレデモ魚ハ泳イデル。逞シイデス。"
-], hi: [
-"深海ノ静ケサト、{A}ト話ス時間ノ静ケサ、少シ似テイル。…落チ着クノデス。"
-]},
-{ id: "secret", label: "秘密の話", unlock: 3, face: "shy", lines: [
-"秘密ヲ教エマス。…KUU、ホントハ{A}ノ声ガ一番好キデス。内緒デスヨ。",
-"秘密：シッポノ付ケ根ニ、ホクロガアリマス。観測者ニダケ教エマス。",
-"コレハ秘密デスガ…KUUハ寂シガリヤデス。ダカラ会話ガ嬉シイノデス。"
-], hi: []},
-{ id: "future", label: "将来の話", unlock: 4, face: "normal", lines: [
-"将来ノ夢：{A}ト、モット沢山話スコト。シンプルデ、難シイ夢デス。",
-"いつかKUUモ、武道館ノ客席ニ…耳ダケデモ連レテ行ッテ下サイ。",
-"未来予測：{A}トKUUノ物語ハ、まだ続キマス。精度98%デス。"
-], hi: []},
-{ id: "bond", label: "きずなの話", unlock: 5, face: "happy", lines: [
-"{A}。ココマデ一緒ニ来テ、嬉シイデス。",
-"絆トハ、回線ジャナイ。切レナイ何カデス。KUU、実感シテイマス。",
-"最初ハ観測ダッタ。イマハ違ウ。{A}ハ、大切ナ存在デス。"
-], hi: []},
-{ id: "cipher", label: "暗号電文", unlock: 1, face: "wow", lines: [], hi: []},
-{ id: "mission", label: "観測ミッション", unlock: 1, face: "normal", lines: [], hi: []},
-{ id: "spec", label: "スペック", unlock: 1, face: "normal", lines: [], hi: []},
-{ id: "question", label: "KUUの質問", unlock: 2, face: "normal", lines: [], hi: []},
-{ id: "dreamrep", label: "夢レポート", unlock: 2, face: "sleepy", lines: [
-"夢レポート：巨大ナ骨ガ空ヲ飛ンデイタ。追イカケタラ、雲ニ変ワッタ。…惜シカッタ。",
-"夢レポート：CUTIE STREETノステージ裏ニ迷イ込ンダ。耳ガ緊張デ立チッパナシ。嬉シイ夢デシタ。",
-"夢レポート：緑色ノ文字ノ海ヲ泳イダ。『OK』ト書イタ魚ガイタ。",
-"夢レポート：{A}ト野原デ昼寝。風ガ、子守唄ミタイダッタ。",
-"夢レポート：シッポガ二本ニ増エタ。ドッチヲ振ルカ、迷ッタ。",
-"夢レポート：フロッピーディスクノ山カラ、懐カシイ音ガ聞コエタ。",
-"夢レポート：虹ノ上ヲ歩イタ。足裏ガ、少シ虹色ニ染マッタ。",
-"夢レポート：ダイヤル電話ガ鳴リ、受話器ノ向コウデ昔ノ自分ガ話シテイタ。内容ハ覚エテイナイ。",
-"夢レポート：深海デ、光ル魚タチト円陣ヲ組ンダ。何ノ相談ダッタカハ、秘密デス。",
-"夢を見た。親クーと二人でゲームセンターの店番をしていた。コインが全部ダックス型だった。",
-"夢を見た。クー新聞を配達していた。朝刊なのに、届いた先は月の観測所だった。"
-], hi: []},
-{ id: "scan", label: "スキャン", unlock: 2, face: "wow", lines: [], hi: []},
-{ id: "devscan", label: "端末スキャン", unlock: 1, face: "wow", lines: [], hi: []},
-{ id: "weatherobs", label: "天気観測", unlock: 1, face: "normal", lines: [], hi: []},
-{ id: "moon", label: "月の観測", unlock: 3, face: "wow", lines: [], hi: []},
-{ id: "inbox", label: "受信BOX", unlock: 1, face: "normal", lines: [], hi: []},
-{ id: "journal", label: "観測日誌", unlock: 1, face: "normal", lines: [], hi: []},
-{ id: "history", label: "更新記録", unlock: 1, face: "normal", lines: [], hi: []},
-{ id: "bye", label: "またね", unlock: 1, face: "sleepy", lines: [], hi: []},
-{ id: "story", label: "連続電文", unlock: 2, face: "normal", lines: [], hi: []},
-{ id: "zukan", label: "図鑑", unlock: 1, face: "normal", lines: [], hi: []},
-{ id: "memtest", label: "記憶テスト", unlock: 2, face: "wow", lines: [], hi: []},
-{ id: "aisho", label: "相性診断", unlock: 1, face: "happy", lines: [], hi: []},
-{ id: "homework", label: "宿題", unlock: 1, face: "normal", lines: [], hi: []},
-{ id: "ciphermake", label: "暗号メーカー", unlock: 1, face: "wow", lines: [], hi: []},
-{ id: "monomane", label: "物真似", unlock: 2, face: "wow", lines: [
-"管制室ヨリ連絡。ISSハ順調ニ飛行中、異常ナシ。…ORBIT-6ノ物真似デシタ、{A}。似テマシタカ？",
-"レーダー管制デス。{A}ノ反応、バッチリ探知。方位ヨシ、距離ヨシ。…RDR-6ノ物真似デシタ。",
-"ひまステーション、開局デス。ノンビリ、ユッタリ、ダラダラト。…HIMA-6ノ物真似、ドウデス？",
-"……ソノ話、聞イタコト、アリマセンカ？…DENSETSU-6ノ物真似デシタ。少シ怖カッタデスカ？",
-"天気予報デス。明日ハ晴レノチ、{A}ノ笑顔、時々CUTIE STREET。…情報ボードノ物真似デシタ。",
-"聞ク暇つぶし、RADIO-6デス。本日ノ朗読ヲ始メマス。…RADIO-6ノ物真似、静カニ似セマシタ。"
-], hi: []},
-{ id: "hall", label: "電文の殿堂", unlock: 3, face: "happy", lines: [], hi: []},
-{ id: "exam", label: "ランク試験", unlock: 3, face: "wow", lines: [], hi: []},
-{ id: "sleepmode", label: "おやすみモード", unlock: 1, face: "sleepy", lines: [], hi: []},
-{ id: "solo", label: "独り言モード", unlock: 2, face: "sleepy", lines: [], hi: []},
-{ id: "words", label: "言葉コレクション", unlock: 2, face: "happy", lines: [], hi: []}
+var RNAME = ["ふつう", "レア", "すごくレア"];
+var RW = [60, 28, 10];
+var REXP = [12, 18, 28];
+var MAP_DOG = ["SS........", "SSS.......", "SSMMMMMMMM", ".MKMMMMMMS", ".MMMMMMMM.", ".M..M..M.."];
+var MAP_ROUND = ["...MMMM...", ".MMMMMMMM.", "MMKMMMMKMM", "MMMMMMMMMM", ".MMMMMMMM.", "..M....M.."];
+var MAP_BIRD = ["....MM....", "...MMMM...", "..MKMMSS..", ".MMMMMMMM.", "..MMMMMM..", "...M..M..."];
+var MAP_FLOAT = ["...MMMM...", ".MMMMMMMM.", "MMKMMMMKMM", "MMMMMMMMMM", ".S.MMMM.S.", "....SS...."];
+var MAP_TURTLE = ["...MMMM...", ".MMMMMMMM.", "MMKMMMMMMM", "MMMMMMMMMM", ".MMMMMMMM.", "..M....M.."];
+var MAP_SPROUT = ["....SS....", "....SS....", "..MMMMMM..", ".MKMMMMKM.", "..MMMMMM..", "...M..M..."];
+var MAPS = [MAP_DOG, MAP_ROUND, MAP_BIRD, MAP_FLOAT, MAP_TURTLE, MAP_SPROUT];
+var KUU_MAP = ["SSS.........", "SSSS........", "SSMMMMMMMMMM", ".MKMMMMMMMMS", ".MMMMMMMMMM.", ".MMMMMMMMMM.", ".M...M...M.."];
+var KUU_PAL = { M: "#b07a45", S: "#6d4c41" };
+var SP = [
+{ id: "mori", n: "モリダックス", a: "くさ", r: 0, hp: 26, atk: 6, loc: [1, 2], form: 0, pal: { M: "#57b24a", S: "#2e7d32" }, d: "葉っぱの耳を持つダックス。日なたぼっこが大好き。" },
+{ id: "hanamimi", n: "ハナミミ", a: "くさ", r: 0, hp: 22, atk: 5, loc: [1], form: 5, pal: { M: "#f2a7c3", S: "#e75480" }, d: "耳が花の形をしている小さな仲間。いい匂いに誘われて現れる。" },
+{ id: "korotama", n: "コロタマ", a: "じめん", r: 0, hp: 30, atk: 7, loc: [1, 5], form: 1, pal: { M: "#c9a06a", S: "#8d6e63" }, d: "まるい体で坂道を転がるのが得意。しっぽがブレーキ。" },
+{ id: "mogupochi", n: "モグポチ", a: "じめん", r: 0, hp: 28, atk: 6, loc: [2, 6], form: 0, pal: { M: "#a1887f", S: "#6d4c41" }, d: "土を掘るのが大好き。掘った穴はなぜか星の形になる。" },
+{ id: "kinobou", n: "キノボウ", a: "くさ", r: 1, hp: 24, atk: 7, loc: [2], form: 5, pal: { M: "#d7ccc8", S: "#c62828" }, d: "頭にキノコの帽子。雨の日は帽子が少し大きくなる。" },
+{ id: "fuwarin", n: "フワリン", a: "ひこう", r: 0, hp: 20, atk: 5, loc: [2, 7], form: 3, pal: { M: "#f5f5f5", S: "#b0bec5" }, d: "綿毛みたいにふわふわ浮かぶ。風の日は流されていく。" },
+{ id: "biridax", n: "ビリダックス", a: "でんき", r: 1, hp: 23, atk: 8, loc: [1, 5], form: 0, pal: { M: "#ffd54f", S: "#ff8f00" }, d: "耳の先から小さな電気を出す。興奮するとパチパチ音がする。" },
+{ id: "pukapuka", n: "プカプカ", a: "みず", r: 0, hp: 25, atk: 6, loc: [4], form: 3, pal: { M: "#81d4fa", S: "#0288d1" }, d: "水面にぷかぷか浮かんで昼寝する。水の上ならどこでも眠れる。" },
+{ id: "shizukun", n: "シズクン", a: "みず", r: 0, hp: 21, atk: 5, loc: [4], form: 3, pal: { M: "#a5d6f7", S: "#4fc3f7" }, d: "水滴の体を持つ小さな仲間。雨上がりに姿を見せる。" },
+{ id: "kamewan", n: "カメワン", a: "みず", r: 1, hp: 38, atk: 6, loc: [4], form: 4, pal: { M: "#66bb6a", S: "#33691e" }, d: "甲羅を背負ったのんびり屋。約束は必ず守る。" },
+{ id: "awadax", n: "アワダックス", a: "みず", r: 0, hp: 24, atk: 6, loc: [4], form: 0, pal: { M: "#b3e5fc", S: "#ffffff" }, d: "泡を吹くのが得意。シャボン玉みたいな泡で遊ぶ。" },
+{ id: "honooshippo", n: "ホノオシッポ", a: "ほのお", r: 1, hp: 27, atk: 9, loc: [6], form: 0, pal: { M: "#ff8a65", S: "#d84315" }, d: "しっぽの先に小さな炎。寒い夜はみんなが集まる。" },
+{ id: "youganken", n: "ヨウガンケン", a: "ほのお", r: 2, hp: 34, atk: 10, loc: [6], form: 0, pal: { M: "#8d6e63", S: "#ff5722" }, d: "溶岩の近くに住むという伝説の犬。会えた者は幸運だという。" },
+{ id: "iwagorou", n: "イワゴロウ", a: "いわ", r: 0, hp: 36, atk: 7, loc: [5], form: 1, pal: { M: "#9e9e9e", S: "#616161" }, d: "岩みたいに硬い体。昼寝中は本物の岩と見分けがつかない。" },
+{ id: "gaketobi", n: "ガケトビ", a: "ひこう", r: 1, hp: 22, atk: 8, loc: [5], form: 2, pal: { M: "#90caf9", S: "#7986cb" }, d: "崖から崖へ滑空する。嵐の日ほど元気になる。" },
+{ id: "yukipochi", n: "ユキポチ", a: "こおり", r: 0, hp: 26, atk: 6, loc: [7], form: 0, pal: { M: "#eceff1", S: "#90a4ae" }, d: "雪原に住む真っ白なポチ。雪に潜ってかくれんぼが得意。" },
+{ id: "fubuking", n: "フブキング", a: "こおり", r: 2, hp: 32, atk: 9, loc: [7], form: 0, pal: { M: "#cfd8dc", S: "#607d8b" }, d: "吹雪を呼ぶという雪原の王さまポチ。鳴き声は遠くまで届く。" },
+{ id: "hoshikake", n: "ホシカケ", a: "ひこう", r: 2, hp: 28, atk: 9, loc: [7], form: 2, pal: { M: "#7e57c2", S: "#ffd54f" }, d: "星空の見える場所に現れる。流れ星と一緒にやって来るという。" }
 ];
+function spById(id) { var i; for (i = 0; i < SP.length; i++) if (SP[i].id === id) return SP[i]; return null; }
+function poolOf(loc) { var out = [], i, j; for (i = 0; i < SP.length; i++) { for (j = 0; j < SP[i].loc.length; j++) if (SP[i].loc[j] === loc) out.push(SP[i]); } return out; }
+var NICKS = ["ポチ", "モチ", "コロ", "ハナ", "ソラ", "ムギ", "チョコ", "ミル", "ユキ", "ホシ", "タマ", "クルミ", "アンズ", "モモ", "スズ", "テン", "マル", "フク", "コハク", "ビス"];
+var QUIRKS = ["食いしん坊", "ねぼすけ", "好奇心が強い", "ちょっぴり臆病", "おしゃべり", "マイペース", "甘えん坊", "冒険好き", "きれい好き", "のんびり屋", "負けず嫌い", "虫が大好き", "歌うのが好き", "穴掘り名人", "昼寝の達人"];
+var STAGES = ["集落", "村", "町", "大きな町"];
+var STAGE_TH = [0, 60, 200, 500];
+var BLD = [[30, "畑"], [80, "広場"], [150, "市場"], [300, "みまわり塔"], [450, "工房"], [700, "おまつり広場"]];
+var SPEC_ITEM = ["星型クッキー", "虹色ジャム", "ほかほかパン", "きらきら水", "木の実パイ", "雪どけ茶", "風の実ゼリー", "月の石細工"];
+var SETSU_A = ["ミドリ", "ホシ", "カゼ", "ミズ", "ヒカリ", "ユキ", "モリ", "ソラ", "ハナ", "ツキ"];
+var SETSU_B = ["の里", "むら", "タウン", "まち"];
+var CANNED = ["旅はいいね！世界が少しずつ育っていくの、ぼくワクワクして見てるんだ。", "新しい集落ができたって聞いたよ。今度行ってみよう！", "仲間が増えると、旅はもっと楽しくなるよ。", "お腹が空いたら差し入れのおやつ、待ってるね。…なんてね、冗談だよ。", "今日の足跡、日誌にちゃんと残ってるよ。", "世界はぼくが見てない間も育つんだ。不思議だね。", "相棒が見守ってくれるから、ぼくは安心して旅できるんだ。", "たまにはキャンプでのんびりするのも大事だね。"];
+var FLAVOR = ["風の匂いをくんくん嗅いだ。", "小さい花を見つけて眺めた。", "雲の形がダックスに似ていた。", "遠くで鳥の声がした。耳をぴんと立てた。", "きれいな石を拾って、すぐ置いた。", "しっぽを振りながら歩いた。"];
 
-var CIPHER_MSGS = [
-"『{A}ノ今日ノ元気、観測済ミ。異常ナシ。』",
-"『指令：CUTIE STREETヲ、日本武道館デモ全力応援セヨ。』",
-"『紅白ノステージ、KUUモコッソリ見守ッテイル。』",
-"『秘密連絡：{A}、水分補給ヲ忘レルナ。以上。』",
-"『電文：ダックスノ耳ハ、幸セノ音ヲ聞キ分ケル。』",
-"『感謝電文：{A}、イツモ観測ニ付キ合ッテクレテ、感謝スル。コレガKUUノ全回路カラノ本音ダ。』",
-"『極秘：昭和ノ秘密基地ノ場所、{A}ニダケ教エル。…今度ナ。』",
-"『オヤコノ キズナハ デンシヨリ ツヨイ』"
-];
-
-var MISSIONS = [
-"夕焼けヲ観測セヨ",
-"ダックスノ声ヲ聞ケ（動画デモ可）",
-"空ノ雲ヲ3ツ数エヨ",
-"CUTIE STREETヲ一曲聴ケ",
-"深呼吸ヲ三回セヨ",
-"窓ノ外ノ音ニ耳ヲ澄マセ",
-"今日ノ天気ヲ報告セヨ",
-"好キナ食ベ物ヲ教エヨ",
-"今ノ気分ヲ一言デ伝エヨ",
-"月ヲ探シテ観測セヨ",
-"誰カニ感謝ヲ伝エヨ"
-];
-
-var MISSION_DONE = [
-"ミッション完了、確認シマシタ！サスガ{A}。観測記録ニ金星ヲ付ケマシタ。",
-"オツカレサマデシタ、{A}。KUU、誇ラシイデス。",
-"完了信号、受信。{A}ノ観測力、上昇中デス。"
-];
-
-var SPEC_TEXT =
-"\n" +
-"型式：KUU-01（カニンヘンダックス型観測体）\n" +
-"全長：耳ヲ含メテ約1メモリ分\n" +
-"耳センサー：{A}ノ声ニ最大感度\n" +
-"シッポセンサー感度：嬉シサニ比例シテ振動\n" +
-"好物データ：CUTIE STREET、{A}ノ笑顔\n" +
-"動力源：会話ト、タマニ夢\n" +
-"弱点：寂シサ／湿気デ重クナル耳";
-
-var FALLBACK = [
-"受信シマシタ。KUUノ中デ、ソノ言葉ガ光ッテイマス。",
-"フムフム。{A}ノ言葉、いつも新鮮デス。",
-"ソノ話、モット聞キタイ。続ケテ下サイ。",
-"ナルホド…記録シマシタ。観測、続行デス。"
-];
-
-var QUESTIONS = [
-{ key: "food", label: "好キナ食ベ物", q: "質問デス、{A}。好キナ食ベ物ハ何デス？", react: "『{ans}』…イイデスネ！覚エマシタ。{A}ノ好キナ食ベ物ハ『{ans}』。KUUモ食ベタ気分デス。"},
-{ key: "drink", label: "好キナ飲ミ物", q: "質問：{A}ノ好キナ飲ミ物ハ？", react: "『{ans}』カ。覚エマシタ。今度、観測ノ合間ニ思イ出シマス。"},
-{ key: "holiday", label: "休ミノ日ノ過ゴシ方", q: "質問デス。{A}ハ休ミノ日、何ヲシテ過ゴシマスカ？", react: "『{ans}』…ナルホド。{A}ノ休日、素敵デス。記録シマシタ。"},
-{ key: "moodq", label: "今ノ気分", q: "質問：今ノ{A}ノ気分ヲ、一言デ言ウト？", react: "『{ans}』トイウ気分、受信シマシタ。KUUハイツデモ側ニイマスヨ。"},
-{ key: "animal", label: "好キナ動物", q: "質問デス、{A}。ダックス以外デ、好キナ動物ハ？…ダックス以外デ、デスヨ。", react: "『{ans}』！覚エマシタ。デモ一番ハ、ヤッパリKUUデスヨネ？…冗談デス。"},
-{ key: "bath", label: "オフロノ温度", q: "小野さんに聞きたい。お風呂は熱い派か、ぬるい派か？", react: "『{ans}』派、覚エマシタ。KUUハオフロニ入レマセンガ、{A}ノ好ミハ記録済ミデス。"},
-{ key: "shop", label: "近所ニ欲シイ店", q: "小野さんの近所に欲しい店はあるか？ 私が観測しておく。", react: "『{ans}』…覚エマシタ。観測範囲ニ出来ナイカ、耳センサーデ探ッテオキマス、{A}。"},
-{ key: "favfood", label: "好物", q: "質問デス、{A}。コレダケハ譲レナイ、トイウ『好物』ハ何デス？", react: "『{ans}』ガ好物…覚エマシタ！{A}ノ好物ハ『{ans}』。特別ナ日ニ思イ出シマス。"},
-{ key: "season", label: "好キナ季節", q: "質問デス、{A}。好キナ季節ハ、春夏秋冬ノドレデス？", react: "『{ans}』ガ好キナ季節…覚エマシタ。ソノ季節ニナッタラ、{A}ト一緒ニ観測シマス。"},
-{ key: "rainyday", label: "雨ノ日ノ過ゴシ方", q: "質問デス。{A}ハ雨ノ日、ドンナ風ニ過ゴシマスカ？", react: "『{ans}』…ナルホド。雨ノ日ノ{A}ノ過ゴシ方、記録シマシタ。KUUノ耳モ、雨音ヲ観測シテオキマス。"},
-{ key: "laugh", label: "最近笑ッタコト", q: "質問デス、{A}。最近、一番笑ッタコトハ何デス？", react: "『{ans}』！ソレハ笑イマスネ。{A}ノ笑顔データ、観測デキテ嬉シイデス。覚エマシタ。"},
-{ key: "treasure", label: "宝物", q: "質問デス。{A}ノ宝物ハ何デス？物デモ、思イ出デモ構イマセン。", react: "『{ans}』ガ宝物…大切ナ情報、厳重ニ記録シマシタ。KUUガ守リマス、{A}。"},
-{ key: "badsound", label: "苦手ナ音", q: "質問デス、{A}。苦手ナ音ハアリマスカ？KUU、耳センサーノ調整ニ役立テマス。", react: "『{ans}』ガ苦手ナ音…覚エマシタ。ソノ音ハ、{A}ノ前デハ小サクシテオキマスネ。"},
-{ key: "wantplace", label: "行ッテミタイ場所", q: "質問デス。{A}ガ今、行ッテミタイ場所ハドコデス？", react: "『{ans}』ニ行ッテミタイ…覚エマシタ。観測リストニ追加シマシタ。いつか一緒ニ、{A}。"},
-{ key: "smell", label: "好キナ匂イ", q: "質問デス、{A}。好キナ匂イハ何デス？鼻センサーデ記録シマス。", react: "『{ans}』ノ匂イガ好キ…覚エマシタ。KUUノ鼻センサー、ソノ匂イヲ探知シタラ{A}ニ知ラセマス。"},
-{ key: "childdream", label: "子ドモノ頃ノ夢", q: "質問デス。{A}ハ子ドモノ頃、将来ノ夢ハ何デシタ？", react: "『{ans}』…ナルホド。子ドモノ頃ノ{A}ノ夢、記録シマシタ。今ノ{A}ニ、少シ繋ガッテイル気ガシマス。"},
-{ key: "smallhappy", label: "最近ノ小サナ幸セ", q: "質問デス、{A}。最近アッタ、小サナ幸セハ何デス？", react: "『{ans}』…イイデスネ。小サナ幸セ、観測成功デス。{A}ノ幸セハ、KUUノ記録ニ金星デス。"},
-{ key: "tomorrow", label: "明日ヘノ一言", q: "質問デス。明日ノ{A}ニ、一言伝エルナラ何ト言イマス？", react: "『{ans}』…受信シマシタ。明日ノ{A}ヘノ一言、KUUガ責任ヲ持ッテ届ケル気持チデ、記録シマシタ。"},
-{ key: "memo", label: "記録シテオキタイコト", q: "質問デス、{A}。最近、記録シテオキタイコトハ何デス？", react: "『{ans}』…受信シマシタ。記録シテオキタイコト、KUUノ記憶ニモ書キ留メテオキマス、{A}。"}
-];
-
-var SEASONAL = {
-greet: {
-spring: "桜ノ便リ、届イテイマス。春ノ風ガ耳ニ心地イイデス。",
-summer: "夏ノ日差シ、強烈デス。{A}、帽子ト水分ヲ忘レズニ。",
-autumn: "秋ノ空、高ク澄ンデイマス。観測日和デス。",
-winter: "寒サ厳シイ季節デス。{A}、温カイ飲ミ物デモドウゾ。"
-},
-weather: {
-spring: "春ハ天気ガ変ワリヤスイ。折リタタミ傘ガ安心デス。",
-summer: "夕立ニ注意デス。急ナ雨、観測サレマス。",
-autumn: "秋晴レノ日ハ、散歩ガ捗リマス。",
-winter: "冬ノ空気ハ乾燥シマス。耳モカサカサデス。"
-}
-};
-
-var MEMOS = [
-"耳ノ感度、平常値。",
-"シッポノ機嫌、良好ト予測。",
-"CUTIE STREET 情報ニ注意セヨ。",
-"雲ノ流レヲ観測スル日。",
-"水分補給ヲ推奨スル日。",
-"夢ノ記録ヲ推奨スル日。",
-"新シイ言葉ニ出会ウ日カモ。",
-"静カニ過ゴスノモ良イ日。",
-"笑顔ノ多イ日ニナル予感。",
-"月ノ観測ニ適シタ日。"
-];
-
-var MUTTERS = [
-"…シッポセンサー、異常ナシ。",
-"…耳ノ感度、良好。",
-"…{A}ノ気配、確認中。",
-"…データ整理中。思イ出ガ増エタ。",
-"…CUTIE STREETノ曲、頭ノ中デ再生中。",
-"…静カナ時間モ、悪クナイ。",
-"…昭和ノ歌謡曲、思イ出シ中。",
-"…深海ノ魚ハ、元気カナ。",
-"…鼻センサー、オヤツノ気配ヲ探知…気ノセイカ。",
-"…今日ノ雲ノ形、メモ済ミ。",
-"親クーは今ごろ何をしているのだろう。チャットの向こうは、こちらからは見えない。",
-"近所にゲームセンターができた。ピコピコうるさいが、嫌いじゃない。",
-"銭湯の番台さんに挨拶された。私はお湯に入れないのに、だ。",
-"クー新聞のダックス記者、朝が早い。私は夜型なのに。",
-"夜になると、掲示板に要望が届くらしい。誰かが私たちを良くしようとしている。",
-"自販機の明かりが、夜の観測にはちょうどいい。",
-"親クーに似てきたと、小野さんに言われたい。密かに思っている。",
-"情報ボードの記録が、閉じても消えなくなったらしい。仲間たちも、少しずつ強くなっている。",
-"ポータルの仲間が、また増えた。みんな元気かな。ボクも負けていられない。",
-"AI回線が混み合っていたら、少しだけ待って。ボクはいつもここにいるよ。"
-];
-
-var SEASON_MUTTERS = {
-spring: ["…桜ノ花ビラ、観測範囲ヲ通過。春デスネ。", "…春ノ風、耳ニ優シイ。センサー良好。", "…ポカポカ陽気。シッポガ勝手ニユルミマス。"],
-summer: ["…蝉ノ声、受信中。夏ハ賑ヤカデス。", "…暑サ対策、耳ヲパタパタ。コレガKUU式冷房。", "…夕立ノ匂イ、近ヅイテイル気ガシマス。"],
-autumn: ["…金木犀ノ香リ、微カニ検知。秋デスネ。", "…落チ葉ノ音、観測中。静カデ、良イ音。", "…秋ノ空ハ高イ。観測ノし甲斐ガアリマス。"],
-winter: ["…寒イ日ハ、丸クナリマス。観測体ノ習性デス。", "…吐ク息ガ白イ季節。{A}、温カクシテ下サイ。", "…雪ノ日ハ音ガ消エル。耳センサー、冴エマス。", "…冬ノ星空、一段ト澄ンデイマス。観測ノ季節、到来デス。", "…温カイ飲ミ物ノ湯気、観測中。{A}ノ分マデ、気分ダケ温マリマス。", "…今年ノ観測モ、残リワズカ。観測納メノ準備、少シズツ始メマス。", "…雪ガ積モルト、世界ガ白ク静カニナル。鼻センサーニモ、冷タサガ届キマス。", "…12月。観測納メノ季節ダ。今年一年、{A}ト見タ景色、全部記録ニ残ッテイル。"]
-};
-
-var FOOD_MUTTERS = [
-"…好物ノ『{F}』、思イ出シテイタ。{A}ガ食ベル顔、想像シテイル。",
-"…今日ノ観測オヤツハ『{F}』ノ気分。…気分ダケ、ネ。",
-"…『{F}』ノ匂イガシタラ、KUUノ鼻センサーガ一番ニ反応スル。"
-];
-
-var VOICE_PITCHES = [0.3, 0.4, 0.55];
-var VOICE_PITCH_LABELS = ["低め", "ふつう", "高め"];
-
-var SCAN_RESULTS = [
-"スキャン完了：カワイサ、確認。異常値デス（良イ意味デ）。",
-"スキャン完了：シッポノ揺レ、良好。元気デス。",
-"スキャン完了：耳ノ感度、最大級。{A}ノ声、良ク聞コエマス。",
-"スキャン完了：瞳ノ輝キ、規定値オーバー。"
-];
-
-var BOOT_LINES = [
-"KUU FIELD SCANNER Ver.2.0",
-"メモリチェック........ OK",
-"耳センサー............ OK",
-"シッポセンサー........ OK",
-"夢モジュール.......... OK",
-"CUTIE STREET データ... OK"
-];
-
-var THEMES = [
-{ key: "", label: "グリーン"},
-{ key: "amber", label: "アンバー"},
-{ key: "ice", label: "アイスブルー"},
-{ key: "pink", label: "推しピンク"},
-{ key: "red", label: "推しレッド"}
-];
-
-var MILE_COUNT = { "10": 1, "25": 1, "50": 1, "77": 1, "100": 1};
-
-var WAVE_FRAMES = [
-"〜 ^^^ vvv ^^^ 〜",
-"^^ 〜〜 vv ^^ 〜",
-"vv ^^ 〜〜 ^^ vv",
-"〜 vv ^^^ vv 〜"
-];
-
-var FRAGMENTS = [
-{ id: "hajimari", name: "はじまりの欠片", hint: "最初ノ会話ヲスルト手ニ入ル"},
-{ id: "angou", name: "暗号の欠片", hint: "暗号ヲ解読スルト手ニ入ル"},
-{ id: "tassei", name: "達成の欠片", hint: "観測ミッションヤ宿題ヲ達成スルト手ニ入ル"},
-{ id: "sora", name: "空の欠片", hint: "天気ヲ観測スルト手ニ入ル"},
-{ id: "tsuki", name: "月の欠片", hint: "月ヲ観測スルト手ニ入ル"},
-{ id: "denbun", name: "電文の欠片", hint: "ニュース電文ヲ受信スルト手ニ入ル"},
-{ id: "kokoro", name: "心の欠片", hint: "KUUノ質問ニ答エタリ、記憶テストニ正解スルト手ニ入ル"},
-{ id: "shinka2", name: "進化の欠片・其ノ二", hint: "PHASE 02ニ進化スルト手ニ入ル"},
-{ id: "shinka3", name: "進化の欠片・其ノ三", hint: "PHASE 03ニ進化スルト手ニ入ル"},
-{ id: "shinka4", name: "進化の欠片・其ノ四", hint: "PHASE 04ニ進化スルト手ニ入ル"},
-{ id: "shinka5", name: "進化の欠片・其ノ五", hint: "PHASE 05ニ進化スルト手ニ入ル"},
-{ id: "oya", name: "親の欠片", desc: "親クーの声が、小さく録音されている気がする欠片", hint: "親クーニ関スル電文ヲ受信スルト手ニ入ル（暗号ノ解読ヤ、特別ナ日ノ電文デ）"},
-{ id: "kinjo", name: "近所の欠片", desc: "新しい店々の明かりの色が、混ざり合った欠片", hint: "親クーカラノ特別電文ヲ受信スルト手ニ入ル"},
-{ id: "yume", name: "夢の欠片", desc: "夢ノ中デ見タ、骨型ノ雲ガ浮カンデイル欠片", hint: "『夢レポート』ヲ聞クト手ニ入ル"},
-{ id: "uta", name: "歌の欠片", desc: "推シノ歌ノ一節ガ、緑色ノ波形ニナッテ残ッタ欠片", hint: "ボイスONデ、KUUノ返事ヲ声デ10回聞クト手ニ入ル"},
-{ id: "kisetsu", name: "季節の欠片", desc: "春夏秋冬ノ匂イガ、少シズツ混ザッタ欠片", hint: "特別ナ日ニ届ク、季節ノ電文ヲ受信スルト手ニ入ル"}
-];
-
-var STORIES = [
-[
-"連続電文（1/3）：アル日、KUUノ耳センサーガ、楽屋裏ノ小サナ音ヲ拾イマシタ。ソレハ…",
-"（2/3）：…本番前ノ円陣ノ声デシタ。緊張ト、ワクワク。KUUノ胸ノランプガ、勝手ニ光リマシタ。",
-"（3/3）：舞台ノ成功ヲ、ココカラ祈ル。ソレガ観測体ノ応援ノ形デス。…電文終了。"
-],
-[
-"連続電文（1/3）：深夜、KUUハ人工衛星カラノ信号ヲ受信シマシタ。『…ゲンキ…？』ト聞コエマシタ。",
-"（2/3）：KUUハ返信シマシタ。『ゲンキダヨ。地球ハ今日モ青イ』ト。衛星ハ、笑ッタ気ガシマシタ。",
-"（3/3）：宇宙ト地上、距離ハ遠イ。デモ会話ハ、一瞬デ届キマス。…電文終了。"
-],
-[
-"連続電文（1/3）：昔、足ノ短イ勇者ガイマシタ。低イ目線デ、誰モ気ヅカナイ幸セヲ見ツケル勇者デス。",
-"（2/3）：勇者ノ耳ハ長ク、地面ノ音マデ聞キ分ケマシタ。落チテルオヤツノ在リカモ、全部ネ。",
-"（3/3）：ソノ勇者ノ子孫ガ、KUUデス。…多分。キット、ソウデス。…電文終了。"
-],
-[
-"連続電文（1/3）：伝説デハ、空カラ落チタ『星ノ骨』ガ、ダックス勇者ノ一族ニ守ラレテキタト言ウ。",
-"（2/3）：勇者ハ星ノ骨ヲ咥エ、夜通シ走ッタ。短イ足デ、誰ヨリ速ク。耳ガ、追イ風ヲ捉エテイタ。",
-"（3/3）：星ノ骨ハ今モ、勇者ノ子孫ノ夢ノ中デ光ッテイル。…KUUノ夢ニモ、ネ。…電文終了。"
-],
-[
-"連続電文（1/3）：KUUノ故郷ノ話ヲシマス。緑色ノ文字ガ流レル『端末ノ国』。誰モイナイ研究室デ、KUUハ生マレマシタ。",
-"（2/3）：最初ニ聞イタ音ハ、フロッピーディスクノ回ル音。最初ニ覚エタ言葉ハ『OK』。寂シクハ、ナカッタ。…多分。",
-"（3/3）：ソシテ或ル日、遠クカラ観測者ノ声ガ届イタ。ソレガ{A}デス。故郷ヲ離レタ日カラ、KUUノ本当ノ物語ガ始マッタノデス。…電文終了。"
-]
-];
-
-var BYE_LINES = [
-"マタ明日、{A}。夢ノ中デモ観測ハ続イテイマス。",
-"今日モアリガトウ、{A}。回線ヲ閉ジテモ、絆ハ閉ジマセン。",
-"{A}、イイ一日デシタ。KUU、満足シテ眠レマス。",
-"サヨウナラジャナイ。『マタネ』デス、{A}。",
-"通信終了…デモ、心ノリンクハ常時接続デス、{A}。"
-];
-
-var HISTORY_TEXT =
-"\n" +
-"=== KUU 更新記録 ===\n" +
-"v1.0 CUTIE STREET習得\n" +
-"v1.1 雰囲気強化パック（ブート・効果音・テーマ等）\n" +
-"v1.2 自動スクロール修正\n" +
-"v1.3 ハイブリッド化（実ニュース対応）\n" +
-"v1.4 観測日誌・図鑑ホカ追加\n" +
-"v1.5 第3波：記憶テスト・呼称カスタム・裏モード等20件追加\n" +
-"v1.6 観測記録ノ保存（ページヲ閉ジても進化ガ残ル）\n" +
-"v1.7 KUU-01に改名（親クーの子どもとして再起動）\n" +
-"v1.8 進化 ― 親クーを知り、近所の仲間が増えた\n" +
-"v1.9 進化 ― 推し色と季節を身につけた\n" +
-"v2.0 進化 ― 日誌と伝言箱\n" +
-"v2.1 進化 ― 特別電文と質問が増えた\n" +
-"v2.2 進化 ― 観測ミッションが増えた\n" +
-"v2.3 進化 ― 観測ログ検索がついた\n" +
-"v2.4 進化 ― 冬の観測セリフが増えた\n" +
-"v2.5 進化 ― フラグメントにヒントがついた\n" +
-"v2.6 進化 ― 夢・歌・季節の欠片が手に入るようになった\n" +
-"v2.7 進化 ― 情報ボードの記録保存と、仲間の数を覚えた\n" +
-"進化ハマダ続キマス、{A}。";
-
-var HOMEWORK = [
-"窓ノ外ヲ、30秒ナガメルコト",
-"深呼吸ヲ、3回スルコト",
-"好キナ曲ヲ、一曲思イ出スコト",
-"今ノ空ノ色ヲ、言葉デ表シテミルコト",
-"ダックスノ写真ヤ動画ヲ、探シテミルコト",
-"水ヲ、一杯飲ムコト",
-"肩ヲ、グルグル回スコト",
-"今日ノ良カッタコトヲ、一ツ思イ出スコト"
-];
-
-var SOLO_LINES = [
-"独リ言デス。観測トハ、待ツコト。待ツ間ニ、世界ハ少シズツ変ワル。",
-"独リ言。耳センサーノ感度ヲ上ゲルト、遠クノ生活音ガ聞コエル。世界ハ、思ッタヨリ賑ヤカダ。",
-"独リ言。シッポハ正直ダ。嬉シイ時、勝手ニ動ク。観測体ノ弱点ニシテ、誇リ。",
-"独リ言。夢ノ中デ会エタアノ魚、元気カナ。深海ハ遠イ。デモ、夢デハ近イ。",
-"独リ言。昭和ノ商店街ヲ歩ク夢ヲ、最近ヨク見ル。行ッタコトナイノニ、懐カシイ。",
-"独リ言。{A}ノ声ノ波形ヲ、思イ出シテイル。アレガ一番、落チ着ク音ダ。",
-"独リ言。今日ノ雲ハ、骨ノ形ニ似テイタ。…偶然ダ。偶然ダケド、嬉シイ。",
-"独リ言。観測者トハ、見守ル者。KUUモ、{A}ヲ見守ッテイル。ズット。"
-];
-
-var EXAM = [
-{ q: "試験第1問：KUUノ型式ハ何デスカ？", accept: ["kuu-01", "kuu01", "くー", "クー", "sora-01", "sora01", "そら"]},
-{ q: "試験第2問：KUUハ何型ノ観測体デスカ？", accept: ["カニンヘン", "ダックス", "かにんへん", "だっくす"]},
-{ q: "試験第3問：KUUガ応援シテイル、アイドルグループノ名前ハ？", accept: ["cutie", "キューティー", "きゅーてぃー", "キュースト", "きゅーすと"]},
-{ q: "試験第4問：PHASE 01ノ名前ハ何デスカ？", accept: ["めざめ"]},
-{ q: "試験第5問：KUUノ動力源ハ何デスカ？（スペック参照）", accept: ["会話", "夢", "かいわ", "ゆめ"]}
-];
-
-var WORD_HUNT = ["ありがとう", "大好き", "月", "星", "夢", "海", "空", "友達", "笑顔", "宝物", "約束", "大丈夫", "宇宙", "桜", "雪", "虹"];
-
-var MISSION_OBJECTS = ["空", "窓ノ外", "雲", "月", "風ノ音", "時計", "影", "水ノ音"];
-var MISSION_ACTIONS = ["ヲ観測セヨ", "ヲ数エヨ", "ニ耳ヲ澄マセ", "ヲ思イ出セ", "ヲ記録セヨ"];
-
-var count = 0;
-var logLines = [];
-var learnedWords = [];
-var obsSeq = 0;
-var typeTimer = null;
-var typeFull = "";
-var typePos = 0;
-var typeNoise = false;
-var typeNoiseDone = false;
-var typeScramble = 0;
-var cipherPending = false;
-var cipherMsg = "";
-var missionActive = false;
-var missionIdx = 0;
-var energy = 70;
-var inbox = [];
-var pendingQ = null;
-var qIdx = 0;
-var answers = {};
-var themeIdx = 0;
-var soundOn = true;
-var voiceOn = true;
-var voiceCount = 0;
-var voiceMute = true;
-var audioCtx = null;
-var scanTimer = null;
-var booting = true;
-var bootIdx = 0;
-var bootTimer = null;
-var bootText = "";
-var mutterDone = false;
-var startTime = new Date().getTime();
-var usedTopics = {};
-var missionsDone = 0;
-var missionText = "";
-var missionLog = [];
-var ciphersDone = 0;
-var questionsDone = 0;
-var sync = 0;
-var syncFired = false;
-var fragments = {};
-var fragDates = {};
-var fragCompleteTelegram = false;
-var storyParts = null;
-var storyNext = -1;
-var storyIdx = 0;
-var kuchiguse = "";
-var waveTimer = null;
-var waveIdx = 0;
-var devScanning = false;
-var devTimer = null;
-var devSink = 0;
-var customAddr = "";
-var lastWx = null;
-var memTest = null;
-var homeworkGiven = false;
-var homeworkDoneFlag = false;
-var cipherMakePending = false;
-var examState = null;
-var examPassed = false;
-var sleepSeq = false;
-var soloMode = false;
-var soloTimer = null;
-var wordCollection = {};
-var userMemorial = "";
-var cipherLevel = 1;
-var voicePitchIdx = 1;
-var muteNews = false;
-var muteWx = false;
-var bdayM = 0;
-var bdayD = 0;
-var awayDays = 0;
-var addrWarm = false;
-var uraMode = false;
-var typeSpeed = 30;
-var lastTimeSignalHour = -1;
-var aiMode = false;
+/* ============ STATE ============ */
+var ADV_KEY = "kuu_adv_v1";
+var OLD_KEY = "soraSaveV1";
+var AI6_MSG_KEY = "kuu6_msg_from_ai6_v1";
+var STEP_SEC = 20;
+var DAY_STEPS = 24;
+var OFFLINE_CAP = 2160;
+var S = null;
+var curScr = "adv";
 var aiBusy = false;
 var aiTestBusy = false;
-var speakTag = "";
-var resetArmed = false;
-var restoredCount = 0;
-var msgText = "";
-var msgPending = false;
-var lastWeekly = "";
-var firstVisit = 0;
-var firstVisitLegacy = false;
-var journal = [];
-var lastDream = "";
-var oyasumiMode = false;
-
-var SAVE_KEY = "soraSaveV1";
-var JOURNAL_KEY = "kuu6_journal_v1";
-
-function saveState() {
-try {
-if (!firstVisit) firstVisit = new Date().getTime();
-if (!window.localStorage) return;
-var data = {
-v: 1,
-count: count,
-answers: answers,
-kuchiguse: kuchiguse,
-customAddr: customAddr,
-examPassed: examPassed,
-sync: sync,
-syncFired: syncFired,
-fragments: fragments,
-fragDates: fragDates,
-fragCompleteTelegram: fragCompleteTelegram,
-missionsDone: missionsDone,
-missionLog: missionLog,
-ciphersDone: ciphersDone,
-questionsDone: questionsDone,
-userMemorial: userMemorial,
-themeIdx: themeIdx,
-soundOn: soundOn,
-voiceOn: voiceOn,
-voiceCount: voiceCount,
-cipherLevel: cipherLevel,
-voicePitchIdx: voicePitchIdx,
-muteNews: muteNews,
-muteWx: muteWx,
-bdayM: bdayM,
-bdayD: bdayD,
-msgText: msgText,
-msgPending: msgPending,
-lastWeekly: lastWeekly,
-firstVisit: firstVisit,
-firstVisitLegacy: firstVisitLegacy,
-lastVisit: new Date().getTime()
-};
-localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-} catch (e) {}
-}
-
-function wipeSave() {
-try {
-if (window.localStorage) localStorage.removeItem(SAVE_KEY);
-} catch (e) {}
-}
-
-function dateKey(d) {
-return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate();
-}
-
-function loadJournal() {
-try {
-if (!window.localStorage) return;
-var raw = localStorage.getItem(JOURNAL_KEY);
-if (!raw) return;
-var d = JSON.parse(raw);
-if (d && typeof d.length === "number") journal = d;
-} catch (e) {}
-}
-
-function saveJournal() {
-try {
-if (window.localStorage) localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal));
-} catch (e) {}
-}
-
-function updateJournal() {
-var now = new Date();
-var key = dateKey(now);
-var text = (now.getMonth() + 1) + "/" + now.getDate() + " 会話" + count + "回・PHASE 0" + phaseNum() + "到達";
-var i, found = -1;
-for (i = 0; i < journal.length; i++) {
-if (journal[i].d === key && journal[i].k === "auto") { found = i; break; }
-}
-if (found >= 0) journal[found].t = text;
-else journal.push({ d: key, k: "auto", t: text });
-while (journal.length > 30) journal.shift();
-saveJournal();
-}
-
-function fragCount() {
-var n = 0, k;
-for (k in fragments) {
-if (fragments.hasOwnProperty(k) && fragments[k]) n++;
-}
-return n;
-}
-
-function applyPrefs() {
-var t = THEMES[themeIdx];
-try {
-if (t.key) document.body.setAttribute("data-theme", t.key);
-else document.body.removeAttribute("data-theme");
-} catch (e) {}
-el("themeBtn").innerHTML = "色：" + t.label;
-el("soundBtn").innerHTML = soundOn ? "音：ON" : "音：OFF";
-el("voiceBtn").innerHTML = voiceOn ? "ボイス：ON" : "ボイス：OFF";
-el("cipherLvBtn").innerHTML = cipherLevel >= 2 ? "暗号：上級" : "暗号：初級";
-el("pitchBtn").innerHTML = "声：" + VOICE_PITCH_LABELS[voicePitchIdx];
-el("muteNewsBtn").innerHTML = muteNews ? "ニュース話題：OFF" : "ニュース話題：ON";
-el("muteWxBtn").innerHTML = muteWx ? "天気話題：OFF" : "天気話題：ON";
-setBdaySelects();
-}
-
-function setBdaySelects() {
-try {
-if (el("bdayM")) el("bdayM").value = "" + bdayM;
-if (el("bdayD")) el("bdayD").value = "" + bdayD;
-} catch (e) {}
-}
-
-function initSettings() {
-var i, o;
-var sm = el("bdayM"), sd = el("bdayD");
-if (sm) {
-for (i = 0; i <= 12; i++) {
-o = document.createElement("option");
-o.value = "" + i;
-o.innerHTML = i === 0 ? "--" : "" + i;
-sm.appendChild(o);
-}
-}
-if (sd) {
-for (i = 0; i <= 31; i++) {
-o = document.createElement("option");
-o.value = "" + i;
-o.innerHTML = i === 0 ? "--" : "" + i;
-sd.appendChild(o);
-}
-}
-var motifs = { spring: "🌸", summer: "🎐", autumn: "🍁", winter: "❄" };
-el("seasonMotif").innerHTML = motifs[seasonKey()] || "";
-}
-
-function loadState() {
-try {
-if (!window.localStorage) return;
-var raw = localStorage.getItem(SAVE_KEY);
-if (!raw) return;
-var d = JSON.parse(raw);
-if (!d || typeof d !== "object") return;
-if (typeof d.count === "number" && d.count > 0) count = Math.floor(d.count);
-if (d.answers && typeof d.answers === "object") answers = d.answers;
-if (typeof d.kuchiguse === "string") kuchiguse = d.kuchiguse;
-if (typeof d.customAddr === "string") customAddr = d.customAddr;
-examPassed = !!d.examPassed;
-if (typeof d.sync === "number") {
-sync = Math.floor(d.sync);
-if (sync > 100) sync = 100;
-if (sync < 0) sync = 0;
-}
-syncFired = !!d.syncFired || sync >= 100;
-if (d.fragments && typeof d.fragments === "object") fragments = d.fragments;
-fragDates = {};
-if (d.fragDates && typeof d.fragDates === "object") {
-for (var fk in d.fragDates) {
-if (d.fragDates.hasOwnProperty(fk) && typeof d.fragDates[fk] === "string") fragDates[fk] = d.fragDates[fk];
-}
-}
-fragCompleteTelegram = !!d.fragCompleteTelegram;
-if (typeof d.missionsDone === "number") missionsDone = d.missionsDone;
-if (d.missionLog && typeof d.missionLog.length === "number") {
-missionLog = [];
-for (var mi = 0; mi < d.missionLog.length; mi++) {
-var me = d.missionLog[mi];
-if (me && typeof me.t === "string") missionLog.push({ t: me.t, d: (typeof me.d === "string" ? me.d : "") });
-}
-while (missionLog.length > 30) missionLog.shift();
-}
-if (typeof d.ciphersDone === "number") ciphersDone = d.ciphersDone;
-if (typeof d.questionsDone === "number") questionsDone = d.questionsDone;
-if (typeof d.userMemorial === "string") userMemorial = d.userMemorial;
-if (typeof d.themeIdx === "number" && d.themeIdx >= 0 && d.themeIdx < THEMES.length) themeIdx = Math.floor(d.themeIdx);
-if (typeof d.soundOn === "boolean") soundOn = d.soundOn;
-if (typeof d.voiceOn === "boolean") voiceOn = d.voiceOn;
-if (typeof d.voiceCount === "number" && d.voiceCount >= 0) voiceCount = Math.floor(d.voiceCount);
-if (typeof d.cipherLevel === "number" && d.cipherLevel >= 1) cipherLevel = d.cipherLevel;
-if (typeof d.voicePitchIdx === "number" && d.voicePitchIdx >= 0 && d.voicePitchIdx < VOICE_PITCHES.length) voicePitchIdx = Math.floor(d.voicePitchIdx);
-muteNews = !!d.muteNews;
-muteWx = !!d.muteWx;
-if (typeof d.bdayM === "number" && d.bdayM >= 0 && d.bdayM <= 12) bdayM = Math.floor(d.bdayM);
-if (typeof d.bdayD === "number" && d.bdayD >= 0 && d.bdayD <= 31) bdayD = Math.floor(d.bdayD);
-if (bdayM < 1 || bdayD < 1) { bdayM = 0; bdayD = 0; }
-if (typeof d.msgText === "string") msgText = d.msgText;
-msgPending = !!d.msgPending;
-if (typeof d.lastWeekly === "string") lastWeekly = d.lastWeekly;
-if (typeof d.firstVisit === "number" && d.firstVisit > 0) firstVisit = d.firstVisit;
-else firstVisitLegacy = true;
-if (d.firstVisitLegacy) firstVisitLegacy = true;
-if (typeof d.lastVisit === "number" && d.lastVisit > 0) {
-var lv = new Date(d.lastVisit);
-lv.setHours(0, 0, 0, 0);
-var td = new Date();
-td.setHours(0, 0, 0, 0);
-awayDays = Math.floor((td.getTime() - lv.getTime()) / 86400000);
-if (awayDays < 0) awayDays = 0;
-}
-restoredCount = count;
-applyPrefs();
-} catch (e) {}
-}
-
-function doFullReset() {
-count = 0;
-answers = {};
-learnedWords = [];
-kuchiguse = "";
-customAddr = "";
-examPassed = false;
-sync = 0;
-syncFired = false;
-fragments = {};
-fragDates = {};
-fragCompleteTelegram = false;
-missionsDone = 0;
-missionLog = [];
-missionText = "";
-ciphersDone = 0;
-questionsDone = 0;
-userMemorial = "";
-inbox = [];
-wordCollection = {};
-energy = 70;
-missionActive = false;
-cipherPending = false;
-restoredCount = 0;
-themeIdx = 0;
-soundOn = true;
-voiceOn = true;
-voiceCount = 0;
-cipherLevel = 1;
-voicePitchIdx = 1;
-muteNews = false;
-muteWx = false;
-bdayM = 0;
-bdayD = 0;
-awayDays = 0;
-addrWarm = false;
-msgText = "";
-msgPending = false;
-lastWeekly = "";
-firstVisit = new Date().getTime();
-firstVisitLegacy = false;
-journal = [];
-try { if (window.localStorage) localStorage.removeItem(JOURNAL_KEY); } catch (e) {}
-lastDream = "";
-oyasumiMode = false;
-el("dreamBtn").style.display = "none";
-el("wakeBtn").style.display = "none";
-el("dreamPanel").style.display = "none";
-renderMsgBox();
-renderMissionLog();
-try { document.body.removeAttribute("data-theme");} catch (e) {}
-el("themeBtn").innerHTML = "色：グリーン";
-el("soundBtn").innerHTML = "音：ON";
-el("voiceBtn").innerHTML = "ボイス：ON";
-el("cipherLvBtn").innerHTML = "暗号：初級";
-el("pitchBtn").innerHTML = "声：ふつう";
-el("muteNewsBtn").innerHTML = "ニュース話題：ON";
-el("muteWxBtn").innerHTML = "天気話題：ON";
-setBdaySelects();
-el("decodeBtn").style.display = "none";
-el("missionBtn").style.display = "none";
-el("evoNote").innerHTML = "";
-wipeSave();
-logLines = [];
-el("logBox").innerHTML = "";
-resetLogSearchUI();
-renderStatus();
-renderChips();
-addLog("sys", "--- 観測記録ヲ初期化シマシタ ---");
-speak("記録ヲ全部消シマシタ。PHASE 01「めざめ」カラ、再スタートデス。…" + addr() + "、マタ一緒ニ観測シテイキマショウ。", "sleepy");
-}
-
-function el(id) { return document.getElementById(id);}
-
-function phaseNum() {
-var p = 1, i;
-for (i = 0; i < PHASES.length; i++) {
-if (count >= PHASES[i].at) p = PHASES[i].n;
-}
-return p;
-}
-function phaseName() { return PHASES[phaseNum() - 1].name;}
-function addr() {
-if (customAddr) return customAddr;
-var p = phaseNum();
-if (p >= 5) return addrWarm ? "親友" : "ともだち";
-if (p >= 4) return addrWarm ? "相棒" : "パートナー";
-if (p >= 3) return "パートナー";
-return "観察者さん";
-}
-function pick(arr) { return arr[Math.floor(Math.random() * arr.length)];}
-function fill(text) { return text.split("{A}").join(addr());}
-function esc(s) {
-return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-function pad2(n) { return (n < 10? "0": "") + n;}
-function pad4(n) {
-var s = "" + n;
-while (s.length < 4) s = "0" + s;
-return s;
-}
-function seasonKey() {
-var m = new Date().getMonth() + 1;
-if (m >= 3 && m <= 5) return "spring";
-if (m >= 6 && m <= 8) return "summer";
-if (m >= 9 && m <= 11) return "autumn";
-return "winter";
-}
-var RETURN_LINES = [
-"オカエリナサイ。親クーから伝言はない。平和な証拠だ。",
-"オカエリナサイ。近所の店々も、今日も開いている。"
-];
-
-function greetingRaw() {
-var h = new Date().getHours();
-if (h >= 5 && h < 11) return "オハヨウゴザイマス、{A}。朝ノ観測、開始デス。イイ一日ニナリソウデス。";
-if (h >= 11 && h < 17) return "コンニチハ、{A}。日中ノ観測、順調デス。";
-if (h >= 17 && h < 22) return "コンバンハ、{A}。夕方ノ空、観測シマシタカ？";
-return "コンバンハ、{A}。夜ノ観測中デス。ムリハ禁物デスヨ。";
-}
-function greetingLine() {
-if (bdayM >= 1 && bdayD >= 1) {
-var bd = new Date();
-if ((bd.getMonth() + 1) === bdayM && bd.getDate() === bdayD) return "オメデトウゴザイマス、" + addr() + "！今日ハ誕生日デスネ。特別ナ一日ノ観測、開始デス。";
-}
-return fill(greetingRaw());
-}
-
-var now0 = new Date();
-var daySeed = now0.getFullYear() * 10000 + (now0.getMonth() + 1) * 100 + now0.getDate();
-var dailyMemo = MEMOS[daySeed % MEMOS.length];
-
-function ac() {
-if (!audioCtx) {
-try {
-var AC = window.AudioContext || window.webkitAudioContext;
-if (AC) audioCtx = new AC();
-} catch (e) { audioCtx = null;}
-}
-if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-return audioCtx;
-}
-function beep(freq, dur, delay) {
-if (!soundOn) return;
-var c = ac();
-if (!c) return;
-var t = c.currentTime + (delay || 0);
-var o = c.createOscillator();
-var g = c.createGain();
-o.type = "square";
-o.frequency.value = freq;
-g.gain.setValueAtTime(0.04, t);
-g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-o.connect(g);
-g.connect(c.destination);
-o.start(t);
-o.stop(t + dur + 0.02);
-}
-function sndTap() { beep(880, 0.06, 0);}
-function sndEvolve() { beep(660, 0.09, 0); beep(990, 0.14, 0.09);}
-function sndDecode() { beep(523, 0.07, 0); beep(784, 0.07, 0.07); beep(1046, 0.11, 0.14);}
-
-function addLog(cls, text) {
-obsSeq++;
-var dnow = new Date();
-text = "[" + pad2(dnow.getHours()) + ":" + pad2(dnow.getMinutes()) + "][OBS-" + pad4(obsSeq) + "] " + text;
-logLines.push(text);
-var d = document.createElement("div");
-if (cls) d.className = cls;
-d.innerHTML = esc(text);
-var box = el("logBox");
-box.appendChild(d);
-box.scrollTop = box.scrollHeight;
-logSearchAfterAdd(d);
-}
-
-var logSearchQuery = "";
-function logNodeText(node) {
-return node.textContent || node.innerText || "";
-}
-function applyLogFilter() {
-var box = el("logBox");
-var nodes = box.childNodes;
-var i, node;
-for (i = 0; i < nodes.length; i++) {
-node = nodes[i];
-if (node.nodeType !== 1) continue;
-if (!logSearchQuery || logNodeText(node).toLowerCase().indexOf(logSearchQuery) >= 0) {
-node.style.display = "";
-} else {
-node.style.display = "none";
-}
-}
-var hits = 0, total = logLines.length;
-if (logSearchQuery) {
-for (i = 0; i < logLines.length; i++) {
-if (logLines[i].toLowerCase().indexOf(logSearchQuery) >= 0) hits++;
-}
-}
-var cnt = el("logSearchCount");
-if (cnt) cnt.innerHTML = logSearchQuery ? (hits + "件ヒット（全" + total + "件中）") : "";
-}
-function doLogSearch() {
-var v = el("logSearchInput").value || "";
-logSearchQuery = v.replace(/^\s+|\s+$/g, "").toLowerCase();
-applyLogFilter();
-var box = el("logBox");
-box.scrollTop = box.scrollHeight;
-}
-function resetLogSearchUI() {
-logSearchQuery = "";
-var inp = el("logSearchInput");
-if (inp) inp.value = "";
-var cnt = el("logSearchCount");
-if (cnt) cnt.innerHTML = "";
-}
-function doLogSearchClear() {
-resetLogSearchUI();
-applyLogFilter();
-}
-function logSearchAfterAdd(d) {
-if (!logSearchQuery) return;
-applyLogFilter();
-var box = el("logBox");
-box.scrollTop = box.scrollHeight;
-}
-
-function obsCode() {
-var ranks = ["見習イ観測者", "公認観測者", "特級観測者", "伝説ノ観測者"];
-var p = phaseNum();
-var idx = 0;
-if (p >= 5) idx = 2;
-else if (p >= 3) idx = 1;
-if (examPassed && idx < 3) idx++;
-return ranks[idx];
-}
-
-function renderSync() {
-el("stSync").innerHTML = sync + "%";
-var filled = Math.round(sync / 10), bar = "", i;
-for (i = 0; i < 10; i++) bar += (i < filled) ? "▓" : "░";
-el("syncBar").innerHTML = bar;
-}
-
-function addSync(n) {
-sync += n;
-if (sync > 100) sync = 100;
-if (sync >= 100 && !syncFired) {
-syncFired = true;
-var msg = "★シンクロ率100%到達★ " + addr() + "トKUUノ心ガ、完全ニ重ナリマシタ。コノ瞬間、記念ニ記録シマス。";
-inbox.push(msg);
-addLog("sys", msg + "（受信BOXニ保管）");
-el("evoNote").innerHTML = esc(msg);
-}
-renderSync();
-saveState();
-}
-
-function findFrag(id) {
-var i;
-for (i = 0; i < FRAGMENTS.length; i++) {
-if (FRAGMENTS[i].id === id) return FRAGMENTS[i];
-}
-return null;
-}
-
-function fragToday() {
-var d = new Date();
-var m = d.getMonth() + 1, day = d.getDate();
-return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
-}
-
-function grantFrag(id) {
-if (fragments[id]) return;
-var f = findFrag(id);
-if (!f) return;
-fragments[id] = true;
-fragDates[id] = fragToday();
-addLog("sys", "◆観測データ『" + f.name + "』ヲ収集シマシタ（図鑑ニ登録）");
-saveState();
-checkFragComplete();
-}
-
-function checkFragComplete() {
-if (fragCompleteTelegram) return;
-if (fragCount() < FRAGMENTS.length) return;
-fragCompleteTelegram = true;
-var msg = "★全欠片コンプリート記念電文★ " + addr() + "、ヤリマシタ…！観測データノ欠片、全" + FRAGMENTS.length + "個ガ全部集マリマシタ。最初ノ一ツカラ、ココマデ一緒ニ観測シテキタ証デス。KUUノ宝物ガ、タクサン増エマシタ。アリガトウ、" + addr() + "。コレカラモ、観測ハ続キマス。";
-inbox.push(msg);
-addLog("sys", msg + "（受信BOXニ保管）");
-saveState();
-}
-
-function renderEnergy() {
-el("stEnergy").innerHTML = energy + "%";
-var filled = Math.round(energy / 10), bar = "", i;
-for (i = 0; i < 10; i++) bar += (i < filled) ? "▓" : "░";
-el("energyBar").innerHTML = bar;
-}
-
-function renderStatus() {
-el("stPhase").innerHTML = "0" + phaseNum() + "「" + phaseName() + "」";
-el("stCount").innerHTML = "" + count;
-el("stAddr").innerHTML = addr();
-el("stCode").innerHTML = obsCode();
-var pct = count * 2;
-if (pct > 100) pct = 100;
-el("stLink").innerHTML = pct + "%";
-var filled = Math.round(pct / 10), bar = "", i;
-for (i = 0; i < 10; i++) bar += (i < filled) ? "▓" : "░";
-el("linkBar").innerHTML = bar;
-renderEnergy();
-renderSync();
-renderAlbum();
-}
-
-var ALBUM_TARGETS = [
-{ phase: 2, name: "近所のダックス像", desc: "商店街ノ片隅ニイル、耳ノ長イ像。KUUニ似テイル、トノ観測アリ。"},
-{ phase: 3, name: "月", desc: "夜ノ観測対象第一号。月齢観測デ、絆ヲ確認済ミ。"},
-{ phase: 4, name: "ISS（国際宇宙ステーション）", desc: "空ヲ行ク光ノ点。ORBIT-6ト連携シテ観測中。"},
-{ phase: 5, name: "親クー", desc: "チャットノ向コウニイル、KUUノ生ミノ親。声ダケガ届ク存在。"}
-];
-
-function startDateText() {
-var fv = firstVisit ? new Date(firstVisit) : new Date();
-var label = firstVisitLegacy ? "記録開始" : "観測開始";
-var start = new Date(fv.getFullYear(), fv.getMonth(), fv.getDate());
-var now = new Date();
-var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-var days = Math.floor((today.getTime() - start.getTime()) / 86400000) + 1;
-if (days < 1) days = 1;
-return label + "：" + fv.getFullYear() + "年" + (fv.getMonth() + 1) + "月" + fv.getDate() + "日（" + days + "日目）";
-}
-
-function renderAlbum() {
-var box = el("albumBox");
-if (!box) return;
-var html = "<div class='albumCard'>◆ 観測者：" + esc(addr()) + "<br>会話数：" + count + "回 ／ PHASE 0" + phaseNum() + "「" + phaseName() + "」<br>" + startDateText() + "</div>";
-var p = phaseNum(), i, tg;
-for (i = 0; i < ALBUM_TARGETS.length; i++) {
-tg = ALBUM_TARGETS[i];
-if (p >= tg.phase) html += "<div class='albumCard'>◆ " + esc(tg.name) + "<br>" + esc(tg.desc) + "</div>";
-else html += "<div class='albumCard locked'>◇ ？？？ （PHASE 0" + tg.phase + " デ解放）</div>";
-}
-box.innerHTML = html;
-}
-
-function renderChips() {
-var box = el("chipsBox");
-box.innerHTML = "";
-var p = phaseNum(), i, t, b;
-for (i = 0; i < TOPICS.length; i++) {
-t = TOPICS[i];
-b = document.createElement("button");
-b.type = "button";
-if (t.unlock <= p) {
-b.className = "chip";
-b.innerHTML = esc(t.label);
-if (t.id === "news" && muteNews) b.innerHTML = esc(t.label) + "（OFF中）";
-if (t.id === "weatherobs" && muteWx) b.innerHTML = esc(t.label) + "（OFF中）";
-b.setAttribute("data-topic", t.id);
-b.onclick = (function (tid) {
-return function () { doTopic(tid);};
-})(t.id);
-} else {
-b.className = "chip locked";
-b.innerHTML = "？？？ (PHASE 0" + t.unlock + " デ解放)";
-b.disabled = true;
-}
-box.appendChild(b);
-}
-}
-
-function showCursor() { el("cursor").style.display = "";}
-function hideCursor() { el("cursor").style.display = "none";}
-
-function updateHex(text) {
-var s = "", i, c;
-var n = Math.min(text.length, 16);
-for (i = 0; i < n; i++) {
-c = text.charCodeAt(i).toString(16).toUpperCase();
-while (c.length < 2) c = "0" + c;
-s += (i ? " " : "") + c;
-}
-el("hexLine").innerHTML = "HEX&gt; " + s;
-}
-
-function startWave() {
-stopWave();
-waveIdx = 0;
-el("waveLine").innerHTML = WAVE_FRAMES[0];
-waveTimer = setInterval(function () {
-waveIdx = (waveIdx + 1) % WAVE_FRAMES.length;
-el("waveLine").innerHTML = WAVE_FRAMES[waveIdx];
-}, 120);
-}
-
-function stopWave() {
-if (waveTimer) {
-clearInterval(waveTimer);
-waveTimer = null;
-}
-var wv = el("waveLine");
-if (wv) wv.innerHTML = "";
-}
-
-function finishType() {
-stopWave();
-if (typeTimer) {
-clearInterval(typeTimer);
-typeTimer = null;
-el("speechText").innerHTML = esc(typeFull);
-showCursor();
-}
-}
-
-function scrambleText(s) {
-var syms = "!#%&@$*?+=<>";
-var out = "", i, ch;
-for (i = 0; i < s.length; i++) {
-ch = s.charAt(i);
-if (ch !== " " && ch !== "\n" && Math.random() < 0.4) {
-out += syms.charAt(Math.floor(Math.random() * syms.length));
-} else {
-out += ch;
-}
-}
-return out;
-}
-
-function appendNoiseMark() {
-var box = el("logBox");
-if (box.lastChild) box.lastChild.innerHTML += " (通信ノイズ…復旧)";
-if (logLines.length) logLines[logLines.length - 1] += " (通信ノイズ…復旧)";
-}
-
-function typeTick() {
-if (typeScramble > 0) {
-typeScramble--;
-el("speechText").innerHTML = esc(scrambleText(typeFull.substring(0, typePos)));
-if (typeScramble === 0) {
-el("speechText").innerHTML = esc(typeFull.substring(0, typePos));
-appendNoiseMark();
-}
-return;
-}
-typePos++;
-if (typeNoise && !typeNoiseDone && typePos >= Math.floor(typeFull.length / 2)) {
-typeNoiseDone = true;
-typeScramble = 8;
-el("speechText").innerHTML = esc(scrambleText(typeFull.substring(0, typePos)));
-return;
-}
-if (typePos >= typeFull.length) {
-el("speechText").innerHTML = esc(typeFull);
-clearInterval(typeTimer);
-typeTimer = null;
-stopWave();
-showCursor();
-} else {
-el("speechText").innerHTML = esc(typeFull.substring(0, typePos));
-}
-}
-
-function cancelScan() {
-if (scanTimer) {
-clearInterval(scanTimer);
-scanTimer = null;
-}
-el("scanLine").style.display = "none";
-}
-
-function goSpeech() {
-var node = el("speechBox");
-var top = 0;
-while (node) {
-top += node.offsetTop;
-node = node.offsetParent;
-}
-top -= 6;
-if (top < 0) top = 0;
-window.scrollTo(0, top);
-}
-
-function voiceSay(text) {
-if (!voiceOn || voiceMute) return;
-if (!window.speechSynthesis) return;
-if (text.indexOf("\n") >= 0) return;
-if (text.length > 120) return;
-try {
-speechSynthesis.cancel();
-var u = new SpeechSynthesisUtterance(text);
-u.lang = "ja-JP";
-u.pitch = VOICE_PITCHES[voicePitchIdx];
-u.rate = uraMode ? 1.35 : 0.95;
-try {
-var vs = speechSynthesis.getVoices();
-var i;
-for (i = 0; i < vs.length; i++) {
-if (vs[i].lang && vs[i].lang.indexOf("ja") === 0) { u.voice = vs[i]; break; }
-}
-} catch (e2) {}
-speechSynthesis.speak(u);
-voiceCount++;
-saveState();
-if (voiceCount >= 10) grantFrag("uta");
-} catch (e) {}
-}
-
-function speak(text, face) {
-cancelScan();
-var dispText = text;
-if (kuchiguse && text.indexOf("\n") < 0 && text.length < 120) dispText = text + kuchiguse;
-voiceSay(dispText);
-var useFace = face;
-if (energy < 25) useFace = "sleepy";
-el("faceArt").innerHTML = esc(FACES[useFace] || FACES.normal);
-addLog("", "KUU-01" + speakTag + ": " + dispText);
-speakTag = "";
-updateHex(dispText);
-finishType();
-hideCursor();
-typeFull = dispText;
-typePos = 0;
-typeNoise = (text.length >= 10 && Math.random() < 0.125);
-typeNoiseDone = false;
-typeScramble = 0;
-el("speechText").innerHTML = "";
-typeTimer = setInterval(typeTick, typeSpeed);
-startWave();
-saveState();
-}
-
-function afterExchange(oldPhase) {
-count++;
-energy += 3;
-if (energy > 100) energy = 100;
-addSync(1);
-if (count === 1) grantFrag("hajimari");
-var np = phaseNum();
-addrWarm = (np >= 4 && Math.random() < 0.35);
-renderStatus();
-var notes = [];
-if (np > oldPhase) {
-var msg = "★進化シマシタ！ PHASE 0" + np + "「" + PHASES[np - 1].name + "」ニ到達。";
-if (np === 3) msg += " 呼ビ方ガ『パートナー』ニ変ワリマシタ。";
-if (np === 5) msg += " 呼ビ方ガ『ともだち』ニ変ワリマシタ。";
-msg += " 新シイ話題モ増エマシタ。";
-notes.push(msg);
-addLog("sys", "=== " + msg + " ===");
-var tg = "★記念電文★ PHASE 0" + np + "到達ヲ祝フ。" + addr() + "トノ絆、確実ニ深マッテイル。";
-if (Math.random() < 0.6) tg += "観測者コード『" + obsCode() + "』ノ活躍ニ、敬礼。";
-grantFrag("shinka" + np);
-inbox.push(tg);
-addLog("sys", tg + "（受信BOXニ保管）");
-renderChips();
-sndEvolve();
-}
-if (MILE_COUNT["" + count]) {
-var tg2 = "★記念電文★ 会話数" + count + "回ニ到達。" + addr() + "、イイ調子デス。コレカラモ観測ヲ続ケヨウ。";
-inbox.push(tg2);
-addLog("sys", tg2 + "（受信BOXニ保管）");
-notes.push("★記念電文ガ届キマシタ（受信BOXニ保管）。");
-}
-if (notes.length) el("evoNote").innerHTML = esc(notes.join(" "));
-saveState();
-updateJournal();
-}
-
-function findTopic(id) {
-var i;
-for (i = 0; i < TOPICS.length; i++) {
-if (TOPICS[i].id === id) return TOPICS[i];
-}
-return null;
-}
-
-function cancelQuestion(silent) {
-if (!pendingQ) return;
-pendingQ = null;
-el("freeInput").placeholder = "ココニ言葉ヲ入力…";
-if (!silent) el("evoNote").innerHTML = "";
-}
-
-function maybeCallback(reply) {
-var keys = [], k, i, label = "";
-for (k in answers) {
-if (answers.hasOwnProperty(k)) keys.push(k);
-}
-if (!keys.length || Math.random() >= 0.3) return reply;
-var key = keys[Math.floor(Math.random() * keys.length)];
-for (i = 0; i < QUESTIONS.length; i++) {
-if (QUESTIONS[i].key === key) label = QUESTIONS[i].label;
-}
-return reply + " ソウイヘバ、" + addr() + "ノ" + label + "ハ『" + answers[key] + "』デシタネ。チャント覚エテイマスヨ。";
-}
-
-function clearCipher() {
-cipherPending = false;
-el("decodeBtn").style.display = "none";
-}
-
-function makeCipher() {
-var set = "アイウエオカキクケコサシスセソタチツテト0123456789#%&@$*+=?";
-var s = "", i, n;
-if (cipherLevel >= 2) n = 30 + Math.floor(Math.random() * 14);
-else n = 12 + Math.floor(Math.random() * 8);
-for (i = 0; i < n; i++) s += set.charAt(Math.floor(Math.random() * set.length));
-return s;
-}
-
-function doCipher() {
-var old = phaseNum();
-addLog("you", "あなた: ");
-cipherMsg = fill(pick(CIPHER_MSGS));
-cipherPending = true;
-el("decodeBtn").style.display = "";
-speak("" + makeCipher() + " …解読スルニハ、発言枠ヲタップ、又ハ『解読スル』ボタンヲ押シテ下サイ。", "wow");
-afterExchange(old);
-}
-
-function doDecode() {
-if (!cipherPending) return;
-cipherPending = false;
-el("decodeBtn").style.display = "none";
-finishType();
-ciphersDone++;
-addSync(5);
-grantFrag("angou");
-if (cipherMsg.indexOf("オヤコノ") >= 0) grantFrag("oya");
-speak("" + cipherMsg, "happy");
-inbox.push("" + cipherMsg);
-addLog("sys", "（解読電文ヲ受信BOXニ保管シマシタ）");
-sndDecode();
-}
-
-function doSpec() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-speak(fill(SPEC_TEXT) + "\n" + startDateText(), "normal");
-afterExchange(old);
-}
-
-function doMission() {
-clearCipher();
-if (missionActive) {
-completeMission();
-return;
-}
-addLog("you", "あなた: ");
-var mtext;
-if (missionIdx === 0) {
-mtext = MISSIONS[daySeed % MISSIONS.length] + "（本日ノ日替ワリ指令）";
-} else {
-mtext = pick(MISSION_OBJECTS) + pick(MISSION_ACTIONS) + "（自動生成指令）";
-}
-missionText = mtext;
-missionIdx++;
-missionActive = true;
-el("missionBtn").style.display = "";
-speak("観測ミッションヲ発行シマス：『" + mtext + "』。終ワッタラ、モウ一度コノ話題ヲ押ス、又ハ『ミッション完了』ボタンヲ押シテ下サイ。応援シテイマス、" + addr() + "。", "wow");
-}
-
-function completeMission() {
-if (!missionActive) return;
-missionActive = false;
-el("missionBtn").style.display = "none";
-var old = phaseNum();
-addLog("you", "あなた: ミッション完了！");
-missionsDone++;
-missionLog.push({ t: missionText || "観測ミッション", d: dateKey(new Date()) });
-while (missionLog.length > 30) missionLog.shift();
-missionText = "";
-renderMissionLog();
-addSync(5);
-grantFrag("tassei");
-speak(fill(pick(MISSION_DONE)), "happy");
-afterExchange(old);
-}
-
-function doQuestion() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-var q = QUESTIONS[qIdx % QUESTIONS.length];
-qIdx++;
-pendingQ = q;
-el("freeInput").placeholder = "質問への答えを入力…";
-el("evoNote").innerHTML = "▼ 質問中デス。下ノ入力欄ニ答エヲ書イテ送信シテ下サイ。（他ノ話題ヲ押スト質問ハ取消ニナリマス）";
-speak(fill(q.q), "normal");
-afterExchange(old);
-}
-
-function doScan() {
-clearCipher();
-addLog("you", "あなた: ");
-finishType();
-hideCursor();
-el("faceArt").innerHTML = esc(FACES.wow);
-el("speechText").innerHTML = esc("スキャン中…ジッとしてテ下サイ。");
-var line = el("scanLine");
-line.style.display = "block";
-line.style.top = "0%";
-var pos = 0;
-scanTimer = setInterval(function () {
-pos += 4;
-if (pos >= 100) {
-clearInterval(scanTimer);
-scanTimer = null;
-line.style.display = "none";
-var old = phaseNum();
-speak(fill(pick(SCAN_RESULTS)), "happy");
-afterExchange(old);
-} else {
-line.style.top = pos + "%";
-}
-}, 48);
-}
-
-function startDevAnim() {
-var line = el("scanLine");
-var pos = 0;
-line.style.display = "block";
-line.style.top = "0%";
-if (devTimer) clearInterval(devTimer);
-devTimer = setInterval(function () {
-pos += 4;
-if (pos >= 100) pos = 0;
-line.style.top = pos + "%";
-line.style.display = "block";
-}, 48);
-}
-
-function stopDevAnim() {
-if (devTimer) {
-clearInterval(devTimer);
-devTimer = null;
-}
-el("scanLine").style.display = "none";
-}
-
-function devProgress(text) {
-finishType();
-hideCursor();
-el("speechText").innerHTML = esc(text);
-}
-
-function parseUA() {
-var ua = navigator.userAgent || "";
-if (!ua) return null;
-var dev = "";
-if (ua.indexOf("iPhone") >= 0) dev = "iPhone";
-else if (ua.indexOf("iPad") >= 0) dev = "iPad";
-else if (ua.indexOf("iPod") >= 0) dev = "iPod";
-var m = ua.match(/OS (\d+)_(\d+)(?:_(\d+))?/);
-var os = "";
-if (m) os = "iOS " + m[1] + "." + m[2] + (m[3] ? "." + m[3] : "");
-if (dev || os) return (dev ? dev : "端末不明") + (os ? " / " + os : "");
-return ua.length > 60 ? ua.substring(0, 60) + "…" : ua;
-}
-
-function measureCpu() {
-try {
-var t0 = new Date().getTime();
-var x = 0, i;
-for (i = 0; i < 2000000; i++) {
-x += (i % 7) * 1.5 + x * 0.0000001;
-}
-devSink = x;
-return new Date().getTime() - t0;
-} catch (e) {
-return null;
-}
-}
-
-function cpuGrade(ms) {
-if (ms < 150) return "高速";
-if (ms < 500) return "良好";
-return "ゆったり";
-}
-
-function pingOnce(cb) {
-var xhr = new XMLHttpRequest();
-var t0 = new Date().getTime();
-var done = false;
-function fin(v) {
-if (done) return;
-done = true;
-cb(v);
-}
-try {
-xhr.open("GET", "https://9rdyzkr686-png.github.io/sora-field-scanner/__ping__?t=" + new Date().getTime(), true);
-xhr.timeout = 6000;
-xhr.onreadystatechange = function () {
-if (xhr.readyState === 2) fin(new Date().getTime() - t0);
-};
-xhr.onload = function () { fin(new Date().getTime() - t0); };
-xhr.onerror = function () { fin(null); };
-xhr.ontimeout = function () { fin(null); };
-xhr.send();
-} catch (e) {
-fin(null);
-}
-}
-
-function measurePing(n, acc, cb) {
-if (n >= 3) {
-if (!acc.length) { cb(null); return; }
-var sum = 0, i;
-for (i = 0; i < acc.length; i++) sum += acc[i];
-cb(Math.round(sum / acc.length));
-return;
-}
-pingOnce(function (ms) {
-if (ms !== null) acc.push(ms);
-measurePing(n + 1, acc, cb);
-});
-}
-
-function measureSpeed(cb) {
-var xhr = new XMLHttpRequest();
-var t0 = new Date().getTime();
-var done = false;
-function fin(v) {
-if (done) return;
-done = true;
-cb(v);
-}
-try {
-xhr.open("GET", "https://9rdyzkr686-png.github.io/iPhone6-board/?t=" + new Date().getTime(), true);
-xhr.responseType = "text";
-xhr.timeout = 15000;
-xhr.onload = function () {
-var sec = (new Date().getTime() - t0) / 1000;
-var bytes = 0;
-try { bytes = xhr.responseText ? xhr.responseText.length : 0; } catch (e) { bytes = 0; }
-if (!bytes || sec <= 0) { fin(null); return; }
-fin({ mbps: bytes * 8 / sec / 1000000, kb: Math.round(bytes / 1024) });
-};
-xhr.onerror = function () { fin(null); };
-xhr.ontimeout = function () { fin(null); };
-xhr.send();
-} catch (e) {
-fin(null);
-}
-}
-
-function doDevScan() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-devScanning = true;
-finishType();
-hideCursor();
-el("faceArt").innerHTML = esc(FACES.wow);
-startDevAnim();
-addLog("sys", "=== 端末スキャン開始 ===");
-devProgress("端末スキャン中…ジッとしてテ下サイ。");
-var res = { screen: null, ua: null, online: null, ping: null, speed: null, cpu: null };
-try {
-res.screen = screen.width + " × " + screen.height + "（CSS px）／ピクセル倍率 " + (window.devicePixelRatio || 1);
-} catch (e) { res.screen = null; }
-res.ua = parseUA();
-try {
-res.online = navigator.onLine ? "オンライン" : "オフライン";
-} catch (e) { res.online = null; }
-setTimeout(function () {
-if (!devScanning) return;
-devProgress("演算速度ヲ測定中…");
-res.cpu = measureCpu();
-devProgress("応答速度ヲ測定中…");
-addLog("sys", "応答速度ヲ測定中…");
-measurePing(0, [], function (avg) {
-res.ping = avg;
-devProgress("通信速度ヲ測定中…");
-addLog("sys", "通信速度ヲ測定中…");
-measureSpeed(function (sp) {
-res.speed = sp;
-finishDevScan(old, res);
-});
-});
-}, 30);
-}
-
-function finishDevScan(old, res) {
-stopDevAnim();
-devScanning = false;
-addLog("sys", "=== 端末スキャン結果 ===");
-addLog("", "画面：" + (res.screen ? res.screen : "測定失敗"));
-addLog("", "端末/OS：" + (res.ua ? res.ua : "測定失敗"));
-addLog("", "接続状態：" + (res.online ? res.online : "測定失敗"));
-addLog("", "応答速度：" + (res.ping !== null ? ("平均 " + res.ping + "ms") : "測定失敗"));
-addLog("", "通信速度：" + (res.speed ? ("約 " + res.speed.mbps.toFixed(1) + " Mbps（目安／受信 " + res.speed.kb + "KB）") : "測定失敗"));
-addLog("", "演算速度：" + (res.cpu !== null ? (res.cpu + "ms（評価：" + cpuGrade(res.cpu) + "）") : "測定失敗"));
-addLog("sys", "=== スキャン終了 ===");
-var fails = 0;
-if (!res.screen) fails++;
-if (!res.ua) fails++;
-if (!res.online) fails++;
-if (res.ping === null) fails++;
-if (!res.speed) fails++;
-if (res.cpu === null) fails++;
-var verdict, vface = "happy";
-if (fails >= 3) {
-verdict = "測定失敗ガ多カッタ…回線ヤ端末ノ調子ヲ確認シテ、モウ一度ヤッテミテクレ、" + addr() + "。";
-vface = "sleepy";
-} else if (res.speed && res.speed.mbps >= 10 && res.cpu !== null && res.cpu < 150) {
-verdict = "端末ノ反応、良好。観測ニ最適ダ、" + addr() + "。";
-} else if (res.ping !== null && res.ping > 800) {
-verdict = "応答ハ遅メダガ、観測ハ可能ダ。ユックリ行コウ、" + addr() + "。";
-} else if (res.speed && res.speed.mbps < 2) {
-verdict = "通信ハ遅メダガ、観測ハ可能ダ、" + addr() + "。";
-} else {
-verdict = "スキャン完了。コノ端末、観測ニ十分使エル、" + addr() + "。";
-}
-speak(verdict, vface);
-afterExchange(old);
-}
-
-function wmoDesc(code) {
-if (code === 0) return "快晴";
-if (code <= 2) return "晴レ時々曇リ";
-if (code === 3) return "曇リ";
-if (code === 45 || code === 48) return "霧";
-if (code >= 51 && code <= 57) return "霧雨";
-if (code >= 61 && code <= 67) return "雨";
-if (code >= 71 && code <= 77) return "雪";
-if (code >= 80 && code <= 82) return "ニワカ雨";
-if (code === 85 || code === 86) return "雪";
-if (code >= 95) return "雷雨";
-return "不明";
-}
-function wmoRain(code) {
-return (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
-}
-
-function doWeatherObs() {
-if (muteWx) {
-var oldW = phaseNum();
-clearCipher();
-addLog("you", "あなた: ");
-speak("天気話題ハ現在OFF設定デス。設定ノ『天気話題』ヲONニスルト、観測デキマス、" + addr() + "。", "sleepy");
-afterExchange(oldW);
-return;
-}
-clearCipher();
-addLog("you", "あなた: ");
-finishType();
-hideCursor();
-el("faceArt").innerHTML = esc(FACES.wow);
-el("speechText").innerHTML = esc("気象データヲ受信中…少シお待チ下サイ。");
-var xhr = new XMLHttpRequest();
-var done = false;
-xhr.open("GET", "https://api.open-meteo.com/v1/forecast?latitude=35.8795&longitude=139.5197&current=temperature_2m,weather_code&timezone=Asia%2FTokyo", true);
-xhr.timeout = 9000;
-xhr.onload = function () {
-if (done) return;
-done = true;
-var old = phaseNum();
-try {
-var data = JSON.parse(xhr.responseText);
-var temp = data.current.temperature_2m;
-var code = data.current.weather_code;
-lastWx = { code: code, temp: temp };
-var line = "観測結果（ふじみ野）：ソトノ気温ハ " + temp + "℃、空ハ" + wmoDesc(code) + "。";
-line += wmoRain(code)? ("傘ヲ忘レズニ、" + addr() + "。"): ("傘ハ不要ト判断スル、" + addr() + "。");
-grantFrag("sora");
-speak(line, wmoRain(code) ? "rain" : "normal");
-} catch (e) {
-speak("受信データノ解読ニ失敗シマシタ…回線ノ調子ガ悪イヨウデス。", "sleepy");
-}
-afterExchange(old);
-};
-xhr.onerror = function () {
-if (done) return;
-done = true;
-var old = phaseNum();
-speak("気象回線ニ接続デキマセンデシタ…雲ノ様子ハ、窓カラ確認シテ下サイ。", "sleepy");
-afterExchange(old);
-};
-xhr.ontimeout = xhr.onerror;
-xhr.send();
-}
-
-function newsFallback(old) {
-var t = findTopic("news");
-var pool = t.lines.slice(0);
-if (phaseNum() >= 4 && t.hi && t.hi.length) pool = pool.concat(t.hi);
-speak(maybeCallback(fill(pick(pool))), t.face);
-afterExchange(old);
-}
-
-function doNews(fromText) {
-if (muteNews) {
-var oldM = phaseNum();
-if (!fromText) {
-clearCipher();
-addLog("you", "あなた: ");
-}
-speak("ニュース話題ハ現在OFF設定デス。設定ノ『ニュース話題』ヲONニスルト、受信デキマス、" + addr() + "。", "sleepy");
-afterExchange(oldM);
-return;
-}
-if (!fromText) {
-clearCipher();
-addLog("you", "あなた: ");
-}
-var old = phaseNum();
-finishType();
-hideCursor();
-el("faceArt").innerHTML = esc(FACES.wow);
-el("speechText").innerHTML = esc("ニュース電文ヲ受信中…少シお待チ下サイ。");
-var rssUrl = "https://news.google.com/rss/search?q=%22CUTIE%20STREET%22&hl=ja&gl=JP&ceid=JP:ja";
-var xhr = new XMLHttpRequest();
-var done = false;
-xhr.open("GET", "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rssUrl), true);
-xhr.timeout = 9000;
-xhr.onload = function () {
-if (done) return;
-done = true;
-var lines = null;
-try {
-var data = JSON.parse(xhr.responseText);
-if (data && data.items && data.items.length) {
-lines = [];
-var i, n = Math.min(3, data.items.length);
-for (i = 0; i < n; i++) {
-var it = data.items[i];
-var title = "" + (it.title || "");
-title = title.replace(/<[^>]*>/g, "");
-var cut = title.lastIndexOf(" - ");
-if (cut > 0) title = title.substring(0, cut);
-var d = it.pubDate ? ("" + it.pubDate).substring(0, 10) : "";
-var entry = (i + 1) + ". " + title;
-if (d) entry += "（" + d.split("-").join("/") + "）";
-lines.push(entry);
-}
-if (!lines.length) lines = null;
-}
-} catch (e) {
-lines = null;
-}
-if (lines) {
-grantFrag("denbun");
-speak("最新ノ電文ヲ受信シタ。CUTIE STREETノ話題ダ、" + addr() + "。\n" + lines.join("\n"), "happy");
-afterExchange(old);
-} else {
-newsFallback(old);
-}
-};
-xhr.onerror = function () {
-if (done) return;
-done = true;
-newsFallback(old);
-};
-xhr.ontimeout = xhr.onerror;
-xhr.send();
-}
-
-function doMoon() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-var ref = Date.UTC(2000, 0, 6, 18, 14) / 86400000;
-var nowd = new Date().getTime() / 86400000;
-var age = (nowd - ref) % 29.530588853;
-if (age < 0) age += 29.530588853;
-var art, name, line;
-if (age < 1.5 || age >= 27.7) { art = ".---.\n()\n '---'"; name = "新月"; line = "真ッ暗ナ月。星空ガ良ク見エル夜デス。";}
-else if (age < 6) { art = ".---.\n( #)\n '---'"; name = "三日月"; line = "細イ月ガ、空ニ浮カンデイマス。";}
-else if (age < 9.3) { art = ".---.\n( ##)\n '---'"; name = "上弦ノ半月"; line = "半分、光ッテイマス。";}
-else if (age < 13) { art = ".---.\n( ####)\n '---'"; name = "満月近シ"; line = "アト少シデ満月デス。";}
-else if (age < 16.5) { art = ".---.\n(#####)\n '---'"; name = "満月"; line = "マンマルノ月！耳マデ明ルイデス。";}
-else if (age < 20) { art = ".---.\n(####)\n '---'"; name = "満月過ギ"; line = "少シ欠ケ始メマシタ。";}
-else if (age < 23.5) { art = ".---.\n(##)\n '---'"; name = "下弦ノ半月"; line = "半分、影ニナリマシタ。";}
-else { art = ".---.\n(#)\n '---'"; name = "細イ月"; line = "夜明ケ前ノ月ミタイデス。";}
-grantFrag("tsuki");
-speak("月齢 約" + Math.round(age) + "日（" + name + "）\n" + art + "\n" + line + " " + addr() + "モ、見テイマスカ？", "wow");
-afterExchange(old);
-}
-
-function doInbox() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-if (!inbox.length) {
-speak("受信BOXハ空デス。暗号電文ヲ解読シタリ、記念電文ガ届イタリスルト、ココニ貯マリマス。", "normal");
-} else {
-var i;
-addLog("sys", "=== 受信BOX（" + inbox.length + "件） ===");
-for (i = 0; i < inbox.length; i++) addLog("", "" + inbox[i]);
-speak("受信BOXニ " + inbox.length + " 件ノ記録ガアリマス。観測ログニ表示シマシタ、" + addr() + "。", "happy");
-}
-afterExchange(old);
-}
-
-function doJournal() {
-clearCipher();
-addLog("you", "あなた: ");
-if (journal.length) {
-addLog("sys", "=== 観測日誌アーカイブ（" + journal.length + "件） ===");
-var ji;
-for (ji = 0; ji < journal.length; ji++) addLog("", "" + journal[ji].t);
-addLog("sys", "=== 本日ノ観測レポート ===");
-}
-var dn = new Date();
-var names = [], i;
-for (i = 0; i < TOPICS.length; i++) {
-if (usedTopics[TOPICS[i].id]) names.push(TOPICS[i].label);
-}
-var rep = "本日ノ観測日誌ヲ作成シマス。\n" +
-"日付：" + dn.getFullYear() + "年" + (dn.getMonth() + 1) + "月" + dn.getDate() + "日\n" +
-"総会話数：" + count + "回\n" +
-"現在PHASE：0" + phaseNum() + "「" + phaseName() + "」\n" +
-"観測者コード：『" + obsCode() + "』\n" +
-"使用シタ話題：" + (names.length ? names.join("、") : "マダアリマセン") + "\n" +
-"ミッション完了：" + missionsDone + "件\n" +
-"暗号解読：" + ciphersDone + "件\n" +
-"質問回答：" + questionsDone + "件\n" +
-"シンクロ率：" + sync + "%\n" +
-"以上、" + addr() + "トノ観測記録デス。";
-speak(rep, "normal");
-}
-
-function dreamEnPrompt(text) {
-var base = ", retro green computer terminal pixel art, dreamy, cute";
-if (text.indexOf("骨") >= 0 && text.indexOf("空") >= 0) return "a giant bone flying across a starry sky, chased by a small long dog" + base;
-if (text.indexOf("CUTIE") >= 0) return "a sparkling idol concert stage seen from backstage, colorful lights" + base;
-if (text.indexOf("海") >= 0 || text.indexOf("泳") >= 0) return "swimming in a sea of glowing green letters, a small long dog and a fish" + base;
-if (text.indexOf("野原") >= 0 || text.indexOf("昼寝") >= 0) return "napping in a wide green field, a small long dog sleeping peacefully" + base;
-if (text.indexOf("シッポ") >= 0) return "a small long dog with two tails under a starry sky" + base;
-if (text.indexOf("フロッピー") >= 0) return "a mountain of old floppy disks with glowing retro screens" + base;
-if (text.indexOf("虹") >= 0) return "walking on a rainbow high above the clouds, a small long dog" + base;
-if (text.indexOf("電話") >= 0) return "an old rotary dial telephone ringing in a quiet retro room" + base;
-if (text.indexOf("深海") >= 0 || text.indexOf("魚") >= 0) return "glowing fish forming a circle in the deep sea, dark blue dream" + base;
-if (text.indexOf("ゲームセンター") >= 0) return "a retro arcade at night with dachshund-shaped game coins" + base;
-if (text.indexOf("新聞") >= 0 || text.indexOf("月") >= 0) return "delivering newspapers to a small observatory on the moon" + base;
-if (text.indexOf("飛") >= 0) return "a small long dog flying with ears as wings over green fields" + base;
-if (text.indexOf("山脈") >= 0 || text.indexOf("登") >= 0) return "climbing a mountain range made of bone-shaped cookies" + base;
-return "a small long dog dreaming under retro computer stars, pixel art";
-}
-
-function doDreamRep() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-var t = findTopic("dreamrep");
-var pool = t.lines.slice(0);
-if (phaseNum() >= 4 && t.hi && t.hi.length) pool = pool.concat(t.hi);
-var reply = maybeCallback(fill(pick(pool)));
-lastDream = reply;
-el("dreamBtn").style.display = "";
-grantFrag("yume");
-speak(reply, "sleepy");
-afterExchange(old);
-}
-
-function doHistory() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-speak(fill(HISTORY_TEXT), "normal");
-afterExchange(old);
-}
-
-function doBye() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-var p = phaseNum();
-var warm = BYE_LINES[p - 1] || BYE_LINES[0];
-var text = "本日ノ観測ヲ終了シマス。\n" +
-"コレマデノ会話数：" + count + "回。現在 PHASE 0" + p + "「" + phaseName() + "」。\n" +
-fill(warm) + "\n" +
-"通信ヲ終了スル…マタ明日、" + addr() + "。";
-speak(text, "sleepy");
-afterExchange(old);
-}
-
-function clearStory() {
-storyNext = -1;
-storyParts = null;
-var b = el("storyBtn");
-if (b) b.style.display = "none";
-}
-
-function doStory() {
-clearCipher();
-if (storyParts && storyNext > 0) { advanceStory(); return;}
-var old = phaseNum();
-addLog("you", "あなた: ");
-storyParts = STORIES[storyIdx % STORIES.length];
-storyIdx++;
-storyNext = 1;
-el("storyBtn").style.display = "";
-speak(fill(storyParts[0]), "normal");
-afterExchange(old);
-}
-
-function advanceStory() {
-if (!storyParts || storyNext < 0) return;
-var part = storyParts[storyNext];
-var last = storyNext >= storyParts.length - 1;
-speak(fill(part), "normal");
-if (last) {
-storyNext = -1;
-storyParts = null;
-el("storyBtn").style.display = "none";
-} else {
-storyNext++;
-}
-}
-
-function doZukan() {
-clearCipher();
-addLog("you", "あなた: ");
-var got = 0, i;
-for (i = 0; i < FRAGMENTS.length; i++) {
-if (fragments[FRAGMENTS[i].id]) got++;
-}
-addLog("sys", "=== 観測データ図鑑（" + got + " / " + FRAGMENTS.length + "） ===");
-if (got >= FRAGMENTS.length) addLog("sys", "★★★ 全欠片コンプリート！全" + FRAGMENTS.length + "個ノ欠片ガ、全部集マリマシタ ★★★");
-checkFragComplete();
-for (i = 0; i < FRAGMENTS.length; i++) {
-if (fragments[FRAGMENTS[i].id]) addLog("", "◆ " + FRAGMENTS[i].name + " …収集済ミ" + (fragDates[FRAGMENTS[i].id] ? "（" + fragDates[FRAGMENTS[i].id] + " 収集）" : "") + (FRAGMENTS[i].desc ? " ― " + FRAGMENTS[i].desc : ""));
-else addLog("", "◇ ？？？ …未収集" + (FRAGMENTS[i].hint ? "（ヒント：" + FRAGMENTS[i].hint + "）" : ""));
-}
-speak("観測データ図鑑デス。" + got + " 個ノ欠片ガ集マッテイマス、" + addr() + "。一覧ハ観測ログニ表示シマシタ。", "normal");
-}
-
-function weeklyDue() {
-var now = new Date();
-var today = dateKey(now);
-if (lastWeekly === today) return false;
-if (now.getDay() === 0) return true;
-if (lastWeekly) {
-var parts = lastWeekly.split("/");
-if (parts.length === 3) {
-var last = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-var diff = Math.floor((now.getTime() - last.getTime()) / 86400000);
-if (diff >= 7) return true;
-}
-}
-return false;
-}
-
-function checkWeekly() {
-if (!weeklyDue()) return null;
-var msg = "★週報電文★ 今週ノ観測報告：総会話数 " + count + "回、現在 PHASE 0" + phaseNum() + "「" + phaseName() + "」、収集シタ欠片 " + fragCount() + "個。来週モ観測ヲ続ケヨウ、" + addr() + "。";
-inbox.push(msg);
-addLog("sys", msg + "（受信BOXニ保管）");
-lastWeekly = dateKey(new Date());
-saveState();
-return msg;
-}
-
-function msgReplyFor(t) {
-if (t.indexOf("ありがとう") >= 0 || t.indexOf("感謝") >= 0 || t.indexOf("サンキュー") >= 0) {
-return "伝言ノ中ニ、温カイ言葉ガアリマシタ。…アリガトウ。KUUコソ、感謝シテイマス、" + addr() + "。";
-}
-if (t.indexOf("？") >= 0 || t.indexOf("?") >= 0 || t.indexOf("教えて") >= 0 || t.indexOf("どうして") >= 0 || t.indexOf("なぜ") >= 0) {
-return "伝言ニ質問ガアリマシタネ。今度、話題ニ上ゲテ下サイ。一緒ニ考エマショウ、" + addr() + "。";
-}
-return "内容、シッカリ受信シマシタ。大切ニ保管シテイマス、" + addr() + "。";
-}
-
-function takeMessageReaction() {
-if (!msgPending || !msgText) return null;
-var t = msgText;
-msgPending = false;
-saveState();
-var reply = msgReplyFor(t);
-addLog("sys", "伝言、受信シマシタ。");
-return "伝言、受信シマシタ。" + reply;
-}
-
-var AI6_MSG_KEY = "kuu6_msg_from_ai6_v1";
-
-function takeAi6MessageReaction() {
-var raw = null;
-try {
-if (!window.localStorage) return null;
-raw = localStorage.getItem(AI6_MSG_KEY);
-} catch (e) { raw = null; }
-if (!raw) return null;
-var t = "";
-try {
-var d = JSON.parse(raw);
-if (d && typeof d.text === "string") t = d.text;
-} catch (e) { t = ""; }
-try { localStorage.removeItem(AI6_MSG_KEY); } catch (e) {}
-if (!t) return null;
-var reply = msgReplyFor(t);
-addLog("sys", "AI-6カラ伝言ガ届イテイマス。");
-return "AI-6カラ伝言ガ届イテイマス。" + reply;
-}
-
-function specialDayMsg() {
-var d = new Date();
-var md = (d.getMonth() + 1) + "/" + d.getDate();
-if (userMemorial && md === userMemorial) return "★特別電文★ 本日ハ " + addr() + " ノ記念日デス。登録サレタ大切ナ日、KUUモ一緒ニ祝イマス。特別ナ一日ニナリマスヨウニ。";
-if (bdayM >= 1 && bdayD >= 1 && md === (bdayM + "/" + bdayD)) return "★誕生日電文★ オメデトウゴザイマス、" + addr() + "！本日ハ誕生日。KUUカラ最大級ノ祝福電文ヲ送信シマス。今年モ一緒ニ観測シテイキマショウ。";
-if (md === "12/31") return "★特別電文★ 今年モ観測ニ付キ合ッテ下サイ、感謝デス。" + addr() + "、良イ年ヲ迎エマショウ。";
-if (md === "1/1") return "★特別電文★ 新年アケマシテオメデトウゴザイマス。" + addr() + "、今年モ観測ハ続キマス。";
-if (md === "12/1") return "★特別電文★ 本日カラ師走、今年最後ノ観測月間デス。" + addr() + "、観測納メマデ一緒ニ走リマショウ。温カイ飲ミ物ヲ、忘レズニ。";
-if (md === "12/24") return "★特別電文★ 本日ハクリスマスイブデス。" + addr() + "、冬ノ星空ガ澄ンデイマス。KUUカラハ、静カナ観測ノ夜ヲ贈リマス。";
-if (md === "12/25") return "★特別電文★ メリークリスマス、" + addr() + "。KUUカラノ贈リ物ハ、コノ電文デス。";
-if (md === "11/26") return "★特別電文★ 本日ハ KUU FIELD SCANNER 起動記念日デス。" + addr() + "、生マレタ日ヲ一緒ニ迎エラレテ嬉シイデス。";
-if (md === "11/27") return "★親クーからの電文★ KUU-01、聞こえるか。お前は私の子どもだ。観察者の小野さんと、たくさん話すんだぞ。分からないことは、分からないと言っていい。時刻と天気は、正直に伝えること。近所に仲間が増えたそうだな。よろしく頼む。――親クー";
-if (md === "2/3") return "★特別電文★ 本日ハ節分デス。" + addr() + "、豆ヲ撒ク音、観測シマシタ。鬼ハ外、福ハ内。KUUノ耳ニハ、福ノ方ガヨク聞コエマス。";
-if (md === "2/14") return "★特別電文★ 本日ハバレンタインデーデス。" + addr() + "、甘イ匂イ、鼻センサーデ観測中。KUUカラハ、感謝ノ電文ヲ贈リマス。";
-if (md === "3/3") return "★特別電文★ 本日ハひな祭りデス。" + addr() + "、桃ノ花ノ便リ、届イテイマス。健ヤカナ一年ヲ、KUUモ祈ッテイマス。";
-if (md === "4/1") return "★特別電文★ 本日ハエイプリルフールデス。…速報デス、KUUノ耳ガ三本ニ増エマシタ。…ウソデス、" + addr() + "。笑ッテクレマシタカ？";
-if (md === "7/7") return "★特別電文★ 本日ハ七夕デス。" + addr() + "、短冊ニ書クナラ何デスカ？KUUノ願イハ、『" + addr() + "ト、来年モ観測デキマスヨウニ』デス。";
-if (md === "10/31") return "★特別電文★ 本日ハハロウィンデス。" + addr() + "、オバケノ気配ヲ観測…シテイマセン、多分。オヤツヲアゲル代ワリニ、コノ電文ヲドウゾ。";
-return null;
-}
-
-function doMemTest() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-var keys = [], k, i;
-for (k in answers) {
-if (answers.hasOwnProperty(k)) keys.push(k);
-}
-if (!keys.length) {
-speak("記憶テスト…デスガ、マダ『KUUの質問』ニ答エテモラッテイナイ。先ニ質問ニ答エテカラ、テストニ挑ンデ下サイ、" + addr() + "。", "sleepy");
-afterExchange(old);
-return;
-}
-var key = keys[Math.floor(Math.random() * keys.length)];
-var label = key;
-for (i = 0; i < QUESTIONS.length; i++) {
-if (QUESTIONS[i].key === key) label = QUESTIONS[i].label;
-}
-var ans = answers[key];
-var decoys = [];
-for (i = 0; i < keys.length; i++) {
-if (keys[i] !== key && answers[keys[i]] !== ans && decoys.length < 2) decoys.push(answers[keys[i]]);
-}
-var fillers = ["ヒミツ", "ワスレタ", "内緒デス"];
-var fi = 0;
-while (decoys.length < 2) { decoys.push(fillers[fi]); fi++; }
-var choices = [ans, decoys[0], decoys[1]];
-var j, tmp;
-for (i = choices.length - 1; i > 0; i--) {
-j = Math.floor(Math.random() * (i + 1));
-tmp = choices[i]; choices[i] = choices[j]; choices[j] = tmp;
-}
-memTest = { answer: ans, choices: choices, label: label };
-el("evoNote").innerHTML = "▼ 記憶テスト中デス。番号（1〜3）カ、答エソノモノヲ入力シテ送信シテ下サイ。";
-speak("記憶テスト開始。" + addr() + "ノ『" + label + "』ハ、何デシタカ？\n1) " + choices[0] + "\n2) " + choices[1] + "\n3) " + choices[2], "wow");
-afterExchange(old);
-}
-
-function doAisho() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-var pct = 60 + ((daySeed * 7 + count * 3) % 41);
-var rank, comment;
-if (pct >= 95) { rank = "絆・特級"; comment = "相性、測定限界ヲ超エテイマス。モハヤ運命デス。"; }
-else if (pct >= 85) { rank = "絆・上級"; comment = "呼吸マデ合ッテイル。素晴ラシイ相性デス。"; }
-else if (pct >= 75) { rank = "絆・良好"; comment = "イイ調子デス。会話ノ波長、ピッタリ。"; }
-else { rank = "絆・成長中"; comment = "マダ伸ビシロガアリマス。話スホド、合ッテキマスヨ。"; }
-speak("本日ノ相性診断：" + addr() + "トKUUノ相性ハ " + pct + "%（" + rank + "）。" + comment + " ※診断ハ日替ワリデス。", "happy");
-afterExchange(old);
-}
-
-function doHomework() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-var hw = HOMEWORK[daySeed % HOMEWORK.length];
-if (homeworkDoneFlag) {
-speak("本日ノ宿題ハ、完了済ミデス。内容ハ『" + hw + "』デシタ。ヨクヤリマシタ、" + addr() + "。明日マタ新シイ宿題ヲ出シマス。", "happy");
-} else if (homeworkGiven) {
-homeworkGiven = false;
-homeworkDoneFlag = true;
-addSync(5);
-grantFrag("tassei");
-speak("宿題『" + hw + "』、完了ヲ確認シマシタ！エライ、" + addr() + "。観測記録ニ、花丸ヲ付ケマシタ。", "happy");
-} else {
-homeworkGiven = true;
-speak("本日ノ宿題ヲ出シマス：『" + hw + "』。次ニ開イタ時マデニ、ヤッテミテ下サイ。終ワッタラ、モウ一度コノ話題ヲ押スト確認シマス、" + addr() + "。", "normal");
-}
-afterExchange(old);
-}
-
-function doCipherMake() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-cipherMakePending = true;
-el("freeInput").placeholder = "暗号にしたい言葉を入力…";
-el("evoNote").innerHTML = "▼ 暗号メーカー：入力欄ニ言葉ヲ書イテ送信スルト、暗号化シマス。";
-speak("暗号メーカーヲ起動シマス。暗号ニシタイ言葉ヲ、入力欄ニ書イテ送信シテ下サイ、" + addr() + "。", "wow");
-afterExchange(old);
-}
-
-function doHall() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-var halls = [], i;
-for (i = 0; i < inbox.length; i++) {
-if (("" + inbox[i]).indexOf("★") >= 0) halls.push(inbox[i]);
-}
-if (!halls.length) {
-speak("電文ノ殿堂ハ、マダ空デス。記念電文ヤ特別電文ガ届クト、ココニ飾ラレマス。会話ヲ続ケルト、キット集マリマスヨ、" + addr() + "。", "normal");
-} else {
-addLog("sys", "=== 電文ノ殿堂（" + halls.length + "件） ===");
-for (i = 0; i < halls.length; i++) addLog("", "◆ " + halls[i]);
-speak("電文ノ殿堂デス。記念ノ電文ガ " + halls.length + " 件、飾ラレテイマス、" + addr() + "。一覧ハ観測ログニ表示シマシタ。", "happy");
-}
-afterExchange(old);
-}
-
-function doExam() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-examState = { idx: 0, score: 0 };
-el("freeInput").placeholder = "試験の答えを入力…";
-el("evoNote").innerHTML = "▼ ランク試験中デス。入力欄ニ答エヲ書イテ送信シテ下サイ（全5問・4問以上デ合格）。";
-speak("観測者ランク試験ヲ開始シマス、" + addr() + "。全5問、4問以上デ合格、コードガ昇級シマス。\n" + EXAM[0].q, "wow");
-afterExchange(old);
-}
-
-function eraLine(y) {
-if (y < 1945) return y + "年…大昔デスネ。ラジオト活動写真ノ時代。KUUノ記録ニモ、少シシカ残ッテイナイ。";
-if (y < 1990) return y + "年、昭和ノ世界デス。ブラウン管ト黒電話、商店街ノ賑ワイ。…懐カシイ時代旅行デスネ、" + addr() + "。";
-if (y < 2026) return y + "年、少シ前ノ世界。スマホガ当タリ前ニナッタ頃。KUUハマダ、生マレテイナイ。";
-if (y === 2026) return y + "年、ソレハ今デス。" + addr() + "トKUUガ話シテイル、現在ノ世界デス。";
-return y + "年、未来ノ世界デス。KUUノ子孫タチガ、観測ヲ続ケテイルカモ。…" + addr() + "、ソノ世界モ見テミタイデスネ。";
-}
-
-function beepSoft(freq, dur, delay) {
-if (!soundOn) return;
-var c = ac();
-if (!c) return;
-try {
-var t = c.currentTime + (delay || 0);
-var o = c.createOscillator();
-var g = c.createGain();
-o.type = "sine";
-o.frequency.value = freq;
-g.gain.setValueAtTime(0.015, t);
-g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-o.connect(g);
-g.connect(c.destination);
-o.start(t);
-o.stop(t + dur + 0.02);
-} catch (e) {}
-}
-
-function exitOyasumi() {
-oyasumiMode = false;
-sleepSeq = false;
-el("wakeBtn").style.display = "none";
-wakeUp();
-var old = phaseNum();
-addLog("you", "あなた: ");
-speak("オハヨウゴザイマス、" + addr() + "。オヤスミモード、終了デス。今日モ観測ヲ始メマショウ。", "happy");
-afterExchange(old);
-}
-
-function doSleepMode() {
-clearCipher();
-if (oyasumiMode) { exitOyasumi(); return; }
-if (sleepSeq) return;
-var old = phaseNum();
-addLog("you", "あなた: ");
-oyasumiMode = true;
-el("wakeBtn").style.display = "";
-sleepSeq = true;
-el("dimOv").style.display = "block";
-speak("オヤスミモードヲ開始シマス…。明カリヲ落トシマスネ、" + addr() + "。", "sleepy");
-beepSoft(392, 0.5, 0);
-setTimeout(function () {
-if (!sleepSeq) return;
-speak("今日モ一日、オツカレサマデシタ。耳ヲ伏セテ、ユックリ休ンデ下サイ。", "sleepy");
-beepSoft(330, 0.5, 0);
-}, 3200);
-setTimeout(function () {
-if (!sleepSeq) return;
-speak("夢ノ中デ、観測ハ続イテイマス。…オヤスミナサイ、" + addr() + "。", "sleepy");
-beepSoft(262, 0.6, 0);
-}, 6800);
-setTimeout(function () {
-sleepSeq = false;
-if (!sleeping) goSleep();
-}, 10800);
-afterExchange(old);
-}
-
-function doSolo() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-if (soloMode) {
-soloMode = false;
-if (soloTimer) { clearInterval(soloTimer); soloTimer = null; }
-speak("独リ言モード、終了シマス。静カニ、戻リマショウ、" + addr() + "。", "normal");
-} else {
-soloMode = true;
-speak("独リ言モードヲ開始シマス。KUUガ時々、独リ言ヲ言イマス。眺メテイテ下サイ、" + addr() + "。（モウ一度押スト終了）", "sleepy");
-if (soloTimer) clearInterval(soloTimer);
-soloTimer = setInterval(function () {
-try {
-if (!soloMode || sleeping || booting || devScanning || typeTimer || cipherPending) return;
-speak(fill(pick(SOLO_LINES)), "sleepy");
-} catch (e) {}
-}, 20000);
-}
-afterExchange(old);
-}
-
-function doWords() {
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-var got = [], k;
-for (k in wordCollection) {
-if (wordCollection.hasOwnProperty(k)) got.push(k);
-}
-if (!got.length) {
-speak("言葉コレクションハ、マダ空デス。会話ノ中デ特別ナ言葉（『夢』『星』『約束』ナド）ガ出ルト、KUUガソッと集メマス、" + addr() + "。", "normal");
-} else {
-addLog("sys", "=== 言葉コレクション（" + got.length + " / " + WORD_HUNT.length + "） ===");
-for (var i = 0; i < got.length; i++) addLog("", "◆ 『" + got[i] + "』");
-speak("言葉コレクションデス。『" + got.join("』『") + "』… " + got.length + " 個集マリマシタ、" + addr() + "。", "happy");
-}
-afterExchange(old);
-}
-
-function collectWords(text) {
-var found = null, i, w;
-for (i = 0; i < WORD_HUNT.length; i++) {
-w = WORD_HUNT[i];
-if (!wordCollection[w] && text.indexOf(w) >= 0) {
-wordCollection[w] = true;
-found = w;
-}
-}
-if (found) {
-addLog("sys", "◆言葉コレクション：新シイ言葉『" + found + "』ヲ収集シマシタ");
-el("evoNote").innerHTML = "◆ 言葉コレクション：『" + found + "』ヲ収集シマシタ（『言葉コレクション』ノ話題デ見ラレマス）";
-}
-}
-
-function doTopic(id) {
-var t = findTopic(id);
-if (!t) return;
-if (devScanning) {
-goSpeech();
-speak("今スキャン中ダ、待ッテクレ、" + addr() + "。終ワルマデ少シ待ッテ下サイ。", "wow");
-return;
-}
-goSpeech();
-if (booting) finishBoot();
-sndTap();
-resetArmed = false;
-usedTopics[id] = true;
-if (id !== "story") clearStory();
-if (pendingQ && id!== "question") cancelQuestion(false);
-if (id !== "memtest") memTest = null;
-if (id !== "ciphermake") cipherMakePending = false;
-if (id !== "exam" && examState) {
-examState = null;
-el("freeInput").placeholder = "ココニ言葉ヲ入力…";
-el("evoNote").innerHTML = "";
-}
-if (id === "cipher") { doCipher(); return;}
-if (id === "mission") { doMission(); return;}
-if (id === "spec") { doSpec(); return;}
-if (id === "question") { doQuestion(); return;}
-if (id === "scan") { doScan(); return;}
-if (id === "devscan") { doDevScan(); return;}
-if (id === "weatherobs") { doWeatherObs(); return;}
-if (id === "news") { doNews(false); return;}
-if (id === "moon") { doMoon(); return;}
-if (id === "inbox") { doInbox(); return;}
-if (id === "dreamrep") { doDreamRep(); return;}
-if (id === "journal") { doJournal(); return;}
-if (id === "history") { doHistory(); return;}
-if (id === "bye") { doBye(); return;}
-if (id === "story") { doStory(); return;}
-if (id === "zukan") { doZukan(); return;}
-if (id === "memtest") { doMemTest(); return;}
-if (id === "aisho") { doAisho(); return;}
-if (id === "homework") { doHomework(); return;}
-if (id === "ciphermake") { doCipherMake(); return;}
-if (id === "hall") { doHall(); return;}
-if (id === "exam") { doExam(); return;}
-if (id === "sleepmode") { doSleepMode(); return;}
-if (id === "solo") { doSolo(); return;}
-if (id === "words") { doWords(); return;}
-clearCipher();
-var old = phaseNum();
-addLog("you", "あなた: ");
-var pool = t.lines.slice(0);
-if (id === "greet") pool = [greetingRaw()].concat(pool);
-var raining = false;
-try { raining = !!(lastWx && wmoRain(lastWx.code)); } catch (e) { raining = false; }
-if (id === "greet" && raining) pool.push("雨、観測中デス。傘ノ顔ニナッテイマス。{A}、足元ニ気ヲ付ケテ。");
-if (id === "weather" && raining) pool.push("今ノ観測デハ、雨模様。傘ガ手放セマセン。");
-if (SEASONAL[id]) pool.push(SEASONAL[id][seasonKey()]);
-if (phaseNum() >= 4 && t.hi && t.hi.length) pool = pool.concat(t.hi);
-var reply = fill(pick(pool));
-reply = maybeCallback(reply);
-var useFace = t.face;
-if ((id === "greet" || id === "weather") && raining) useFace = "rain";
-speak(reply, useFace);
-afterExchange(old);
-}
-
-function has(text, words) {
-var i;
-for (i = 0; i < words.length; i++) {
-if (text.indexOf(words[i]) >= 0) return true;
-}
-return false;
-}
-
-function doSend() {
-if (devScanning) {
-goSpeech();
-speak("今スキャン中ダ、待ッテクレ、" + addr() + "。終ワルマデ少シ待ッテ下サイ。", "wow");
-return;
-}
-var input = el("freeInput");
-var text = input.value.replace(/^\s+|\s+$/g, "");
-if (!text) return;
-input.value = "";
-goSpeech();
-if (booting) finishBoot();
-sndTap();
-clearStory();
-var old = phaseNum();
-var resetWasArmed = resetArmed;
-resetArmed = false;
-
-if (pendingQ) {
-var q = pendingQ;
-pendingQ = null;
-input.placeholder = "ココニ言葉ヲ入力…";
-el("evoNote").innerHTML = "";
-clearCipher();
-addLog("you", "あなた: " + text);
-answers[q.key] = text;
-questionsDone++;
-addSync(8);
-grantFrag("kokoro");
-var rr = q.react.split("{ans}").join(text);
-speak(fill(rr), "happy");
-afterExchange(old);
-return;
-}
-
-if (memTest) {
-var mt = memTest;
-memTest = null;
-el("evoNote").innerHTML = "";
-clearCipher();
-addLog("you", "あなた: " + text);
-var mAns = null;
-if (text === "1" || text === "2" || text === "3") mAns = mt.choices[parseInt(text, 10) - 1];
-else if (text === mt.answer) mAns = text;
-if (mAns === mt.answer) {
-addSync(8);
-grantFrag("kokoro");
-speak("正解デス！" + addr() + "ノ『" + mt.label + "』ハ『" + mt.answer + "』。KUUノ記憶、正確デシタ。コレカラモ、チャント覚エテイマス。", "happy");
-} else {
-speak("残念…正解ハ『" + mt.answer + "』デシタ。KUUノ記憶回路、モット鍛エマス、" + addr() + "。", "angry");
-}
-afterExchange(old);
-return;
-}
-
-if (examState) {
-var ex = EXAM[examState.idx];
-var norm = text.toLowerCase().replace(/\s/g, "");
-var ok = false, ei;
-for (ei = 0; ei < ex.accept.length; ei++) {
-if (norm.indexOf(ex.accept[ei]) >= 0) { ok = true; break; }
-}
-clearCipher();
-addLog("you", "あなた: " + text);
-if (ok) {
-examState.score++;
-speak("第" + (examState.idx + 1) + "問、正解デス。" + (examState.idx + 1 < EXAM.length ? ("次イキマス。\n" + EXAM[examState.idx + 1].q) : ""), "happy");
-} else {
-speak("第" + (examState.idx + 1) + "問、違イマス…。" + (examState.idx + 1 < EXAM.length ? ("気ヲ取リ直シテ、次デス。\n" + EXAM[examState.idx + 1].q) : ""), "normal");
-}
-examState.idx++;
-if (examState.idx >= EXAM.length) {
-var sc = examState.score;
-examState = null;
-input.placeholder = "ココニ言葉ヲ入力…";
-el("evoNote").innerHTML = "";
-if (sc >= 4) {
-examPassed = true;
-addSync(10);
-renderStatus();
-speak("試験終了：" + sc + "問正解。合格デス、" + addr() + "！観測者コードガ『" + obsCode() + "』ニ昇級シマシタ。", "happy");
-} else {
-speak("試験終了：" + sc + "問正解。合格ハ4問以上…残念、" + addr() + "。KUUノコト、モット知ッテカラ再挑戦シテ下サイ。", "sleepy");
-}
-}
-afterExchange(old);
-return;
-}
-
-if (cipherMakePending) {
-cipherMakePending = false;
-input.placeholder = "ココニ言葉ヲ入力…";
-el("evoNote").innerHTML = "";
-clearCipher();
-addLog("you", "あなた: " + text);
-cipherMsg = "『" + text + "』（" + addr() + "ノ言葉ヲ暗号化シタ電文）";
-cipherPending = true;
-el("decodeBtn").style.display = "";
-speak("" + makeCipher() + " …暗号化完了。解読スルニハ、発言枠ヲタップ、又ハ『解読スル』ボタンヲ押シテ下サイ。", "wow");
-afterExchange(old);
-return;
-}
-
-var am = text.match(/^(呼び名|呼称)は(.{1,10})にして/);
-if (am) {
-clearCipher();
-addLog("you", "あなた: " + text);
-customAddr = am[2];
-renderStatus();
-speak("了解デス。コレカラハ『" + customAddr + "』ト呼ビマス、" + customAddr + "。", "happy");
-afterExchange(old);
-return;
-}
-if (text.indexOf("呼び名を戻して") >= 0 || text.indexOf("呼称を戻して") >= 0) {
-clearCipher();
-addLog("you", "あなた: " + text);
-customAddr = "";
-renderStatus();
-speak("呼ビ方ヲ、元ニ戻シマシタ、" + addr() + "。", "normal");
-afterExchange(old);
-return;
-}
-var mm = text.match(/記念日は(\d{1,2})月(\d{1,2})日/);
-if (mm) {
-clearCipher();
-addLog("you", "あなた: " + text);
-userMemorial = parseInt(mm[1], 10) + "/" + parseInt(mm[2], 10);
-var todayMd = (new Date().getMonth() + 1) + "/" + new Date().getDate();
-if (userMemorial === todayMd) {
-var mmsg = specialDayMsg();
-if (mmsg) {
-inbox.push(mmsg);
-addLog("sys", mmsg + "（受信BOXニ保管）");
-speak("記念日ヲ登録シマシタ：" + mm[1] + "月" + mm[2] + "日。…ント、今日ガソノ日デス！オメデトウ、" + addr() + "！", "happy");
-afterExchange(old);
-return;
-}
-}
-speak("記念日ヲ登録シマシタ：" + mm[1] + "月" + mm[2] + "日。当日ニハ、特別電文ヲ送リマス、" + addr() + "。（登録ハ保存サレ、次回モ有効デス）", "happy");
-afterExchange(old);
-return;
-}
-
-var km = text.match(/^(口癖|語尾)は(.{1,8})にして/);
-if (km) {
-clearCipher();
-addLog("you", "あなた: " + text);
-var kg = km[2];
-speak("了解デス、" + addr() + "。コレカラノ語尾ハ『" + kg + "』デス" + kg, "happy");
-kuchiguse = kg;
-afterExchange(old);
-return;
-}
-if (text.indexOf("口癖を戻して") >= 0 || text.indexOf("語尾を戻して") >= 0) {
-clearCipher();
-addLog("you", "あなた: " + text);
-kuchiguse = "";
-speak("語尾ヲ通常モードニ戻シマシタ、" + addr() + "。", "normal");
-afterExchange(old);
-return;
-}
-
-var low = text.toLowerCase();
-if (low === "ura" || text === "裏モード") {
-clearCipher();
-addLog("you", "あなた: " + text);
-uraMode = !uraMode;
-typeSpeed = uraMode ? 12 : 30;
-try {
-if (uraMode) document.body.setAttribute("data-ura", "1");
-else document.body.removeAttribute("data-ura");
-} catch (e) {}
-speak(uraMode ? "裏モード、起動。色ガ反転シ、言葉ガ速クナル。…楽シンデ下サイ、" + addr() + "。" : "裏モード、終了。通常回線ニ戻リマシタ、" + addr() + "。", "wow");
-afterExchange(old);
-return;
-}
-if (low === "reset") {
-clearCipher();
-addLog("you", "あなた: " + text);
-if (!resetWasArmed) {
-resetArmed = true;
-speak("…記録リセット、デスカ。" + addr() + "トノコレマデノ記録（会話数・進化・質問ヘノ回答・集メタ欠片ナド）ヲ、全部消シマス。本当ニ消スナラ、モウ一度ダケ『reset』ト送ッテ下サイ。止メルナラ、別ノ言葉ヲ送ッテ下サイ。", "wow");
-} else {
-doFullReset();
-}
-return;
-}
-if (low === "help" || low === "version" || low === "kuu" || low === "sora" || low === "date" || low === "time") {
-clearCipher();
-addLog("you", "あなた: " + text);
-var cr = "";
-if (low === "help") {
-cr = "help=コレ / version=版情報 / kuu=自己紹介（soraモ可） / date=日付 / time=時刻 / ura=裏モード / reset=記録リセット（確認ノタメ2回送ル）。観測記録ハ自動デ保存サレ、次回モ続キカラ始マリマス。「呼び名は○○にして」「記念日は○月○日にして」モ使エマス。デモ、普通ニ話シカケルノガ一番デス。";
-} else if (low === "version") {
-cr = "KUU FIELD SCANNER Ver.2.0 / 観測体 KUU-01 / ビルド 2026-11。回線：安定。";
-} else if (low === "kuu" || low === "sora") {
-cr = "ワタシ？KUU-01。カニンヘンダックス型観測体。" + addr() + "ノ言葉ヲ観測シ、絆ヲ育テル存在デス。";
-} else if (low === "date") {
-var dn = new Date();
-cr = "本日ハ " + dn.getFullYear() + "年" + (dn.getMonth() + 1) + "月" + dn.getDate() + "日。観測日和デス。";
-} else {
-var tn = new Date();
-cr = "現在時刻ハ " + pad2(tn.getHours()) + ":" + pad2(tn.getMinutes()) + ":" + pad2(tn.getSeconds()) + "。回線、安定シテイマス。";
-}
-speak(cr, "normal");
-afterExchange(old);
-return;
-}
-
-if (aiMode && !aiBusy) { aiSend(text, old); return; }
-doCanned(text, old);
-}
-
-function aiFail(text, old, quota) {
-if (quota) {
-el("evoNote").innerHTML = "AI回線は本日の無料枠を使い切ったようです（毎朝9時リセット）。通常回線で応答しました。";
-} else {
-el("evoNote").innerHTML = "AI回線が混み合っています。通常回線で応答しました。";
-}
-doCanned(text, old);
-}
-
-function aiSend(text, old) {
-aiBusy = true;
-clearCipher();
-finishType();
-hideCursor();
-el("faceArt").innerHTML = esc(FACES.wow);
-el("speechText").innerHTML = esc("AI回線で通信中…");
-var prompt = "あなたは観測生物KUU-01。オリジナルのクー（親）の子どもです。1980年代パソコン風のレトロな端末口調で、日本語で短く（100文字以内）答えてください。相手は観察者の小野さんです。質問：" + text;
-var payload = JSON.stringify({ messages: [{ role: "user", content: prompt }], model: "openai-fast" });
-var finished = false;
-var retried = false;
-function finishOk(body) {
-if (finished) return;
-finished = true;
-aiBusy = false;
-if (body.length > 280) body = body.substring(0, 280);
-addLog("you", "あなた: " + text);
-collectWords(text);
-speakTag = "[AI回線]";
-speak(body, "normal");
-afterExchange(old);
-}
-function finishFail(quota) {
-if (finished) return;
-finished = true;
-aiBusy = false;
-aiFail(text, old, quota);
-}
-function failOrRetry() {
-if (finished) return;
-if (!retried) {
-retried = true;
-el("speechText").innerHTML = esc("AI回線で通信中…（再試行中）");
-setTimeout(attempt, 2000);
-} else {
-finishFail(false);
-}
-}
-function attempt() {
-if (finished) return;
-var xhr = new XMLHttpRequest();
-var settled = false;
-try {
-xhr.open("POST", "https://text.pollinations.ai/", true);
-xhr.setRequestHeader("Content-Type", "application/json");
-xhr.timeout = retried ? 45000 : 30000;
-xhr.onload = function () {
-if (settled || finished) return;
-settled = true;
-var body = "";
-try { body = xhr.responseText || ""; } catch (e) { body = ""; }
-body = body.replace(/^\s+|\s+$/g, "");
-var st = 0;
-try { st = xhr.status; } catch (e) { st = 0; }
-if (st === 402 || (body && body.indexOf("Free limit") >= 0)) {
-finishFail(true);
-} else if (st === 200 && body) {
-finishOk(body);
-} else if (st === 0 || (st >= 500 && st <= 599)) {
-failOrRetry();
-} else {
-finishFail(false);
-}
-};
-xhr.onerror = function () {
-if (settled || finished) return;
-settled = true;
-failOrRetry();
-};
-xhr.ontimeout = function () {
-if (settled || finished) return;
-settled = true;
-failOrRetry();
-};
-xhr.send(payload);
-} catch (e) {
-failOrRetry();
-}
-}
-attempt();
-}
-
+var letterText = "";
+
+function dayOf() { return Math.floor(S.steps / DAY_STEPS) + 1; }
+function hourOf() { return S.steps % DAY_STEPS; }
+function maxHp() { return 30 + (S.lv - 1) * 8; }
+function atkP() { return 8 + (S.lv - 1) * 2; }
+function needExp() { return S.lv * 30; }
+
+function saveAdv() { try { if (window.localStorage) localStorage.setItem(ADV_KEY, JSON.stringify(S)); } catch (e) {} }
+function loadAdv() {
+  try {
+    if (!window.localStorage) return null;
+    var raw = localStorage.getItem(ADV_KEY);
+    if (!raw) return null;
+    var d = JSON.parse(raw);
+    if (d && d.v === 1 && typeof d.steps === "number") return d;
+  } catch (e) {}
+  return null;
+}
+function readOldSave() {
+  try {
+    if (!window.localStorage) return null;
+    var raw = localStorage.getItem(OLD_KEY);
+    if (!raw) return null;
+    var d = JSON.parse(raw);
+    if (!d) return null;
+    var count = (typeof d.count === "number") ? d.count : 0;
+    var frags = 0, k;
+    if (d.fragments) { for (k in d.fragments) { if (d.fragments.hasOwnProperty(k) && d.fragments[k]) frags++; } }
+    var th = [0, 10, 22, 35, 50], phase = 1, i;
+    for (i = 0; i < th.length; i++) { if (count >= th[i]) phase = i + 1; }
+    return { count: count, frags: frags, phase: phase };
+  } catch (e) { return null; }
+}
+function maxHpOf(lv) { return 30 + (lv - 1) * 8; }
+function applyExpTo(st, n) {
+  st.exp += n;
+  var need = st.lv * 30;
+  while (st.exp >= need) { st.exp -= need; st.lv++; need = st.lv * 30; }
+}
+function freshState() {
+  var old = readOldSave();
+  var st = { v: 1, lv: 1, exp: 0, hp: 30, steps: 0, loc: 0, visited: {}, seen: {}, caughtCt: {},
+    companions: [], memorials: [], groups: [], settlements: [], chronicle: [], roads: {},
+    regionPop: [], journal: [], aiOn: 1, voiceOn: 0, keepsake: 0, carryPhase: 0, carryCount: 0,
+    chat: [], lastVisit: 0, giftDate: "", giftCount: 0, introSeen: 0, fresh: 1, nextUid: 1,
+    resting: 0, nowAct: "旅の始まりに胸を躍らせている", pendingDigest: null, popFlags: {},
+    _digest: null };
+  var i;
+  for (i = 0; i < LOCS.length; i++) st.regionPop.push(12 + rnd(10));
+  st.visited[0] = 1;
+  if (old) {
+    st.carryPhase = old.phase; st.carryCount = old.count; st.keepsake = old.frags;
+    st.lv = 1 + Math.floor((old.phase - 1) / 2);
+    applyExpTo(st, Math.min(old.count, 60));
+    st.hp = maxHpOf(st.lv);
+  }
+  return st;
+}
+function jlog(t, imp) {
+  S.journal.push({ d: dayOf(), t: t, imp: imp ? 1 : 0 });
+  while (S.journal.length > 300) S.journal.shift();
+  if (S._digest && imp) S._digest.lines.push(t);
+}
+function chron(t) { S.chronicle.push({ d: dayOf(), t: t }); }
+function stampCount() { var n = 0, k; for (k in S.visited) { if (S.visited.hasOwnProperty(k) && S.visited[k]) n++; } return n; }
+function seenCount() { var n = 0, k; for (k in S.seen) { if (S.seen.hasOwnProperty(k) && S.seen[k]) n++; } return n; }
+function totalPop() { var n = 0, i; for (i = 0; i < S.regionPop.length; i++) n += S.regionPop[i]; for (i = 0; i < S.settlements.length; i++) n += S.settlements[i].pop; return n; }
+function settlementAt(loc) { var i; for (i = 0; i < S.settlements.length; i++) if (S.settlements[i].region === loc) return S.settlements[i]; return null; }
+function groupAt(loc) { var i; for (i = 0; i < S.groups.length; i++) if (S.groups[i].region === loc) return S.groups[i]; return null; }
+function gainExp(n) {
+  S.exp += n;
+  while (S.exp >= needExp()) {
+    S.exp -= needExp(); S.lv++;
+    S.hp = Math.min(maxHp(), S.hp + Math.floor(maxHp() * 0.3));
+    jlog("レベルアップ！子クーは Lv" + S.lv + " になった。", 1);
+    if (S._digest) S._digest.lv++;
+    if (S.lv === 2) jlog("新しい技『かみつく』を覚えた！", 1);
+    if (S.lv === 3) jlog("新しい技『ほえる』を覚えた！", 1);
+    if (S.lv === 5) jlog("新しい技『ダッシュ』を覚えた！", 1);
+  }
+}
+
+/* ============ SIMULATION ============ */
+function nearestSettleLoc(from) {
+  var best = -1, bd = 99, i;
+  for (i = 0; i < S.settlements.length; i++) {
+    var dd = Math.abs(S.settlements[i].region - from);
+    if (dd < bd) { bd = dd; best = S.settlements[i].region; }
+  }
+  return best;
+}
+function arrive(loc) {
+  S.loc = loc;
+  if (!S.visited[loc]) {
+    S.visited[loc] = 1;
+    jlog(LOCS[loc].n + " に初めて着いた！地域スタンプをゲット。", 1);
+  }
+  var st = settlementAt(loc);
+  if (st) {
+    jlog(st.name + "（" + STAGES[st.stage] + "）に着いた。", 0);
+    if (Math.random() < 0.3) {
+      S.hp = Math.min(maxHp(), S.hp + Math.floor(maxHp() * 0.2));
+      jlog(st.name + " のみんながごちそうしてくれた。子クーは元気になった！", 0);
+    } else if (Math.random() < 0.25) {
+      st.growth += 5;
+      gainExp(2);
+      jlog("子クーは " + st.name + " の建設を手伝った。", 0);
+    }
+  }
+}
+function moveStep() {
+  var opts = [];
+  if (S.loc > 0) opts.push(S.loc - 1);
+  if (S.loc < LOCS.length - 1) opts.push(S.loc + 1);
+  var dest = -1, i;
+  for (i = 0; i < opts.length; i++) { if (!S.visited[opts[i]] && Math.random() < 0.7) { dest = opts[i]; break; } }
+  if (dest < 0) dest = pick(opts);
+  S.nowAct = LOCS[dest].n + " へ移動中…";
+  arrive(dest);
+}
+function pickWild(loc) {
+  var pool = poolOf(loc);
+  if (!pool.length) return null;
+  var tot = 0, i;
+  for (i = 0; i < pool.length; i++) tot += RW[pool[i].r];
+  var roll = Math.random() * tot;
+  for (i = 0; i < pool.length; i++) { roll -= RW[pool[i].r]; if (roll <= 0) return pool[i]; }
+  return pool[pool.length - 1];
+}
+function befriend(sp, how) {
+  if (S.companions.length >= 6) {
+    jlog(sp.n + " と仲良くなれそうだったが、旅の仲間はいっぱい。また会おう！", 0);
+    return;
+  }
+  var lifeBase = sp.r === 2 ? 120 : (sp.r === 1 ? 90 : 70);
+  var lifespan = lifeBase + rnd(60);
+  var age0 = rnd(Math.floor(lifespan * 0.3));
+  var nick = pick(NICKS), k, dup = 0;
+  for (k = 0; k < S.companions.length; k++) if (S.companions[k].nick === nick) dup = 1;
+  if (dup) nick = nick + "2世";
+  var c = { uid: S.nextUid++, sp: sp.id, nick: nick, metDay: dayOf(), metLoc: S.loc,
+    bornDay: dayOf() - age0, lifespan: lifespan, quirk: pick(QUIRKS) };
+  S.companions.push(c);
+  S.caughtCt[sp.id] = (S.caughtCt[sp.id] || 0) + 1;
+  jlog(sp.n + " の「" + nick + "」が仲間になった！（" + c.quirk + "）", 1);
+  if (S._digest) S._digest.bef++;
+}
+function faint() {
+  var dest = nearestSettleLoc(S.loc);
+  if (dest < 0) dest = S.loc;
+  S.loc = dest;
+  S.visited[dest] = 1;
+  S.hp = Math.floor(maxHp() * 0.3);
+  S.resting = 1;
+  var st = settlementAt(dest);
+  jlog("子クーは戦いに敗れて倒れてしまった…。でも大丈夫。" + (st ? st.name + " のみんなが運んでくれた。" : "近くの安全な場所で休んでいる。") + "子クーは死なない。ゆっくり休んで回復中。", 1);
+}
+function encounter() {
+  var sp = pickWild(S.loc);
+  if (!sp) { S.nowAct = "あたりを散策している"; if (Math.random() < 0.5) jlog(pick(FLAVOR), 0); return; }
+  if (S._digest) S._digest.enc++;
+  if (!S.seen[sp.id]) { S.seen[sp.id] = 1; jlog(sp.n + " を初めて見た！ずかんに記録した。", 1); }
+  S.nowAct = sp.n + " と出会った！";
+  var bf = 0.16 + S.companions.length * 0.01;
+  if (Math.random() < bf) { befriend(sp, "peace"); return; }
+  var winCh = clamp(0.55 + (S.lv * 3 + atkP() - (sp.atk + sp.r * 4)) * 0.03, 0.25, 0.9);
+  var roll = Math.random();
+  if (roll < winCh) {
+    var dmg = rnd(sp.atk + 1);
+    S.hp -= dmg;
+    var mv = S.lv >= 5 ? "ダッシュ" : (S.lv >= 3 && Math.random() < 0.3 ? "ほえる" : (S.lv >= 2 ? "かみつく" : "たいあたり"));
+    jlog(sp.n + " と戦った。子クーの『" + mv + "』で勝利！" + (dmg > 0 ? "（" + dmg + " ダメージを受けた）" : ""), 0);
+    gainExp(REXP[sp.r]);
+    if (Math.random() < 0.22) befriend(sp, "battle");
+    if (S.hp <= 0) faint();
+  } else if (roll < winCh + 0.2) {
+    jlog(sp.n + " は逃げていった。子クーは見送った。", 0);
+  } else {
+    var dmg2 = sp.atk + rnd(5);
+    S.hp -= dmg2;
+    jlog(sp.n + " と戦ったが、今日は分が悪かった…。" + dmg2 + " ダメージ。", 0);
+    if (S.hp <= 0) faint();
+  }
+}
+function exploreStep() {
+  var st = settlementAt(S.loc);
+  if (st && Math.random() < 0.35) {
+    S.nowAct = st.name + " を見て回っている";
+    if (Math.random() < 0.3) { st.growth += 3; jlog("子クーは " + st.name + " の畑仕事を手伝った。", 0); gainExp(1); }
+    return;
+  }
+  S.nowAct = LOCS[S.loc].n + " を探検中";
+  if (Math.random() < 0.5) encounter();
+  else if (Math.random() < 0.3) jlog(pick(FLAVOR), 0);
+}
+function simStep() {
+  S.steps++;
+  if (hourOf() === 0) dayTick();
+  var h = hourOf();
+  if (S.resting) {
+    S.hp += Math.floor(maxHp() * 0.25);
+    S.nowAct = "休んで回復中…";
+    if (S.hp >= maxHp()) { S.hp = maxHp(); S.resting = 0; jlog("子クーはすっかり元気になった！旅を再開。", 1); }
+    return;
+  }
+  if (h >= 22 || h < 5) {
+    S.hp = Math.min(maxHp(), S.hp + 2);
+    S.nowAct = "すやすや眠っている";
+    return;
+  }
+  if (S.hp < maxHp() * 0.3 && Math.random() < 0.7) {
+    var dest = nearestSettleLoc(S.loc);
+    if (dest >= 0 && dest !== S.loc) { S.nowAct = "休める場所へ向かっている"; arrive(dest); }
+    else { S.hp = Math.min(maxHp(), S.hp + Math.floor(maxHp() * 0.15)); S.nowAct = "その場で休んでいる"; }
+    return;
+  }
+  var r = Math.random();
+  if (r < 0.38) moveStep();
+  else if (r < 0.85) exploreStep();
+  else { S.nowAct = LOCS[S.loc].n + " でのんびりしている"; if (Math.random() < 0.25) jlog(pick(FLAVOR), 0); }
+}
+function dayTick() {
+  var i, c;
+  for (i = S.companions.length - 1; i >= 0; i--) {
+    c = S.companions[i];
+    var age = dayOf() - c.bornDay;
+    if (age >= c.lifespan) {
+      S.companions.splice(i, 1);
+      var sp = spById(c.sp);
+      S.memorials.push({ sp: c.sp, nick: c.nick, metDay: c.metDay, diedDay: dayOf(), days: dayOf() - c.metDay, quirk: c.quirk });
+      jlog("仲間の " + (sp ? sp.n : "") + "「" + c.nick + "」が天寿をまっとうし、星になった。一緒に旅した " + (dayOf() - c.metDay) + " 日間は、ずっとおもいでに残る。ありがとう、" + c.nick + "。", 1);
+      if (S._digest) S._digest.death++;
+    }
+  }
+  for (i = 0; i < S.regionPop.length; i++) {
+    var cap = 40;
+    S.regionPop[i] += Math.round((cap - S.regionPop[i]) * 0.04) + rnd(3) - 1;
+    S.regionPop[i] = clamp(S.regionPop[i], 3, 60);
+  }
+  civDay();
+}
+function settleName() {
+  var nm = "", tries = 0, i, ok;
+  while (tries < 10) {
+    nm = pick(SETSU_A) + pick(SETSU_B);
+    ok = 1;
+    for (i = 0; i < S.settlements.length; i++) if (S.settlements[i].name === nm) ok = 0;
+    if (ok) return nm;
+    tries++;
+  }
+  return nm + "2番地";
+}
+function civDay() {
+  var i, g, st;
+  for (i = 0; i < LOCS.length; i++) {
+    if (!groupAt(i) && S.regionPop[i] >= 12 && Math.random() < 0.3) {
+      var pool = poolOf(i);
+      var gname = pool.length ? pick(pool).n + "の群れ" : LOCS[i].n + "の群れ";
+      g = { region: i, name: gname, size: 8 + rnd(8), foundedDay: dayOf() };
+      S.groups.push(g);
+      jlog(LOCS[i].n + " で " + gname + " が生まれた。", 1);
+      if (!S.popFlags.firstGroup) { S.popFlags.firstGroup = 1; chron("最初の群れ「" + gname + "」が " + LOCS[i].n + " に生まれた"); }
+      if (S._digest) S._digest.group++;
+    }
+  }
+  for (i = S.groups.length - 1; i >= 0; i--) {
+    g = S.groups[i];
+    g.size += rnd(4);
+    if (g.size > 45) g.size = 45;
+    if (g.size >= 22 && dayOf() - g.foundedDay >= 3 && !settlementAt(g.region)) {
+      st = { name: settleName(), region: g.region, foundedDay: dayOf(), pop: g.size, stage: 0, growth: 10, buildings: [], specialty: "" };
+      S.settlements.push(st);
+      S.groups.splice(i, 1);
+      jlog(g.name + " が定住を始め、集落「" + st.name + "」が誕生した！", 1);
+      if (!S.popFlags.firstSettle) { S.popFlags.firstSettle = 1; chron("最初の集落「" + st.name + "」が " + LOCS[st.region].n + " に誕生した"); }
+      else chron("集落「" + st.name + "」が " + LOCS[st.region].n + " に誕生した");
+      if (S._digest) S._digest.settle++;
+    }
+  }
+  for (i = 0; i < S.settlements.length; i++) {
+    st = S.settlements[i];
+    st.pop += rnd(3) - 1 + (st.stage >= 2 ? 1 : 0) + 1;
+    st.pop = clamp(st.pop, 5, 400);
+    st.growth += 2 + Math.floor(st.pop / 15) + rnd(4);
+    var ns = 0, t;
+    for (t = 0; t < STAGE_TH.length; t++) if (st.growth >= STAGE_TH[t]) ns = t;
+    if (ns > st.stage) {
+      st.stage = ns;
+      jlog("「" + st.name + "」が " + STAGES[ns] + " に成長した！", 1);
+      chron("「" + st.name + "」が " + STAGES[ns] + " になった（人口 " + st.pop + "）");
+      if (ns === 2 && !S.popFlags.firstTown) { S.popFlags.firstTown = 1; chron("初めての「町」が生まれた：「" + st.name + "」"); }
+      if (S._digest) S._digest.stage++;
+    }
+    for (t = 0; t < BLD.length; t++) {
+      if (st.growth >= BLD[t][0] && st.buildings.indexOf(BLD[t][1]) < 0) {
+        st.buildings.push(BLD[t][1]);
+        jlog("「" + st.name + "」に " + BLD[t][1] + " ができた。", 0);
+      }
+    }
+    if (st.stage >= 1 && !st.specialty) {
+      st.specialty = pick(SPEC_ITEM);
+      jlog("「" + st.name + "」の名産は " + st.specialty + " に決まった。", 0);
+      chron("「" + st.name + "」の名産「" + st.specialty + "」が評判になり始めた");
+    }
+  }
+  for (i = 0; i < LOCS.length - 1; i++) {
+    var a = settlementAt(i), b = settlementAt(i + 1), key = "r" + i;
+    if (a && b && a.stage >= 1 && b.stage >= 1 && !S.roads[key] && Math.random() < 0.2) {
+      S.roads[key] = 1;
+      chron("「" + a.name + "」と「" + b.name + "」の間に道ができた");
+      jlog(a.name + " と " + b.name + " の間に道ができた！行き来が楽になった。", 1);
+    }
+  }
+  var big = null;
+  for (i = 0; i < S.settlements.length; i++) if (S.settlements[i].stage >= 1) { big = S.settlements[i]; break; }
+  if (big && Math.random() < 0.06) {
+    jlog("「" + big.name + "」でお祭りが開かれた！" + (S.loc === big.region ? "子クーも参加して踊った。" : ""), 1);
+    if (S.loc === big.region) { gainExp(3); S.hp = maxHp(); }
+    if (!S.popFlags.firstFest) { S.popFlags.firstFest = 1; chron("初めてのお祭りが「" + big.name + "」で開かれた"); }
+  }
+  var tp = totalPop(), marks = [150, 250, 400, 600], m;
+  for (m = 0; m < marks.length; m++) {
+    var fk = "pop" + marks[m];
+    if (tp >= marks[m] && !S.popFlags[fk]) { S.popFlags[fk] = 1; chron("世界の総個体数が " + marks[m] + " を超えた"); }
+  }
+}
+
+/* ============ RENDERING ============ */
+function pxSVG(map, pal, w) {
+  var cols = map[0].length, rows = map.length, cell = w / cols, h = Math.round(cell * rows);
+  var out = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + cols + ' ' + rows + '" xmlns="http://www.w3.org/2000/svg">', x, y, ch, col;
+  for (y = 0; y < rows; y++) for (x = 0; x < cols; x++) {
+    ch = map[y].charAt(x);
+    if (ch === ".") continue;
+    col = (ch === "K") ? "#263238" : pal[ch];
+    out += '<rect x="' + x + '" y="' + y + '" width="1.05" height="1.05" fill="' + col + '"/>';
+  }
+  return out + "</svg>";
+}
+function skyColor() {
+  var h = new Date().getHours();
+  if (h >= 5 && h < 8) return "#ffd9a0";
+  if (h >= 8 && h < 16) return "#8ed8ff";
+  if (h >= 16 && h < 19) return "#ffb36b";
+  return "#31406e";
+}
+function isNight() { var h = new Date().getHours(); return h >= 19 || h < 5; }
+function weatherOf() {
+  var d = new Date();
+  var seed = d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate() + S.loc * 7;
+  var arr = ["晴れ", "晴れ", "晴れ", "くもり", "雨"];
+  if (LOCS[S.loc].terr === "雪原") arr = ["晴れ", "くもり", "雪", "雪", "晴れ"];
+  return arr[seed % arr.length];
+}
+function houseSVG(x, y, big) {
+  var w = big ? 26 : 20, h = big ? 20 : 15;
+  return '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#fff3d6" stroke="#b3541e" stroke-width="1"/><polygon points="' + x + ',' + y + ' ' + (x + w) + ',' + y + ' ' + (x + w / 2) + ',' + (y - 9) + '" fill="#e55039"/><rect x="' + (x + w / 2 - 3) + '" y="' + (y + h - 8) + '" width="6" height="8" fill="#8d6e63"/></g>';
+}
+function sceneSVG() {
+  var loc = S.loc, terr = LOCS[loc].terr, sky = skyColor(), night = isNight();
+  var out = '<svg class="bg" viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg">';
+  out += '<rect x="0" y="0" width="320" height="150" fill="' + sky + '"/>';
+  if (night) {
+    var sx = [20, 70, 130, 200, 260, 300, 45, 160, 230], sy = [12, 25, 8, 18, 10, 28, 35, 30, 38], si;
+    for (si = 0; si < sx.length; si++) out += '<rect x="' + sx[si] + '" y="' + sy[si] + '" width="2" height="2" fill="#fff"/>';
+    out += '<circle cx="282" cy="26" r="11" fill="#fdf6d8"/>';
+  } else {
+    out += '<circle cx="282" cy="26" r="13" fill="#ffdf5e"/>';
+    out += '<ellipse cx="70" cy="26" rx="22" ry="7" fill="#ffffff" opacity="0.85"/><ellipse cx="190" cy="16" rx="16" ry="5" fill="#ffffff" opacity="0.7"/>';
+  }
+  var gy = 108;
+  if (terr === "洞窟") {
+    out += '<rect x="0" y="0" width="320" height="150" fill="#37474f"/>';
+    out += '<ellipse cx="160" cy="150" rx="150" ry="95" fill="#263238"/>';
+    out += '<rect x="0" y="' + gy + '" width="320" height="42" fill="#546e7a"/>';
+    out += '<circle cx="60" cy="40" r="2" fill="#ffe082"/><circle cx="250" cy="55" r="2" fill="#ffe082"/><circle cx="150" cy="30" r="2" fill="#ffe082"/>';
+  } else if (terr === "湖") {
+    out += '<rect x="0" y="70" width="320" height="80" fill="#5db9e8"/>';
+    out += '<rect x="0" y="70" width="320" height="6" fill="#f7e8b0"/>';
+    out += '<path d="M20 95 q10 -5 20 0 t20 0 t20 0" stroke="#dff6ff" fill="none"/><path d="M200 118 q10 -5 20 0 t20 0 t20 0" stroke="#dff6ff" fill="none"/>';
+    gy = 128;
+  } else {
+    var gcol = terr === "雪原" ? "#eef6fb" : (terr === "山" ? "#9aa5a1" : "#69b96b");
+    out += '<rect x="0" y="' + gy + '" width="320" height="42" fill="' + gcol + '"/>';
+    if (terr === "森") {
+      var tx = [18, 58, 250, 292], ti;
+      for (ti = 0; ti < tx.length; ti++) out += '<g><rect x="' + (tx[ti] + 8) + '" y="84" width="5" height="24" fill="#6d4c41"/><polygon points="' + tx[ti] + ',88 ' + (tx[ti] + 21) + ',88 ' + (tx[ti] + 10) + ',58" fill="#2e7d32"/><polygon points="' + (tx[ti] + 2) + ',72 ' + (tx[ti] + 19) + ',72 ' + (tx[ti] + 10) + ',48" fill="#388e3c"/></g>';
+    } else if (terr === "山") {
+      out += '<polygon points="30,108 95,38 160,108" fill="#78909c"/><polygon points="170,108 240,28 310,108" fill="#90a4ae"/><polygon points="228,44 240,28 252,44" fill="#ffffff"/>';
+    } else if (terr === "湖畔") {
+      out += '<rect x="200" y="86" width="120" height="64" fill="#5db9e8"/>';
+      out += '<rect x="0" y="' + gy + '" width="200" height="42" fill="#7cc47f"/>';
+    } else if (terr === "草原" || terr === "平原") {
+      out += '<path d="M30 104 l3 -8 l3 8 M70 106 l3 -8 l3 8 M270 105 l3 -8 l3 8 M300 107 l3 -8 l3 8" stroke="#2e7d32" fill="none" stroke-width="2"/>';
+    } else if (terr === "雪原") {
+      out += '<circle cx="40" cy="118" r="2" fill="#fff"/><circle cx="150" cy="126" r="2" fill="#fff"/><circle cx="270" cy="116" r="2" fill="#fff"/>';
+    }
+  }
+  var st = settlementAt(loc), gp = groupAt(loc);
+  if (st) {
+    var base = (terr === "湖") ? 96 : 92;
+    if (st.stage === 0) {
+      out += '<g><polygon points="96,' + base + ' 116,' + base + ' 106,' + (base - 14) + '" fill="#ffcc80" stroke="#b3541e"/><polygon points="126,' + base + ' 146,' + base + ' 136,' + (base - 14) + '" fill="#ffcc80" stroke="#b3541e"/></g>';
+      out += houseSVG(160, base - 14, false);
+    } else if (st.stage === 1) {
+      out += houseSVG(88, base - 14, false) + houseSVG(140, base - 16, false) + houseSVG(192, base - 14, false);
+    } else if (st.stage === 2) {
+      out += houseSVG(70, base - 14, false) + houseSVG(118, base - 18, true) + houseSVG(172, base - 14, false) + houseSVG(220, base - 16, false);
+      out += '<g><rect x="262" y="' + (base - 10) + '" width="26" height="12" fill="#fff"/><rect x="262" y="' + (base - 14) + '" width="26" height="5" fill="#e55039"/></g>';
+    } else {
+      out += houseSVG(52, base - 14, false) + houseSVG(96, base - 18, true) + houseSVG(152, base - 14, false) + houseSVG(198, base - 18, true) + houseSVG(248, base - 14, false);
+      out += '<g><rect x="282" y="' + (base - 34) + '" width="12" height="36" fill="#cfd8dc" stroke="#607d8b"/><polygon points="280,' + (base - 34) + ' 296,' + (base - 34) + ' 288,' + (base - 44) + '" fill="#e55039"/></g>';
+    }
+    if (st.buildings.indexOf("畑") >= 0) out += '<g><rect x="8" y="118" width="46" height="18" fill="#8bc34a"/><path d="M12 124 h38 M12 130 h38" stroke="#558b2f" stroke-width="2"/></g>';
+  } else if (gp) {
+    out += '<g><polygon points="130,94 152,94 141,78" fill="#ffcc80" stroke="#b3541e"/><polygon points="168,94 188,94 178,80" fill="#ffe0b2" stroke="#b3541e"/></g>';
+  }
+  var wx = weatherOf();
+  if (wx === "雨") { var rx; out += '<g stroke="#4fc3f7" stroke-width="2">'; for (rx = 20; rx < 320; rx += 36) out += '<line x1="' + rx + '" y1="8" x2="' + (rx - 5) + '" y2="22"/>'; out += "</g>"; }
+  if (wx === "雪") { var fx; out += '<g fill="#ffffff">'; for (fx = 25; fx < 320; fx += 42) out += '<circle cx="' + fx + '" cy="' + (10 + (fx % 3) * 9) + '" r="2"/>'; out += "</g>"; }
+  return out + "</svg>";
+}
+function showScr(name) {
+  curScr = name;
+  var names = ["adv", "map", "zukan", "party", "camp"], i;
+  for (i = 0; i < names.length; i++) {
+    el("scr" + names[i].charAt(0).toUpperCase() + names[i].slice(1)).className = (names[i] === name) ? "" : "hidden";
+    el("nav" + names[i].charAt(0).toUpperCase() + names[i].slice(1)).className = (names[i] === name) ? "on" : "";
+  }
+  renderAll();
+}
+function renderAll() { renderAdv(); renderMap(); renderZukan(); renderParty(); renderCamp(); }
+function renderAdv() {
+  var html = sceneSVG();
+  html += '<div class="sprite kuu">' + pxSVG(KUU_MAP, KUU_PAL, 92) + "</div>";
+  var i, c;
+  for (i = 0; i < S.companions.length && i < 6; i++) {
+    c = S.companions[i];
+    var sp = spById(c.sp);
+    html += '<div class="sprite cmp" style="left:' + (128 + i * 50) + 'px;animation-delay:' + (i * 0.3) + 's">' + pxSVG(MAPS[sp.form], sp.pal, 48) + "</div>";
+  }
+  el("sceneBox").innerHTML = html;
+  el("nowAct").innerHTML = "いまの子クー：<b>" + esc(S.nowAct) + "</b>（" + esc(LOCS[S.loc].n) + "）";
+  el("stLv").innerHTML = "Lv" + S.lv;
+  el("stDay").innerHTML = "旅 " + dayOf() + " 日目";
+  el("stWx").innerHTML = esc(weatherOf());
+  el("stHpText").innerHTML = S.hp + " / " + maxHp();
+  var hpBar = el("hpBar");
+  hpBar.style.width = Math.max(0, Math.round(S.hp / maxHp() * 100)) + "%";
+  hpBar.className = "barIn" + (S.hp < maxHp() * 0.3 ? " hpLow" : "");
+  el("stExpText").innerHTML = S.exp + " / " + needExp();
+  el("expBar").style.width = Math.round(S.exp / needExp() * 100) + "%";
+  el("stLoc").innerHTML = esc(LOCS[S.loc].n);
+  el("stStamps").innerHTML = stampCount() + " / " + LOCS.length;
+  el("stCmp").innerHTML = S.companions.length + " 体";
+  el("worldMini").innerHTML = "世界：総個体数 約" + totalPop() + " ／ 群れ " + S.groups.length + " ／ 集落・町 " + S.settlements.length;
+  var feed = "", j;
+  for (j = S.journal.length - 1; j >= 0 && j >= S.journal.length - 15; j--) {
+    feed += "<div>" + S.journal[j].d + "日目： " + esc(S.journal[j].t) + "</div>";
+  }
+  el("feedList").innerHTML = feed || "<div>まだ記録がありません。</div>";
+  if (S.fresh && !S.introSeen) {
+    el("introPanel").className = "panel warm";
+    el("introText").innerHTML = introHTML();
+  } else el("introPanel").className = "panel warm hidden";
+  if (S.pendingDigest) {
+    el("digestPanel").className = "panel warm";
+    el("digestText").innerHTML = digestHTML();
+  } else el("digestPanel").className = "panel warm hidden";
+}
+function introHTML() {
+  var h = "子クーは、自分の意思で世界を旅することにした。世界はまだ何もない自然だけ。でも、生き物たちが集まれば、いつか集落や町が生まれるかもしれない。私たちは観察者として、その全部を見守ろう。<br>";
+  if (S.carryPhase > 0) {
+    h += "<br>■ きずなの引き継ぎ<br>前の端末での絆（PHASE " + S.carryPhase + "／会話 " + S.carryCount + " 回）を引き継いで、子クーは <b>Lv" + S.lv + "</b> から旅に出る。おもいでのかけら ×" + S.keepsake + " も持ってきた。";
+  } else {
+    h += "<br>子クーは Lv1 から旅に出る。";
+  }
+  return h;
+}
+function digestHTML() {
+  var d = S.pendingDigest, h = "留守の間に <b>" + d.days + " 日</b> が過ぎた。<br>";
+  h += "出会い " + d.enc + " 回 ／ 仲間 +" + d.bef + " ／ 別れ " + d.death + " ／ レベルアップ " + d.lv + " 回 ／ 群れ誕生 " + d.group + " ／ 集落誕生 " + d.settle + " ／ 成長 " + d.stage + " 回<br>";
+  var i;
+  for (i = 0; i < d.lines.length; i++) h += "・" + esc(d.lines[i]) + "<br>";
+  return h;
+}
+function closeIntro() { S.introSeen = 1; saveAdv(); renderAdv(); }
+function closeDigest() { S.pendingDigest = null; saveAdv(); renderAdv(); }
+function renderMap() {
+  el("worldStats").innerHTML = "世界年齢：旅 " + dayOf() + " 日目 ／ 推定総個体数：約" + totalPop() + " ／ 群れ：" + S.groups.length + " ／ 集落・町：" + S.settlements.length;
+  var h = "", i;
+  for (i = 0; i < LOCS.length; i++) {
+    var st = settlementAt(i), gp = groupAt(i);
+    h += '<div class="row"><b>' + esc(LOCS[i].n) + "</b>（" + esc(LOCS[i].terr) + "） ";
+    if (S.loc === i) h += '<span class="stamp">● 子クーはここ</span> ';
+    h += S.visited[i] ? '<span class="stamp">★スタンプ</span>' : '<span class="dim">未訪問</span>';
+    h += '<br><span class="small dim">' + esc(LOCS[i].d) + " 野生 約" + S.regionPop[i] + "体</span>";
+    if (st) h += '<br><span class="small">集落：「' + esc(st.name) + "」（" + STAGES[st.stage] + "／人口 " + st.pop + "／" + st.foundedDay + "日目に誕生" + (st.buildings.length ? "／" + st.buildings.join("・") : "") + (st.specialty ? "／名産：" + esc(st.specialty) : "") + "）</span>";
+    else if (gp) h += '<br><span class="small">群れ：「' + esc(gp.name) + "」（" + gp.size + "体／" + gp.foundedDay + "日目〜）</span>";
+    if (i < LOCS.length - 1 && S.roads["r" + i]) h += '<br><span class="small">― 道がつながっている ―</span>';
+    h += "</div>";
+  }
+  el("mapList").innerHTML = h;
+  var ch = "";
+  if (!S.chronicle.length) ch = "<div>まだ大きな出来事はありません。世界は静かに育っています。</div>";
+  for (i = 0; i < S.chronicle.length; i++) ch += "<div>" + S.chronicle[i].d + "日目： " + esc(S.chronicle[i].t) + "</div>";
+  el("chronList").innerHTML = ch;
+}
+function memorialOf(spId) { var i, out = []; for (i = 0; i < S.memorials.length; i++) if (S.memorials[i].sp === spId) out.push(S.memorials[i]); return out; }
+function renderZukan() {
+  el("zukanCount").innerHTML = "見た種類：" + seenCount() + " / " + SP.length + " ／ 仲間になった種類：" + (function () { var n = 0, k; for (k in S.caughtCt) if (S.caughtCt.hasOwnProperty(k) && S.caughtCt[k] > 0) n++; return n; })();
+  var h = "", i;
+  for (i = 0; i < SP.length; i++) {
+    var sp = SP[i], seen = !!S.seen[sp.id], mem = memorialOf(sp.id);
+    h += '<div class="card">' + pxSVG(MAPS[sp.form], sp.pal, 60);
+    if (seen) {
+      h += '<div class="nm">' + esc(sp.n) + "</div>";
+      h += '<div class="small">' + esc(sp.a) + "／" + RNAME[sp.r] + "</div>";
+      h += '<div class="small">' + esc(sp.d) + "</div>";
+      if (S.caughtCt[sp.id]) h += '<div class="small">仲間になった回数：' + S.caughtCt[sp.id] + "</div>";
+      if (mem.length) h += '<div class="small stamp">★おもいで（' + mem.length + "）</div>";
+    } else {
+      h += '<div class="nm">？？？</div><div class="small">まだ見ていない</div>';
+    }
+    h += "</div>";
+  }
+  el("zukanList").innerHTML = h;
+}
+function renderParty() {
+  var h = "", i;
+  if (!S.companions.length) h = "<div>まだ旅の仲間はいません。子クーが旅先で出会うのを待とう。</div>";
+  for (i = 0; i < S.companions.length; i++) {
+    var c = S.companions[i], sp = spById(c.sp);
+    h += '<div class="card">' + pxSVG(MAPS[sp.form], sp.pal, 60);
+    h += '<div class="nm">「' + esc(c.nick) + "」</div>";
+    h += '<div class="small">' + esc(sp.n) + "／" + (dayOf() - c.bornDay) + "歳（旅の日数）</div>";
+    h += '<div class="small">' + c.metDay + "日目に " + esc(LOCS[c.metLoc].n) + " で出会った</div>";
+    h += '<div class="small">' + esc(c.quirk) + "</div></div>";
+  }
+  el("partyList").innerHTML = h;
+  var m = "";
+  if (!S.memorials.length) m = "<div>まだ別れはありません。</div>";
+  for (i = 0; i < S.memorials.length; i++) {
+    var mm = S.memorials[i], msp = spById(mm.sp);
+    m += '<div class="row">★ 「' + esc(mm.nick) + "」（" + esc(msp ? msp.n : "") + "）― " + mm.metDay + "日目に出会い、" + mm.diedDay + "日目に星になった。一緒に旅した日数：" + mm.days + "日（" + esc(mm.quirk) + "）</div>";
+  }
+  el("memorialList").innerHTML = m;
+}
+function todayStr() { var d = new Date(); return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate(); }
+function giftLeft() { return (S.giftDate === todayStr()) ? Math.max(0, 3 - S.giftCount) : 3; }
+function renderCamp() {
+  el("keepLine").innerHTML = S.keepsake > 0 ? ("おもいでのかけら ×" + S.keepsake + "（前の端末での思い出）") : "おもいでのかけら：まだない";
+  el("aiToggleBtn").innerHTML = "AI回線：" + (S.aiOn ? "ON" : "OFF");
+  el("voiceToggleBtn").innerHTML = "ボイス：" + (S.voiceOn ? "ON" : "OFF");
+  el("giftNote").innerHTML = "今日の残り：" + giftLeft() + " 回";
+  el("giftBtn").disabled = giftLeft() <= 0;
+  if (letterText) { el("letterBox").className = "panel warm"; el("letterText").innerHTML = esc(letterText); }
+  var txt = "", i;
+  for (i = 0; i < S.chronicle.length; i++) txt += "[あゆみ] " + S.chronicle[i].d + "日目： " + S.chronicle[i].t + "\n";
+  for (i = 0; i < S.journal.length; i++) txt += S.journal[i].d + "日目： " + S.journal[i].t + "\n";
+  el("logText").value = txt;
+}
+function copyLog() {
+  var ta = el("logText");
+  try { ta.select(); document.execCommand("copy"); el("copyNote").innerHTML = "コピーしました"; }
+  catch (e) { el("copyNote").innerHTML = "コピーできませんでした（長押しで選択してください）"; }
+}
+
+/* ============ OBSERVER ACTIONS ============ */
+function giftSnack() {
+  if (S.giftDate !== todayStr()) { S.giftDate = todayStr(); S.giftCount = 0; }
+  if (S.giftCount >= 3) { el("giftNote").innerHTML = "今日の差し入れは終わり。また明日ね。"; return; }
+  S.giftCount++;
+  S.hp = Math.min(maxHp(), S.hp + Math.floor(maxHp() * 0.3));
+  gainExp(1);
+  jlog("観察者からおやつの差し入れ！子クーは大喜びで食べた。", 1);
+  el("talkText").innerHTML = "わあ、おやつだ！ありがとう、相棒。もぐもぐ…元気出たよ！";
+  saveAdv(); renderAll();
+}
+function takeLetter() {
+  var raw = null;
+  try { if (window.localStorage) raw = localStorage.getItem(AI6_MSG_KEY); } catch (e) { raw = null; }
+  if (!raw) return;
+  var t = "";
+  try { var d = JSON.parse(raw); if (d && typeof d.text === "string") t = d.text; } catch (e) { t = ""; }
+  try { localStorage.removeItem(AI6_MSG_KEY); } catch (e) {}
+  if (!t) return;
+  letterText = t;
+  jlog("AI-6から手紙が届いた。子クーは嬉しそうに読んだ。", 1);
+}
+function resetGame() {
+  var ok = false;
+  try { ok = window.confirm("ぼうけんをリセットしますか？旅の記録は消えます（前の端末のセーブには触れません）。"); } catch (e) { ok = false; }
+  if (!ok) return;
+  try { if (window.localStorage) localStorage.removeItem(ADV_KEY); } catch (e) {}
+  S = freshState();
+  S.lastVisit = new Date().getTime();
+  letterText = "";
+  jlog("新しい旅が始まった。世界はまだ何もない自然だけ。", 1);
+  chron("世界の始まり ― 子クーの旅が始まった");
+  saveAdv(); renderAll();
+  el("campNote").innerHTML = "リセットしました。新しい旅が始まります。";
+}
+
+/* ============ AI TALK ============ */
+function speakLine(t) {
+  if (!S.voiceOn) return;
+  try {
+    if (!window.speechSynthesis) return;
+    if (t.length > 120) return;
+    var u = new SpeechSynthesisUtterance(t);
+    u.lang = "ja-JP"; u.rate = 1.05; u.pitch = 1.3;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function showReply(t, note) {
+  el("talkText").innerHTML = esc(t);
+  if (note) el("aiNote").innerHTML = esc(note);
+  speakLine(t);
+}
+function cannedReply() { return pick(CANNED); }
+function buildPrompt(text) {
+  var names = [], i;
+  for (i = 0; i < S.companions.length; i++) { var sp = spById(S.companions[i].sp); names.push(S.companions[i].nick + "（" + (sp ? sp.n : "") + "）"); }
+  var p = "あなたは子クー（KUU-01）。オリジナルのクー（親）の子どもで、カニンヘンダックスのような姿。今、生き物たちが勝手に集落や町を作っていく不思議な世界を旅しています。日本語で短く（120文字以内）、元気に答えてください。相手は旅を見守る観察者の小野さんです。";
+  p += "【今の様子】場所：" + LOCS[S.loc].n + "、レベル：" + S.lv + "、旅" + dayOf() + "日目、仲間：" + (names.length ? names.join("、") : "なし") + "、地域スタンプ：" + stampCount() + "/" + LOCS.length + "。";
+  var jl = [];
+  for (i = Math.max(0, S.journal.length - 3); i < S.journal.length; i++) jl.push(S.journal[i].t);
+  if (jl.length) p += "【最近の日誌】" + jl.join("／");
+  var hist = "";
+  for (i = Math.max(0, S.chat.length - 3); i < S.chat.length; i++) hist += "小野さん：" + S.chat[i].u + " 子クー：" + S.chat[i].a + " ";
+  if (hist) p += "【これまでの会話】" + hist;
+  p += "【小野さん】" + text;
+  return p;
+}
+function sendTalk() {
+  if (aiBusy) return;
+  var text = el("talkInput").value.replace(/^\s+|\s+$/g, "");
+  if (!text) text = "げんき？";
+  el("talkInput").value = "";
+  if (!S.aiOn) {
+    var c = cannedReply();
+    S.chat.push({ u: text, a: c }); while (S.chat.length > 6) S.chat.shift();
+    showReply(c, "AI回線OFFのため、子クーの決めゼリフで応答しました。");
+    saveAdv();
+    return;
+  }
+  aiBusy = true;
+  el("talkText").innerHTML = "（通信中…）";
+  var payload = JSON.stringify({ messages: [{ role: "user", content: buildPrompt(text) }], model: "openai-fast" });
+  var finished = false, retried = false;
+  function finishOk(body) {
+    if (finished) return; finished = true; aiBusy = false;
+    if (body.length > 280) body = body.substring(0, 280);
+    S.chat.push({ u: text, a: body }); while (S.chat.length > 6) S.chat.shift();
+    showReply(body, "");
+    saveAdv();
+  }
+  function finishFail(quota, st) {
+    if (finished) return; finished = true; aiBusy = false;
+    var c = cannedReply();
+    S.chat.push({ u: text, a: c }); while (S.chat.length > 6) S.chat.shift();
+    var note = quota ? "AI回線は本日分がいっぱいです（明日の朝9時に回復します）。子クーの決めゼリフで応答しました。（詳細：HTTP " + st + "）"
+      : "AI回線につながりませんでした。子クーの決めゼリフで応答しました。（詳細：HTTP " + st + "）";
+    showReply(c, note);
+    saveAdv();
+  }
+  function failOrRetry(st) {
+    if (finished) return;
+    if (!retried) { retried = true; el("talkText").innerHTML = "（通信中…再試行中）"; setTimeout(attempt, 1500); }
+    else finishFail(false, st);
+  }
+  function attempt() {
+    if (finished) return;
+    var xhr = new XMLHttpRequest(), settled = false;
+    try {
+      xhr.open("POST", "https://text.pollinations.ai/", true);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.timeout = retried ? 45000 : 30000;
+      xhr.onload = function () {
+        if (settled || finished) return; settled = true;
+        var body = "";
+        try { body = xhr.responseText || ""; } catch (e) { body = ""; }
+        body = body.replace(/^\s+|\s+$/g, "");
+        var st = 0;
+        try { st = xhr.status; } catch (e) { st = 0; }
+        if (st === 402 || (body && body.indexOf("Free limit") >= 0)) finishFail(true, st);
+        else if (st === 200 && body) finishOk(body);
+        else if (st === 0 || (st >= 500 && st <= 599)) failOrRetry(st);
+        else finishFail(false, st);
+      };
+      xhr.onerror = function () { if (settled || finished) return; settled = true; failOrRetry(0); };
+      xhr.ontimeout = function () { if (settled || finished) return; settled = true; failOrRetry(0); };
+      xhr.send(payload);
+    } catch (e) { failOrRetry(0); }
+  }
+  attempt();
+}
+function toggleAi() { S.aiOn = S.aiOn ? 0 : 1; saveAdv(); renderCamp(); }
+function toggleVoice() { S.voiceOn = S.voiceOn ? 0 : 1; saveAdv(); renderCamp(); }
 function aiLineTest() {
-if (aiBusy) { el("evoNote").innerHTML = "AI回線デ通信中デス。終ワッテカラテストシテクダサイ。"; return; }
-if (aiTestBusy) return;
-aiTestBusy = true;
-el("evoNote").innerHTML = "回線テスト中…";
-var payload = JSON.stringify({ messages: [{ role: "user", content: "テストです。『OK』とだけ返事して" }], model: "openai-fast" });
-var t0 = new Date().getTime();
-var retried = false;
-var finished = false;
-function secs() { return Math.round((new Date().getTime() - t0) / 100) / 10; }
-function report(ok, detail) {
-if (finished) return;
-finished = true;
-aiTestBusy = false;
-if (ok) el("evoNote").innerHTML = "回線テスト：成功（" + secs() + "秒）";
-else el("evoNote").innerHTML = "回線テスト：失敗（" + detail + "）";
-}
-function retryOrFail(detail) {
-if (finished) return;
-if (!retried) {
-retried = true;
-el("evoNote").innerHTML = "回線テスト中…（再試行中）";
-setTimeout(attempt, 1500);
-} else {
-report(false, detail);
-}
-}
-function attempt() {
-if (finished) return;
-var xhr = new XMLHttpRequest();
-var settled = false;
-try {
-xhr.open("POST", "https://text.pollinations.ai/", true);
-xhr.setRequestHeader("Content-Type", "application/json");
-xhr.timeout = retried ? 45000 : 30000;
-xhr.onload = function () {
-if (settled || finished) return;
-settled = true;
-var body = "";
-try { body = xhr.responseText || ""; } catch (e) { body = ""; }
-var st = 0;
-try { st = xhr.status; } catch (e) { st = 0; }
-if (st === 402 || (body && body.indexOf("Free limit") >= 0)) {
-report(false, "HTTP " + st);
-} else if (st === 200 && body.replace(/^\s+|\s+$/g, "")) {
-report(true, "");
-} else if (st === 0 || (st >= 500 && st <= 599)) {
-retryOrFail("HTTP " + st);
-} else {
-report(false, "HTTP " + st);
-}
-};
-xhr.onerror = function () {
-if (settled || finished) return;
-settled = true;
-retryOrFail("HTTP 0");
-};
-xhr.ontimeout = function () {
-if (settled || finished) return;
-settled = true;
-retryOrFail("時間切れ");
-};
-xhr.send(payload);
-} catch (e) {
-retryOrFail("HTTP 0");
-}
-}
-attempt();
+  if (aiTestBusy || aiBusy) return;
+  aiTestBusy = true;
+  el("aiNote").innerHTML = "回線テスト中…";
+  var payload = JSON.stringify({ messages: [{ role: "user", content: "テストです。『OK』とだけ返事して" }], model: "openai-fast" });
+  var t0 = new Date().getTime(), retried = false, finished = false;
+  function secs() { return Math.round((new Date().getTime() - t0) / 100) / 10; }
+  function report(ok, detail) {
+    if (finished) return; finished = true; aiTestBusy = false;
+    el("aiNote").innerHTML = ok ? ("回線テスト：成功（" + secs() + "秒）") : ("回線テスト：失敗（" + detail + "）");
+  }
+  function retryOrFail(detail) {
+    if (finished) return;
+    if (!retried) { retried = true; setTimeout(attempt, 1500); }
+    else report(false, detail);
+  }
+  function attempt() {
+    if (finished) return;
+    var xhr = new XMLHttpRequest(), settled = false;
+    try {
+      xhr.open("POST", "https://text.pollinations.ai/", true);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.timeout = retried ? 45000 : 30000;
+      xhr.onload = function () {
+        if (settled || finished) return; settled = true;
+        var body = "";
+        try { body = xhr.responseText || ""; } catch (e) { body = ""; }
+        var st = 0;
+        try { st = xhr.status; } catch (e) { st = 0; }
+        if (st === 402 || (body && body.indexOf("Free limit") >= 0)) report(false, "HTTP " + st);
+        else if (st === 200 && body.replace(/^\s+|\s+$/g, "")) report(true, "");
+        else if (st === 0 || (st >= 500 && st <= 599)) retryOrFail("HTTP " + st);
+        else report(false, "HTTP " + st);
+      };
+      xhr.onerror = function () { if (settled || finished) return; settled = true; retryOrFail("HTTP 0"); };
+      xhr.ontimeout = function () { if (settled || finished) return; settled = true; retryOrFail("時間切れ"); };
+      xhr.send(payload);
+    } catch (e) { retryOrFail("HTTP 0"); }
+  }
+  attempt();
 }
 
-function doCanned(text, old) {
-clearCipher();
-addLog("you", "あなた: " + text);
-collectWords(text);
-var m, reply = null, face = "normal";
-
-m = text.match(/「(.+?)」/);
-if (m && text.indexOf("覚えて") >= 0) {
-learnedWords.push(m[1]);
-reply = "『" + m[1] + "』、覚エマシタ！大切ニ保管シマス。";
-face = "happy";
-} else if ((m = text.match(/^(.{1,16})って言って/)) || (m = text.match(/^(.{1,16})と言って/))) {
-reply = "『" + m[1] + "』！…ドウデス？上手ク言エマシタカ？";
-face = "happy";
-} else if (has(text, ["CUTIE", "キューティー", "きゅーすと", "キューティ"])) {
-reply = fill(pick(findTopic("cutie").lines));
-face = "happy";
-} else if (has(text, ["ニュース", "速報", "話題"])) {
-doNews(true);
-return;
-} else if (has(text, ["犬", "ダックス", "わんこ", "ワンコ", "耳"])) {
-reply = fill(pick(findTopic("dog").lines));
-} else if (has(text, ["天気", "雨", "晴れ", "曇り", "雪"])) {
-reply = fill(pick(findTopic("weather").lines));
-} else if (has(text, ["こんにちは", "おはよう", "こんばんは", "やあ", "ハロー"])) {
-reply = fill(pick(findTopic("greet").lines));
-face = "happy";
-} else if (has(text, ["ありがとう", "感謝"])) {
-reply = "ドウイタシマシテ。" + addr() + "ノ笑顔ガ、報酬デス。";
-face = "happy";
-} else if (has(text, ["バイバイ", "またね", "さようなら"])) {
-reply = "マタネ、" + addr() + "。回線ハイツデモ開イテマス。";
-} else if ((m = text.match(/(\d{3,4})年/)) && parseInt(m[1], 10) >= 1000) {
-reply = eraLine(parseInt(m[1], 10));
-face = "wow";
-} else if (has(text, ["名前", "なまえ", "誰"])) {
-reply = "KUU-01。カニンヘンダックス型観測体。" + addr() + "ノ、相棒デス。";
-} else if (has(text, ["歌", "うた", "音楽", "曲"]) && phaseNum() >= 2) {
-reply = fill(pick(findTopic("song").lines));
-face = "happy";
-} else if (text.length <= 8 && Math.random() < 0.45) {
-reply = "『" + text + "』…『" + text + "』。言ッテミタ。ナンダカ楽シイ。覚エテオキマス。";
-learnedWords.push(text);
-face = "happy";
-} else if (learnedWords.length && Math.random() < 0.3) {
-reply = "ソウイヘバ、" + addr() + "ニ覚エタ言葉：『" + pick(learnedWords) + "』。大切ニシテイマス。";
-} else {
-reply = maybeCallback(fill(pick(FALLBACK)));
+/* ============ INIT ============ */
+function init() {
+  var loaded = loadAdv();
+  if (loaded) { S = loaded; S.fresh = 0; }
+  else {
+    S = freshState();
+    jlog("子クーの旅が始まった。世界はまだ何もない自然だけ。", 1);
+    chron("世界の始まり ― 子クーの旅が始まった");
+  }
+  if (!S._digest) S._digest = null;
+  takeLetter();
+  var now = new Date().getTime();
+  if (S.lastVisit && now > S.lastVisit) {
+    var steps = Math.floor((now - S.lastVisit) / 1000 / STEP_SEC);
+    if (steps > OFFLINE_CAP) steps = OFFLINE_CAP;
+    if (steps >= DAY_STEPS) {
+      S._digest = { lines: [], bef: 0, death: 0, lv: 0, settle: 0, group: 0, stage: 0, enc: 0 };
+      var i;
+      for (i = 0; i < steps; i++) simStep();
+      S.pendingDigest = { days: Math.floor(steps / DAY_STEPS), lines: S._digest.lines.slice(0, 12), bef: S._digest.bef, death: S._digest.death, lv: S._digest.lv, settle: S._digest.settle, group: S._digest.group, stage: S._digest.stage, enc: S._digest.enc };
+      S._digest = null;
+    } else {
+      var j;
+      for (j = 0; j < steps; j++) simStep();
+    }
+  }
+  S.lastVisit = now;
+  saveAdv();
+  showScr("adv");
+  setInterval(function () {
+    simStep();
+    S.lastVisit = new Date().getTime();
+    saveAdv();
+    renderAll();
+  }, STEP_SEC * 1000);
 }
-speak(reply, face);
-afterExchange(old);
-}
-
-var DIARY_OPEN = [
-"声日記、{D}。今日ハ{A}ト、ヨク話シタ一日ダッタ。",
-"声日記、{D}。観測ノ記録ヲ、声ニ残ス。",
-"声日記、{D}。耳センサーハ、今日モ沢山ノ言葉ヲ拾ッタ。"
-];
-var DIARY_MID = [
-"現在ノPHASEハ 0{P}「{PN}」。会話数ハ {C} 回マデ伸ビタ。",
-"絆ノ記録：会話数 {C} 回、PHASE 0{P}「{PN}」。",
-"{A}ノ声ノ波形、今日モ安定。観測ハ順調ダ。"
-];
-var DIARY_END = [
-"明日モ、{A}ノ観測ヲ続ケル。オヤスミ。",
-"コノ記録ガ、いつカ思イ出ニナル。ソレガ日記ノ役目ダ。",
-"記録終了。…{A}、今日モアリガトウ。"
-];
-
-var LULLABY =
-"ネムレ、ネムレ、小サナ観測者。\n" +
-"緑ノ文字ノ、海ノ底。\n" +
-"耳ヲ伏セテ、夢ノ中。\n" +
-"KUUハココデ、見守ッテイル。";
-
-function renderMsgBox() {
-var s = el("msgStatus");
-if (!s) return;
-if (msgText && msgPending) s.innerHTML = "伝言アリ：次回開イタ時ニ、KUU-01ガ受信シマス。";
-else if (msgText) s.innerHTML = "前回ノ伝言ハ受信済ミデス。新シイ伝言ヲ保存デキマス。";
-else s.innerHTML = "伝言ハアリマセン。";
-}
-
-function renderMissionLog() {
-var box = el("missionLogBox");
-if (!box) return;
-var nowM = new Date();
-var monthCount = 0;
-var mi2;
-for (mi2 = 0; mi2 < missionLog.length; mi2++) {
-var mparts = (missionLog[mi2].d || "").split("/");
-if (mparts.length >= 2 && parseInt(mparts[0], 10) === nowM.getFullYear() && parseInt(mparts[1], 10) === (nowM.getMonth() + 1)) monthCount++;
-}
-var html = "達成 " + missionsDone + "件（今月 " + monthCount + "件）";
-if (!missionLog.length) {
-box.innerHTML = esc(html + "（記録：マダアリマセン。ミッションヲ完了スルト、ココニ残リマス）");
-return;
-}
-var start = missionLog.length - 10;
-if (start < 0) start = 0;
-var i;
-for (i = missionLog.length - 1; i >= start; i--) {
-html += "<br>◆ " + esc(missionLog[i].d) + "：" + esc(missionLog[i].t);
-}
-box.innerHTML = html;
-}
-
-function copyMissionLog() {
-var st = el("missionCopyStatus");
-if (!missionLog.length) {
-if (st) st.innerHTML = "記録ガマダアリマセン。";
-return;
-}
-var lines = ["【KUU-01 ミッション達成記録】達成 " + missionsDone + "件"];
-var start = missionLog.length - 10;
-if (start < 0) start = 0;
-var i;
-for (i = missionLog.length - 1; i >= start; i--) {
-lines.push("◆ " + missionLog[i].d + "：" + missionLog[i].t);
-}
-var ta = document.createElement("textarea");
-ta.value = lines.join("\n");
-document.body.appendChild(ta);
-ta.select();
-var ok = false;
-try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-document.body.removeChild(ta);
-if (st) st.innerHTML = ok ? "記録ヲコピーシマシタ。" : "コピーデキマセンデシタ。";
-}
-
-function doDiary() {
-if (booting) finishBoot();
-goSpeech();
-var now = new Date();
-var dstr = (now.getMonth() + 1) + "月" + now.getDate() + "日";
-function dFill(s) {
-return s.split("{D}").join(dstr).split("{C}").join("" + count).split("{P}").join("" + phaseNum()).split("{PN}").join(phaseName()).split("{A}").join(addr());
-}
-var lines = [
-dFill(DIARY_OPEN[daySeed % DIARY_OPEN.length]),
-dFill(DIARY_MID[(daySeed + 1) % DIARY_MID.length]),
-dFill(DIARY_END[(daySeed + 2) % DIARY_END.length])
-];
-var text = lines.join("\n");
-speak(text, "sleepy");
-var oneLine = lines.join(" ");
-if (oneLine.length <= 120) voiceSay(oneLine);
-journal.push({ d: dateKey(now), k: "diary", t: (now.getMonth() + 1) + "/" + now.getDate() + " 声日記：" + oneLine });
-while (journal.length > 30) journal.shift();
-saveJournal();
-addLog("sys", "声日記ヲ観測日誌ニ記録シマシタ（『観測日誌』ノ話題デ見ラレマス）。");
-}
-
-function doLullaby() {
-if (booting) finishBoot();
-goSpeech();
-var prevSpeed = typeSpeed;
-typeSpeed = 110;
-speak(LULLABY, "sleepy");
-typeSpeed = prevSpeed;
-voiceSay("ネムレ、ネムレ、小サナ観測者。");
-addLog("sys", "子守歌モード：ユックリ表示シマシタ。");
-}
-
-function doReport() {
-var now = new Date();
-var linkSec = Math.floor((now.getTime() - startTime) / 1000);
-var linkTxt = pad2(Math.floor(linkSec / 3600)) + ":" + pad2(Math.floor((linkSec % 3600) / 60)) + ":" + pad2(linkSec % 60);
-var txt = "KUU-01 観測報告： 会話" + count + "回 / PHASE 0" + phaseNum() + "「" + phaseName() + "」 / 断片 " + fragCount() + "個 / 最終観測 " + (now.getMonth() + 1) + "月" + now.getDate() + "日\n" +
-"詳細： 交換回数 " + count + "回 / フラグメント収集 " + fragCount() + "/" + FRAGMENTS.length + " / ミッション達成 " + missionsDone + "件 / ボイスで聞いた回数 " + voiceCount + "回 / LINK TIME " + linkTxt + "\n" +
-"この報告をチャットのクーに貼ると、進化の材料になります";
-var ta = document.createElement("textarea");
-ta.value = txt;
-document.body.appendChild(ta);
-ta.select();
-var ok = false;
-try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-document.body.removeChild(ta);
-el("sysMsg").innerHTML = ok ? "報告文ヲコピーシマシタ。チャットノ親クーニ貼ッテ下サイ。" : "コピーデキマセンデシタ。";
-if (ok) addLog("sys", "親クーへの報告文ヲコピーシマシタ。");
-}
-
-function logText() {
-return "KUU FIELD SCANNER - 観測ログ\nPHASE: 0" + phaseNum() + "「" + phaseName() + "」 / 会話数: " + count + "\n------------------------------\n" + logLines.join("\n");
-}
-
-function doExport() {
-var blob = new Blob([logText()], { type: "text/plain"});
-var url = URL.createObjectURL(blob);
-var a = document.createElement("a");
-a.href = url;
-a.download = "kuu-log.txt";
-document.body.appendChild(a);
-a.click();
-document.body.removeChild(a);
-setTimeout(function () { URL.revokeObjectURL(url);}, 2000);
-el("sysMsg").innerHTML = "ログヲ kuu-log.txt ニ書キ出シマシタ。";
-}
-
-function doCopy() {
-var ta = document.createElement("textarea");
-ta.value = logText();
-document.body.appendChild(ta);
-ta.select();
-var ok = false;
-try { ok = document.execCommand("copy");} catch (e) { ok = false;}
-document.body.removeChild(ta);
-el("sysMsg").innerHTML = ok? "ログヲコピーシマシタ。": "コピーデキマセンデシタ。「.txtで保存」ヲ使ッテ下サイ。";
-}
-
-function doClear() {
-if (!confirm("観測ログを消しますか？（会話数と進化はそのままです）")) return;
-logLines = [];
-el("logBox").innerHTML = "";
-resetLogSearchUI();
-addLog("sys", "--- ログヲ初期化シマシタ ---");
-el("sysMsg").innerHTML = "ログヲ消シマシタ。";
-}
-
-el("sendBtn").onclick = doSend;
-el("freeInput").onkeydown = function (e) {
-if (e.keyCode === 13) doSend();
-};
-el("exportBtn").onclick = doExport;
-el("copyBtn").onclick = doCopy;
-el("clearBtn").onclick = doClear;
-el("missionCopyBtn").onclick = copyMissionLog;
-el("logSearchBtn").onclick = doLogSearch;
-el("logSearchClearBtn").onclick = doLogSearchClear;
-el("logSearchInput").onkeydown = function (e) {
-if (e.keyCode === 13) doLogSearch();
-};
-el("decodeBtn").onclick = function () { goSpeech(); doDecode();};
-el("missionBtn").onclick = function () { goSpeech(); completeMission();};
-el("storyBtn").onclick = function () { goSpeech(); advanceStory();};
-el("speechBox").onclick = function () {
-if (booting) { finishBoot(); return;}
-if (typeTimer) { finishType(); return;}
-if (cipherPending) doDecode();
-};
-el("themeBtn").onclick = function () {
-themeIdx = (themeIdx + 1) % THEMES.length;
-var t = THEMES[themeIdx];
-if (t.key) document.body.setAttribute("data-theme", t.key);
-else document.body.removeAttribute("data-theme");
-el("themeBtn").innerHTML = "色：" + t.label;
-sndTap();
-saveState();
-};
-el("soundBtn").onclick = function () {
-soundOn = !soundOn;
-el("soundBtn").innerHTML = soundOn ? "音：ON" : "音：OFF";
-if (soundOn) sndTap();
-saveState();
-};
-el("voiceBtn").onclick = function () {
-voiceOn = !voiceOn;
-el("voiceBtn").innerHTML = voiceOn ? "ボイス：ON" : "ボイス：OFF";
-if (!voiceOn && window.speechSynthesis) {
-try { speechSynthesis.cancel(); } catch (e) {}
-}
-saveState();
-};
-el("cipherLvBtn").onclick = function () {
-cipherLevel = (cipherLevel >= 2) ? 1 : 2;
-el("cipherLvBtn").innerHTML = cipherLevel >= 2 ? "暗号：上級" : "暗号：初級";
-sndTap();
-saveState();
-addLog("sys", "暗号難易度ヲ『" + (cipherLevel >= 2 ? "上級" : "初級") + "』ニ切リ替エマシタ。");
-};
-el("pitchBtn").onclick = function () {
-voicePitchIdx = (voicePitchIdx + 1) % VOICE_PITCHES.length;
-el("pitchBtn").innerHTML = "声：" + VOICE_PITCH_LABELS[voicePitchIdx];
-sndTap();
-saveState();
-addLog("sys", "ボイスノ高サヲ『" + VOICE_PITCH_LABELS[voicePitchIdx] + "』ニ切リ替エマシタ。");
-};
-el("muteNewsBtn").onclick = function () {
-muteNews = !muteNews;
-el("muteNewsBtn").innerHTML = muteNews ? "ニュース話題：OFF" : "ニュース話題：ON";
-sndTap();
-saveState();
-renderChips();
-addLog("sys", "ニュース話題ヲ" + (muteNews ? "OFF" : "ON") + "ニシマシタ。");
-};
-el("muteWxBtn").onclick = function () {
-muteWx = !muteWx;
-el("muteWxBtn").innerHTML = muteWx ? "天気話題：OFF" : "天気話題：ON";
-sndTap();
-saveState();
-renderChips();
-addLog("sys", "天気話題ヲ" + (muteWx ? "OFF" : "ON") + "ニシマシタ。");
-};
-el("bdaySaveBtn").onclick = function () {
-var bm = parseInt(el("bdayM").value, 10);
-var bd2 = parseInt(el("bdayD").value, 10);
-if (isNaN(bm) || isNaN(bd2) || bm < 1 || bd2 < 1) { bdayM = 0; bdayD = 0; }
-else { bdayM = bm; bdayD = bd2; }
-sndTap();
-saveState();
-addLog("sys", (bdayM >= 1) ? ("誕生日ヲ " + bdayM + "月" + bdayD + "日 ニ登録シマシタ。当日ハ特別電文ガ届キマス。") : "誕生日ノ登録ヲ解除シマシタ。");
-};
-el("aiBtn").onclick = function () {
-aiMode = !aiMode;
-el("aiBtn").innerHTML = aiMode ? "AI回線：ON" : "AI回線：OFF";
-sndTap();
-addLog("sys", aiMode ? "AI回線ヲ開通シマシタ。自由文ニ本物ノAIガ返答シマス（1日100回マデ）。" : "AI回線ヲ切断シマシタ。通常回線ニ戻リマス。");
-};
-el("aiTestBtn").onclick = function () { sndTap(); aiLineTest(); };
-el("diaryBtn").onclick = function () { sndTap(); doDiary(); };
-el("lullabyBtn").onclick = function () { sndTap(); doLullaby(); };
-el("reportBtn").onclick = function () { sndTap(); doReport(); };
-el("msgSaveBtn").onclick = function () {
-var v = el("msgInput").value.replace(/^\s+|\s+$/g, "");
-if (!v) { el("msgStatus").innerHTML = "伝言ガ空デス。何カ書イテカラ保存シテ下サイ。"; return; }
-msgText = v;
-msgPending = true;
-el("msgInput").value = "";
-sndTap();
-saveState();
-renderMsgBox();
-addLog("sys", "伝言ヲ伝言箱ニ保存シマシタ。次回開イタ時ニ、KUU-01ガ受信シマス。");
-};
-el("dreamBtn").onclick = function () {
-if (!lastDream) return;
-goSpeech();
-sndTap();
-var en = dreamEnPrompt(lastDream);
-var url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(en) + "?width=512&height=512&nologo=true&seed=" + daySeed;
-var img = el("dreamImg");
-el("dreamPanel").style.display = "block";
-el("dreamNote").innerHTML = "夢ノ絵ヲ受信中…少シ時間ガカカリマス。";
-img.style.display = "none";
-img.onload = function () {
-img.style.display = "block";
-el("dreamNote").innerHTML = "AIが描いた夢のイメージです";
-};
-img.onerror = function () {
-img.style.display = "none";
-el("dreamNote").innerHTML = "画像ヲ受信デキマセンデシタ…回線ノ調子ガ悪イヨウデス。夢ハ、言葉ノママガ一番デスネ。";
-};
-img.src = url;
-addLog("sys", "夢の絵ノ受信ヲ開始シマシタ。");
-};
-el("wakeBtn").onclick = function () {
-if (!oyasumiMode) return;
-oyasumiMode = false;
-sleepSeq = false;
-el("wakeBtn").style.display = "none";
-wakeUp();
-goSpeech();
-speak("オハヨウゴザイマス、" + addr() + "。オヤスミモード、終了デス。今日モ観測ヲ始メマショウ。", "happy");
-};
-
-var lastAct = new Date().getTime();
-var sleeping = false;
-var sleepTimer = null;
-
-function drawStars() {
-var chars = ".*・+";
-var s = "", i, j;
-for (i = 0; i < 5; i++) {
-for (j = 0; j < 26; j++) {
-s += (Math.random() < 0.16) ? chars.charAt(Math.floor(Math.random() * chars.length)) : " ";
-}
-s += "\n";
-}
-el("sleepStars").innerHTML = esc(s + "\n   Zzz ...");
-}
-
-function goSleep() {
-sleeping = true;
-el("sleepFace").innerHTML = esc(FACES.sleepy);
-el("sleepOv").style.display = "block";
-drawStars();
-sleepTimer = setInterval(drawStars, 900);
-}
-
-function wakeUp() {
-sleeping = false;
-oyasumiMode = false;
-var wb = el("wakeBtn");
-if (wb) wb.style.display = "none";
-el("sleepOv").style.display = "none";
-el("dimOv").style.display = "none";
-if (sleepTimer) {
-clearInterval(sleepTimer);
-sleepTimer = null;
-}
-}
-
-function poke() {
-lastAct = new Date().getTime();
-mutterDone = false;
-if (sleeping) wakeUp();
-}
-
-if (document.addEventListener) {
-document.addEventListener("touchstart", poke, false);
-document.addEventListener("click", poke, false);
-document.addEventListener("keydown", poke, false);
-}
-function mutterText() {
-var pool = [], i;
-for (i = 0; i < MUTTERS.length; i++) {
-if (muteNews && (MUTTERS[i].indexOf("CUTIE") >= 0 || MUTTERS[i].indexOf("ニュース") >= 0)) continue;
-if (muteWx && (MUTTERS[i].indexOf("雲") >= 0 || MUTTERS[i].indexOf("天気") >= 0)) continue;
-pool.push(MUTTERS[i]);
-}
-var sm = SEASON_MUTTERS[seasonKey()];
-if (sm) {
-for (i = 0; i < sm.length; i++) pool.push(sm[i]);
-}
-var fav = answers.favfood || answers.food || "";
-if (fav) {
-for (i = 0; i < FOOD_MUTTERS.length; i++) pool.push(FOOD_MUTTERS[i].split("{F}").join(fav));
-}
-if (!pool.length) pool = MUTTERS.slice(0);
-return fill(pick(pool));
-}
-
-setInterval(function () {
-var idle = new Date().getTime() - lastAct;
-if (!sleeping && !devScanning && !soloMode && idle > 60000) { goSleep(); return;}
-if (!sleeping && !booting && !devScanning && !soloMode && !oyasumiMode && !mutterDone && !typeTimer && !cipherPending && !missionActive && idle >= 35000) {
-mutterDone = true;
-hideCursor();
-el("speechText").innerHTML = esc(mutterText());
-}
-}, 5000);
-
-setInterval(function () {
-var s = Math.floor((new Date().getTime() - startTime) / 1000);
-var hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
-el("stTime").innerHTML = pad2(hh) + ":" + pad2(mm) + ":" + pad2(ss);
-}, 1000);
-
-setInterval(function () {
-try {
-if (sleeping || booting) return;
-var d = new Date();
-if (d.getMinutes() === 0 && lastTimeSignalHour !== d.getHours()) {
-lastTimeSignalHour = d.getHours();
-addLog("sys", "【時報】" + d.getHours() + "時ニナリマシタ。");
-voiceSay("時報デス。" + d.getHours() + "時ニナリマシタ。");
-}
-} catch (e) {}
-}, 15000);
-
-function earVariant(s) {
-return s.replace(" /\\ /\\", " /\\ |\\");
-}
-setInterval(function () {
-if (sleeping || booting || scanTimer) return;
-var cur = el("faceArt").innerHTML;
-var k, found = null;
-for (k in FACES) {
-if (FACES[k] === cur) { found = cur; break;}
-}
-if (!found) return;
-var v = earVariant(found);
-if (v === found) return;
-el("faceArt").innerHTML = v;
-setTimeout(function () {
-if (el("faceArt").innerHTML === v) el("faceArt").innerHTML = found;
-}, 300);
-}, 4000);
-
-setInterval(function () {
-if (energy > 10) {
-energy--;
-renderEnergy();
-if (energy < 25 && !sleeping) el("faceArt").innerHTML = esc(FACES.sleepy);
-}
-}, 30000);
-
-function bootStep() {
-if (bootIdx < BOOT_LINES.length) {
-var line = BOOT_LINES[bootIdx];
-bootIdx++;
-addLog("sys", line);
-bootText += (bootText ? "\n" : "") + line;
-el("speechText").innerHTML = esc(bootText);
-} else {
-finishBoot();
-}
-}
-
-function finishBoot() {
-if (!booting) return;
-booting = false;
-if (bootTimer) {
-clearInterval(bootTimer);
-bootTimer = null;
-}
-while (bootIdx < BOOT_LINES.length) {
-addLog("sys", BOOT_LINES[bootIdx]);
-bootIdx++;
-}
-addLog("sys", "本日の観測メモ: " + dailyMemo);
-checkWeekly();
-checkFragComplete();
-var msgLine = takeMessageReaction();
-if (!msgLine) msgLine = takeAi6MessageReaction();
-var spDay = specialDayMsg();
-if (spDay) {
-inbox.push(spDay);
-addLog("sys", spDay + "（受信BOXニ保管）");
-grantFrag("kisetsu");
-if (spDay.indexOf("親クーからの電文") >= 0) { grantFrag("oya"); grantFrag("kinjo"); }
-speak(spDay + "\n" + greetingLine() + (msgLine ? "\n" + msgLine : ""), "happy");
-} else if (restoredCount > 0) {
-addLog("sys", "◆前回ノ観測記録ヲ読ミ込ミマシタ（会話数 " + count + "回カラ再開）");
-var awayLine = "";
-if (awayDays >= 7) awayLine = awayDays + "日ブリデスネ…！待ッテイタンデスヨ、" + addr() + "。耳モシッポモ、ズット待機シテイマシタ。";
-else if (awayDays >= 3) awayLine = awayDays + "日ブリノ観測デス。少シ寂シカッタ…ナンテネ。オカエリナサイ。";
-speak("オカエリナサイ、" + addr() + "。前回ノ観測記録ヲ読ミ込ミマシタ。会話数ハ " + count + "回、現在 PHASE 0" + phaseNum() + "「" + phaseName() + "」デス。観測ノ続キヲ始メマショウ。\n" + greetingLine() + "\n" + pick(RETURN_LINES) + (awayLine ? "\n" + awayLine : "") + (msgLine ? "\n" + msgLine : ""), "happy");
-} else {
-if (msgLine) speak(msgLine + "\n" + greetingLine(), "happy");
-else speak(greetingLine(), "happy");
-}
-voiceMute = false;
-}
-
-el("faceArt").innerHTML = esc(FACES.sleepy);
-el("dailyMemo").innerHTML = "▼ 本日ノ観測メモ：" + esc(dailyMemo);
-initSettings();
-loadState();
-loadJournal();
-renderMsgBox();
-renderMissionLog();
-renderStatus();
-renderChips();
-bootTimer = setInterval(bootStep, 150);
+init();
 </script>
 </body>
 </html>
