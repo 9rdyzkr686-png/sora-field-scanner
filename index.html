@@ -27,6 +27,7 @@ button.ghost { background:#e8f8d8; }
 input[type=text] { background:#fff; color:#0f380f; border:3px solid #0f380f; font-family:inherit; font-size:15px; padding:8px; width:60%; border-radius:0; }
 textarea { background:#fffef8; color:#0f380f; border:3px solid #306230; font-family:inherit; font-size:12px; width:100%; height:140px; border-radius:0; }
 canvas.pix { display:block; width:100%; border:3px solid #0f380f; background:#9bbc0f; image-rendering:pixelated; image-rendering:crisp-edges; }
+.skyframe { background:linear-gradient(180deg,#bfe6fb 0%,#fdf3c8 58%); }
 .bubble { background:#fff; border:3px solid #0f380f; padding:8px 10px; margin:6px 0; position:relative; }
 .bubble:after { content:"▼"; position:absolute; right:8px; bottom:2px; font-size:10px; color:#0f380f; animation:blk 1s steps(2) infinite; }
 @keyframes blk { 50% { opacity:0; } }
@@ -54,7 +55,7 @@ canvas.pix { display:block; width:100%; border:3px solid #0f380f; background:#9b
 <h1>▶ クーのぼうけん</h1>
 <div class="sub">KUU ADVENTURE ― 子クーが勝手に旅する生きた世界を、見て楽しむ</div>
 <div class="nav">
-<button id="navAdv" onclick="showScr('adv')">▶ ぼうけん</button><button id="navMap" onclick="showScr('map')">◉ マップ</button><button id="navFriends" onclick="showScr('friends')">♥ ともだち</button><button id="navCamp" onclick="showScr('camp')">★ キャンプ</button>
+<button id="navAdv" onclick="showScr('adv')">▶ ぼうけん</button><button id="navMap" onclick="showScr('map')">◉ マップ</button><button id="navFriends" onclick="showScr('friends')">♥ ともだち</button><button id="navCamp" onclick="showScr('camp')">★ そらの窓</button>
 </div>
 
 <div id="scrAdv">
@@ -116,9 +117,9 @@ canvas.pix { display:block; width:100%; border:3px solid #0f380f; background:#9b
 </div>
 
 <div id="scrCamp" class="hidden">
-  <h2>★ キャンプ</h2>
-  <div class="panel">
-    <div class="amber">■ 子クーに声をかける</div>
+  <h2>★ そらの窓</h2>
+  <div class="panel skyframe">
+    <div class="amber">■ そらの窓から声をかける（親クーの声）</div>
     <div class="bubble" id="talkText">……あ、相棒！ぼくの旅、見ててくれた？</div>
     <input type="text" id="talkInput" placeholder="子クーへの言葉">
     <button class="sub2" onclick="sendTalk()">▶ 話す</button>
@@ -128,20 +129,20 @@ canvas.pix { display:block; width:100%; border:3px solid #0f380f; background:#9b
     <div id="aiNote" class="small"></div>
   </div>
   <div class="panel warm">
-    <div class="amber">■ 差し入れ</div>
-    <div class="small">おやつを差し入れると、子クーが食べて元気になります（1日3回まで）。</div>
-    <button class="sub2" id="giftBtn" onclick="giftSnack()">♥ おやつを差し入れる</button> <span id="giftNote" class="small"></span>
+    <div class="amber">■ 贈り物をおくる</div>
+    <div class="small">そらの窓からおやつを届けると、子クーが食べて元気になります（1日3回まで）。</div>
+    <button class="sub2" id="giftBtn" onclick="giftSnack()">♥ 贈り物（おやつ）をおくる</button> <span id="giftNote" class="small"></span>
   </div>
   <div id="letterBox" class="panel warm hidden">
-    <div class="amber">■ AI-6からの手紙</div>
+    <div class="amber">■ そらの向こうからの便り</div>
     <div id="letterText"></div>
   </div>
   <div class="panel">
-    <div class="amber">■ 時間の速さ</div>
+    <div class="amber">■ 窓の調整（時間の速さ）</div>
     <div>
       <button class="ghost" id="spd0" onclick="setSpeed(0)">ゆっくり 1日=4時間</button><button class="ghost" id="spd1" onclick="setSpeed(1)">ふつう 1日=2時間</button><button class="ghost" id="spd2" onclick="setSpeed(2)">はやい 1日=1時間</button>
     </div>
-    <div class="small dim">留守中の世界の進み具合が変わります（おすすめ：ふつう）。</div>
+    <div class="small dim">観察者の道具：留守中の世界の進み具合が変わります（おすすめ：ふつう）。</div>
   </div>
   <div class="panel">
     <div>思い出：<span id="keepLine"></span></div>
@@ -218,7 +219,7 @@ var ERAS = ["集落時代", "町時代", "星見時代", "空への挑戦", "宇
 var CIV_TH = [0, 0, 60, 200, 500];
 var SEASONS = ["春", "夏", "秋", "冬"];
 var GLYPH_LORE = ["遺跡の文字は『空を見よ』と読めた", "遺跡の文字は『仲間を数えよ』と読めた", "遺跡の文字は『火を分け合え』と読めた", "遺跡の文字は『月は近い』と読めた", "遺跡の最後の文字は『また会おう』と読めた"];
-var CANNED = ["旅はいいね！世界が少しずつ育っていくの、ぼくワクワクして見てるんだ。", "新しい集落ができたって聞いたよ。今度行ってみよう！", "仲間が増えると、旅はもっと楽しくなるよ。", "お腹が空いたら差し入れのおやつ、待ってるね。…なんてね、冗談だよ。", "今日の足跡、日誌にちゃんと残ってるよ。", "世界はぼくが見てない間も育つんだ。不思議だね。", "相棒が見守ってくれるから、ぼくは安心して旅できるんだ。", "たまにはキャンプでのんびりするのも大事だね。"];
+var CANNED = ["旅はいいね！世界が少しずつ育っていくの、ぼくワクワクして見てるんだ。", "新しい集落ができたって聞いたよ。今度行ってみよう！", "仲間が増えると、旅はもっと楽しくなるよ。", "お腹が空いたら差し入れのおやつ、待ってるね。…なんてね、冗談だよ。", "今日の足跡、日誌にちゃんと残ってるよ。", "世界はぼくが見てない間も育つんだ。不思議だね。", "相棒が見守ってくれるから、ぼくは安心して旅できるんだ。", "たまには野原でのんびりするのも大事だね。"];
 var FLAVOR = ["風の匂いを嗅いだ", "小さい花を眺めた", "雲がダックスの形だった", "鳥の声に耳を立てた", "きれいな石を拾って置いた", "しっぽを振って歩いた", "友達とかけっこした", "木陰でひと休みした"];
 
 /* ============ v3: GRID WORLD ============ */
@@ -1700,6 +1701,7 @@ var actors = [];
 var particles = [];
 var actorsLoc = -1;
 var frameN = 0;
+var skyFxUntil = 0, giftFxUntil = 0;
 function mkActor(kind, sp, x, y, ref) {
   return { kind: kind, sp: sp, x: x, y: y, tx: x, ty: y, st: "wander", t: rnd(20), spd: 0.4, flip: 0, ref: ref || null, bub: "", seed: rnd(1000) };
 }
@@ -1879,6 +1881,23 @@ function drawScene() {
     pt.t--; pt.y -= 0.4; pt.x -= 0.3;
     if (pt.t <= 0) { particles.splice(i, 1); continue; }
     R2(c, pt.x, pt.y, 3, 2, "#e8f8d8");
+  }
+  if (skyFxUntil > frameN || giftFxUntil > frameN) {
+    var ka = actorByKind("kuu");
+    if (ka) {
+      if (skyFxUntil > frameN) {
+        c.globalAlpha = 0.18; R2(c, ka.x - 12, 0, 24, Math.max(10, ka.y - 12), "#fdf6d8"); c.globalAlpha = 1;
+        c.fillStyle = "#fff"; c.font = "10px monospace";
+        c.fillText("✦", ka.x - 14 + (frameN % 5), 18 + (frameN % 40));
+        c.fillText("✦", ka.x + 8 - (frameN % 3), 30 + (frameN % 34));
+      }
+      if (giftFxUntil > frameN) {
+        var gp2 = 1 - (giftFxUntil - frameN) / 700;
+        var gy2 = 8 + gp2 * Math.max(10, ka.y - 26);
+        if (gp2 < 0.92) { R2(c, ka.x - 5, gy2, 10, 8, "#8d6e63"); R2(c, ka.x - 1, gy2, 2, 8, "#c33c28"); R2(c, ka.x - 5, gy2 + 3, 10, 2, "#c33c28"); }
+        else { c.fillStyle = "#f8b800"; c.font = "10px monospace"; c.fillText("✦", ka.x - 8, ka.y - 22); c.fillText("✦", ka.x + 6, ka.y - 26); }
+      }
+    }
   }
   var wx = weatherOf();
   if (wx === "雨" || wx === "嵐") {
@@ -2739,11 +2758,12 @@ catch (e) { el("copyNote").innerHTML = "コピーできませんでした（長�
 /* ============ OBSERVER ACTIONS ============ */
 function giftSnack() {
 if (S.giftDate!== todayStr()) { S.giftDate = todayStr(); S.giftCount = 0;}
-if (S.giftCount >= 3) { el("giftNote").innerHTML = "今日の差し入れは終わり。また明日ね。"; return;}
+if (S.giftCount >= 3) { el("giftNote").innerHTML = "今日の贈り物は終わり。また明日ね。"; return;}
 S.giftCount++;
+giftFxUntil = frameN + 700;
 S.hp = Math.min(maxHp(), S.hp + Math.floor(maxHp() * 0.3));
 gainExp(1);
-jlog("観察者からおやつの差し入れ！子クーは大喜び", 1, "♥");
+jlog("そらの向こうから贈り物が届いた！子クーは大喜び", 1, "♥");
 setAct("social", 3);
 el("talkText").innerHTML = "わあ、おやつだ！ありがとう、相棒。もぐもぐ…元気出たよ！";
 saveAdv(); renderAll();
@@ -2757,7 +2777,7 @@ try { var d = JSON.parse(raw); if (d && typeof d.text === "string") t = d.text;}
 try { localStorage.removeItem(AI6_MSG_KEY);} catch (e) {}
 if (!t) return;
 letterText = t;
-jlog("AI-6から手紙が届いた", 1, "✉");
+jlog("そらの向こうから便りが届いた（AI-6）", 1, "✉");
 }
 function resetGame() {
 var ok = false;
@@ -2796,7 +2816,7 @@ function cannedReply() { return pick(CANNED);}
 function buildPrompt(text) {
 var names = [], i, tf = travFriends();
 for (i = 0; i < tf.length; i++) { var sp = spFromKey(tf[i].key); names.push(tf[i].nick + "（" + (sp? sp.name: "") + "）");}
-var p = "あなたはクー" + S.gen + "世（KUU-01の家系）。オリジナルのクー（親）の子孫で、代々首輪のランプを受け継いで旅しています。今、生き物たちが勝手に集落や町を作っていく不思議な世界を旅しています。日本語で短く（120文字以内）、元気に答えてください。相手は旅を見守る観察者の小野さんです。";
+var p = "あなたはクー" + S.gen + "世（KUU-01の家系）。オリジナルのクー（親）の子孫で、代々首輪のランプを受け継いで旅しています。今、生き物たちが勝手に集落や町を作っていく不思議な世界を旅しています。日本語で短く（120文字以内）、元気に答えてください。相手は旅を見守る観察者の小野さんです。あなたの聞く声は、世界のそらの向こうにいる親クー（オリジナル）からの声です。あなたはそれを懐かしい『そらからの声』として聞いています。";
 p += "場所：" + locName(S.loc) + "、レベル：" + S.lv + "、旅" + dayOf() + "日目、" + S.gen + "世、仲間：" + (names.length? names.join("、"): "なし") + "、訪れた地域：" + stampCount() + "、世界の探索率：" + Math.floor(exploreRate() * 100) + "%、文明：" + ERAS[S.civStage] + "、形見のかけら：" + S.keepsake + "。";
 if (S.lastSucc) p += "先代" + S.lastSucc.prevGen + "世は" + (CAUSES[S.lastSucc.prevCause] || "") + "で星になり、あなたが意思を継ぎました。";
 if (S.kuuSkill) p += "あなたの技：" + SKILLS[S.kuuSkill] + "。";
@@ -2811,6 +2831,7 @@ return p;
 }
 function sendTalk() {
 if (aiBusy) return;
+skyFxUntil = frameN + 700;
 var text = el("talkInput").value.replace(/^\s+|\s+$/g, "");
 if (!text) text = "げんき？";
 el("talkInput").value = "";
