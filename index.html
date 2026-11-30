@@ -136,6 +136,7 @@ canvas.pix { display:block; width:100%; border:3px solid #0f380f; background:#9b
   <div id="letterBox" class="panel warm hidden">
     <div class="amber">■ そらの向こうからの便り</div>
     <div id="letterText"></div>
+    <div id="letterArchive" class="small"></div>
   </div>
   <div class="panel">
     <div class="amber">■ 窓の調整（時間の速さ）</div>
@@ -391,6 +392,8 @@ function svgPortrait(map, pal, w) {
 var ADV_KEY = "kuu_adv_v1";
 var OLD_KEY = "soraSaveV1";
 var AI6_MSG_KEY = "kuu6_msg_from_ai6_v1";
+var LETTER_EXP = 24;
+function inspireMul() { return 1 + 0.1 * Math.min(10, S.inspire || 0); }
 var STEP_SEC = 20;
 var DAY_STEPS = 24;
 var OFFLINE_CAP = 2160;
@@ -475,7 +478,7 @@ function baseState() {
     gen: 1, kuuKey: "KUU", kuuBaseKey: "", kuuBorn: 1, kuuLife: 120, kuuSick: 0, kuuInj: 0, kuuSkill: "", kuuSkillLv: 0, kuuPid: 0, kuuFid: 0,
     partnerUid: 0, homeSettle: "", lastChildDay: -99, lastSucc: null, succFxUntil: 0,
     trail: [], stats: { deaths: 0, illDeaths: 0, disDeaths: 0, births: 0, pruned: 0 }, speed: 1, pan: null, greetCt: {},
-    partner: null, epiFlags: {} };
+    partner: null, letters: [], inspire: 0, epiFlags: {} };
 }
 function freshState() {
   var old = readOldSave();
@@ -1265,7 +1268,7 @@ function civDay() {
       }
       if (holder && holder.skillLv > kn[sk]) {
         for (ri = 0; ri < residents.length; ri++) { if (residents[ri] !== holder && dayOf() - residents[ri].bornDay < dayOf() - holder.bornDay) { learner = residents[ri]; break; } }
-        if ((learner || st.pop >= 12) && Math.random() < 0.18) {
+        if ((learner || st.pop >= 12) && Math.random() < 0.18 * inspireMul()) {
           kn[sk]++;
           holder.taught = 1; holder.notable = 1;
           if (learner && !learner.skill && Math.random() < 0.3) { learner.skill = sk; learner.skillLv = 1; learner.occ = occForSkill(sk); }
@@ -2743,7 +2746,13 @@ el("aiToggleBtn").innerHTML = "AI回線：" + (S.aiOn? "ON": "OFF");
 el("voiceToggleBtn").innerHTML = "ボイス：" + (S.voiceOn? "ON": "OFF");
 el("giftNote").innerHTML = "今日の残り：" + giftLeft() + " 回";
 el("giftBtn").disabled = giftLeft() <= 0;
-if (letterText) { el("letterBox").className = "panel warm"; el("letterText").innerHTML = esc(letterText);}
+if (letterText || (S.letters && S.letters.length)) el("letterBox").className = "panel warm";
+if (letterText) el("letterText").innerHTML = esc(letterText);
+var la2 = el("letterArchive");
+if (la2) {
+if (S.letters && S.letters.length) { var lh = '<div class="dim">― 届いた手紙（' + S.letters.length + '通）―</div>', li3; for (li3 = S.letters.length - 1; li3 >= 0; li3--) lh += '<div>✉ ' + S.letters[li3].d + '日目 ' + esc(S.letters[li3].from) + '：' + esc(S.letters[li3].gist) + '</div>'; la2.innerHTML = lh; }
+else la2.innerHTML = "";
+}
 var txt = "", i;
 for (i = 0; i < S.chronicle.length; i++) txt += "[あゆみ] " + S.chronicle[i].d + "日目： " + S.chronicle[i].t + "\n";
 for (i = 0; i < S.journal.length; i++) txt += S.journal[i].d + "日目： " + S.journal[i].t + "\n";
@@ -2777,7 +2786,16 @@ try { var d = JSON.parse(raw); if (d && typeof d.text === "string") t = d.text;}
 try { localStorage.removeItem(AI6_MSG_KEY);} catch (e) {}
 if (!t) return;
 letterText = t;
+var gist = t.split("\n")[0].slice(0, 40);
+if (!S.letters) S.letters = [];
+S.letters.push({ d: dayOf(), from: "AI-6", gist: gist });
+while (S.letters.length > 20) S.letters.shift();
+if (typeof S.inspire !== "number") S.inspire = 0;
+S.inspire++;
 jlog("そらの向こうから便りが届いた（AI-6）", 1, "✉");
+jlog("手紙を読んで大きくなった（手紙からの学び " + S.inspire + "）", 1, "♪");
+gainExp(LETTER_EXP);
+saveAdv();
 }
 function resetGame() {
 var ok = false;
@@ -2820,6 +2838,7 @@ var p = "あなたはクー" + S.gen + "世（KUU-01の家系）。オリジナ�
 p += "場所：" + locName(S.loc) + "、レベル：" + S.lv + "、旅" + dayOf() + "日目、" + S.gen + "世、仲間：" + (names.length? names.join("、"): "なし") + "、訪れた地域：" + stampCount() + "、世界の探索率：" + Math.floor(exploreRate() * 100) + "%、文明：" + ERAS[S.civStage] + "、形見のかけら：" + S.keepsake + "。";
 if (S.lastSucc) p += "先代" + S.lastSucc.prevGen + "世は" + (CAUSES[S.lastSucc.prevCause] || "") + "で星になり、あなたが意思を継ぎました。";
 if (S.kuuSkill) p += "あなたの技：" + SKILLS[S.kuuSkill] + "。";
+if (S.letters && S.letters.length) p += "そらの向こうから手紙を" + S.letters.length + "通もらったことがあり、最新は「" + S.letters[S.letters.length - 1].gist + "」。手紙は成長の糧になっている。";
 var jl = [];
 for (i = Math.max(0, S.journal.length - 3); i < S.journal.length; i++) jl.push(S.journal[i].t);
 if (jl.length) p += "" + jl.join("／");
