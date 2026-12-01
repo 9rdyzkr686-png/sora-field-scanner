@@ -160,6 +160,7 @@ margin-top: 10px;
 .goodYearly { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
 .goodWeekday { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
 .goodStreak { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
+.goodSummary { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
 .goodSearchInfo { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6; min-height: 20px;}
 .foot { color: #5f74a8; font-size: 12px; margin-top: 24px; text-align: center;}
 </style>
@@ -219,6 +220,7 @@ margin-top: 10px;
 <div id="goodYearly"></div>
 <div id="goodWeekday"></div>
 <div id="goodStreak"></div>
+<div id="goodSummary"></div>
 <button class="ghostBtn" id="btnGoodCopy">全文コピー</button>
 </div>
 
@@ -732,6 +734,38 @@ return '🔥 連続記録：昨日まで' + cur + '日連続（最長 ' + best +
 return '🔥 連続記録：0日（最長 ' + best + '日）';
 }
 
+function goodSummaryHtml(arr) {
+var seen = {};
+var total = 0;
+var newest = null;
+var oldest = null;
+for (var i = 0; i < arr.length; i++) {
+var d = String(arr[i].date);
+if (!seen[d]) { seen[d] = true; total++;}
+var p = d.split('-');
+if (p.length !== 3) { continue;}
+var y = parseInt(p[0], 10);
+var m = parseInt(p[1], 10);
+var day = parseInt(p[2], 10);
+if (isNaN(y) || isNaN(m) || isNaN(day)) { continue;}
+var dt = new Date(y, m - 1, day);
+if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) { continue;}
+if (newest === null || dt.getTime() > newest.getTime()) { newest = dt;}
+if (oldest === null || dt.getTime() < oldest.getTime()) { oldest = dt;}
+}
+if (total === 0) { return '';}
+var text = '📅 よかったこと：全' + total + '日';
+if (newest !== null && oldest !== null) {
+var thisYear = new Date().getFullYear();
+var withYear = (newest.getFullYear() !== oldest.getFullYear()) || (newest.getFullYear() !== thisYear);
+var fmt = function (dt) {
+return (withYear ? dt.getFullYear() + '年' : '') + (dt.getMonth() + 1) + '月' + dt.getDate() + '日';
+};
+text += ' ・ 最新 ' + fmt(newest) + ' ・ 最古 ' + fmt(oldest);
+}
+return goodEsc(text);
+}
+
 var goodQuery = '';
 
 function goodEntryMatches(e, q) {
@@ -753,6 +787,7 @@ el('goodMonthly').innerHTML = '';
 el('goodYearly').innerHTML = '';
 el('goodWeekday').innerHTML = '';
 el('goodStreak').innerHTML = '';
+el('goodSummary').innerHTML = '';
 info.textContent = '';
 return;
 }
@@ -760,6 +795,7 @@ el('goodMonthly').innerHTML = goodMonthlyHtml(arr);
 el('goodYearly').innerHTML = goodYearlyHtml(arr);
 el('goodWeekday').innerHTML = goodWeekdayHtml(arr);
 el('goodStreak').innerHTML = goodStreakHtml(arr);
+el('goodSummary').innerHTML = goodSummaryHtml(arr);
 var qRaw = goodQuery.replace(/^\s+|\s+$/g, '');
 var q = qRaw.toLowerCase();
 var disp = [];

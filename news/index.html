@@ -71,6 +71,7 @@ ul.headlines a { display: block; padding: 12px 2px; min-height: 48px; }
   <div class="status" id="favMonthly" style="display:none"></div>
   <div class="status" id="favYearly" style="display:none"></div>
   <div class="status" id="favWeekday" style="display:none"></div>
+  <div class="status" id="favSummary" style="display:none"></div>
   <div class="fav-search">
     <input type="text" id="favSearchInput" placeholder="保存した見出しを検索">
     <button id="favSearchClearBtn" type="button">消去</button>
@@ -406,6 +407,44 @@ function renderFavWeekday(a) {
   el.style.display = "";
 }
 
+function renderFavSummary(a) {
+  var el = document.getElementById("favSummary");
+  if (!el) return;
+  if (!a || a.length === 0) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
+  }
+  var maxKey = -1;
+  var minKey = -1;
+  var maxY = 0, maxM = 0, maxD = 0;
+  var minY = 0, minM = 0, minD = 0;
+  for (var i = 0; i < a.length; i++) {
+    var d = a[i] && a[i].date ? String(a[i].date) : "";
+    var p = d.split("/");
+    if (p.length < 3) continue;
+    var y = parseInt(p[0], 10);
+    var m = parseInt(p[1], 10);
+    var dd = parseInt(p[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(dd) || y < 1000 || m < 1 || m > 12 || dd < 1 || dd > 31) continue;
+    var dt = new Date(y, m - 1, dd);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== dd) continue;
+    var k = y * 10000 + m * 100 + dd;
+    if (maxKey < 0 || k > maxKey) { maxKey = k; maxY = y; maxM = m; maxD = dd; }
+    if (minKey < 0 || k < minKey) { minKey = k; minY = y; minM = m; minD = dd; }
+  }
+  var text = "保存した見出し：全" + a.length + "件";
+  if (maxKey >= 0) {
+    var nowY = new Date().getFullYear();
+    var withYear = (maxY !== minY) || (maxY !== nowY);
+    var maxS = (withYear ? maxY + "年" : "") + maxM + "月" + maxD + "日";
+    var minS = (withYear ? minY + "年" : "") + minM + "月" + minD + "日";
+    text += " ・ 最新 " + maxS + " ・ 最古 " + minS;
+  }
+  el.textContent = text;
+  el.style.display = "";
+}
+
 var favQuery = "";
 
 function favMatches(it) {
@@ -421,6 +460,7 @@ function renderFavs() {
   renderFavMonthly(a);
   renderFavYearly(a);
   renderFavWeekday(a);
+  renderFavSummary(a);
   var info = document.getElementById("favSearchInfo");
   if (a.length === 0) {
     if (info) { info.style.display = "none"; info.textContent = ""; }

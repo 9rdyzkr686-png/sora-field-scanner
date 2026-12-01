@@ -55,6 +55,7 @@ button:active { background: #2c3a63; }
 #bfMonthly { font-size: 15px; line-height: 1.8; margin-top: 8px; color: #e8e2d0; }
 #bfYearly { font-size: 15px; line-height: 1.8; margin-top: 4px; color: #e8e2d0; }
 #bfWeekday { font-size: 15px; line-height: 1.8; margin-top: 4px; color: #e8e2d0; }
+#bfSummary { font-size: 15px; line-height: 1.8; margin-top: 4px; color: #e8e2d0; }
 #bfSearchRow { margin-top: 10px; }
 #bfSearchInput { width: 68%; font-size: 17px; padding: 9px 10px; box-sizing: border-box; background: #0a1128; color: #e8e2d0; border: 1px solid #2c3a63; border-radius: 6px; }
 #bfSearchClear { width: 29%; margin-left: 2%; }
@@ -119,6 +120,7 @@ button:active { background: #2c3a63; }
   <div id="bfMonthly"></div>
   <div id="bfYearly"></div>
   <div id="bfWeekday"></div>
+  <div id="bfSummary"></div>
 </div>
 
 <hr class="goldline">
@@ -401,6 +403,7 @@ function bfRenderSaved() {
   $("bfMonthly").innerHTML = "";
   $("bfYearly").innerHTML = "";
   $("bfWeekday").innerHTML = "";
+  $("bfSummary").innerHTML = "";
   var list = bfLoad();
   var q = bfSearchQuery.replace(/^\s+|\s+$/g, "");
   $("bfSearchRow").style.display = (list.length === 0) ? "none" : "block";
@@ -461,6 +464,7 @@ function bfRenderSaved() {
   bfRenderMonthly(list);
   bfRenderYearly(list);
   bfRenderWeekday(list);
+  bfRenderSummary(list);
 }
 function bfRenderMonthly(list) {
   var box = $("bfMonthly");
@@ -571,6 +575,43 @@ function bfRenderWeekday(list) {
     segs.push(names[k] + " " + counts[k] + "回");
   }
   box.appendChild(document.createTextNode("曜日別：" + segs.join(" ・ ")));
+}
+function bfDateKeyOf(ent) {
+  if (!ent || typeof ent.date !== "string") { return null; }
+  var datePart = ent.date.split(" ")[0];
+  var parts = datePart.split("/");
+  if (parts.length < 3) { return null; }
+  if (parts[0].length !== 4 || isNaN(parseInt(parts[0], 10))) { return null; }
+  var y = parseInt(parts[0], 10);
+  var mo = parseInt(parts[1], 10);
+  var d = parseInt(parts[2], 10);
+  if (isNaN(mo) || isNaN(d)) { return null; }
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) { return null; }
+  var dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) { return null; }
+  return { key: y * 10000 + mo * 100 + d, y: y, mo: mo, d: d };
+}
+function bfRenderSummary(list) {
+  var box = $("bfSummary");
+  box.innerHTML = "";
+  if (!list || list.length === 0) { return; }
+  var newest = null;
+  var oldest = null;
+  for (var i = 0; i < list.length; i++) {
+    var info = bfDateKeyOf(list[i]);
+    if (!info) { continue; }
+    if (newest === null || info.key > newest.key) { newest = info; }
+    if (oldest === null || info.key < oldest.key) { oldest = info; }
+  }
+  var text = "朝食履歴：全" + list.length + "回";
+  if (newest !== null && oldest !== null) {
+    var curYear = new Date().getFullYear();
+    var withYear = (newest.y !== oldest.y) || (newest.y !== curYear);
+    var nLabel = (withYear ? newest.y + "年" : "") + newest.mo + "月" + newest.d + "日";
+    var oLabel = (withYear ? oldest.y + "年" : "") + oldest.mo + "月" + oldest.d + "日";
+    text += " ・ 最新 " + nLabel + " ・ 最古 " + oLabel;
+  }
+  box.appendChild(document.createTextNode(text));
 }
 function bfCopyHistory() {
   var list = bfLoad();

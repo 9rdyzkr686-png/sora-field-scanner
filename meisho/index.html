@@ -42,8 +42,8 @@ h1 { font-size:23px; color:#33603f; letter-spacing:1px; }
 #spotSearch { float:left; width:72%; min-height:48px; font-size:17px; padding:0 10px; border:2px solid #b9cfa8; border-radius:10px; font-family:inherit; background:#fff; color:#2f3a2a; }
 #spotSearchClear { float:right; width:25%; min-height:48px; font-size:16px; font-weight:bold; color:#33603f; background:#eef5e4; border:2px solid #4a7c59; border-radius:10px; cursor:pointer; font-family:inherit; }
 #searchInfo { font-size:14px; color:#6b7a5e; margin-top:6px; min-height:1.2em; }
-#copyWentBtn, #copyWantBtn, #copyAllBtn { display:block; width:100%; min-height:48px; margin-top:10px; font-size:16px; font-weight:bold; border-radius:10px; border:2px solid #4a7c59; background:#eef5e4; color:#33603f; cursor:pointer; font-family:inherit; }
-#copyMsg, #copyWantMsg, #copyAllMsg { font-size:14px; color:#6b7a5e; margin-top:6px; min-height:1.2em; }
+#copyWentBtn, #copyWantBtn, #copyAllBtn, #copyYetBtn { display:block; width:100%; min-height:48px; margin-top:10px; font-size:16px; font-weight:bold; border-radius:10px; border:2px solid #4a7c59; background:#eef5e4; color:#33603f; cursor:pointer; font-family:inherit; }
+#copyMsg, #copyWantMsg, #copyAllMsg, #copyYetMsg { font-size:14px; color:#6b7a5e; margin-top:6px; min-height:1.2em; }
 footer { margin-top:18px; font-size:14px; color:#6b7a5e; text-align:center; line-height:1.7; }
 </style>
 </head>
@@ -82,6 +82,8 @@ footer { margin-top:18px; font-size:14px; color:#6b7a5e; text-align:center; line
 <div id="copyWantMsg"></div>
 <button type="button" id="copyAllBtn" onclick="copyAll()">📋 全スポットをコピー（状態つき）</button>
 <div id="copyAllMsg"></div>
+<button type="button" id="copyYetBtn" onclick="copyYet()">📋 まだの場所をコピー</button>
+<div id="copyYetMsg"></div>
 </div>
 
 <div id="cards"></div>
@@ -290,6 +292,32 @@ function copyAll() {
   document.body.removeChild(ta);
   var msg = document.getElementById("copyAllMsg");
   msg.innerHTML = ok ? ("コピーしました（全" + SPOTS.length + "件）") : "コピーできませんでした";
+}
+
+function copyYet() {
+  var names = [];
+  var i;
+  for (i = 0; i < SPOTS.length; i++) {
+    if (stateOf(i) === 0) { names.push(SPOTS[i].name); }
+  }
+  var msg = document.getElementById("copyYetMsg");
+  if (names.length === 0) {
+    msg.innerHTML = "「まだ」の名所はありません（全部に印がついています）";
+    return;
+  }
+  var text = "MEISHO-6 まだの場所（" + names.length + "件）\n" + names.join("\n");
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.top = "0";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  msg.innerHTML = ok ? ("コピーしました（" + names.length + "件）") : "コピーできませんでした";
 }
 
 render();

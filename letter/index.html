@@ -205,6 +205,7 @@
   <p class="monthnote" id="readMonthlyNote" style="display:none">内蔵手紙を初めて読んだ日の月別集計です</p>
   <p class="monthlyline" id="readYearly" style="display:none"></p>
   <p class="monthlyline" id="readWeekday" style="display:none"></p>
+  <p class="monthlyline" id="readSummary" style="display:none"></p>
 
   <button class="bigbtn" id="takeBtn" type="button">木から手紙を取る</button>
   <button class="bigbtn sub" id="aiBtn" type="button">新しい便りを待つ（AI）</button>
@@ -326,6 +327,48 @@ function renderReadRate() {
   renderReadMonthly();
   renderReadYearly();
   renderReadWeekday();
+  renderReadSummary();
+}
+
+function renderReadSummary() {
+  var n = 0;
+  var i, d, p, y, m, day, dt;
+  var minD = null, maxD = null;
+  for (i = 0; i < LETTERS.length; i++) {
+    d = readDates["b" + i];
+    if (!d) { continue; }
+    n++;
+    p = ("" + d).split("-");
+    if (p.length !== 3) { continue; }
+    y = parseInt(p[0], 10);
+    m = parseInt(p[1], 10);
+    day = parseInt(p[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(day)) { continue; }
+    dt = new Date(y, m - 1, day);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) { continue; }
+    if (minD === null || dt.getTime() < minD.getTime()) { minD = dt; }
+    if (maxD === null || dt.getTime() > maxD.getTime()) { maxD = dt; }
+  }
+  var line = el("readSummary");
+  if (n === 0) {
+    line.textContent = "";
+    line.style.display = "none";
+    return;
+  }
+  var text = "読んだ手紙：" + n + "通／全" + LETTERS.length + "通";
+  if (minD !== null && maxD !== null) {
+    var nowY = new Date().getFullYear();
+    var withYear = (minD.getFullYear() !== maxD.getFullYear()) || (minD.getFullYear() !== nowY);
+    var fmtD = function (dt2) {
+      var s = "";
+      if (withYear) { s += dt2.getFullYear() + "年"; }
+      s += (dt2.getMonth() + 1) + "月" + dt2.getDate() + "日";
+      return s;
+    };
+    text += " ・ 最新 " + fmtD(maxD) + " ・ 最古 " + fmtD(minD);
+  }
+  line.textContent = text;
+  line.style.display = "block";
 }
 
 function renderReadWeekday() {

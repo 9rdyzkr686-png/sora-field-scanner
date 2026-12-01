@@ -99,6 +99,7 @@
   #visitYearly { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
   #visitWeekday { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
   #visitStreak { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
+  #visitSummary { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
   #visitCopyBtn {
     display: block; width: 100%; min-height: 48px; margin-top: 12px;
     background: #8a5a28; color: #fff; border: 3px solid #6b3d14;
@@ -164,6 +165,7 @@
     <div id="visitYearly"></div>
     <div id="visitWeekday"></div>
     <div id="visitStreak"></div>
+    <div id="visitSummary"></div>
     <button id="visitCopyBtn" type="button">参拝記録をコピー</button>
     <div id="visitCopyMsg"></div>
     <textarea id="visitCopyArea" readonly style="display:none"></textarea>
@@ -455,6 +457,7 @@ var visitMonthly = document.getElementById('visitMonthly');
 var visitYearly = document.getElementById('visitYearly');
 var visitWeekday = document.getElementById('visitWeekday');
 var visitStreak = document.getElementById('visitStreak');
+var visitSummary = document.getElementById('visitSummary');
 var visitCopyBtn = document.getElementById('visitCopyBtn');
 var visitCopyMsg = document.getElementById('visitCopyMsg');
 var visitCopyArea = document.getElementById('visitCopyArea');
@@ -613,6 +616,38 @@ function renderVisits(msg) {
     }
   }
   visitStreak.textContent = streakText;
+  var sumMin = null;
+  var sumMax = null;
+  for (i = 0; i < visits.length; i++) {
+    var qpp = String(visits[i]).split('-');
+    if (qpp.length === 3) {
+      var qy = parseInt(qpp[0], 10);
+      var qm = parseInt(qpp[1], 10);
+      var qd = parseInt(qpp[2], 10);
+      if (!isNaN(qy) && !isNaN(qm) && !isNaN(qd) && qy > 0 && qm >= 1 && qm <= 12 && qd >= 1 && qd <= 31) {
+        var qdate = new Date(qy, qm - 1, qd);
+        if (qdate.getFullYear() === qy && qdate.getMonth() === qm - 1 && qdate.getDate() === qd) {
+          var qt = qdate.getTime();
+          if (sumMin === null || qt < sumMin) sumMin = qt;
+          if (sumMax === null || qt > sumMax) sumMax = qt;
+        }
+      }
+    }
+  }
+  var summaryText = '';
+  if (visits.length > 0) {
+    if (sumMin !== null) {
+      var maxD = new Date(sumMax);
+      var minD = new Date(sumMin);
+      var withYear = (maxD.getFullYear() !== minD.getFullYear());
+      var maxLabel = (withYear ? maxD.getFullYear() + '年' : '') + (maxD.getMonth() + 1) + '月' + maxD.getDate() + '日';
+      var minLabel = (withYear ? minD.getFullYear() + '年' : '') + (minD.getMonth() + 1) + '月' + minD.getDate() + '日';
+      summaryText = '参拝記録：全' + visits.length + '日 ・ 最新 ' + maxLabel + ' ・ 最古 ' + minLabel;
+    } else {
+      summaryText = '参拝記録：全' + visits.length + '日';
+    }
+  }
+  visitSummary.textContent = summaryText;
   visitStrip.innerHTML = '';
   for (i = 13; i >= 0; i--) {
     var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);

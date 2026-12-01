@@ -142,6 +142,7 @@ border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4
 <div class="favMonthly" id="favMonthly"></div>
 <div class="favMonthly" id="favYearly"></div>
 <div class="favMonthly" id="favWeekday"></div>
+<div class="favMonthly" id="favSummary"></div>
 <div id="favList"></div>
 <button class="copyBtn" id="favCopyBtn" onclick="copyFavs()">📋 保存したしおりを全部コピー</button>
 </div>
@@ -339,6 +340,29 @@ parts.push(names[j] + " " + counts[j] + "件");
 }
 return "曜日別：" + parts.join(" ・ ");
 }
+function favSummaryText(arr) {
+if (!arr.length) { return "";}
+var maxKey = null;
+var minKey = null;
+var maxP = null;
+var minP = null;
+for (var i = 0; i < arr.length; i++) {
+var p = favDateParts(arr[i].date);
+if (!p) { continue;}
+var key = p.y * 10000 + p.m * 100 + p.d;
+if (maxKey === null || key > maxKey) { maxKey = key; maxP = p;}
+if (minKey === null || key < minKey) { minKey = key; minP = p;}
+}
+var text = "お気に入り：全" + arr.length + "件";
+if (maxP && minP) {
+var nowY = new Date().getFullYear();
+var withYear = (maxP.y !== minP.y) || (maxP.y !== nowY);
+var maxLabel = withYear? (maxP.y + "年" + maxP.m + "月" + maxP.d + "日"): (maxP.m + "月" + maxP.d + "日");
+var minLabel = withYear? (minP.y + "年" + minP.m + "月" + minP.d + "日"): (minP.m + "月" + minP.d + "日");
+text += " ・ 最新 " + maxLabel + " ・ 最古 " + minLabel;
+}
+return text;
+}
 function renderFavs() {
 var arr = loadFavs();
 var sec = document.getElementById("favSec");
@@ -366,6 +390,7 @@ document.getElementById("favList").innerHTML = html;
 document.getElementById("favMonthly").textContent = favMonthlyText(arr);
 document.getElementById("favYearly").textContent = favYearlyText(arr);
 document.getElementById("favWeekday").textContent = favWeekdayText(arr);
+document.getElementById("favSummary").textContent = favSummaryText(arr);
 }
 function viewFav(i) {
 var arr = loadFavs();

@@ -374,6 +374,7 @@
   <div class="gal-monthly" id="galMonthly"></div>
   <div class="gal-monthly" id="galYearly"></div>
   <div class="gal-monthly" id="galWeekday"></div>
+  <div class="gal-monthly" id="galSummary"></div>
   <button type="button" class="gal-copy-btn" id="galCopyBtn">画廊の一覧をコピー</button>
   <div class="gal-copy-msg" id="galCopyMsg"></div>
   <div class="gal-note">絵は外部サービス（Pollinations）で表示しています。絵をタップすると、上の額縁に大きく表示します</div>
@@ -620,6 +621,42 @@ function renderWeekday() {
   el.style.display = "block";
 }
 
+function renderSummary() {
+  var el = document.getElementById("galSummary");
+  if (!el) { return; }
+  if (galleryItems.length === 0) {
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
+  var hi = null;
+  var lo = null;
+  var i, dp, y, m, d, dt, key;
+  for (i = 0; i < galleryItems.length; i++) {
+    dp = (galleryItems[i].date ? String(galleryItems[i].date) : "").split("/");
+    if (dp.length < 3) { continue; }
+    y = parseInt(dp[0], 10);
+    m = parseInt(dp[1], 10);
+    d = parseInt(dp[2], 10);
+    if (isNaN(y) || y <= 0 || isNaN(m) || m < 1 || m > 12 || isNaN(d) || d < 1 || d > 31) { continue; }
+    dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+    key = y * 10000 + m * 100 + d;
+    if (hi === null || key > hi.key) { hi = { key: key, y: y, m: m, d: d }; }
+    if (lo === null || key < lo.key) { lo = { key: key, y: y, m: m, d: d }; }
+  }
+  var text = "画廊：全" + galleryItems.length + "点";
+  if (hi !== null && lo !== null) {
+    var thisYear = new Date().getFullYear();
+    var withYear = (hi.y !== lo.y) || (hi.y !== thisYear);
+    var hiText = (withYear ? hi.y + "年" : "") + hi.m + "月" + hi.d + "日";
+    var loText = (withYear ? lo.y + "年" : "") + lo.m + "月" + lo.d + "日";
+    text += " ・ 最新 " + hiText + " ・ 最古 " + loText;
+  }
+  el.innerHTML = text;
+  el.style.display = "block";
+}
+
 var galSearchQuery = "";
 
 function galMatches(item) {
@@ -632,6 +669,7 @@ function renderGallery() {
   renderMonthly();
   renderYearly();
   renderWeekday();
+  renderSummary();
   var box = document.getElementById("gallery");
   var info = document.getElementById("galSearchInfo");
   var html = "";

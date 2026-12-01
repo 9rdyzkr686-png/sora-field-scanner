@@ -129,6 +129,7 @@
   <div id="feltYearly" class="feltMonthly" style="display:none;"></div>
   <div id="feltWeekday" class="feltMonthly" style="display:none;"></div>
   <div id="feltLevelSum" class="feltMonthly" style="display:none;"></div>
+  <div id="feltSummary" class="feltMonthly" style="display:none;"></div>
   <div class="note">体感メモは個人の記録です。実際の地震情報は上の公式データで確認してください。</div>
 </div>
 
@@ -422,6 +423,49 @@ function renderFeltLevel(a) {
   box.style.display = "";
 }
 
+function renderFeltSummary(a) {
+  var box = document.getElementById("feltSummary");
+  if (!box) { return; }
+  if (!a.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+  var now = new Date();
+  var year = now.getFullYear();
+  var prevMonth = 0;
+  var maxKey = -1;
+  var minKey = -1;
+  var maxMon = 0;
+  var maxDay = 0;
+  var minMon = 0;
+  var minDay = 0;
+  for (var i = 0; i < a.length; i++) {
+    var e = a[i] || {};
+    var m = /^(\d+)月/.exec(e.t || "");
+    if (!m) { continue; }
+    var mon = parseInt(m[1], 10);
+    if (i === 0) {
+      if (mon > now.getMonth() + 1) { year--; }
+    } else if (mon > prevMonth) {
+      year--;
+    }
+    prevMonth = mon;
+    var dm = /^(\d+)月(\d+)日/.exec(e.t || "");
+    if (!dm) { continue; }
+    var day = parseInt(dm[2], 10);
+    var dt = new Date(year, mon - 1, day);
+    if (dt.getFullYear() !== year || dt.getMonth() !== mon - 1 || dt.getDate() !== day) { continue; }
+    var key = year * 10000 + mon * 100 + day;
+    if (maxKey < 0 || key > maxKey) { maxKey = key; maxMon = mon; maxDay = day; }
+    if (minKey < 0 || key < minKey) { minKey = key; minMon = mon; minDay = day; }
+  }
+  var line = "体感メモ：全" + a.length + "件";
+  if (maxKey >= 0) {
+    line += " ・ 最新 " + maxMon + "月" + maxDay + "日 ・ 最古 " + minMon + "月" + minDay + "日";
+  }
+  var html = '<div class="feltMonth">サマリー</div>';
+  html += '<div class="feltMonth">' + line + "</div>";
+  box.innerHTML = html;
+  box.style.display = "";
+}
+
 function renderFelt() {
   var list = document.getElementById("feltList");
   var info = document.getElementById("feltSearchInfo");
@@ -432,6 +476,7 @@ function renderFelt() {
   renderFeltYearly(a);
   renderFeltWeekday(a);
   renderFeltLevel(a);
+  renderFeltSummary(a);
   if (!a.length) {
     list.innerHTML = '<div class="note">まだ体感メモはありません。</div>';
     if (info) { info.innerHTML = ""; }

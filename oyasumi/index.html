@@ -256,6 +256,7 @@
   <p class="note">気に入った物語をこの端末の中に保存しておけます（最大20件）。一覧から選ぶと、もう一度表示できます。</p>
   <div id="storyFavList"></div>
   <div class="dreamMonthly" id="storyFavMonthly"></div>
+  <div class="dreamMonthly" id="storyFavYearly"></div>
 
   <h2>雨音</h2>
   <button class="togglebtn" id="rainBtn">☔ 雨音をながす</button>
@@ -905,9 +906,38 @@ function renderFavMonthly(arr) {
   box.appendChild(row);
 }
 
+function renderFavYearly(arr) {
+  var box = document.getElementById("storyFavYearly");
+  if (!box) { return; }
+  box.innerHTML = "";
+  if (!arr || arr.length === 0) { return; }
+  var counts = {};
+  var order = [];
+  var unknown = 0;
+  for (var i = 0; i < arr.length; i++) {
+    var mkey = favMonthKeyOf(arr[i]);
+    if (!mkey) { unknown = unknown + 1; continue; }
+    var ykey = mkey.substring(0, 4);
+    if (!counts[ykey]) { counts[ykey] = 0; order.push(ykey); }
+    counts[ykey] = counts[ykey] + 1;
+  }
+  order.sort();
+  order.reverse();
+  var parts = [];
+  for (var j = 0; j < order.length; j++) {
+    parts.push(order[j] + "年 " + counts[order[j]] + "編");
+  }
+  if (unknown > 0) { parts.push("日付不明 " + unknown + "編"); }
+  var row = document.createElement("div");
+  row.className = "dreamMonthlyRow";
+  row.appendChild(document.createTextNode("年間：" + parts.join(" ・ ") + "（通算" + arr.length + "編）"));
+  box.appendChild(row);
+}
+
 function renderFavStories() {
   var arr = favLoad();
   renderFavMonthly(arr);
+  renderFavYearly(arr);
   var box = document.getElementById("storyFavList");
   box.innerHTML = "";
   if (arr.length === 0) {

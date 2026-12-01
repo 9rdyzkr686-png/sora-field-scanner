@@ -133,6 +133,10 @@ footer { text-align:center; font-size:12px; color:#a3805a; margin-top:16px; line
   <h2>💴 金額のまとめ</h2>
   <div id="pfMoneySummary"></div>
   </div>
+  <div id="pfTotalBox" style="display:none">
+  <h2>📊 記録のまとめ</h2>
+  <div id="pfTotalSummary"></div>
+  </div>
   <h2>🏆 品目ごとの最安値</h2>
   <div id="pfBest"></div>
   <h2>📋 記録の一覧</h2>
@@ -625,6 +629,8 @@ function renderPrices() {
   var weekSum = el("pfWeekSummary");
   var moneyBox = el("pfMoneyBox");
   var moneySum = el("pfMoneySummary");
+  var totalBox = el("pfTotalBox");
+  var totalSum = el("pfTotalSummary");
   var info = el("pfSearchInfo");
   if (info) { info.textContent = ""; }
   best.innerHTML = "";
@@ -638,6 +644,8 @@ function renderPrices() {
   weekBox.style.display = "none";
   moneySum.innerHTML = "";
   moneyBox.style.display = "none";
+  totalSum.innerHTML = "";
+  totalBox.style.display = "none";
   if (list.length === 0) {
     var e0 = document.createElement("p");
     e0.className = "empty";
@@ -791,6 +799,38 @@ function renderPrices() {
     moneySum.appendChild(arow);
     moneyBox.style.display = "";
   }
+  var tNewest = null;
+  var tOldest = null;
+  var ti, tParts, tY, tMo, tD, tDate, tKey;
+  for (ti = 0; ti < list.length; ti++) {
+    tParts = (list[ti].date || "").split("/");
+    if (tParts.length >= 3) {
+      tY = parseInt(tParts[0], 10);
+      tMo = parseInt(tParts[1], 10);
+      tD = parseInt(tParts[2], 10);
+      if (!isNaN(tY) && !isNaN(tMo) && !isNaN(tD) && tY > 0 && tMo >= 1 && tMo <= 12 && tD >= 1 && tD <= 31) {
+        tDate = new Date(tY, tMo - 1, tD);
+        if (tDate.getFullYear() === tY && tDate.getMonth() === tMo - 1 && tDate.getDate() === tD) {
+          tKey = tY * 10000 + tMo * 100 + tD;
+          if (tNewest === null || tKey > tNewest.key) { tNewest = { key: tKey, y: tY, mo: tMo, d: tD }; }
+          if (tOldest === null || tKey < tOldest.key) { tOldest = { key: tKey, y: tY, mo: tMo, d: tD }; }
+        }
+      }
+    }
+  }
+  var trow = document.createElement("div");
+  trow.className = "bestLine";
+  var tText = "価格メモ：全" + list.length + "件";
+  if (tNewest !== null && tOldest !== null) {
+    var tNowY = new Date().getFullYear();
+    var tShowYear = (tNewest.y !== tOldest.y) || (tNewest.y !== tNowY);
+    var tNewLabel = (tShowYear ? tNewest.y + "年" : "") + tNewest.mo + "月" + tNewest.d + "日";
+    var tOldLabel = (tShowYear ? tOldest.y + "年" : "") + tOldest.mo + "月" + tOldest.d + "日";
+    tText += " ・ 最新 " + tNewLabel + " ・ 最古 " + tOldLabel;
+  }
+  trow.textContent = tText;
+  totalSum.appendChild(trow);
+  totalBox.style.display = "";
   var order = [];
   var map = {};
   var i, it;
