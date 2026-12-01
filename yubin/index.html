@@ -371,6 +371,9 @@
   <h2>🗓 届く予定</h2>
   <div id="scheduleWrap"></div>
 
+  <h2>📊 月別まとめ</h2>
+  <div id="monthWrap"></div>
+
   <div class="notes">
     <div class="nh">ご利用の前に</div>
     ・手紙はこの端末の中だけに保管されます。サーバーへ送信されることはありません。<br>
@@ -609,6 +612,7 @@ function renderList() {
   if (!letters.length) {
     wrap.innerHTML = '<div class="empty">まだ預けた手紙はありません。</div>';
     renderSchedule();
+    renderMonthly();
     return;
   }
   var html = '';
@@ -655,6 +659,7 @@ function renderList() {
     }
   }
   renderSchedule();
+  renderMonthly();
 }
 function firstLine(s) {
   var line = String(s).split('\n')[0].replace(/^\s+|\s+$/g, '');
@@ -697,6 +702,37 @@ function renderSchedule() {
     html += '<span class="sdate">' + dateLabel + '</span>';
     html += '<span class="sto">' + esc(l.to) + ' へ</span>';
     html += '<div class="stitle">' + title + '</div>';
+    html += '</div>';
+  }
+  wrap.innerHTML = html;
+}
+function renderMonthly() {
+  var wrap = document.getElementById('monthWrap');
+  if (!wrap) { return; }
+  if (!letters.length) {
+    wrap.innerHTML = '<div class="empty">まだ月別の記録がありません。</div>';
+    return;
+  }
+  var counts = {};
+  var keys = [];
+  for (var i = 0; i < letters.length; i++) {
+    var p = String(letters[i].openDate).split('/');
+    var y = parseInt(p[0], 10);
+    var m = parseInt(p[1], 10);
+    if (isNaN(y) || isNaN(m)) { continue; }
+    var k = y + '/' + pad2(m);
+    if (!counts[k]) { counts[k] = { y: y, m: m, n: 0 }; keys.push(k); }
+    counts[k].n++;
+  }
+  keys.sort(function (a, b) {
+    return (counts[b].y * 100 + counts[b].m) - (counts[a].y * 100 + counts[a].m);
+  });
+  var html = '';
+  for (var j = 0; j < keys.length; j++) {
+    var c = counts[keys[j]];
+    html += '<div class="sched">';
+    html += '<span class="sremain">' + c.n + '通</span>';
+    html += '<span class="sdate">' + c.y + '年' + c.m + '月</span>';
     html += '</div>';
   }
   wrap.innerHTML = html;

@@ -91,6 +91,7 @@ input[type="number"] { width: 100%; min-height: 48px; font-size: 17px; padding: 
 .monthhead { font-size: 17px; font-weight: bold; color: #d6336c; margin: 14px 0 2px;
   border-bottom: 2px dashed #ffd6e7; padding-bottom: 4px; }
 .livesum { font-size: 17px; font-weight: bold; color: #d6336c; margin: 10px 0 2px; }
+.livemonthly { font-size: 15px; color: #c2517d; margin: 2px 0 6px; line-height: 1.7; }
 .foot { text-align: center; font-size: 12px; color: #c08aa2; margin-top: 18px; }
 </style>
 </head>
@@ -161,6 +162,7 @@ input[type="number"] { width: 100%; min-height: 48px; font-size: 17px; padding: 
   <input type="text" id="liveVenue" placeholder="例：Zepp Haneda">
   <button class="addbtn" id="liveAdd" type="button">参戦記録を追加</button>
   <div class="livesum" id="liveSummary"></div>
+  <div class="livemonthly" id="liveMonthly"></div>
   <button class="subbtn" id="liveYearCopy" type="button">今年のまとめをコピー</button>
   <div class="status" id="liveCopyStatus"></div>
   <div id="liveList"></div>
@@ -736,6 +738,31 @@ function renderLives() {
     sum.innerHTML = "通算 " + lives.length + " 回参戦 ・ 今年 " + yearCount + " 回";
   } else {
     sum.innerHTML = "";
+  }
+  var monEl = document.getElementById("liveMonthly");
+  if (monEl) {
+    if (!lives.length) {
+      monEl.innerHTML = "";
+    } else {
+      var mcounts = {};
+      var mkeys = [];
+      for (i = 0; i < lives.length; i++) {
+        var mkey = String(lives[i].d || "").substring(0, 7);
+        if (mkey) {
+          if (!mcounts[mkey]) { mcounts[mkey] = 0; mkeys.push(mkey); }
+          mcounts[mkey]++;
+        }
+      }
+      mkeys.sort();
+      mkeys.reverse();
+      var mhtml = "";
+      for (i = 0; i < mkeys.length; i++) {
+        var mparts = mkeys[i].split("-");
+        if (mhtml) mhtml += "<br>";
+        mhtml += esc(mparts[0]) + "年" + parseInt(mparts[1], 10) + "月：" + mcounts[mkeys[i]] + "回";
+      }
+      monEl.innerHTML = mhtml;
+    }
   }
   if (!lives.length) {
     list.innerHTML = "";

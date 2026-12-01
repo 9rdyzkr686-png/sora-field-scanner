@@ -1043,7 +1043,7 @@ function renderArchive() {
   var scEl = el("searchCount");
   if (scEl) {
     if (searchQuery) {
-      scEl.textContent = "キーワード「" + searchQuery + "」の検索結果：" + count + "件";
+      scEl.textContent = "キーワード「" + searchQuery + "」の検索結果：" + count + "件／全" + LEGENDS.length + "話";
     } else {
       scEl.textContent = "";
     }

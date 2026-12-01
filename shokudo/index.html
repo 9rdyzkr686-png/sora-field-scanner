@@ -404,6 +404,7 @@ body.noren-kinari .portallink { color: #ecd9a8;}
 <div id="visitStrip"></div>
 <p id="visitCalHead">今月の来店：0日</p>
 <table id="visitCal"></table>
+<p id="visitMonthly"></p>
 <p id="visitMaster"></p>
 </div>
 
@@ -1136,6 +1137,28 @@ cell = cell + 1;
 }
 cal += "</tr>";
 el("visitCal").innerHTML = cal;
+var mcounts = {};
+for (var j = 0; j < dates.length; j++) {
+var ds = dates[j];
+if (typeof ds === "string" && ds.length >= 7 && ds.charAt(4) === "-") {
+var mkey = ds.substring(0, 7);
+mcounts[mkey] = (mcounts[mkey] || 0) + 1;
+}
+}
+var mkeys = [];
+for (var mk in mcounts) {
+if (mcounts.hasOwnProperty(mk)) { mkeys.push(mk);}
+}
+mkeys.sort();
+mkeys.reverse();
+var mhtml = "月別まとめ";
+if (mkeys.length === 0) { mhtml += "：まだ記録がありません";}
+for (var q = 0; q < mkeys.length; q++) {
+var myy = mkeys[q].substring(0, 4);
+var mmm = parseInt(mkeys[q].substring(5, 7), 10);
+mhtml += "<br>" + myy + "年" + mmm + "月：" + mcounts[mkeys[q]] + "日";
+}
+el("visitMonthly").innerHTML = mhtml;
 el("visitMaster").innerHTML = "大将：「" + visitMasterLine(total) + "」";
 }
 

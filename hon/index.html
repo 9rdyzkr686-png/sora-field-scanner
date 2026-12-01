@@ -265,6 +265,7 @@ h1 {
 <div id="searchCount"></div>
 
 <button class="subBtn" id="btnCopyBook" onclick="copyBook()">本を全文コピー</button>
+<button class="subBtn" id="btnCopyInfo" onclick="copyBookInfo()">本の情報をコピー</button>
 
 <div class="book" id="bookArea">
   <p id="bookTitle"></p>
@@ -557,6 +558,36 @@ function copyBook() {
   document.body.removeChild(ta);
   if (ok) {
     setStatus("本を全文コピーしました（全" + chapters.length + "章）");
+  } else {
+    setStatus("コピーできませんでした。もう一度お試しください");
+  }
+}
+
+function copyBookInfo() {
+  if (!chapters || chapters.length === 0) {
+    setStatus("まだ本がありません。物語ができてからコピーできます");
+    return;
+  }
+  var totalChars = 0;
+  for (var i = 0; i < chapters.length; i++) { totalChars += chapters[i].length; }
+  var text = "タイトル：" + (title || "無題") + "\n";
+  text += "ジャンル：" + genre + "\n";
+  text += "章数：" + chapters.length + "章\n";
+  text += "総文字数：" + totalChars + "文字";
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  if (ok) {
+    setStatus("本の情報をコピーしました");
   } else {
     setStatus("コピーできませんでした。もう一度お試しください");
   }

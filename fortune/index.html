@@ -110,6 +110,7 @@ footer { text-align:center; color:#9a86b8; font-size:13px; margin-top:26px;}
 <div class="hist" id="historyPanel">
 <h2>📜 占いの履歴</h2>
 <div id="historyMonthSummary"></div>
+<div id="historyYearSummary"></div>
 <div id="historyList"></div>
 <button class="histclear" id="historyClearBtn" onclick="clearHistory()">履歴を消す</button>
 </div>
@@ -492,12 +493,50 @@ parts.push(escapeHtml(order[j]) + counts[order[j]] + '回');
 el.innerHTML = '<div class="hmonth">今月：' + parts.join(' ・ ') + '（全' + total + '回）</div>';
 }
 
+function renderFortuneYearSummary(log) {
+var el = document.getElementById('historyYearSummary');
+if (!el) { return;}
+if (!log.length) { el.innerHTML = ''; return;}
+var years = [];
+var byYear = {};
+for (var i = 0; i < log.length; i++) {
+if (!log[i] || typeof log[i].date !== 'string') { continue;}
+var y = log[i].date.substring(0, 4);
+if (!/^[0-9]{4}$/.test(y)) { continue;}
+var summary = (typeof log[i].summary === 'string') ? log[i].summary : '';
+var bar = summary.indexOf('｜');
+var rank = (bar >= 0) ? summary.substring(0, bar) : summary;
+rank = rank.replace(/^\s+|\s+$/g, '');
+if (!rank) { rank = '不明';}
+if (!byYear[y]) { byYear[y] = { counts: {}, order: [], total: 0 }; years.push(y);}
+var rec = byYear[y];
+if (!rec.counts[rank]) { rec.counts[rank] = 0; rec.order.push(rank);}
+rec.counts[rank]++;
+rec.total++;
+}
+if (!years.length) { el.innerHTML = ''; return;}
+years.sort();
+years.reverse();
+var html = '';
+for (var k = 0; k < years.length; k++) {
+var yr = years[k];
+var r2 = byYear[yr];
+var parts = [];
+for (var j = 0; j < r2.order.length; j++) {
+parts.push(escapeHtml(r2.order[j]) + r2.counts[r2.order[j]] + '回');
+}
+html += '<div class="hmonth">' + yr + '年：' + parts.join(' ・ ') + '（全' + r2.total + '回）</div>';
+}
+el.innerHTML = html;
+}
+
 function renderHistory() {
 var el = document.getElementById('historyList');
 var btn = document.getElementById('historyClearBtn');
 if (!el) { return;}
 var log = loadFortuneLog();
 renderFortuneMonthSummary(log);
+renderFortuneYearSummary(log);
 if (!log.length) {
 el.innerHTML = '<div class="hempty">まだ履歴がありません。おみくじを引くと、ここに残ります。</div>';
 if (btn) { btn.style.display = 'none';}

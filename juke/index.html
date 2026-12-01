@@ -255,6 +255,8 @@ a { color: #ffd54f; }
   font-size: 14px;
 }
 .recent-date { font-size: 13px; color: #b39ddb; }
+.genre-sum { margin-top: 10px; }
+.genre-sum h3 { margin: 0 0 4px 0; font-size: 15px; color: #e1bee7; }
 .fav-del.on {
   background: #ffb300;
   color: #3e2723;
@@ -342,6 +344,7 @@ a { color: #ffd54f; }
     <h2>最近かけた曲（保存・最新10件）</h2>
     <div class="history-empty" id="recentEmpty">まだ曲がかかっていません。♪かけるで曲をかけると、ここに残ります。</div>
     <div id="recentList"></div>
+    <div class="genre-sum" id="genreSummary"></div>
   </div>
 </div>
 
@@ -716,6 +719,7 @@ playBtn.onclick = playSong;
 var playHist = [];
 var recentList = document.getElementById("recentList");
 var recentEmpty = document.getElementById("recentEmpty");
+var genreSummary = document.getElementById("genreSummary");
 
 function pad2j(n) {
   return (n < 10 ? "0" : "") + n;
@@ -780,6 +784,50 @@ function renderPlayHistory() {
   }
   recentList.innerHTML = html;
   recentEmpty.style.display = playHist.length ? "none" : "block";
+  renderGenreSummary();
+}
+
+function renderGenreSummary() {
+  if (!genreSummary) {
+    return;
+  }
+  if (!playHist.length) {
+    genreSummary.innerHTML = "";
+    return;
+  }
+  var counts = {};
+  var order = [];
+  var i;
+  var g;
+  for (i = 0; i < playHist.length; i++) {
+    g = playHist[i].genre || "不明";
+    if (!counts[g]) {
+      counts[g] = 0;
+      order.push(g);
+    }
+    counts[g]++;
+  }
+  var html = "<h3>ジャンル別まとめ（全" + playHist.length + "件）</h3><ul>";
+  var used = {};
+  var remaining = order.length;
+  var best;
+  while (remaining > 0) {
+    best = null;
+    for (i = 0; i < order.length; i++) {
+      g = order[i];
+      if (used[g]) {
+        continue;
+      }
+      if (best === null || counts[g] > counts[best]) {
+        best = g;
+      }
+    }
+    used[best] = 1;
+    remaining--;
+    html += "<li>" + escapeHtml(best) + "：" + counts[best] + "回</li>";
+  }
+  html += "</ul>";
+  genreSummary.innerHTML = html;
 }
 
 recentList.onclick = function (e) {

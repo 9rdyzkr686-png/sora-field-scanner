@@ -129,6 +129,17 @@
     min-height:48px; font-size:14px; letter-spacing:1px;
   }
   .storyEmpty { font-size:13px; color:#7783b5; line-height:1.7; }
+  .storySearch { overflow:hidden; margin-bottom:8px; }
+  .storySearchInput {
+    float:left; width:74%; box-sizing:border-box; background:rgba(10,16,48,0.75);
+    border:1px solid #3a4680; color:#e8e4d8; font-size:16px; min-height:48px; padding:0 10px;
+  }
+  .storySearchClear {
+    float:right; width:24%; background:#1b2450; color:#cfd6f5;
+    border:1px solid #3a4680; min-height:48px; font-size:14px;
+  }
+  .storySearchInfo { font-size:13px; color:#9aa5d6; line-height:1.7; margin:0 0 8px; display:none; }
+  .storyNoHit { font-size:13px; color:#7783b5; line-height:1.7; }
   .bentoArea { margin-top:18px; }
   .bentoBtn {
     display:block; width:100%; background:linear-gradient(180deg,#7a4a21,#5d3715);
@@ -192,6 +203,11 @@
 <div class="status" id="saveStatus"></div>
 
 <div class="savedTitle">保存した物語</div>
+<div class="storySearch" id="storySearchWrap">
+  <input class="storySearchInput" id="storySearchInput" type="text" placeholder="物語を検索（題名・本文）">
+  <button class="storySearchClear" id="storySearchClear" type="button">クリア</button>
+</div>
+<p class="storySearchInfo" id="storySearchInfo"></p>
 <div id="storyList"></div>
 <p class="storyEmpty" id="storyEmpty">まだ保存した物語はありません。「乗車する」で物語を作ってから保存できます。</p>
 
@@ -600,14 +616,27 @@ function fmtStoryDate(d) {
   function p(n) { return (n < 10 ? "0" : "") + n; }
   return d.getFullYear() + "/" + p(d.getMonth() + 1) + "/" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
 }
+var storyQuery = "";
+function storyMatches(entry, q) {
+  if (!q) { return true; }
+  var t = (entry.title || "").toLowerCase();
+  var b = (entry.text || "").toLowerCase();
+  return t.indexOf(q) !== -1 || b.indexOf(q) !== -1;
+}
 function renderStories() {
   var list = loadStories();
   var box = el("storyList");
   box.innerHTML = "";
   el("storyEmpty").style.display = list.length ? "none" : "block";
+  el("storySearchWrap").style.display = list.length ? "block" : "none";
+  var q = storyQuery.replace(/^\s+|\s+$/g, "").toLowerCase();
+  var info = el("storySearchInfo");
+  var hits = 0;
   var i, entry, row, open, del, copyBtn, titleSpan, dateSpan;
   for (i = 0; i < list.length; i++) {
     entry = list[i];
+    if (!storyMatches(entry, q)) { continue; }
+    hits++;
     row = document.createElement("div");
     row.className = "storyItem";
     open = document.createElement("button");
@@ -642,7 +671,29 @@ function renderStories() {
     row.appendChild(copyBtn);
     box.appendChild(row);
   }
+  if (q) {
+    info.style.display = "block";
+    info.textContent = "「" + storyQuery.replace(/^\s+|\s+$/g, "") + "」の検索：" + hits + "件ヒット（全" + list.length + "件中）";
+    if (!hits) {
+      var none = document.createElement("p");
+      none.className = "storyNoHit";
+      none.textContent = "見つかりませんでした。別の言葉で試してみてください。";
+      box.appendChild(none);
+    }
+  } else {
+    info.style.display = "none";
+    info.textContent = "";
+  }
 }
+el("storySearchInput").oninput = function() {
+  storyQuery = this.value;
+  renderStories();
+};
+el("storySearchClear").onclick = function() {
+  storyQuery = "";
+  el("storySearchInput").value = "";
+  renderStories();
+};
 function restoreStory(entry) {
   if (busy) { return; }
   stopSpeak();

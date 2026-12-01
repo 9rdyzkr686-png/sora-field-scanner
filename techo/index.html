@@ -980,12 +980,14 @@ function tbRenderThanksSummary(){
   if (!el) return;
   var now = new Date();
   var thisKey = now.getFullYear() + "-" + tbPad2(now.getMonth() + 1);
-  var thisCount = 0, counts = {}, i, ym;
+  var thisCount = 0, counts = {}, ycounts = {}, i, ym, yr;
   for (i = 0; i < tbThanks.length; i++){
     if (tbThanks[i].date){
       ym = String(tbThanks[i].date).substring(0, 7);
       counts[ym] = (counts[ym] || 0) + 1;
       if (ym === thisKey) thisCount++;
+      yr = String(tbThanks[i].date).substring(0, 4);
+      ycounts[yr] = (ycounts[yr] || 0) + 1;
     }
   }
   var parts = [];
@@ -995,8 +997,20 @@ function tbRenderThanksSummary(){
     var label = (d.getFullYear() !== now.getFullYear() ? d.getFullYear() + "年" : "") + (d.getMonth() + 1) + "月";
     parts.push(label + "：" + (counts[k] || 0) + "件");
   }
+  var ykeys = [];
+  for (yr in ycounts){ if (ycounts.hasOwnProperty(yr)) ykeys.push(yr); }
+  ykeys.sort(); ykeys.reverse();
+  var yparts = [];
+  for (i = 0; i < ykeys.length; i++){
+    if (Number(ykeys[i]) === now.getFullYear()){
+      yparts.push("<b>今年（" + ykeys[i] + "年）：" + ycounts[ykeys[i]] + "件</b>");
+    } else {
+      yparts.push(ykeys[i] + "年：" + ycounts[ykeys[i]] + "件");
+    }
+  }
   el.innerHTML = "今月" + thisCount + "件・通算" + tbThanks.length + "件"
-    + '<div style="font-weight:normal;font-size:14px;margin-top:2px;">' + parts.join(" ／ ") + '</div>';
+    + '<div style="font-weight:normal;font-size:14px;margin-top:2px;">' + parts.join(" ／ ") + '</div>'
+    + (yparts.length ? '<div style="font-weight:normal;font-size:14px;margin-top:2px;">年間：' + yparts.join(" ／ ") + '</div>' : '');
 }
 function tbRenderThanks(){
   tbRenderThanksSummary();

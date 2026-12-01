@@ -994,6 +994,11 @@ function renderBathCal() {
       if (yearMonths[mi] > yearMonths[bestMonth]) bestMonth = mi;
     }
     yearText += " ・ いちばん入った月：" + (bestMonth + 1) + "月（" + yearMonths[bestMonth] + "日）";
+    var mParts = [];
+    for (var mj = 0; mj < 12; mj++) {
+      if (yearMonths[mj] > 0) mParts.push((mj + 1) + "月" + yearMonths[mj] + "日");
+    }
+    if (mParts.length > 0) yearText += " ・ 月別：" + mParts.join("・");
   }
   el("bathYearSum").innerHTML = yearText;
   var isCurMonth = (y === now.getFullYear() && m === now.getMonth());
