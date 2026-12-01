@@ -4552,6 +4552,17 @@ function drawPeek() {
     for (i = 0; i < 4; i++) { var sx3 = (i * 113 + frameN * 2) % 440 + 10, sy3 = (L.terr === "湖" ? 190 : 225) + (i * 17) % 50; c.moveTo(sx3, sy3); c.lineTo(sx3 + 12, sy3); }
     c.stroke();
   }
+  if ((L.terr === "湖" || L.terr === "湖畔") && !L.winter) {
+    var wrow9 = L.terr === "湖" ? 9 : 10;
+    var ph9 = (frameN % 600) / 600;
+    var bx9 = ph9 < 0.5 ? 30 + ph9 * 2 * 400 : 30 + (1 - ph9) * 2 * 400;
+    var by9 = wrow9 * PT + 14 + Math.sin(frameN * 0.05) * 1.2;
+    c.fillStyle = "#8d6e63"; c.fillRect(bx9 - 13, by9, 26, 5);
+    c.fillStyle = "#6d4c41"; c.fillRect(bx9 - 13, by9 - 3, 26, 3);
+    c.fillStyle = "#4a3728"; c.fillRect(bx9 - 2, by9 - 10, 4, 4);
+    c.fillStyle = "#c33c28"; c.fillRect(bx9 - 3, by9 - 6, 6, 4);
+    c.fillStyle = "rgba(255,255,255,.55)"; c.fillRect(bx9 - 20, by9 + 6, 7, 1.6); c.fillRect(bx9 + 14, by9 + 6, 6, 1.4);
+  }
   /* v6 overlays: lighthouse beam, future sky traffic, cooking smoke, eclipse */
   if (L.night) {
     for (i = 0; i < L.extras.length; i++) if (L.extras[i].kind === "lighthouse") {
@@ -4597,7 +4608,7 @@ function drawPeek() {
         a.x += dx / dist * Math.min(spd, dist);
         a.y += dy / dist * Math.min(spd, dist);
         a.dir = dx < 0 ? -1 : 1;
-      } else if (a.t <= 0) { if (!a.stay) newTarget(a); a.t = 90 + rnd(160); }
+      } else if (a.t <= 0) { if (!a.stay) newTarget(a); else { a.tx = a.x + (rnd(13) - 6); a.ty = a.y + (rnd(9) - 4); } a.t = 90 + rnd(160); }
     }
     if (a.focus) {
       var pu = 2 + Math.sin(frameN * 0.3) * 1.2;
@@ -6055,17 +6066,6 @@ function drawV9Place(c, L) {
         }
       }
     }
-  }
-  if ((L.terr === "湖" || L.terr === "湖畔") && !L.winter) {
-    var wrow = L.terr === "湖" ? 9 : 10;
-    var ph = (frameN % 600) / 600;
-    var bx = ph < 0.5 ? 30 + ph * 2 * 400 : 30 + (1 - ph) * 2 * 400;
-    var by = wrow * PT + 14 + Math.sin(frameN * 0.05) * 1.2;
-    c.fillStyle = "#8d6e63"; c.fillRect(bx - 13, by, 26, 5);
-    c.fillStyle = "#6d4c41"; c.fillRect(bx - 13, by - 3, 26, 3);
-    c.fillStyle = "#4a3728"; c.fillRect(bx - 2, by - 10, 4, 4);
-    c.fillStyle = "#c33c28"; c.fillRect(bx - 3, by - 6, 6, 4);
-    c.fillStyle = "rgba(255,255,255,.55)"; c.fillRect(bx - 20, by + 6, 7, 1.6); c.fillRect(bx + 14, by + 6, 6, 1.4);
   }
   var tr9 = S.trends ? S.trends[region] : null;
   if (tr9) {
