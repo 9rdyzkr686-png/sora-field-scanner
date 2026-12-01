@@ -203,7 +203,9 @@ function fetchWave() {
     var weekHtml = '';
     if (d.daily && d.daily.time && d.daily.wave_height_max) {
       var WD = ['日', '月', '火', '水', '木', '金', '土'];
-      var rows = '';
+      var rowList = [];
+      var maxWv = -1;
+      var maxRi = -1;
       var n = Math.min(d.daily.time.length, 7);
       for (var wi = 0; wi < n; wi++) {
         var wv = d.daily.wave_height_max[wi];
@@ -214,7 +216,12 @@ function fetchWave() {
         var wm2 = Number(parts[1]);
         var wd2 = Number(parts[2]);
         var wdate = new Date(wy, wm2 - 1, wd2);
-        rows += '<div class="weekline">' + wm2 + '月' + wd2 + '日（' + WD[wdate.getDay()] + '） 最大 ' + wv.toFixed(1) + ' m</div>';
+        if (wv > maxWv) { maxWv = wv; maxRi = rowList.length; }
+        rowList.push(wm2 + '月' + wd2 + '日（' + WD[wdate.getDay()] + '） 最大 ' + wv.toFixed(1) + ' m');
+      }
+      var rows = '';
+      for (var ri = 0; ri < rowList.length; ri++) {
+        rows += '<div class="weekline">' + rowList[ri] + (ri === maxRi ? '（週間最大）' : '') + '</div>';
       }
       if (rows) {
         weekHtml = '<div class="wavetime" style="margin-top:10px;">波の週間予報（各日の最大）</div>' + rows;

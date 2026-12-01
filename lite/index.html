@@ -42,6 +42,7 @@ body.fs-l{font-size:20px}body.fs-l h1{font-size:26px}body.fs-l h2{font-size:21px
 <div class="box">
 <h2>週間天気（ふじみ野）</h2>
 <div id="wk">（未取得）</div>
+<div id="wksum"></div>
 <div class="st" id="wkst">取得中…</div>
 </div>
 
@@ -77,12 +78,16 @@ function wx(){ $("wxst").innerHTML="取得中…";$("wkst").innerHTML="取得中
  function(j){var c=j.current,d=j.daily;var w=WC[c.weather_code];if(!w)w="不明";
   $("wx").innerHTML="<span class='big'>"+c.temperature_2m+"℃</span> "+w+"<br>今日：最高 "+d.temperature_2m_max[0]+"℃ / 最低 "+d.temperature_2m_min[0]+"℃";
   $("wxst").innerHTML=nowT()+" 取得";
-  var WD=["日","月","火","水","木","金","土"],wk="",i,dt,ww;
+  var WD=["日","月","火","水","木","金","土"],wk="",i,dt,ww,hi=null,lo=null,hid="",lod="",rain=0;
   if(d.time){for(i=0;i<d.time.length&&i<7;i++){dt=d.time[i].split("-");ww=WC[d.weather_code?d.weather_code[i]:-1];if(!ww)ww="不明";
-   wk+=(i?"<br>":"")+(+dt[1])+"月"+(+dt[2])+"日（"+WD[new Date(+dt[0],+dt[1]-1,+dt[2]).getDay()]+"） "+ww+" 最高 "+d.temperature_2m_max[i]+"℃ / 最低 "+d.temperature_2m_min[i]+"℃";}}
+   wk+=(i?"<br>":"")+(+dt[1])+"月"+(+dt[2])+"日（"+WD[new Date(+dt[0],+dt[1]-1,+dt[2]).getDay()]+"） "+ww+" 最高 "+d.temperature_2m_max[i]+"℃ / 最低 "+d.temperature_2m_min[i]+"℃";
+   if(hi===null||d.temperature_2m_max[i]>hi){hi=d.temperature_2m_max[i];hid=(+dt[1])+"月"+(+dt[2])+"日";}
+   if(lo===null||d.temperature_2m_min[i]<lo){lo=d.temperature_2m_min[i];lod=(+dt[1])+"月"+(+dt[2])+"日";}
+   if(ww.indexOf("雨")>=0)rain++;}}
   $("wk").innerHTML=wk||"週間天気はありません。";
+  $("wksum").innerHTML=(hi===null)?"":("今週の最高 "+hi+"℃（"+hid+"） ・ 最低 "+lo+"℃（"+lod+"） ・ 雨の日 "+rain+"日");
   $("wkst").innerHTML=nowT()+" 取得";},
- function(){$("wx").innerHTML="天気を取得できませんでした。";$("wxst").innerHTML="取得失敗";$("wk").innerHTML="週間天気を取得できませんでした。";$("wkst").innerHTML="取得失敗";});
+ function(){$("wx").innerHTML="天気を取得できませんでした。";$("wxst").innerHTML="取得失敗";$("wk").innerHTML="週間天気を取得できませんでした。";$("wksum").innerHTML="";$("wkst").innerHTML="取得失敗";});
 }
 var SC={"10":"1","20":"2","30":"3","40":"4","45":"5弱","50":"5強","55":"6弱","60":"6強","70":"7"};
 function qk(){ $("qkst").innerHTML="取得中…";

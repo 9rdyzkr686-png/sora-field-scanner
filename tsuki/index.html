@@ -39,6 +39,14 @@ h1 { margin:0; font-size:28px; color:#ffe082; letter-spacing:2px; }
 .dayRow .mark { float:right; color:#ffe082; font-weight:bold; }
 .today { background:#283593; border-radius:8px; }
 .today .d { color:#ffffff; font-weight:bold; }
+.tradRow { padding:9px 10px; border-bottom:1px solid #232a58; }
+.tradRow:last-child { border-bottom:none; }
+.tradRow .tn { font-size:17px; color:#fff9c4; font-weight:bold; }
+.tradRow .ta { font-size:13px; color:#9fa8da; margin-left:8px; }
+.tradRow .tbadge { display:inline-block; font-size:13px; color:#0d1230; background:#ffe082; border-radius:10px; padding:1px 9px; margin-left:8px; font-weight:bold; vertical-align:2px; }
+.tradRow .tnote { font-size:14px; color:#9fa8da; margin-top:2px; }
+.tradRow.todayRow { background:#283593; border-radius:8px; }
+.tradRow.todayRow .tnote { color:#c5cae9; }
 .ageGrid { width:100%; border-collapse:collapse; }
 .ageGrid th { font-size:13px; color:#9fa8da; padding:4px 0; font-weight:normal; }
 .ageGrid td { width:14.28%; text-align:center; padding:6px 1px; border:1px solid #232a58; font-size:15px; vertical-align:top; }
@@ -91,6 +99,12 @@ footer { text-align:center; color:#7986cb; font-size:13px; padding:8px 12px 28px
 <div>次の満月まで：<b id="toFull">―</b></div>
 <div>次の新月まで：<b id="toNew">―</b></div>
 </div>
+</div>
+
+<div class="card">
+<h2>月の昔の名前</h2>
+<div id="tradList"></div>
+<div style="font-size:14px; color:#9fa8da; margin-top:10px;">月齢ごとに昔の人が付けた名前です。今夜の月の名前には印が付きます。</div>
 </div>
 
 <div class="card">
@@ -175,6 +189,23 @@ function tradMoonFor(age) {
     if (age < TRAD_MOONS[i].max) return TRAD_MOONS[i];
   }
   return TRAD_MOONS[TRAD_MOONS.length - 1];
+}
+function renderTradList() {
+  var todayTrad = tradMoonFor(moonAge(new Date()));
+  var html = "";
+  var i, lo, hi, hiText, isToday;
+  for (i = 0; i < TRAD_MOONS.length; i++) {
+    lo = (i === 0) ? 0 : TRAD_MOONS[i - 1].max;
+    hi = TRAD_MOONS[i].max;
+    hiText = (hi >= SYNODIC) ? SYNODIC.toFixed(1) : ("" + hi);
+    isToday = (TRAD_MOONS[i] === todayTrad);
+    html += '<div class="tradRow' + (isToday ? ' todayRow' : '') + '">' +
+      '<span class="tn">' + TRAD_MOONS[i].name + '</span>' +
+      '<span class="ta">月齢 ' + lo + '〜' + hiText + ' ごろ</span>' +
+      (isToday ? '<span class="tbadge">今日の月</span>' : '') +
+      '<div class="tnote">' + TRAD_MOONS[i].note + '</div></div>';
+  }
+  document.getElementById("tradList").innerHTML = html;
 }
 function fmtDays(x) {
   if (x < 0.5) return "今日";
@@ -448,6 +479,7 @@ function renderYearList() {
 
 renderNextSummary();
 renderTonight();
+renderTradList();
 renderCalendar();
 renderAgeCalendar();
 renderYearList();

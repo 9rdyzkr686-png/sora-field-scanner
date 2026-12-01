@@ -236,6 +236,34 @@ a { color: #ffd54f; }
   color: #ffe082;
 }
 .fav-empty { font-size: 14px; color: #ffcc80; line-height: 1.6; }
+.fav-search { overflow: hidden; margin-bottom: 8px; }
+.fav-search input {
+  float: left;
+  width: 66%;
+  min-height: 48px;
+  padding: 8px 10px;
+  background: #fff8e1;
+  border: 2px solid #ffb300;
+  border-radius: 10px;
+  color: #3e2723;
+  font-size: 17px;
+}
+.fav-search-clear {
+  float: right;
+  min-height: 48px;
+  min-width: 64px;
+  background: #3e2723;
+  border: 2px solid #ffb300;
+  border-radius: 10px;
+  color: #ffe082;
+  font-size: 15px;
+}
+.fav-search-info {
+  min-height: 20px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: #ffcc80;
+}
 .fav-row {
   overflow: hidden;
   padding: 8px 0;
@@ -304,6 +332,11 @@ a { color: #ffd54f; }
 <div class="body-box">
   <div class="fav-box">
     <h2>★ お気に入りの曲</h2>
+    <div class="fav-search">
+      <input type="text" id="favSearchInput" placeholder="曲名・歌手・ジャンルで検索">
+      <button class="fav-search-clear" id="favSearchClear" type="button">消去</button>
+    </div>
+    <div class="fav-search-info" id="favSearchInfo"></div>
     <div class="fav-empty" id="favEmpty">まだお気に入りがありません。曲がかかったら、レコードカードの★ボタンで登録できます。</div>
     <div id="favList"></div>
   </div>
@@ -376,6 +409,10 @@ var voiceBtn = document.getElementById("voiceBtn");
 var favBtn = document.getElementById("favBtn");
 var favList = document.getElementById("favList");
 var favEmpty = document.getElementById("favEmpty");
+var favSearchInput = document.getElementById("favSearchInput");
+var favSearchClear = document.getElementById("favSearchClear");
+var favSearchInfo = document.getElementById("favSearchInfo");
+var favSearchQuery = "";
 var favs = [];
 var currentSong = null;
 
@@ -538,17 +575,41 @@ function updateFavBtn() {
   }
 }
 
+function favMatches(f) {
+  if (!favSearchQuery) {
+    return true;
+  }
+  var q = favSearchQuery.toLowerCase();
+  var t = (f.title || "").toLowerCase();
+  var a = (f.artist || "").toLowerCase();
+  var g = (f.genre || "").toLowerCase();
+  return t.indexOf(q) !== -1 || a.indexOf(q) !== -1 || g.indexOf(q) !== -1;
+}
+
 function renderFavs() {
   var html = "";
   var i;
+  var shown = 0;
   for (i = 0; i < favs.length; i++) {
+    if (!favMatches(favs[i])) {
+      continue;
+    }
+    shown++;
     html += "<div class=\"fav-row\">" +
       "<button class=\"fav-del\" type=\"button\" data-fav-del=\"" + i + "\">解除</button>" +
       "<div class=\"fav-info\">♪ " + escapeHtml(favs[i].title) + "<br>" +
       escapeHtml(favs[i].artist) + "（" + escapeHtml(favs[i].genre) + "）</div></div>";
   }
+  if (favSearchQuery && favs.length && shown === 0) {
+    html = "<div class=\"fav-empty\">『" + escapeHtml(favSearchQuery) + "』に合う曲は見つかりませんでした。</div>";
+  }
   favList.innerHTML = html;
   favEmpty.style.display = favs.length ? "none" : "block";
+  if (favSearchQuery) {
+    favSearchInfo.innerHTML = "『" + escapeHtml(favSearchQuery) + "』の検索：" + shown + "件（全" + favs.length + "件中）";
+  } else {
+    favSearchInfo.innerHTML = "";
+  }
   updateFavBtn();
   renderPlayHistory();
 }
@@ -580,6 +641,17 @@ favList.onclick = function (e) {
       renderFavs();
     }
   }
+};
+
+favSearchInput.oninput = function () {
+  favSearchQuery = favSearchInput.value.replace(/^\s+|\s+$/g, "");
+  renderFavs();
+};
+
+favSearchClear.onclick = function () {
+  favSearchInput.value = "";
+  favSearchQuery = "";
+  renderFavs();
 };
 
 function showError(kind, httpStatus) {

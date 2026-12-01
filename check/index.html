@@ -252,6 +252,7 @@ h1 {
   </div>
   <div id="histCopyMsg"></div>
   <div id="histSummary"></div>
+  <div id="histMonthly"></div>
   <div id="histList"></div>
 </div>
 
@@ -357,18 +358,54 @@ function histItemSummary(a) {
   }
   return lines.join("<br>");
 }
+/* (549) 月別まとめ：履歴の t（"YYYY/M/D HH:MM"）を文字列分割で年月に分け、月ごとの回数と成功回数を数える */
+function histMonthlySummary(a) {
+  var stats = {}, keys = [], unk = { ok: 0, total: 0 }, i, e, t, y, m, key;
+  for (i = 0; i < a.length; i++) {
+    e = a[i];
+    t = String(e.t == null ? "" : e.t);
+    var datePart = t.split(" ")[0];
+    var parts = datePart.split("/");
+    y = parseInt(parts[0], 10);
+    m = parseInt(parts[1], 10);
+    if (parts.length >= 2 && !isNaN(y) && !isNaN(m) && y > 0 && m >= 1 && m <= 12) {
+      key = y * 100 + m;
+      if (!stats[key]) { stats[key] = { y: y, m: m, ok: 0, total: 0 }; keys.push(key); }
+      stats[key].total++;
+      if (e.ok) { stats[key].ok++; }
+    } else {
+      unk.total++;
+      if (e.ok) { unk.ok++; }
+    }
+  }
+  keys.sort(function (x, y2) { return y2 - x; });
+  var lines = [];
+  for (i = 0; i < keys.length; i++) {
+    var s = stats[keys[i]];
+    lines.push(s.y + "年" + s.m + "月：" + s.total + "回（成功" + s.ok + "回）");
+  }
+  if (unk.total > 0) {
+    lines.push("日付不明：" + unk.total + "回（成功" + unk.ok + "回）");
+  }
+  return lines.join("<br>");
+}
 function renderHist() {
   var box = $("histList");
   if (!box) { return; }
   var sumEl = $("histSummary");
+  var monEl = $("histMonthly");
   var a = histLoad();
   if (!a.length) {
     if (sumEl) { sumEl.innerHTML = ""; }
+    if (monEl) { monEl.innerHTML = ""; }
     box.innerHTML = '<div class="hitem">まだ履歴がありません。診断するとここに残ります。</div>';
     return;
   }
   if (sumEl) {
     sumEl.innerHTML = '<div class="hsum"><span class="hsumtitle">項目別まとめ</span><br>' + histItemSummary(a) + "</div>";
+  }
+  if (monEl) {
+    monEl.innerHTML = '<div class="hsum"><span class="hsumtitle">月別まとめ</span><br>' + histMonthlySummary(a) + "</div>";
   }
   var html = "", i;
   var cmp = histCompareLine(a);

@@ -42,9 +42,11 @@
   #wxMain { font-size: 22px; font-weight: bold; }
   #wxTime, #wxNote { color: #a9c6da; font-size: 14px; }
   #wxNote { margin-top: 4px; }
-  #ssMain, #ssMain2 { font-size: 26px; font-weight: bold; color: #ffb27a; }
-  #ssTime, #ssNote, #ssTime2, #ssNote2 { color: #a9c6da; font-size: 14px; }
-  #ssNote, #ssNote2 { margin-top: 4px; }
+  #ssMain, #ssMain2, #ssMain3 { font-size: 26px; font-weight: bold; color: #ffb27a; }
+  #ssTime, #ssNote, #ssTime2, #ssNote2, #ssTime3, #ssNote3 { color: #a9c6da; font-size: 14px; }
+  #ssNote, #ssNote2, #ssNote3 { margin-top: 4px; }
+  .ssWeekRow { font-size: 17px; padding: 3px 0; }
+  #ssWeekNote { color: #a9c6da; font-size: 14px; margin-top: 4px; }
   .ssSub { border-top: 1px solid #2c4a68; margin-top: 14px; padding-top: 12px; }
   .cloud { border-top: 1px solid #2c4a68; padding: 10px 0 2px; }
   .cloud:first-of-type { border-top: none; }
@@ -108,6 +110,11 @@
     <div id="ssMain3">取得中…</div>
     <div id="ssTime3"></div>
     <div id="ssNote3"></div>
+  </div>
+  <div class="ssSub" id="ssWeekWrap" style="display:none">
+    <h2>🌇 夕焼け指数の週間予報</h2>
+    <div id="ssWeek"></div>
+    <div id="ssWeekNote"></div>
   </div>
 </div>
 
@@ -237,6 +244,9 @@ function sunsetFail() {
   el("ssMain3").textContent = "夕焼け指数は分かりませんでした";
   el("ssTime3").textContent = "";
   el("ssNote3").textContent = "";
+  el("ssWeekWrap").style.display = "none";
+  el("ssWeek").innerHTML = "";
+  el("ssWeekNote").textContent = "";
 }
 
 /* 指定した日（daily.sunset[dayIdx]）の夕焼け指数を計算する。取れなければ null */
@@ -297,7 +307,33 @@ function sunsetDateLabel(sunsetStr) {
   return mo + "月" + d + "日（" + week[dow] + "）";
 }
 
+/* 4日目〜7日目の夕焼け指数を並べる。1日も取れなければセクションごと隠す */
+function renderSunsetWeek(data) {
+  var wrap = el("ssWeekWrap");
+  var box = el("ssWeek");
+  box.innerHTML = "";
+  var shown = 0;
+  var dayIdx, r, row;
+  for (dayIdx = 3; dayIdx <= 6; dayIdx++) {
+    r = sunsetCompute(data, dayIdx);
+    if (!r) { continue; }
+    row = document.createElement("div");
+    row.className = "ssWeekRow";
+    row.textContent = sunsetDateLabel(r.sunset) + "　指数 " + r.score + "点（" + r.label + "）";
+    box.appendChild(row);
+    shown++;
+  }
+  if (!shown) {
+    wrap.style.display = "none";
+    el("ssWeekNote").textContent = "";
+    return;
+  }
+  el("ssWeekNote").textContent = "雲量から計算した目安です。先の日の予報ほど変わりやすいので、参考程度にどうぞ（Open-Meteo）";
+  wrap.style.display = "block";
+}
+
 function renderSunset(data) {
+  renderSunsetWeek(data);
   var today = sunsetCompute(data, 0);
   if (!today) { sunsetFail(); return; }
   el("ssMain").textContent = today.score + "点（" + today.label + "）";
@@ -334,7 +370,7 @@ function loadWeather() {
   var url = "https://api.open-meteo.com/v1/forecast?latitude=35.8795&longitude=139.5197"
     + "&current=temperature_2m,weather_code,wind_speed_10m"
     + "&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid"
-    + "&daily=sunset&forecast_days=3&timezone=Asia%2FTokyo";
+    + "&daily=sunset&forecast_days=7&timezone=Asia%2FTokyo";
   var xhr = new XMLHttpRequest();
   xhr.open("GET", url, true);
   xhr.timeout = 20000;

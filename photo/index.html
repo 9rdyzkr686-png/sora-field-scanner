@@ -101,6 +101,7 @@
   #note { font-size: 11px; color: #999; line-height: 1.6; margin-top: 8px; }
   #note a { color: #90caf9; }
   #nextFrameNote { font-size: 12px; color: #ccc; line-height: 1.6; margin-top: 6px; }
+  #frameFavNote { font-size: 12px; color: #ccc; line-height: 1.6; margin-top: 2px; }
 
   /* ===== Clock-only mode ===== */
   #clockMode {
@@ -175,6 +176,7 @@
         <button type="button" class="seg frameBtn" data-frame="newyear">🎍 お正月</button>
       </div>
       <div id="nextFrameNote"></div>
+      <div id="frameFavNote"></div>
       <div id="note">
         写真立てとして使うときは、iPhoneの「設定 → 画面表示と明るさ → 自動ロック」を「なし」にすると画面が消えません。<br>
         <a href="https://9rdyzkr686-png.github.io/sora-field-scanner/portal/">全サイト一覧へ</a>
@@ -423,6 +425,7 @@ for (fi = 0; fi < frameBtns.length; fi++) {
     frameMode = this.getAttribute("data-frame");
     saveFrameMode();
     applyFrame();
+    countFrameUse(frameMode);
     showUI();
   });
 }
@@ -447,6 +450,52 @@ function restoreFrameMode() {
   }
 }
 
+/* ===== Frame use counts ===== */
+/* Counted when a frame button is tapped and the chosen mode is applied
+   (there is no photo export on this page, so applying is the confirmed
+   use). The selected mode is counted as-is: 自動 counts under "auto" and
+   なし under "none"; the favourite line ranks only the actual frames.
+   Restoring the remembered mode at load is not counted. */
+var FRAME_COUNTS_KEY = "photo6_frame_counts_v1";
+var FRAME_COUNTABLE = ["spring", "summer", "autumn", "winter", "snow", "xmas", "newyear"];
+var FRAME_COUNT_NAME = { spring: "🌸 春", summer: "🌻 夏", autumn: "🍁 秋", winter: "❄ 冬", snow: "❄ 雪の結晶", xmas: "🎄 クリスマス", newyear: "🎍 お正月" };
+var frameCounts = {};
+
+function loadFrameCounts() {
+  frameCounts = {};
+  try {
+    var raw = localStorage.getItem(FRAME_COUNTS_KEY);
+    if (raw) {
+      var obj = JSON.parse(raw);
+      if (obj && typeof obj === "object") { frameCounts = obj; }
+    }
+  } catch (e) { frameCounts = {}; }
+}
+
+function saveFrameCounts() {
+  try { localStorage.setItem(FRAME_COUNTS_KEY, JSON.stringify(frameCounts)); } catch (e) {}
+}
+
+function countFrameUse(mode) {
+  var n = parseInt(frameCounts[mode], 10);
+  frameCounts[mode] = (isNaN(n) || n < 0) ? 1 : n + 1;
+  saveFrameCounts();
+  updateFrameFav();
+}
+
+function updateFrameFav() {
+  var note = el("frameFavNote");
+  if (!note) return;
+  var best = null;
+  var bestN = 0;
+  var i, n;
+  for (i = 0; i < FRAME_COUNTABLE.length; i++) {
+    n = parseInt(frameCounts[FRAME_COUNTABLE[i]], 10);
+    if (!isNaN(n) && n > bestN) { bestN = n; best = FRAME_COUNTABLE[i]; }
+  }
+  note.textContent = best ? ("よく使う枠：" + FRAME_COUNT_NAME[best] + "（" + bestN + "回）") : "";
+}
+
 /* Tap on the stage: toggle pause and reveal UI */
 el("stage").addEventListener("click", function () {
   if (photos.length > 0) { setPlaying(!playing); }
@@ -458,7 +507,9 @@ el("ui").addEventListener("click", function (e) { e.stopPropagation(); });
 
 /* ===== Init ===== */
 restoreFrameMode();
+loadFrameCounts();
 applyFrame();
+updateFrameFav();
 updateClock();
 setInterval(updateClock, 1000);
 updateCounter();

@@ -193,6 +193,34 @@
   #btnSpMemoSave { width: 100%; margin-top: 10px; background: #241436; border-color: #c9a959; }
   #btnSpMemoCopy { width: 100%; margin-top: 8px; }
   #spMemoMsg { font-size: 13px; color: #cdb1e0; margin-top: 8px; min-height: 18px; text-align: center; }
+  .memo-search { margin-top: 12px; border-top: 1px dashed #5b4478; padding-top: 10px; }
+  .memo-search-label { font-size: 14px; color: #d9c6ee; margin-bottom: 8px; text-align: center; }
+  .memo-search-row { overflow: hidden; }
+  #spMemoSearch {
+    float: left;
+    width: 72%;
+    min-height: 48px;
+    font-family: inherit;
+    font-size: 17px;
+    color: #f0e9d6;
+    background: #0e1834;
+    border: 1px solid #3a4a75;
+    border-radius: 8px;
+    padding: 10px;
+  }
+  #btnSpMemoSearchClear { float: right; width: 25%; }
+  #spMemoSearchInfo { font-size: 14px; color: #cdb1e0; margin-top: 8px; min-height: 20px; text-align: center; }
+  #spMemoSearchResults { display: none; margin-top: 6px; }
+  .memo-hit {
+    background: #0e1834;
+    border: 1px solid #3a4a75;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .memo-hit-title { font-size: 14px; color: #e6c87a; margin-bottom: 4px; }
+  .memo-hit-text { font-size: 15px; color: #f0e9d6; white-space: pre-wrap; word-break: break-all; }
+  .memo-hit-none { font-size: 14px; color: #9fb0d0; text-align: center; padding: 6px 0; }
   footer { text-align: center; margin-top: 18px; }
   .portal-link {
     display: block;
@@ -232,6 +260,15 @@
     <button id="btnSpMemoSave" type="button">感想メモを保存</button>
     <button id="btnSpMemoCopy" type="button">全メモをコピー</button>
     <div id="spMemoMsg"></div>
+    <div class="memo-search">
+      <div class="memo-search-label">🔍 感想メモを検索（企画展の名前でも探せます）</div>
+      <div class="memo-search-row">
+        <input type="text" id="spMemoSearch" placeholder="キーワードを入力">
+        <button id="btnSpMemoSearchClear" type="button">消去</button>
+      </div>
+      <div id="spMemoSearchInfo"></div>
+      <div id="spMemoSearchResults"></div>
+    </div>
   </div>
 
   <div class="perm-head">✦ 常 設 展 ✦</div>
@@ -508,6 +545,7 @@ function saveSpMemo() {
     obj["sp" + spIdx] = text;
     localStorage.setItem(MEMO_KEY, JSON.stringify(obj));
     el("spMemoMsg").innerHTML = "保存しました。";
+    renderMemoSearch();
   } catch (e) {
     el("spMemoMsg").innerHTML = "保存できませんでした。";
   }
@@ -546,6 +584,61 @@ function copyAllMemos() {
   try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
   document.body.removeChild(ta);
   el("spMemoMsg").innerHTML = ok ? "全メモをコピーしました。" : "コピーできませんでした。";
+}
+
+var spMemoQuery = "";
+
+function loadAllMemos() {
+  var obj = {};
+  try {
+    var raw = localStorage.getItem(MEMO_KEY);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed) { obj = parsed; }
+    }
+  } catch (e) {}
+  return obj;
+}
+
+function memoHasText(memo) {
+  return !!memo && memo.replace(/^\s+|\s+$/g, "") !== "";
+}
+
+function escHtml(s) {
+  return (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function renderMemoSearch() {
+  var info = el("spMemoSearchInfo");
+  var box = el("spMemoSearchResults");
+  var q = spMemoQuery.replace(/^\s+|\s+$/g, "");
+  if (!q) {
+    info.innerHTML = "";
+    box.innerHTML = "";
+    box.style.display = "none";
+    return;
+  }
+  var obj = loadAllMemos();
+  var total = 0;
+  var hits = 0;
+  var html = "";
+  var i;
+  for (i = 0; i < SPECIALS.length; i++) {
+    var memo = obj["sp" + i];
+    if (!memoHasText(memo)) { continue; }
+    total++;
+    if (memo.indexOf(q) !== -1 || SPECIALS[i].title.indexOf(q) !== -1) {
+      hits++;
+      html += '<div class="memo-hit"><div class="memo-hit-title">【' + escHtml(SPECIALS[i].title) + '】</div><div class="memo-hit-text">' + escHtml(memo) + '</div></div>';
+    }
+  }
+  info.innerHTML = "『" + escHtml(q) + "』の検索：" + hits + "件（全" + total + "件中）";
+  if (hits === 0) {
+    box.innerHTML = '<div class="memo-hit-none">『' + escHtml(q) + '』に合うメモはありません。</div>';
+  } else {
+    box.innerHTML = html;
+  }
+  box.style.display = "block";
 }
 
 function updateSpCounter() {
@@ -619,6 +712,15 @@ function init() {
   };
   el("btnSpMemoSave").onclick = saveSpMemo;
   el("btnSpMemoCopy").onclick = copyAllMemos;
+  el("spMemoSearch").oninput = function () {
+    spMemoQuery = this.value;
+    renderMemoSearch();
+  };
+  el("btnSpMemoSearchClear").onclick = function () {
+    el("spMemoSearch").value = "";
+    spMemoQuery = "";
+    renderMemoSearch();
+  };
 }
 
 init();
