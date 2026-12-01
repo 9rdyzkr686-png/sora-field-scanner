@@ -63,6 +63,14 @@ canvas { display: block; width: 100%; background: #000a10; border: 1px solid #0e
 .meteor-period { color: #33ff66; font-size: 14px; font-weight: bold; }
 .news-date { color: #7fb8a8; font-size: 13px; }
 .news-item a { color: #4dffd2; text-decoration: none; }
+.fav-btn { display: inline-block; width: auto; min-height: 36px; margin: 0 0 0 8px; padding: 2px 12px; font-size: 14px; letter-spacing: 1px; }
+.fav-head { color: #33ff66; font-size: 14px; letter-spacing: 1px; margin-top: 10px; border-top: 1px dashed #0e5a4a; padding-top: 8px; }
+.fav-head .jp { color: #ffb000; font-size: 12px; }
+.fav-item { padding: 5px 0; border-bottom: 1px dashed #0e5a4a; font-size: 15px; }
+.fav-item:last-child { border-bottom: none; }
+.fav-item a { color: #4dffd2; text-decoration: none; }
+.fav-del { display: inline-block; width: auto; min-height: 36px; margin: 0 0 0 8px; padding: 2px 12px; font-size: 14px; letter-spacing: 1px; color: #ffb000; border-color: #ffb000; }
+.fav-empty { font-size: 14px; color: #7fb8a8; padding: 4px 0; }
 .planet-item { padding: 5px 0; border-bottom: 1px dashed #0e5a4a; font-size: 16px; }
 .planet-item:last-child { border-bottom: none; }
 .planet-dir { color: #7fb8a8; font-size: 14px; }
@@ -468,6 +476,11 @@ button:active { background: #33ff66; color: #000; }
   <div class="panel-title">SPACE NEWS <span class="jp">宇宙ニュース見出し</span></div>
   <div id="newsList"></div>
   <div class="msg" id="newsMsg">ニュース取得中…</div>
+  <div class="fav-head">SAVED NEWS <span class="jp">保存したニュース</span></div>
+  <div id="newsFavList"></div>
+  <div class="msg" id="newsFavMsg"></div>
+  <button type="button" id="newsFavCopyBtn">保存したニュースをコピー COPY</button>
+  <div class="note">※ 保存した見出しはこの端末の中にだけ残ります（最大30件・古いものから消えます）。</div>
 </div>
 
 <div class="panel">
@@ -910,6 +923,7 @@ function renderSummary() {
 }
 
 /* ---------- SPACE NEWS ---------- */
+var newsItems = [];
 function fetchNews() {
   var rss = "https://sorae.info/feed";
   var url = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rss);
@@ -918,19 +932,132 @@ function fetchNews() {
       el("newsMsg").innerHTML = "ニュースが見つかりませんでした。";
       return;
     }
+    newsItems = [];
     var html = "";
     var i, it, dtxt;
     for (i = 0; i < d.items.length && i < 5; i++) {
       it = d.items[i];
+      newsItems.push({ title: it.title, url: it.link });
       dtxt = it.pubDate ? it.pubDate.substring(0, 10) : "";
       html += '<div class="news-item"><a href="' + it.link + '">' + it.title + "</a>" +
-        ' <span class="news-date">' + dtxt + "</span></div>";
+        ' <span class="news-date">' + dtxt + "</span>" +
+        ' <button type="button" class="fav-btn" data-i="' + i + '">' +
+        (isNewsFav(it.link, it.title) ? "保存済み" : "保存") + "</button></div>";
     }
     el("newsList").innerHTML = html;
+    var btns = el("newsList").getElementsByClassName("fav-btn");
+    for (i = 0; i < btns.length; i++) {
+      btns[i].onclick = function () {
+        var idx = parseInt(this.getAttribute("data-i"), 10);
+        if (newsItems[idx]) saveNewsFav(newsItems[idx].title, newsItems[idx].url, this);
+      };
+    }
     el("newsMsg").innerHTML = "";
   }, function () {
     el("newsMsg").innerHTML = "ニュースを取得できませんでした。時間をおいて再度お試しください。";
   });
+}
+
+/* 見出しの保存（この端末の中だけ・orbit6_news_favs_v1、上限30件・古いものから消える） */
+var NEWS_FAV_KEY = "orbit6_news_favs_v1";
+var NEWS_FAV_MAX = 30;
+
+function loadNewsFavs() {
+  try {
+    var s = localStorage.getItem(NEWS_FAV_KEY);
+    if (s) { var a = JSON.parse(s); if (a && typeof a.length === "number") return a; }
+  } catch (e) { }
+  return [];
+}
+
+function storeNewsFavs(a) {
+  try { localStorage.setItem(NEWS_FAV_KEY, JSON.stringify(a)); } catch (e) { }
+}
+
+function newsFavDateStr() {
+  var d = new Date();
+  return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate();
+}
+
+function isNewsFav(url, title) {
+  var a = loadNewsFavs();
+  for (var i = 0; i < a.length; i++) {
+    if (a[i].url === url && a[i].title === title) return true;
+  }
+  return false;
+}
+
+function setNewsFavMsg(text) {
+  el("newsFavMsg").textContent = text;
+}
+
+function saveNewsFav(title, url, btn) {
+  var a = loadNewsFavs();
+  for (var i = 0; i < a.length; i++) {
+    if (a[i].url === url && a[i].title === title) {
+      if (btn) btn.textContent = "保存済み";
+      setNewsFavMsg("その見出しはすでに保存されています。");
+      return;
+    }
+  }
+  a.unshift({ title: title, url: url, date: newsFavDateStr() });
+  while (a.length > NEWS_FAV_MAX) a.pop();
+  storeNewsFavs(a);
+  renderNewsFavs();
+  if (btn) btn.textContent = "保存済み";
+  setNewsFavMsg("「" + title + "」を保存しました。「保存したニュース」にあります。");
+}
+
+function renderNewsFavs() {
+  var list = el("newsFavList");
+  if (!list) return;
+  var a = loadNewsFavs();
+  if (a.length === 0) {
+    list.innerHTML = '<div class="fav-empty">まだ保存したニュースはありません。見出しの「保存」ボタンで残せます。</div>';
+    return;
+  }
+  var html = "";
+  for (var i = 0; i < a.length; i++) {
+    var it = a[i];
+    html += '<div class="fav-item"><a href="' + it.url + '">' + it.title + "</a>" +
+      ' <span class="news-date">保存日：' + (it.date || "") + "</span>" +
+      ' <button type="button" class="fav-del" data-i="' + i + '">削除</button></div>';
+  }
+  list.innerHTML = html;
+  var dels = list.getElementsByClassName("fav-del");
+  for (var j = 0; j < dels.length; j++) {
+    dels[j].onclick = function () {
+      var idx = parseInt(this.getAttribute("data-i"), 10);
+      var arr = loadNewsFavs();
+      arr.splice(idx, 1);
+      storeNewsFavs(arr);
+      renderNewsFavs();
+      setNewsFavMsg("削除しました。");
+    };
+  }
+}
+
+function copyNewsFavs() {
+  var a = loadNewsFavs();
+  if (a.length === 0) {
+    setNewsFavMsg("コピーできるニュースがまだありません。");
+    return;
+  }
+  var lines = ["ORBIT-6 保存したニュース（" + a.length + "件）"];
+  for (var i = 0; i < a.length; i++) {
+    lines.push("・" + a[i].title + "（保存日：" + (a[i].date || "") + "）");
+    lines.push(a[i].url);
+  }
+  var ta = document.createElement("textarea");
+  ta.value = lines.join("\n");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { }
+  document.body.removeChild(ta);
+  setNewsFavMsg(ok ? "保存したニュースをコピーしました。" : "コピーできませんでした。");
 }
 
 /* ---------- SPACE TRIVIA ---------- */
@@ -1936,6 +2063,8 @@ function refreshAll() {
 el("refreshBtn").addEventListener("click", function () { refreshAll(); });
 el("triviaBtn").addEventListener("click", function () { nextTrivia(); });
 el("quizNextBtn").addEventListener("click", function () { quizNext(); });
+el("newsFavCopyBtn").addEventListener("click", function () { copyNewsFavs(); });
+renderNewsFavs();
 
 tickClock();
 setInterval(tickClock, 1000);

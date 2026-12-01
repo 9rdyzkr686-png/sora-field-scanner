@@ -139,6 +139,13 @@
   .favdel { font-size:13px; min-height:48px; margin-top:6px; padding:6px 14px; }
   .favempty { font-size:14px; color:#a9bde0; line-height:1.6; }
   .favcount { font-size:13px; color:#a9bde0; margin-bottom:8px; }
+  .favsearchrow { display:flex; gap:8px; margin-bottom:8px; }
+  #favSearchBox {
+    flex:1 1 auto; min-width:0; min-height:52px; font-size:17px; font-family:inherit;
+    background:#07071c; color:#f2feff; border:2px solid #00e5ff; padding:10px;
+  }
+  #favSearchClearBtn { flex:0 0 76px; min-height:52px; font-size:16px; font-weight:bold; }
+  #favSearchStatus { font-size:13px; color:#a9bde0; min-height:18px; margin-bottom:6px; line-height:1.5; }
   .sentitem { border:1px dashed #7a5fd0; padding:8px; margin-bottom:8px; }
   body.sora .sentitem { border-color:#33ff66; }
   .sentdate { font-size:12px; color:#a9bde0; margin-bottom:4px; }
@@ -260,6 +267,11 @@
   <div class="panel-title">FAVORITES / お気に入り回答</div>
   <div id="favCount" class="favcount">お気に入り 0件</div>
   <div class="chiprow" id="favFilterRow" style="display:none"></div>
+  <div class="favsearchrow" id="favSearchRow" style="display:none">
+    <input type="text" id="favSearchBox" placeholder="お気に入りをキーワード検索" autocomplete="off">
+    <button type="button" id="favSearchClearBtn">消去</button>
+  </div>
+  <div id="favSearchStatus"></div>
   <div id="favList"></div>
   <div class="utilrow">
     <button type="button" id="favCopyBtn">お気に入りを全文コピー</button>
@@ -498,6 +510,7 @@ function speakOne(text) {
 /* ---- お気に入り回答 ---- */
 var favs = []; /* [{t:"...", m:"モード名"}] */
 var favModeFilter = ""; /* "" = すべて表示（表示だけの絞り込み） */
+var favKeyword = ""; /* "" = 検索なし（表示だけの絞り込み、モード別フィルタと併用可） */
 
 function loadFavs() {
   favs = [];
@@ -588,6 +601,12 @@ function attachCopyBtn(msgEl, text) {
 function renderFavs() {
   var favCountEl = document.getElementById("favCount");
   if (favCountEl) favCountEl.innerHTML = "お気に入り " + favs.length + "件";
+  /* キーワード検索（表示だけの絞り込み。回答文だけを対象に部分一致） */
+  var favKwRaw = favKeyword.replace(/^\s+|\s+$/g, "");
+  var favKw = favKwRaw.toLowerCase();
+  var favSearchRowEl = document.getElementById("favSearchRow");
+  if (favSearchRowEl) favSearchRowEl.style.display = favs.length > 0 ? "" : "none";
+  var favSearchStatusEl = document.getElementById("favSearchStatus");
   /* モード別フィルタ（表示だけの絞り込み。件数は全体のまま） */
   var fmodes = [];
   var fi;
@@ -616,6 +635,7 @@ function renderFavs() {
   }
   favListEl.innerHTML = "";
   if (favs.length === 0) {
+    if (favSearchStatusEl) favSearchStatusEl.innerHTML = "";
     var d = document.createElement("div");
     d.className = "favempty";
     d.innerHTML = "まだお気に入りはありません。AIの返事の横の ☆ を押すと、ここに貯まります。";
@@ -623,8 +643,11 @@ function renderFavs() {
     return;
   }
   var i;
+  var shownCount = 0;
   for (i = 0; i < favs.length; i++) {
     if (favModeFilter && (favs[i].m || "") !== favModeFilter) continue;
+    if (favKw && (favs[i].t || "").toLowerCase().indexOf(favKw) < 0) continue;
+    shownCount++;
     (function (idx) {
       var item = document.createElement("div");
       item.className = "favitem";
@@ -652,6 +675,20 @@ function renderFavs() {
       item.appendChild(del);
       favListEl.appendChild(item);
     })(i);
+  }
+  /* 検索中だけヒット件数を出す（件数表示・全文コピーは全体のまま） */
+  if (favSearchStatusEl) {
+    if (favKw) {
+      favSearchStatusEl.innerHTML = "『" + esc(favKwRaw) + "』が " + shownCount + " 件見つかりました（全" + favs.length + "件中）";
+    } else {
+      favSearchStatusEl.innerHTML = "";
+    }
+  }
+  if (shownCount === 0) {
+    var nd = document.createElement("div");
+    nd.className = "favempty";
+    nd.innerHTML = "条件に合うお気に入りはありません。";
+    favListEl.appendChild(nd);
   }
 }
 
@@ -1501,6 +1538,20 @@ document.getElementById("favClearBtn").onclick = function () {
   renderFavs();
   syncFavBtns();
   setStatus("お気に入りを全部消しました。");
+};
+
+/* ---- お気に入りのキーワード検索（表示だけの絞り込み） ---- */
+var favSearchBoxEl = document.getElementById("favSearchBox");
+if (favSearchBoxEl) {
+  favSearchBoxEl.oninput = function () {
+    favKeyword = favSearchBoxEl.value;
+    renderFavs();
+  };
+}
+document.getElementById("favSearchClearBtn").onclick = function () {
+  favKeyword = "";
+  if (favSearchBoxEl) favSearchBoxEl.value = "";
+  renderFavs();
 };
 
 /* ---- 会話の検索 ---- */

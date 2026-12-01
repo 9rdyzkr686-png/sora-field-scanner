@@ -146,6 +146,14 @@
     <p class="status" id="poemStatus"></p>
   </div>
 
+  <div class="card">
+    <h2>☂ 今日の雨やどり記録</h2>
+    <p>この場所で雨やどりしたら、1日1回だけ記録できます。</p>
+    <button type="button" id="visitBtn">今日の雨やどりを記録する</button>
+    <p class="status" id="visitStatus"></p>
+    <p class="small" id="visitLine"></p>
+  </div>
+
   <footer>AMAYADORI-6 雨宿り<br>雨の日も、雨じゃない日も、どうぞごゆっくり。</footer>
 
 </div>
@@ -531,6 +539,60 @@ poemBtn.onclick = function () {
   }
   sendReq();
 };
+
+/* ---------- 今日の雨やどり記録 ---------- */
+var VISIT_KEY = 'amayadori6_visits_v1';
+function loadVisits() {
+  try {
+    var raw = localStorage.getItem(VISIT_KEY);
+    if (!raw) { return []; }
+    var arr = JSON.parse(raw);
+    if (arr && arr.length) { return arr; }
+  } catch (e) {}
+  return [];
+}
+function saveVisits(arr) {
+  try { localStorage.setItem(VISIT_KEY, JSON.stringify(arr)); } catch (e) {}
+}
+function visitTodayStr() {
+  var d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+var visitBtn = document.getElementById('visitBtn');
+var visitStatus = document.getElementById('visitStatus');
+var visitLine = document.getElementById('visitLine');
+function renderVisits() {
+  var arr = loadVisits();
+  var today = visitTodayStr();
+  var ym = today.substring(0, 7);
+  var monthCount = 0;
+  var stamped = false;
+  for (var i = 0; i < arr.length; i++) {
+    if (arr[i] === today) { stamped = true; }
+    if (typeof arr[i] === 'string' && arr[i].substring(0, 7) === ym) { monthCount = monthCount + 1; }
+  }
+  visitLine.innerHTML = '今月の雨やどり：' + monthCount + '日（通算' + arr.length + '日）';
+  if (stamped) {
+    visitBtn.innerHTML = '☂ 今日は記録済みです';
+  } else {
+    visitBtn.innerHTML = '今日の雨やどりを記録する';
+  }
+}
+visitBtn.onclick = function () {
+  var arr = loadVisits();
+  var today = visitTodayStr();
+  for (var i = 0; i < arr.length; i++) {
+    if (arr[i] === today) {
+      visitStatus.innerHTML = '今日の雨やどりは、もう記録してあります。';
+      return;
+    }
+  }
+  arr.unshift(today);
+  saveVisits(arr);
+  renderVisits();
+  visitStatus.innerHTML = '今日の雨やどりを記録しました。ごゆっくりどうぞ☂';
+};
+renderVisits();
 </script>
 </body>
 </html>

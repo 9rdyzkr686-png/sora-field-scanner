@@ -353,6 +353,7 @@
   <p class="readprogress" id="readProgress">読了 0/28話（0%）</p>
   <div class="readbar"><div class="readbar-fill" id="readBarFill"></div></div>
   <p class="readprogress" id="catReadProgress" style="font-size:14px;">カテゴリ別読了： ―</p>
+  <p class="readprogress" id="fearReadProgress" style="font-size:14px;">怖さ別読了： ―</p>
   <button id="randomBtn" type="button" style="width:100%;margin-bottom:12px;">🎲 ランダムで読む（未読を優先）</button>
   <button id="paperBtn" type="button" style="width:100%;margin-bottom:12px;">新聞モードで読む</button>
   <div class="paperhead" id="paperHead">伝 説 新 聞 ― 号 外 ―</div>
@@ -878,6 +879,24 @@ function renderArchive() {
     catParts.push(catNames[catI] + " " + catReads[catNames[catI]] + "/" + catTotals[catNames[catI]]);
   }
   el("catReadProgress").textContent = "カテゴリ別読了： " + catParts.join(" ・ ");
+  var fearLevels = [];
+  var fearTotals = {};
+  var fearReads = {};
+  var fearI;
+  var fearLv;
+  for (fearI = 0; fearI < LEGENDS.length; fearI++) {
+    fearLv = LEGENDS[fearI].fear;
+    if (!fearTotals[fearLv]) { fearTotals[fearLv] = 0; fearReads[fearLv] = 0; fearLevels.push(fearLv); }
+    fearTotals[fearLv]++;
+    if (marksData.read.indexOf(fearI) >= 0) { fearReads[fearLv]++; }
+  }
+  fearLevels.sort(function (a, b) { return a - b; });
+  var fearParts = [];
+  for (fearI = 0; fearI < fearLevels.length; fearI++) {
+    fearLv = fearLevels[fearI];
+    fearParts.push("★" + fearLv + "：読了" + fearReads[fearLv] + "/全" + fearTotals[fearLv] + "話");
+  }
+  el("fearReadProgress").textContent = "怖さ別読了： " + fearParts.join(" ・ ");
   var box = el("archiveBox");
   box.innerHTML = "";
   var i;

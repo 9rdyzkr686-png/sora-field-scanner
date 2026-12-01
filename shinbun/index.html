@@ -243,6 +243,7 @@ background: #1a1a1a; color: #faf6ec; border: none; cursor: pointer;
 <input class="archive-search-input" type="text" id="archiveSearchInput" placeholder="キーワードで検索（日付・種別・本文）">
 <button class="archive-search-clear" id="archiveSearchClear" type="button">検索をクリア（全件表示）</button>
 <div class="archive-count" id="archiveCount"></div>
+<div class="archive-count" id="archiveKindCount"></div>
 <div id="archiveList"></div>
 </div>
 
@@ -829,8 +830,28 @@ var hay = (item.date || "") + " " + (item.kind || "") + " " + (item.text || "");
 return hay.toLowerCase().indexOf(q) >= 0;
 }
 
+function renderArchiveKindCount(a) {
+var kc = el("archiveKindCount");
+if (!kc) return;
+if (!a || a.length === 0) { kc.textContent = ""; return; }
+var order = ["通常", "夕刊", "号外"];
+var counts = {};
+var i, k;
+for (i = 0; i < a.length; i++) {
+k = a[i].kind || "不明";
+if (!counts[k]) { counts[k] = 0; if (order.indexOf(k) < 0) order.push(k); }
+counts[k]++;
+}
+var parts = [];
+for (i = 0; i < order.length; i++) {
+if (counts[order[i]]) parts.push(order[i] + " " + counts[order[i]] + "件");
+}
+kc.textContent = "種別：" + parts.join("・");
+}
+
 function renderArchive() {
 var a = loadArchive();
+renderArchiveKindCount(a);
 var wrap = el("archiveList");
 wrap.innerHTML = "";
 var cnt = el("archiveCount");

@@ -212,6 +212,7 @@
   <div class="legend" id="obsLogTotal">通算観測数：0件</div>
   <div class="legend" id="obsLogTop"></div>
   <div class="legend" id="obsLogMonthly"></div>
+  <div class="legend" id="obsLogUnseen"></div>
   <div id="obsLogList"></div>
   <div class="btnrow" style="margin-top:8px;">
     <button type="button" class="small" id="obsLogCopy">ログをコピー</button>
@@ -994,11 +995,35 @@ function renderObsMonthly() {
   }
   mEl.innerHTML = "月別まとめ：" + parts.join("　");
 }
+function renderObsUnseen() {
+  var uEl = document.getElementById("obsLogUnseen");
+  if (!uEl) return;
+  /* fixed targets only: the seasonal target is excluded because its name
+     changes with the season, so a past season's target could never leave
+     this list (same treatment as featPool below). */
+  var seen = {}, j;
+  for (j = 0; j < obsLog.length; j++) seen[obsLog[j].name] = 1;
+  var unseen = [];
+  for (j = 0; j < TARGETS.length; j++) {
+    if (j === SEASON_IDX) continue;
+    if (!seen[TARGETS[j].name]) unseen.push(j);
+  }
+  var total = TARGETS.length - 1;
+  if (unseen.length === 0) {
+    uEl.innerHTML = "未観測：なし（固定ターゲット全" + total + "件を観測済み）";
+    return;
+  }
+  unseen.sort(function (a, b) { return TARGETS[a].dist - TARGETS[b].dist; });
+  var names = [];
+  for (j = 0; j < unseen.length; j++) names.push(TARGETS[unseen[j]].name);
+  uEl.innerHTML = "未観測 " + unseen.length + "件／全" + total + "件：" + names.join("・");
+}
 function renderObs() {
   var totalEl = document.getElementById("obsLogTotal");
   if (totalEl) totalEl.innerHTML = "通算観測数：" + obsLog.length + "件（この端末に保存）";
   renderObsTop();
   renderObsMonthly();
+  renderObsUnseen();
   var box = document.getElementById("obsLogList");
   if (!box) return;
   box.innerHTML = "";

@@ -339,6 +339,12 @@
     color: #9fb6c9;
     margin: 2px 0 6px 0;
   }
+  .rec-chcount {
+    font-size: 13px;
+    color: #7e93a8;
+    margin: 0 0 6px 0;
+    line-height: 1.6;
+  }
   .rec-sort {
     display: inline-block;
     min-height: 48px;
@@ -460,6 +466,7 @@
   </div>
   <div class="rec-hit" id="recHit"></div>
   <div class="rec-count" id="recCount"></div>
+  <div class="rec-chcount" id="recChCount"></div>
   <button class="rec-sort" id="recSortBtn" type="button">並び替え：新しい順</button>
   <div id="recList"></div>
   <button class="rec-clear" id="recCopyBtn" type="button" style="display:none;">録画を全文コピー</button>
@@ -1067,6 +1074,27 @@ function recNow() {
   setStatus("「" + firstLine(lastText) + "」を録画しました。");
 }
 
+function renderRecChCounts(list) {
+  var counts = {};
+  var nums = [];
+  var other = 0;
+  var i, n;
+  for (i = 0; i < list.length; i++) {
+    n = recChNum(list[i]);
+    if (n > 0) {
+      if (!counts[n]) { counts[n] = 0; nums.push(n); }
+      counts[n]++;
+    } else {
+      other++;
+    }
+  }
+  nums.sort(function (a, b) { return a - b; });
+  var parts = [];
+  for (i = 0; i < nums.length; i++) { parts.push("CH" + nums[i] + "：" + counts[nums[i]] + "件"); }
+  if (other > 0) { parts.push("その他：" + other + "件"); }
+  el("recChCount").textContent = parts.length ? ("チャンネル別：" + parts.join(" ・ ")) : "";
+}
+
 function renderRecs() {
   var list = loadRecs();
   var box = el("recList");
@@ -1078,6 +1106,7 @@ function renderRecs() {
     el("recFilters").innerHTML = "";
     el("recHit").textContent = "";
     el("recCount").textContent = "録画 0件";
+    el("recChCount").textContent = "";
     recSortLabel();
     el("recSearchClearBtn").style.display = recQuery ? "inline-block" : "none";
     recFilter = 0;
@@ -1101,6 +1130,7 @@ function renderRecs() {
   } else {
     el("recCount").textContent = "録画 " + list.length + "件";
   }
+  renderRecChCounts(list);
   for (i = 0; i < order.length; i++) {
     (function (idx, item) {
       var wrap = document.createElement("div");

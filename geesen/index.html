@@ -151,6 +151,7 @@ margin: 0 4px 6px 0; border: 2px dashed #555580; border-radius: 50%; color: #667
 .stampMsg { color: #aab; font-size: 14px; margin: 4px 0 0 0;}
 .visitCalHead { font-size: 16px; font-weight: bold; color: #ffe95e; margin: 14px 0 2px 0;}
 .visitStreak { font-size: 15px; color: #ffb7e3; margin: 0 0 6px 0;}
+.visitMonthly { font-size: 14px; color: #9fc2ff; margin: 6px 0 0 0; line-height: 1.6;}
 .visitCal { width: 100%; border-collapse: collapse;}
 .visitCal th { font-size: 13px; color: #aab; padding: 4px 0; text-align: center;}
 .visitCal th.sun { color: #ff9f9f;}
@@ -204,6 +205,7 @@ margin: 0 4px 6px 0; border: 2px dashed #555580; border-radius: 50%; color: #667
 <div class="visitStreak" id="visitStreak"></div>
 <div class="visitCalNav"><button type="button" id="calPrevBtn">◀ 前月</button><button type="button" id="calThisBtn">今月</button><button type="button" id="calNextBtn">次月 ▶</button></div>
 <table class="visitCal" id="visitCal"></table>
+<div class="visitMonthly" id="visitMonthly"></div>
 </div>
 <button type="button" class="machine m-pink" data-p="p1">1. うらないマシン<small>今日の運勢をAIが占います</small></button>
 <button type="button" class="machine m-cyan" data-p="p2">2. AI店長<small>店長と雑談できます</small></button>
@@ -683,6 +685,24 @@ if (stamps[i].indexOf(prefix) === 0) monthCount++;
 el('visitCalHead').textContent = '📅 ' + y + '年' + (mo + 1) + '月　' + (isCurMonth ? '今月の来店：' : 'この月の来店：') + monthCount + '日';
 var streaks = computeStreaks(stamps);
 el('visitStreak').textContent = '🔥 連続来店 ' + streaks.cur + '日 ・ 最長 ' + streaks.best + '日';
+var mByMonth = {};
+for (var mi = 0; mi < stamps.length; mi++) {
+var mk = stamps[mi].substring(0, 7);
+if (!mByMonth[mk]) mByMonth[mk] = {};
+mByMonth[mk][stamps[mi]] = true;
+}
+var mKeys = [];
+for (var mk2 in mByMonth) { mKeys.push(mk2); }
+mKeys.sort();
+mKeys.reverse();
+var mParts = [];
+for (var mj = 0; mj < mKeys.length; mj++) {
+var mCnt = 0;
+for (var dk in mByMonth[mKeys[mj]]) { mCnt++; }
+var mp = mKeys[mj].split('-');
+mParts.push(parseInt(mp[0], 10) + '年' + parseInt(mp[1], 10) + '月 ' + mCnt + '日');
+}
+el('visitMonthly').textContent = mParts.length ? '🗓 月別まとめ：' + mParts.join(' ・ ') : '';
 var firstDay = new Date(y, mo, 1).getDay();
 var daysInMonth = new Date(y, mo + 1, 0).getDate();
 var wds = ['日', '月', '火', '水', '木', '金', '土'];

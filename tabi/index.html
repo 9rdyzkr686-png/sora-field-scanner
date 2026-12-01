@@ -81,6 +81,11 @@ display: block; width: 100%; font-size: 17px; padding: 14px; min-height: 52px; m
 border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4a1f; cursor: pointer;
 }
 .note { font-size: 13px; color: #97835e; margin-top: 14px; line-height: 1.6;}
+.favItem { border: 2px solid #d9c49a; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fffdf6;}
+.favItem .ft { font-size: 17px; font-weight: bold; color: #6b4a1f;}
+.favItem .fd { font-size: 13px; color: #97835e; margin-top: 2px;}
+.favBtns { margin-top: 8px;}
+.favBtns button { font-size: 15px; padding: 10px 14px; min-height: 44px; border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4a1f; cursor: pointer; margin-right: 8px;}
 </style>
 </head>
 <body>
@@ -120,6 +125,14 @@ border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4
 <div class="wxLine" id="cardWx"></div>
 <div class="body" id="cardBody"></div>
 <button class="copyBtn" id="copyBtn" onclick="copyAll()">📋 全文コピー</button>
+<button class="copyBtn" id="favBtn" onclick="saveFav()">⭐ このしおりをお気に入りに保存</button>
+<div class="status" id="favMsg"></div>
+</div>
+
+<div class="sec" id="favSec" style="display:none;">
+<h2>⭐ 保存したしおり</h2>
+<div id="favList"></div>
+<button class="copyBtn" id="favCopyBtn" onclick="copyFavs()">📋 保存したしおりを全部コピー</button>
 </div>
 
 <div class="note">※ しおりはAIが作る提案です。お店の営業時間や電車の時刻は、行く前に公式情報で確認してください。天気はOpen-Meteoの予報を使っています。</div>
@@ -135,6 +148,10 @@ var voiceOn = true;
 var busy = false;
 var timerId = null;
 var lastText = "";
+var lastBody = "";
+var lastDateStr = "";
+var lastHint = null;
+var FAV_KEY = "tabi6_favs_v1";
 
 function buildChips(boxId, items, current, blue, cbName) {
 var box = document.getElementById(boxId);
@@ -151,6 +168,91 @@ buildChips("daysChips", DAYSES, selDays, true, "pickDays");
 buildChips("paceChips", PACES, selPace, true, "pickPace");
 }
 function pickDest(v) { selDest = v; refreshChips();}
+function loadFavs() {
+try {
+var raw = localStorage.getItem(FAV_KEY);
+if (!raw) { return [];}
+var arr = JSON.parse(raw);
+if (arr && arr.length) { return arr;}
+} catch (e) {}
+return [];
+}
+function storeFavs(arr) {
+try { localStorage.setItem(FAV_KEY, JSON.stringify(arr));} catch (e) {}
+}
+function favTextOf(f) {
+return "\n" + f.date + "\n行き先：" + f.dest + "（" + f.days + "／" + f.pace + "）\n" + (f.wx? f.wx: "週末の天気：取得できませんでした") + "\n\n" + f.body;
+}
+function saveFav() {
+if (!lastBody) { return;}
+var arr = loadFavs();
+for (var i = 0; i < arr.length; i++) {
+if (arr[i].dest === selDest && arr[i].date === lastDateStr && arr[i].body === lastBody) {
+document.getElementById("favMsg").innerHTML = "このしおりは、もう保存されています";
+return;
+}
+}
+arr.unshift({ dest: selDest, days: selDays, pace: selPace, date: lastDateStr, wx: lastHint, body: lastBody});
+while (arr.length > 30) { arr.pop();}
+storeFavs(arr);
+renderFavs();
+document.getElementById("favMsg").innerHTML = "⭐ お気に入りに保存しました（下の「保存したしおり」から見られます）";
+}
+function renderFavs() {
+var arr = loadFavs();
+var sec = document.getElementById("favSec");
+if (!arr.length) { sec.style.display = "none"; return;}
+sec.style.display = "block";
+var html = "";
+for (var i = 0; i < arr.length; i++) {
+html += '<div class="favItem"><div class="ft">🧳 ' + arr[i].dest + 'の旅</div>';
+html += '<div class="fd">' + arr[i].date + '／' + arr[i].days + '／' + arr[i].pace + 'ペース</div>';
+html += '<div class="favBtns"><button onclick="viewFav(' + i + ')">見る</button>';
+html += '<button onclick="delFav(' + i + ')">削除</button></div></div>';
+}
+document.getElementById("favList").innerHTML = html;
+}
+function viewFav(i) {
+var arr = loadFavs();
+var f = arr[i];
+if (!f) { return;}
+document.getElementById("cardDate").innerHTML = f.date;
+document.getElementById("cardTitle").innerHTML = "🧳 " + f.dest + "の旅";
+document.getElementById("cardStyle").innerHTML = f.days + "／" + f.pace + "ペース";
+document.getElementById("cardWx").innerHTML = f.wx? ("🌤 " + f.wx): "🌤 週末の天気：取得できませんでした";
+var bodyBox = document.getElementById("cardBody");
+bodyBox.innerHTML = "";
+bodyBox.appendChild(document.createTextNode(f.body));
+document.getElementById("card").style.display = "block";
+lastText = favTextOf(f);
+lastBody = f.body;
+lastDateStr = f.date;
+lastHint = f.wx;
+document.getElementById("favMsg").innerHTML = "";
+document.getElementById("card").scrollIntoView();
+}
+function delFav(i) {
+var arr = loadFavs();
+if (i < 0 || i >= arr.length) { return;}
+arr.splice(i, 1);
+storeFavs(arr);
+renderFavs();
+}
+function copyFavs() {
+var arr = loadFavs();
+if (!arr.length) { return;}
+var text = "【TABI-6 保存したしおり】全" + arr.length + "件";
+for (var i = 0; i < arr.length; i++) { text += "\n＝＝＝＝＝" + favTextOf(arr[i]);}
+var ta = document.createElement("textarea");
+ta.value = text;
+ta.style.position = "fixed";
+ta.style.opacity = "0";
+document.body.appendChild(ta);
+ta.select();
+try { document.execCommand("copy"); setStatus("📋 保存したしおりをコピーしました");} catch (e) { setStatus("コピーできませんでした");}
+document.body.removeChild(ta);
+}
+
 function pickDays(v) { selDays = v; refreshChips();}
 function pickPace(v) { selPace = v; refreshChips();}
 
@@ -341,6 +443,10 @@ document.getElementById("cardBody").innerHTML = "";
 document.getElementById("cardBody").appendChild(document.createTextNode(body));
 document.getElementById("card").style.display = "block";
 lastText = "\n" + dateStr + "\n行き先：" + selDest + "（" + selDays + "／" + selPace + "）\n" + (hint? hint: "週末の天気：取得できませんでした") + "\n\n" + body;
+lastBody = body;
+lastDateStr = dateStr;
+lastHint = hint;
+document.getElementById("favMsg").innerHTML = "";
 document.getElementById("card").scrollIntoView();
 var lines = body.split("\n");
 var first = lines[0] || "";
@@ -363,6 +469,7 @@ document.body.removeChild(ta);
 }
 
 refreshChips();
+renderFavs();
 </script>
 </body>
 </html>
