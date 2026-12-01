@@ -373,6 +373,7 @@
   <div class="gallery" id="gallery"></div>
   <div class="gal-monthly" id="galMonthly"></div>
   <div class="gal-monthly" id="galYearly"></div>
+  <div class="gal-monthly" id="galWeekday"></div>
   <button type="button" class="gal-copy-btn" id="galCopyBtn">画廊の一覧をコピー</button>
   <div class="gal-copy-msg" id="galCopyMsg"></div>
   <div class="gal-note">絵は外部サービス（Pollinations）で表示しています。絵をタップすると、上の額縁に大きく表示します</div>
@@ -582,6 +583,43 @@ function renderYearly() {
   el.style.display = "block";
 }
 
+function renderWeekday() {
+  var el = document.getElementById("galWeekday");
+  if (!el) { return; }
+  if (galleryItems.length === 0) {
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  var i, dp, y, m, d, dt;
+  for (i = 0; i < galleryItems.length; i++) {
+    dp = (galleryItems[i].date ? String(galleryItems[i].date) : "").split("/");
+    if (dp.length < 3) { continue; }
+    y = parseInt(dp[0], 10);
+    m = parseInt(dp[1], 10);
+    d = parseInt(dp[2], 10);
+    if (isNaN(y) || y <= 0 || isNaN(m) || m < 1 || m > 12 || isNaN(d) || d < 1 || d > 31) { continue; }
+    dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+    counts[dt.getDay()]++;
+    valid++;
+  }
+  if (valid === 0) {
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var out = [];
+  for (i = 0; i < 7; i++) {
+    out.push(names[i] + " " + counts[i] + "点");
+  }
+  el.innerHTML = "曜日別：" + out.join(" ・ ");
+  el.style.display = "block";
+}
+
 var galSearchQuery = "";
 
 function galMatches(item) {
@@ -593,6 +631,7 @@ function galMatches(item) {
 function renderGallery() {
   renderMonthly();
   renderYearly();
+  renderWeekday();
   var box = document.getElementById("gallery");
   var info = document.getElementById("galSearchInfo");
   var html = "";

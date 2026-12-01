@@ -70,6 +70,7 @@ ul.headlines a { display: block; padding: 12px 2px; min-height: 48px; }
   <div class="status" id="favMsg">見出しの「保存」ボタンで、気になる記事をここに残せます（この端末の中だけに保存されます）。</div>
   <div class="status" id="favMonthly" style="display:none"></div>
   <div class="status" id="favYearly" style="display:none"></div>
+  <div class="status" id="favWeekday" style="display:none"></div>
   <div class="fav-search">
     <input type="text" id="favSearchInput" placeholder="保存した見出しを検索">
     <button id="favSearchClearBtn" type="button">消去</button>
@@ -368,6 +369,43 @@ function renderFavYearly(a) {
   el.style.display = "";
 }
 
+function renderFavWeekday(a) {
+  var el = document.getElementById("favWeekday");
+  if (!el) return;
+  if (!a || a.length === 0) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
+  }
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  for (var i = 0; i < a.length; i++) {
+    var d = a[i] && a[i].date ? String(a[i].date) : "";
+    var p = d.split("/");
+    if (p.length < 3) continue;
+    var y = parseInt(p[0], 10);
+    var m = parseInt(p[1], 10);
+    var dd = parseInt(p[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(dd) || y < 1000 || m < 1 || m > 12 || dd < 1 || dd > 31) continue;
+    var dt = new Date(y, m - 1, dd);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== dd) continue;
+    counts[dt.getDay()]++;
+    valid++;
+  }
+  if (valid === 0) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
+  }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var parts = [];
+  for (var j = 0; j < 7; j++) {
+    parts.push(names[j] + " " + counts[j] + "件");
+  }
+  el.textContent = "曜日別：" + parts.join(" ・ ");
+  el.style.display = "";
+}
+
 var favQuery = "";
 
 function favMatches(it) {
@@ -382,6 +420,7 @@ function renderFavs() {
   var a = loadFavs();
   renderFavMonthly(a);
   renderFavYearly(a);
+  renderFavWeekday(a);
   var info = document.getElementById("favSearchInfo");
   if (a.length === 0) {
     if (info) { info.style.display = "none"; info.textContent = ""; }

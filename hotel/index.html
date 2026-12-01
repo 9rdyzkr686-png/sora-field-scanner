@@ -54,6 +54,7 @@ button:active { background: #2c3a63; }
 .bfCatLine { font-size: 15px; line-height: 1.8; background: #0a1128; border: 1px solid #2c3a63; border-radius: 6px; padding: 9px 11px; margin-top: 8px; }
 #bfMonthly { font-size: 15px; line-height: 1.8; margin-top: 8px; color: #e8e2d0; }
 #bfYearly { font-size: 15px; line-height: 1.8; margin-top: 4px; color: #e8e2d0; }
+#bfWeekday { font-size: 15px; line-height: 1.8; margin-top: 4px; color: #e8e2d0; }
 #bfSearchRow { margin-top: 10px; }
 #bfSearchInput { width: 68%; font-size: 17px; padding: 9px 10px; box-sizing: border-box; background: #0a1128; color: #e8e2d0; border: 1px solid #2c3a63; border-radius: 6px; }
 #bfSearchClear { width: 29%; margin-left: 2%; }
@@ -117,6 +118,7 @@ button:active { background: #2c3a63; }
   <div id="bfCatStats"></div>
   <div id="bfMonthly"></div>
   <div id="bfYearly"></div>
+  <div id="bfWeekday"></div>
 </div>
 
 <hr class="goldline">
@@ -398,6 +400,7 @@ function bfRenderSaved() {
   $("bfCatStats").innerHTML = "";
   $("bfMonthly").innerHTML = "";
   $("bfYearly").innerHTML = "";
+  $("bfWeekday").innerHTML = "";
   var list = bfLoad();
   var q = bfSearchQuery.replace(/^\s+|\s+$/g, "");
   $("bfSearchRow").style.display = (list.length === 0) ? "none" : "block";
@@ -457,6 +460,7 @@ function bfRenderSaved() {
   bfRenderCatStats(list);
   bfRenderMonthly(list);
   bfRenderYearly(list);
+  bfRenderWeekday(list);
 }
 function bfRenderMonthly(list) {
   var box = $("bfMonthly");
@@ -536,6 +540,37 @@ function bfRenderYearly(list) {
   total += unknown;
   if (segs.length === 0) { return; }
   box.appendChild(document.createTextNode("年間：" + segs.join(" ・ ") + "（通算" + total + "回）"));
+}
+function bfRenderWeekday(list) {
+  var box = $("bfWeekday");
+  box.innerHTML = "";
+  if (!list || list.length === 0) { return; }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  for (var i = 0; i < list.length; i++) {
+    var ent = list[i];
+    if (!ent || typeof ent.date !== "string") { continue; }
+    var datePart = ent.date.split(" ")[0];
+    var parts = datePart.split("/");
+    if (parts.length < 3) { continue; }
+    if (parts[0].length !== 4 || isNaN(parseInt(parts[0], 10))) { continue; }
+    var y = parseInt(parts[0], 10);
+    var mo = parseInt(parts[1], 10);
+    var d = parseInt(parts[2], 10);
+    if (isNaN(mo) || isNaN(d)) { continue; }
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) { continue; }
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) { continue; }
+    counts[dt.getDay()]++;
+    valid++;
+  }
+  if (valid === 0) { return; }
+  var segs = [];
+  for (var k = 0; k < 7; k++) {
+    segs.push(names[k] + " " + counts[k] + "回");
+  }
+  box.appendChild(document.createTextNode("曜日別：" + segs.join(" ・ ")));
 }
 function bfCopyHistory() {
   var list = bfLoad();

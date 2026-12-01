@@ -159,6 +159,7 @@ margin-top: 10px;
 .goodMonthly { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
 .goodYearly { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
 .goodWeekday { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
+.goodStreak { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
 .goodSearchInfo { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6; min-height: 20px;}
 .foot { color: #5f74a8; font-size: 12px; margin-top: 24px; text-align: center;}
 </style>
@@ -217,6 +218,7 @@ margin-top: 10px;
 <div id="goodMonthly"></div>
 <div id="goodYearly"></div>
 <div id="goodWeekday"></div>
+<div id="goodStreak"></div>
 <button class="ghostBtn" id="btnGoodCopy">全文コピー</button>
 </div>
 
@@ -686,6 +688,50 @@ parts.push(names[j] + ' ' + counts[j] + '日');
 return '📅 曜日別まとめ：' + goodEsc(parts.join(' ・ '));
 }
 
+function goodStreakHtml(arr) {
+var seen = {};
+var days = [];
+for (var i = 0; i < arr.length; i++) {
+var d = String(arr[i].date);
+if (seen[d]) { continue;}
+var p = d.split('-');
+if (p.length !== 3) { continue;}
+var y = parseInt(p[0], 10);
+var m = parseInt(p[1], 10);
+var day = parseInt(p[2], 10);
+if (isNaN(y) || isNaN(m) || isNaN(day)) { continue;}
+var dt = new Date(y, m - 1, day);
+if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) { continue;}
+seen[d] = true;
+days.push(Math.round(dt.getTime() / 86400000));
+}
+if (days.length === 0) { return '';}
+days.sort(function (a, b) { return a - b;});
+var best = 1;
+var run = 1;
+for (var j = 1; j < days.length; j++) {
+if (days[j] - days[j - 1] === 1) { run++;} else { run = 1;}
+if (run > best) { best = run;}
+}
+var now = new Date();
+var todayNum = Math.round(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 86400000);
+var last = days[days.length - 1];
+var cur = 0;
+if (last === todayNum || last === todayNum - 1) {
+cur = 1;
+for (var k = days.length - 2; k >= 0; k--) {
+if (days[k + 1] - days[k] === 1) { cur++;} else { break;}
+}
+}
+if (last === todayNum) {
+return '🔥 連続記録：' + cur + '日（最長 ' + best + '日）';
+}
+if (last === todayNum - 1) {
+return '🔥 連続記録：昨日まで' + cur + '日連続（最長 ' + best + '日）';
+}
+return '🔥 連続記録：0日（最長 ' + best + '日）';
+}
+
 var goodQuery = '';
 
 function goodEntryMatches(e, q) {
@@ -706,12 +752,14 @@ box.innerHTML = '<div class="goodEmpty">まだ記録がありません。</div>'
 el('goodMonthly').innerHTML = '';
 el('goodYearly').innerHTML = '';
 el('goodWeekday').innerHTML = '';
+el('goodStreak').innerHTML = '';
 info.textContent = '';
 return;
 }
 el('goodMonthly').innerHTML = goodMonthlyHtml(arr);
 el('goodYearly').innerHTML = goodYearlyHtml(arr);
 el('goodWeekday').innerHTML = goodWeekdayHtml(arr);
+el('goodStreak').innerHTML = goodStreakHtml(arr);
 var qRaw = goodQuery.replace(/^\s+|\s+$/g, '');
 var q = qRaw.toLowerCase();
 var disp = [];

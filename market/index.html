@@ -129,6 +129,10 @@ footer { text-align:center; font-size:12px; color:#a3805a; margin-top:16px; line
   <h2>🗓 曜日別のまとめ</h2>
   <div id="pfWeekSummary"></div>
   </div>
+  <div id="pfMoneyBox" style="display:none">
+  <h2>💴 金額のまとめ</h2>
+  <div id="pfMoneySummary"></div>
+  </div>
   <h2>🏆 品目ごとの最安値</h2>
   <div id="pfBest"></div>
   <h2>📋 記録の一覧</h2>
@@ -619,6 +623,8 @@ function renderPrices() {
   var yearSum = el("pfYearSummary");
   var weekBox = el("pfWeekBox");
   var weekSum = el("pfWeekSummary");
+  var moneyBox = el("pfMoneyBox");
+  var moneySum = el("pfMoneySummary");
   var info = el("pfSearchInfo");
   if (info) { info.textContent = ""; }
   best.innerHTML = "";
@@ -630,6 +636,8 @@ function renderPrices() {
   yearBox.style.display = "none";
   weekSum.innerHTML = "";
   weekBox.style.display = "none";
+  moneySum.innerHTML = "";
+  moneyBox.style.display = "none";
   if (list.length === 0) {
     var e0 = document.createElement("p");
     e0.className = "empty";
@@ -761,6 +769,27 @@ function renderPrices() {
     wrow.textContent = "曜日別：" + wTexts.join(" ・ ");
     weekSum.appendChild(wrow);
     weekBox.style.display = "";
+  }
+  var aTotal = 0;
+  var aCount = 0;
+  var aMin = null;
+  var aMax = null;
+  var ai2, aPrice;
+  for (ai2 = 0; ai2 < list.length; ai2++) {
+    aPrice = parseFloat(list[ai2].price);
+    if (isNaN(aPrice)) { continue; }
+    aTotal += aPrice;
+    aCount++;
+    if (aMin === null || aPrice < aMin.price) { aMin = { name: list[ai2].name, price: aPrice }; }
+    if (aMax === null || aPrice > aMax.price) { aMax = { name: list[ai2].name, price: aPrice }; }
+  }
+  if (aCount > 0) {
+    var aAvg = Math.round(aTotal / aCount);
+    var arow = document.createElement("div");
+    arow.className = "bestLine";
+    arow.textContent = "金額：合計 " + aTotal + "円 ・ 平均 " + aAvg + "円 ・ 最安「" + aMin.name + "」" + aMin.price + "円 ・ 最高「" + aMax.name + "」" + aMax.price + "円";
+    moneySum.appendChild(arow);
+    moneyBox.style.display = "";
   }
   var order = [];
   var map = {};

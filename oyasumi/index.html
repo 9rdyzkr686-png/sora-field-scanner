@@ -255,6 +255,7 @@
   <h2>お気に入りの物語</h2>
   <p class="note">気に入った物語をこの端末の中に保存しておけます（最大20件）。一覧から選ぶと、もう一度表示できます。</p>
   <div id="storyFavList"></div>
+  <div class="dreamMonthly" id="storyFavMonthly"></div>
 
   <h2>雨音</h2>
   <button class="togglebtn" id="rainBtn">☔ 雨音をながす</button>
@@ -867,8 +868,46 @@ function favLabel(entry) {
   return t;
 }
 
+function favMonthKeyOf(entry) {
+  var p = String((entry && entry.date) || "").split("-");
+  if (p.length !== 3) { return null; }
+  if (!/^\d{4}$/.test(p[0])) { return null; }
+  var mo = parseInt(p[1], 10);
+  if (isNaN(mo) || mo < 1 || mo > 12) { return null; }
+  return p[0] + "-" + (mo < 10 ? "0" + mo : "" + mo);
+}
+
+function renderFavMonthly(arr) {
+  var box = document.getElementById("storyFavMonthly");
+  if (!box) { return; }
+  box.innerHTML = "";
+  if (!arr || arr.length === 0) { return; }
+  var counts = {};
+  var order = [];
+  var unknown = 0;
+  for (var i = 0; i < arr.length; i++) {
+    var key = favMonthKeyOf(arr[i]);
+    if (!key) { unknown = unknown + 1; continue; }
+    if (!counts[key]) { counts[key] = 0; order.push(key); }
+    counts[key] = counts[key] + 1;
+  }
+  order.sort();
+  order.reverse();
+  var parts = [];
+  for (var j = 0; j < order.length; j++) {
+    var kp = order[j].split("-");
+    parts.push(kp[0] + "年" + parseInt(kp[1], 10) + "月 " + counts[order[j]] + "編");
+  }
+  if (unknown > 0) { parts.push("日付不明 " + unknown + "編"); }
+  var row = document.createElement("div");
+  row.className = "dreamMonthlyRow";
+  row.appendChild(document.createTextNode("月別：" + parts.join(" ・ ") + "（通算" + arr.length + "編）"));
+  box.appendChild(row);
+}
+
 function renderFavStories() {
   var arr = favLoad();
+  renderFavMonthly(arr);
   var box = document.getElementById("storyFavList");
   box.innerHTML = "";
   if (arr.length === 0) {

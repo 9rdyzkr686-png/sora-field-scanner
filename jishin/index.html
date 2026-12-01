@@ -128,6 +128,7 @@
   <div id="feltMonthly" class="feltMonthly" style="display:none;"></div>
   <div id="feltYearly" class="feltMonthly" style="display:none;"></div>
   <div id="feltWeekday" class="feltMonthly" style="display:none;"></div>
+  <div id="feltLevelSum" class="feltMonthly" style="display:none;"></div>
   <div class="note">体感メモは個人の記録です。実際の地震情報は上の公式データで確認してください。</div>
 </div>
 
@@ -392,6 +393,35 @@ function renderFeltWeekday(a) {
   box.style.display = "";
 }
 
+function renderFeltLevel(a) {
+  var box = document.getElementById("feltLevelSum");
+  if (!box) { return; }
+  if (!a.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+  var order = ["弱い", "はっきり", "強い"];
+  var counts = { "弱い": 0, "はっきり": 0, "強い": 0 };
+  var other = 0;
+  for (var i = 0; i < a.length; i++) {
+    var e = a[i] || {};
+    var lv = e.lv || "";
+    if (lv === "弱い" || lv === "はっきり" || lv === "強い") {
+      counts[lv]++;
+    } else {
+      other++;
+    }
+  }
+  var parts = [];
+  for (var j = 0; j < order.length; j++) {
+    parts.push(order[j] + " " + counts[order[j]] + "件");
+  }
+  if (other > 0) {
+    parts.push("その他 " + other + "件");
+  }
+  var html = '<div class="feltMonth">レベル別まとめ</div>';
+  html += '<div class="feltMonth">レベル別：' + parts.join(" ・ ") + "（全" + a.length + "件）</div>";
+  box.innerHTML = html;
+  box.style.display = "";
+}
+
 function renderFelt() {
   var list = document.getElementById("feltList");
   var info = document.getElementById("feltSearchInfo");
@@ -401,6 +431,7 @@ function renderFelt() {
   renderFeltMonthly(a);
   renderFeltYearly(a);
   renderFeltWeekday(a);
+  renderFeltLevel(a);
   if (!a.length) {
     list.innerHTML = '<div class="note">まだ体感メモはありません。</div>';
     if (info) { info.innerHTML = ""; }

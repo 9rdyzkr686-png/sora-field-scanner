@@ -99,6 +99,13 @@
   #visitYearly { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
   #visitWeekday { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
   #visitStreak { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
+  #visitCopyBtn {
+    display: block; width: 100%; min-height: 48px; margin-top: 12px;
+    background: #8a5a28; color: #fff; border: 3px solid #6b3d14;
+    border-radius: 12px; font-size: 16px; font-weight: bold;
+  }
+  #visitCopyMsg { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 6px; line-height: 1.5; min-height: 20px; }
+  #visitCopyArea { width: 100%; box-sizing: border-box; font-size: 16px; margin-top: 6px; }
   .strip { font-size: 0; text-align: center; margin-top: 4px; }
   .vcell { display: inline-block; width: 7%; text-align: center; vertical-align: top; padding: 2px 0; }
   .vcell.today { background: #fff6df; border: 1px solid #b3854a; border-radius: 6px; }
@@ -157,6 +164,9 @@
     <div id="visitYearly"></div>
     <div id="visitWeekday"></div>
     <div id="visitStreak"></div>
+    <button id="visitCopyBtn" type="button">参拝記録をコピー</button>
+    <div id="visitCopyMsg"></div>
+    <textarea id="visitCopyArea" readonly style="display:none"></textarea>
   </div>
 
   <div class="foot">
@@ -445,6 +455,9 @@ var visitMonthly = document.getElementById('visitMonthly');
 var visitYearly = document.getElementById('visitYearly');
 var visitWeekday = document.getElementById('visitWeekday');
 var visitStreak = document.getElementById('visitStreak');
+var visitCopyBtn = document.getElementById('visitCopyBtn');
+var visitCopyMsg = document.getElementById('visitCopyMsg');
+var visitCopyArea = document.getElementById('visitCopyArea');
 
 function kamiDateStr(d) {
   var m = d.getMonth() + 1;
@@ -629,6 +642,43 @@ visitBtn.onclick = function () {
   visits.push(todayStr);
   saveVisits(visits);
   renderVisits('参拝しました。今日のひとこと：' + kamiTodayWord());
+};
+function visitDateLabel(ds) {
+  var p = String(ds).split('-');
+  if (p.length === 3) {
+    var y = parseInt(p[0], 10);
+    var m = parseInt(p[1], 10);
+    var d = parseInt(p[2], 10);
+    if (!isNaN(y) && !isNaN(m) && !isNaN(d)) return y + '年' + m + '月' + d + '日';
+  }
+  return String(ds);
+}
+function buildVisitsCopyText() {
+  var visits = loadVisits();
+  if (!visits.length) return '';
+  var sorted = visits.slice();
+  sorted.sort();
+  sorted.reverse();
+  var lines = ['KAMI-6 参拝記録（全' + visits.length + '日）'];
+  for (var i = 0; i < sorted.length; i++) {
+    lines.push(visitDateLabel(sorted[i]));
+  }
+  return lines.join('\n');
+}
+visitCopyBtn.onclick = function () {
+  var text = buildVisitsCopyText();
+  if (!text) {
+    visitCopyMsg.textContent = 'まだ参拝記録がありません。';
+    visitCopyArea.style.display = 'none';
+    return;
+  }
+  visitCopyArea.value = text;
+  visitCopyArea.style.display = 'block';
+  visitCopyArea.focus();
+  visitCopyArea.select();
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  visitCopyMsg.textContent = ok ? '参拝記録をコピーしました。' : '下の枠の文章が全選択されています。長押しでコピーしてください。';
 };
 renderVisits();
 </script>
