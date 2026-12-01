@@ -1239,6 +1239,35 @@ function copyObsLog() {
   }
   lines.push("");
   lines.push("ターゲット別：" + parts.join(" ・ "));
+  /* (849) コピー末尾に月別まとめを追加。数え方・並び・書式は画面の
+     renderObsMonthly と同じ（月キーの降順、「○年○月：○件」を全角空白で連結）。
+     検索で絞っても全件ベース。月が1つも取れない場合は行を付けない。 */
+  var months = [], mk, mfound;
+  for (j = 0; j < obsLog.length; j++) {
+    mk = (obsLog[j].date || "").substring(0, 7);
+    if (mk.length !== 7) continue;
+    mfound = -1;
+    for (k = 0; k < months.length; k++) {
+      if (months[k].key === mk) { mfound = k; break; }
+    }
+    if (mfound >= 0) { months[mfound].count++; }
+    else { months.push({ key: mk, count: 1 }); }
+  }
+  if (months.length > 0) {
+    months.sort(function (a, b) {
+      if (a.key < b.key) return 1;
+      if (a.key > b.key) return -1;
+      return 0;
+    });
+    var mparts = [], my, mmo;
+    for (j = 0; j < months.length; j++) {
+      my = months[j].key.substring(0, 4);
+      mmo = months[j].key.substring(5, 7);
+      if (mmo.charAt(0) === "0") mmo = mmo.substring(1);
+      mparts.push(my + "年" + mmo + "月：" + months[j].count + "件");
+    }
+    lines.push("月別まとめ：" + mparts.join("　"));
+  }
   var txt = lines.join("\n");
   var ok = false;
   try {

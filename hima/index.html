@@ -1502,11 +1502,9 @@ function renderMarkSummary(a) {
   box.innerHTML = text;
   box.style.display = '';
 }
-/* (803) ブックマークの種類別まとめ */
-function renderMarkKind(a) {
-  var box = el('markKind');
-  if (!box) { return; }
-  if (!a || a.length === 0) { box.style.display = 'none'; box.innerHTML = ''; return; }
+/* 種類別まとめのプレーンテキスト（画面表示とコピーで共用） */
+function markKindText(a) {
+  if (!a || a.length === 0) { return ''; }
   var counts = {}, order = [], i, k;
   for (i = 0; i < a.length; i++) {
     k = (a[i] && a[i].kind) ? String(a[i].kind) : '';
@@ -1522,7 +1520,14 @@ function renderMarkKind(a) {
   });
   var parts = [];
   for (i = 0; i < items.length; i++) { parts.push(items[i].name + ' ' + items[i].count + '件'); }
-  box.innerHTML = '種類別：' + parts.join(' ・ ');
+  return '種類別：' + parts.join(' ・ ');
+}
+/* (803) ブックマークの種類別まとめ */
+function renderMarkKind(a) {
+  var box = el('markKind');
+  if (!box) { return; }
+  if (!a || a.length === 0) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.innerHTML = markKindText(a);
   box.style.display = '';
 }
 function renderMarks() {
@@ -1575,6 +1580,12 @@ function copyMarks() {
       lines.push('（' + it.date + '）');
       lines.push(it.text);
     }
+  }
+  /* (850) コピー文の末尾に種類別集計を追加 */
+  var kindLine = markKindText(a);
+  if (kindLine) {
+    lines.push('');
+    lines.push(kindLine);
   }
   var ta = document.createElement('textarea');
   ta.value = lines.join('\n');

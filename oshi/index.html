@@ -1100,6 +1100,25 @@ function copyAllLives() {
     if (rows[i].v) parts.push(rows[i].v);
     lines.push(parts.join(" ・ "));
   }
+  var mcounts = {};
+  var mkeys = [];
+  for (i = 0; i < lives.length; i++) {
+    var mkey = String(lives[i].d || "").substring(0, 7);
+    if (mkey) {
+      if (!mcounts[mkey]) { mcounts[mkey] = 0; mkeys.push(mkey); }
+      mcounts[mkey]++;
+    }
+  }
+  mkeys.sort();
+  mkeys.reverse();
+  if (mkeys.length) {
+    lines.push("");
+    lines.push("【月別まとめ】");
+    for (i = 0; i < mkeys.length; i++) {
+      var mparts = mkeys[i].split("-");
+      lines.push(mparts[0] + "年" + parseInt(mparts[1], 10) + "月：" + mcounts[mkeys[i]] + "回");
+    }
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

@@ -1503,6 +1503,22 @@ function copyUnreadList() {
     L = LEGENDS[i];
     lines.push("・" + L.name + "（怖さ★" + L.fear + "・" + L.cat + "）");
   }
+  /* (851) 怖さ別の集計行：未読の話だけを対象に、お気に入りコピーの内訳（804）と同じ集計（怖さは降順） */
+  var cuFearCounts = {};
+  var cuFearLevels = [];
+  for (i = 0; i < LEGENDS.length; i++) {
+    if (marksData.read.indexOf(i) >= 0) { continue; }
+    L = LEGENDS[i];
+    if (!cuFearCounts[L.fear]) { cuFearCounts[L.fear] = 0; cuFearLevels.push(L.fear); }
+    cuFearCounts[L.fear]++;
+  }
+  cuFearLevels.sort(function (a, b) { return b - a; });
+  var cuFearParts = [];
+  var cuJ;
+  for (cuJ = 0; cuJ < cuFearLevels.length; cuJ++) {
+    cuFearParts.push("★" + cuFearLevels[cuJ] + " " + cuFearCounts[cuFearLevels[cuJ]] + "話");
+  }
+  lines.push("怖さ別（未読）：" + cuFearParts.join(" ・ "));
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

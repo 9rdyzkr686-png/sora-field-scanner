@@ -989,12 +989,10 @@ function renderQuizMonthly() {
   box.innerHTML = html;
 }
 
-/* (618) クイズ成績の年間まとめ：年ごとにプレイ回数と平均を、新しい年から表示。日付パースは月別まとめ（460）と同じ流儀 */
-function renderQuizYearly() {
-  var box = el("quizYearly");
-  if (!box) { return; }
+/* (618) クイズ成績の年間集計：年ごとにプレイ回数・平均を新しい年から並べた配列で返す。
+   画面表示（618）とコピー文（854）で同じ数字になるよう、集計だけを切り出した共通処理。日付パースは月別まとめ（460）と同じ流儀 */
+function quizYearlyData() {
   var list = loadQuizLog();
-  if (!list.length) { box.innerHTML = ""; return; }
   var years = {};
   var order = [];
   var i, y, mm, dstr, key;
@@ -1013,11 +1011,26 @@ function renderQuizYearly() {
   }
   order.sort();
   order.reverse();
-  var parts = [];
+  var out = [];
   for (i = 0; i < order.length; i++) {
     y = years[order[i]];
     var avg = Math.round((y.sum / y.count) * 10) / 10;
-    parts.push(order[i] + "年 " + y.count + "回（平均" + avg.toFixed(1) + "点）");
+    out.push({ label: order[i] + "年", count: y.count, avg: avg });
+  }
+  return out;
+}
+
+/* (618) クイズ成績の年間まとめ：年ごとにプレイ回数と平均を、新しい年から表示 */
+function renderQuizYearly() {
+  var box = el("quizYearly");
+  if (!box) { return; }
+  var list = loadQuizLog();
+  if (!list.length) { box.innerHTML = ""; return; }
+  var data = quizYearlyData();
+  var parts = [];
+  var i;
+  for (i = 0; i < data.length; i++) {
+    parts.push(data[i].label + " " + data[i].count + "回（平均" + data[i].avg.toFixed(1) + "点）");
   }
   box.innerHTML = parts.length ? ("年間：" + parts.join(" ・ ")) : "";
 }
@@ -1090,6 +1103,14 @@ function copyQuizLog() {
     for (i = 0; i < mdata.length; i++) {
       text += mdata[i].label + "：" + mdata[i].dayCount + "日 ・ 平均" + mdata[i].avg + "/" + QUIZ.length +
         " ・ ベスト" + mdata[i].best + "/" + QUIZ.length + "\n";
+    }
+  }
+  /* (854) 月別まとめの後に、年間まとめ（618）と同じ数字の集計行を追加 */
+  var ydata = quizYearlyData();
+  if (ydata.length) {
+    text += "【年間まとめ】\n";
+    for (i = 0; i < ydata.length; i++) {
+      text += ydata[i].label + "：" + ydata[i].count + "回 ・ 平均" + ydata[i].avg + "/" + QUIZ.length + "\n";
     }
   }
   var ta = document.createElement("textarea");

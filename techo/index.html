@@ -1104,6 +1104,23 @@ function tbCopyThanks(){
     var mk = md.getFullYear() + "-" + tbPad2(md.getMonth() + 1);
     lines.push(md.getFullYear() + "年" + (md.getMonth() + 1) + "月：" + (mcounts[mk] || 0) + "件");
   }
+  var ycounts = {}, yyr;
+  for (j = 0; j < tbThanks.length; j++){
+    if (tbThanks[j].date){
+      yyr = String(tbThanks[j].date).substring(0, 4);
+      ycounts[yyr] = (ycounts[yyr] || 0) + 1;
+    }
+  }
+  var ykeys = [];
+  for (yyr in ycounts){ if (ycounts.hasOwnProperty(yyr)) ykeys.push(yyr); }
+  ykeys.sort(); ykeys.reverse();
+  if (ykeys.length){
+    lines.push("");
+    lines.push("【年間集計】");
+    for (j = 0; j < ykeys.length; j++){
+      lines.push(ykeys[j] + "年：" + ycounts[ykeys[j]] + "件");
+    }
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.setAttribute("readonly", "readonly");

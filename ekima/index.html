@@ -1240,7 +1240,34 @@ function copyStamps() {
       lines.push(String(sorted[i]));
     }
   }
+  /* (856) 月別集計：日付文字列（YYYY-MM-DD）の年月部分で集計し、新しい月順に並べる */
+  var mCounts = {};
+  var mOrder = [];
+  var mi, mkey;
+  for (mi = 0; mi < stamps.length; mi++) {
+    parts = String(stamps[mi]).split("-");
+    if (parts.length !== 3) { continue; }
+    var my = parseInt(parts[0], 10);
+    var mm = parseInt(parts[1], 10);
+    var md = parseInt(parts[2], 10);
+    if (isNaN(my) || isNaN(mm) || isNaN(md)) { continue; }
+    var mdate = new Date(my, mm - 1, md);
+    if (mdate.getFullYear() !== my || mdate.getMonth() !== mm - 1 || mdate.getDate() !== md) { continue; }
+    mkey = parts[0] + "-" + pad2(mm);
+    if (!mCounts[mkey]) { mCounts[mkey] = 0; mOrder.push(mkey); }
+    mCounts[mkey]++;
+  }
+  mOrder.sort();
+  mOrder.reverse();
+  var mLines = [];
+  for (mi = 0; mi < mOrder.length; mi++) {
+    parts = mOrder[mi].split("-");
+    mLines.push(parseInt(parts[0], 10) + "年" + parseInt(parts[1], 10) + "月：" + mCounts[mOrder[mi]] + "日");
+  }
   var text = "EKIMA-6 スタンプ（全" + lines.length + "日）\n" + lines.join("\n");
+  if (mLines.length > 0) {
+    text += "\n\n月別まとめ\n" + mLines.join("\n");
+  }
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.style.position = "fixed";

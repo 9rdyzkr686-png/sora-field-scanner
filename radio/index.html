@@ -903,6 +903,26 @@ function buildHistoryCopyText() {
     parts.push(best + " " + counts[best] + "回");
   }
   lines.push("チャンネル別まとめ：" + parts.join(" ・ "));
+  var mcounts = {}, mkeys = [], munknown = 0;
+  for (var m = 0; m < arr.length; m++) {
+    var tp = (arr[m].t || "").split("/");
+    var yy = parseInt(tp[0], 10), mm = parseInt(tp[1], 10);
+    if (tp.length >= 2 && !isNaN(yy) && !isNaN(mm) && mm >= 1 && mm <= 12) {
+      var mkey = yy * 100 + mm;
+      if (!mcounts[mkey]) { mcounts[mkey] = 0; mkeys.push(mkey); }
+      mcounts[mkey]++;
+    } else {
+      munknown++;
+    }
+  }
+  mkeys.sort(function (x, y) { return y - x; });
+  var mparts = [];
+  for (var q = 0; q < mkeys.length; q++) {
+    var ky = Math.floor(mkeys[q] / 100), km = mkeys[q] % 100;
+    mparts.push(ky + "年" + km + "月 " + mcounts[mkeys[q]] + "回");
+  }
+  if (munknown > 0) mparts.push("日付不明 " + munknown + "回");
+  lines.push("月別：" + mparts.join(" ・ "));
   return lines.join("\n");
 }
 function copyRadioHistory() {
