@@ -767,6 +767,40 @@ out.push(mk2.substring(0, 4) + '年' + parseInt(mk2.substring(5, 7), 10) + '月�
 return out;
 }
 
+/* ---- おみくじ履歴コピー用の年間集計（画面の年間集計と同じ数え方） ---- */
+function fortuneHistoryYearlyLines(log) {
+var years = [];
+var byYear = {};
+for (var i = 0; i < log.length; i++) {
+if (!log[i] || typeof log[i].date !== 'string') { continue;}
+var y = log[i].date.substring(0, 4);
+if (!/^[0-9]{4}$/.test(y)) { continue;}
+var summary = (typeof log[i].summary === 'string') ? log[i].summary : '';
+var bar = summary.indexOf('｜');
+var rank = (bar >= 0) ? summary.substring(0, bar) : summary;
+rank = rank.replace(/^\s+|\s+$/g, '');
+if (!rank) { rank = '不明';}
+if (!byYear[y]) { byYear[y] = { counts: {}, order: [], total: 0 }; years.push(y);}
+var rec = byYear[y];
+if (!rec.counts[rank]) { rec.counts[rank] = 0; rec.order.push(rank);}
+rec.counts[rank]++;
+rec.total++;
+}
+years.sort();
+years.reverse();
+var out = [];
+for (var k = 0; k < years.length; k++) {
+var yr = years[k];
+var r2 = byYear[yr];
+var parts = [];
+for (var j = 0; j < r2.order.length; j++) {
+parts.push(r2.order[j] + r2.counts[r2.order[j]] + '回');
+}
+out.push(yr + '年：' + parts.join(' ・ ') + '（全' + r2.total + '回）');
+}
+return out;
+}
+
 /* ---- おみくじ履歴の全文コピー（検索で絞り込んでも常に全件） ---- */
 function copyFortuneHistory() {
 var st = document.getElementById('historyCopyStatus');
@@ -785,6 +819,10 @@ lines.push(date + ' ' + summary);
 var monthLines = fortuneHistoryMonthlyLines(log);
 for (var mi = 0; mi < monthLines.length; mi++) {
 lines.push(monthLines[mi]);
+}
+var yearLines = fortuneHistoryYearlyLines(log);
+for (var yi = 0; yi < yearLines.length; yi++) {
+lines.push(yearLines[yi]);
 }
 var text = lines.join('\n');
 var ta = document.createElement('textarea');

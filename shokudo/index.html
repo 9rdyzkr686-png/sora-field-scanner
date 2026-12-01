@@ -687,9 +687,8 @@ box.style.display = "";
 box.innerHTML = text;
 }
 
-function renderIppinMonthly(a) {
-var box = el("ippinMonthly");
-if (!a.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+function ippinMonthlyText(a) {
+if (!a.length) return "";
 var counts = {};
 var order = [];
 var unknown = 0;
@@ -719,9 +718,16 @@ var k = order[j];
 parts.push(k.substring(0, 4) + "年" + parseInt(k.substring(5, 7), 10) + "月 " + counts[k] + "品");
 }
 if (unknown > 0) parts.push("日付不明 " + unknown + "品");
-if (!parts.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+if (!parts.length) return "";
+return "月別：" + parts.join(" ・ ");
+}
+
+function renderIppinMonthly(a) {
+var box = el("ippinMonthly");
+var text = ippinMonthlyText(a);
+if (!text) { box.innerHTML = ""; box.style.display = "none"; return; }
 box.style.display = "";
-box.innerHTML = "月別：" + parts.join(" ・ ");
+box.innerHTML = text;
 }
 
 function renderIppinYearly(a) {
@@ -776,6 +782,8 @@ var text = "【SHOKUDO-6 今日の一品の履歴】\n";
 for (var i = 0; i < a.length; i++) {
 text += a[i].date.replace(/-/g, "/") + "：" + a[i].name + "\n";
 }
+var mt = ippinMonthlyText(a);
+if (mt) text += "\n" + mt + "\n";
 var ta = document.createElement("textarea");
 ta.value = text;
 ta.style.position = "absolute";

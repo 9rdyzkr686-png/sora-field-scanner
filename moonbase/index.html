@@ -703,6 +703,25 @@ el("evaCopyBtn").onclick = function() {
     lines.push(labels[keys[i]] + "：" + counts[keys[i]] + "回");
   }
   if (unknown > 0) lines.push("日付不明：" + unknown + "回");
+  var ycounts = {};
+  var ylabels = {};
+  var ykeys = [];
+  var yunknown = 0;
+  var yo;
+  for (i = 0; i < evaEntries.length; i++) {
+    yo = evaYearOf(evaEntries[i].t);
+    if (!yo) { yunknown++; continue; }
+    if (!ycounts[yo.key]) { ycounts[yo.key] = 0; ylabels[yo.key] = yo.label; ykeys.push(yo.key); }
+    ycounts[yo.key]++;
+  }
+  ykeys.sort(function (a, b) { return parseInt(b, 10) - parseInt(a, 10); });
+  lines.push("");
+  lines.push("年間まとめ");
+  for (i = 0; i < ykeys.length; i++) {
+    lines.push(ylabels[ykeys[i]] + "：" + ycounts[ykeys[i]] + "回");
+  }
+  if (yunknown > 0) lines.push("日付不明：" + yunknown + "回");
+  lines.push("通算：" + evaEntries.length + "回");
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

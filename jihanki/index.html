@@ -653,14 +653,8 @@ function renderYearlySummary(a) {
   row.appendChild(document.createTextNode('年間：' + parts.join(' ・ ') + '（通算' + a.length + '本）'));
   box.appendChild(row);
 }
-/* (624) 曜日別まとめ：履歴の日付（YYYY/MM/DD HH:MM）を split で数値化し、new Date(年, 月-1, 日) で
-   構築した日付と照合して曜日ごとに再計算する純表示処理。存在しない日付・解釈できないエントリは除外する。 */
-function renderWeekdaySummary(a) {
-  var box = el('histWeekday');
-  if (!box) { return; }
-  box.innerHTML = '';
-  if (a.length === 0) { return; }
-  var labels = ['日', '月', '火', '水', '木', '金', '土'];
+/* (862) 曜日別集計の共通計算：画面表示とコピー文で同じ数字になるよう集計だけを切り出した処理 */
+function weekdaySummaryData(a) {
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var valid = 0, i;
   for (i = 0; i < a.length; i++) {
@@ -674,7 +668,19 @@ function renderWeekdaySummary(a) {
     counts[dt.getDay()]++;
     valid++;
   }
-  if (valid === 0) { return; }
+  return { counts: counts, valid: valid };
+}
+/* (624) 曜日別まとめ：履歴の日付（YYYY/MM/DD HH:MM）を split で数値化し、new Date(年, 月-1, 日) で
+   構築した日付と照合して曜日ごとに再計算する純表示処理。存在しない日付・解釈できないエントリは除外する。 */
+function renderWeekdaySummary(a) {
+  var box = el('histWeekday');
+  if (!box) { return; }
+  box.innerHTML = '';
+  if (a.length === 0) { return; }
+  var labels = ['日', '月', '火', '水', '木', '金', '土'];
+  var data = weekdaySummaryData(a);
+  var counts = data.counts, i;
+  if (data.valid === 0) { return; }
   var parts = [];
   for (i = 0; i < 7; i++) { parts.push(labels[i] + ' ' + counts[i] + '件'); }
   var row = document.createElement('div');
@@ -830,6 +836,14 @@ function copyHistory() {
     var yParts = [];
     for (i = 0; i < yData.order.length; i++) { yParts.push(yData.order[i] + '年 ' + yData.years[yData.order[i]] + '本'); }
     lines.push('年間：' + yParts.join(' ・ ') + '（通算' + a.length + '本）');
+  }
+  /* (862) コピー末尾に曜日別集計を追加：画面の曜日別まとめと同じ共通計算（全件ベース）を使う */
+  var wData = weekdaySummaryData(a);
+  if (wData.valid > 0) {
+    var wLabels = ['日', '月', '火', '水', '木', '金', '土'];
+    var wParts = [];
+    for (i = 0; i < 7; i++) { wParts.push(wLabels[i] + ' ' + wData.counts[i] + '件'); }
+    lines.push('曜日別：' + wParts.join(' ・ '));
   }
   var ta = document.createElement('textarea');
   ta.value = lines.join('\n');

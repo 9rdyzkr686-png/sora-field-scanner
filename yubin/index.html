@@ -717,6 +717,25 @@ function buildLettersCopyText() {
     lines.push('');
     lines.push('月別（開封済み）：' + mParts.join(' ・ '));
   }
+  // 年間集計も開封済みの手紙だけを数える（未開封・未到着は件数にも含めない）。
+  var yCounts = {};
+  var yKeys = [];
+  var yUnknown = 0;
+  for (var q = 0; q < opened.length; q++) {
+    var yp = String(opened[q].openDate).split('/');
+    var yy = parseInt(yp[0], 10);
+    if (isNaN(yy)) { yUnknown++; continue; }
+    if (!yCounts[yy]) { yCounts[yy] = 0; yKeys.push(yy); }
+    yCounts[yy]++;
+  }
+  yKeys.sort(function (a, b) { return b - a; });
+  var yParts = [];
+  for (var r = 0; r < yKeys.length; r++) {
+    yParts.push(yKeys[r] + '年 ' + yCounts[yKeys[r]] + '通');
+  }
+  if (yUnknown > 0) { yParts.push('日付不明 ' + yUnknown + '通'); }
+  lines.push('');
+  lines.push('年間（開封済み）：' + (yParts.length ? yParts.join(' ・ ') : '―') + '（通算' + opened.length + '通）');
   return lines.join('\n');
 }
 function copyOpenedLetters() {

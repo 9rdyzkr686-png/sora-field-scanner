@@ -509,10 +509,7 @@ function bfRenderMonthly(list) {
   if (segs.length === 0) { return; }
   box.appendChild(document.createTextNode("月別：" + segs.join(" ・ ")));
 }
-function bfRenderYearly(list) {
-  var box = $("bfYearly");
-  box.innerHTML = "";
-  if (!list || list.length === 0) { return; }
+function bfYearlySegs(list) {
   var counts = {};
   var keys = [];
   var unknown = 0;
@@ -546,8 +543,15 @@ function bfRenderYearly(list) {
   }
   if (unknown > 0) { segs.push("日付不明 " + unknown + "回"); }
   total += unknown;
-  if (segs.length === 0) { return; }
-  box.appendChild(document.createTextNode("年間：" + segs.join(" ・ ") + "（通算" + total + "回）"));
+  return { segs: segs, total: total };
+}
+function bfRenderYearly(list) {
+  var box = $("bfYearly");
+  box.innerHTML = "";
+  if (!list || list.length === 0) { return; }
+  var r = bfYearlySegs(list);
+  if (r.segs.length === 0) { return; }
+  box.appendChild(document.createTextNode("年間：" + r.segs.join(" ・ ") + "（通算" + r.total + "回）"));
 }
 function bfRenderWeekday(list) {
   var box = $("bfWeekday");
@@ -638,6 +642,10 @@ function bfCopyHistory() {
   if (msegs.length > 0) {
     lines.push("");
     lines.push("月別：" + msegs.join(" ・ "));
+  }
+  var yres = bfYearlySegs(list);
+  if (yres.segs.length > 0) {
+    lines.push("年間：" + yres.segs.join(" ・ ") + "（通算" + yres.total + "回）");
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

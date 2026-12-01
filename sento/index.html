@@ -273,6 +273,8 @@
     <div class="status" id="thanksYearly"></div>
     <div class="status" id="thanksWeekday"></div>
     <div class="status" id="thanksSummary"></div>
+    <button type="button" class="subbtn" id="thanksCopyBtn" style="margin-top:10px;">ありがとう記録を全文コピー</button>
+    <div class="stamp" id="thanksCopyMsg"></div>
   </div>
 
   <!-- 今日の湯 -->
@@ -1395,6 +1397,45 @@ function renderThanksSummary() {
   if (!newest || !oldest) { box.textContent = ""; return; }
   box.textContent = "ありがとう：通算" + thanksTotal + "回 ・ 記録の最新 " + thanksDateLabelOf(newest) + " ・ 記録の最古 " + thanksDateLabelOf(oldest) + "（日付は日付つきの記録分だけです）";
 }
+/* ありがとう記録の全文コピー（通算はカウンターの値、日付一覧は日付つき記録分だけ。解釈できない日付は含めない） */
+function copyThanksAll() {
+  var msgEl = el("thanksCopyMsg");
+  var a = loadThanksLog();
+  var items = [];
+  for (var i = 0; i < a.length; i++) {
+    if (!a[i] || !a[i].date) continue;
+    var info = thanksDateInfoOf(a[i].date);
+    if (info) items.push(info);
+  }
+  if (items.length === 0) {
+    msgEl.textContent = "ありがとうの日付つき記録がまだありません。";
+    return;
+  }
+  items.sort(function (x, y) { return y.key - x.key; });
+  var lines = [];
+  lines.push("SENTO-6 ありがとう記録（通算" + thanksTotal + "回）");
+  lines.push("日付つき記録の一覧（" + items.length + "件分・日付が残っている分だけです）");
+  for (var j = 0; j < items.length; j++) {
+    lines.push(items[j].y + "年" + items[j].m + "月" + items[j].d + "日");
+  }
+  var text = lines.join("\n");
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { ta.setSelectionRange(0, text.length); } catch (e) {}
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+  msgEl.textContent = ok
+    ? "ありがとうの日付つき記録 " + items.length + "件分をコピーしました。"
+    : "コピーできませんでした。";
+}
+el("thanksCopyBtn").onclick = function () { copyThanksAll(); };
+
 el("thanksBtn").onclick = function () {
   thanksTotal++;
   saveThanks();

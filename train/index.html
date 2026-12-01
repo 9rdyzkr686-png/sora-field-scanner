@@ -675,13 +675,8 @@ function renderStoryMonthly(list) {
   box.style.display = "block";
   box.textContent = text;
 }
-function renderStoryYearly(list) {
-  var box = el("storyYearly");
-  if (!list.length) {
-    box.style.display = "none";
-    box.textContent = "";
-    return;
-  }
+function storyYearlyText(list) {
+  if (!list.length) { return ""; }
   var counts = {};
   var years = [];
   var unknown = 0;
@@ -706,8 +701,18 @@ function renderStoryYearly(list) {
     out.push(years[i] + "年 " + counts[years[i]] + "作");
   }
   if (unknown > 0) { out.push("日付不明 " + unknown + "作"); }
+  return "年間：" + out.join(" ・ ") + "（通算" + list.length + "作）";
+}
+function renderStoryYearly(list) {
+  var box = el("storyYearly");
+  var text = storyYearlyText(list);
+  if (!text) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
   box.style.display = "block";
-  box.textContent = "年間：" + out.join(" ・ ") + "（通算" + list.length + "作）";
+  box.textContent = text;
 }
 var WEEKDAY_NAMES = ["日", "月", "火", "水", "木", "金", "土"];
 function storyWeekdayOf(dstr) {
@@ -950,8 +955,11 @@ function copyStoryText(entry) {
   }
   var header = "【" + entry.title + "】（" + mlabel + "・" + (entry.mode === "day" ? "昼" : "夜行") + "）";
   var full = header + "\n\n" + storyBodyText(entry.text);
-  var monthly = storyMonthlyText(loadStories());
+  var allStories = loadStories();
+  var monthly = storyMonthlyText(allStories);
   if (monthly) { full += "\n\n" + monthly; }
+  var yearly = storyYearlyText(allStories);
+  if (yearly) { full += "\n\n" + yearly; }
   var ta = document.createElement("textarea");
   ta.value = full;
   ta.style.position = "fixed";

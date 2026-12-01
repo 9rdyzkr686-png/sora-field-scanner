@@ -554,14 +554,8 @@ function renderMemoMonthly(arr) {
   box.innerHTML = esc(text);
   box.style.display = "";
 }
-function renderMemoYearly(arr) {
-  var box = el("memoYearly");
-  if (!box) return;
-  if (!arr || arr.length === 0) {
-    box.innerHTML = "";
-    box.style.display = "none";
-    return;
-  }
+function memoYearlyText(arr) {
+  if (!arr || arr.length === 0) return "";
   var counts = {};
   var years = [];
   var unknown = 0;
@@ -582,12 +576,19 @@ function renderMemoYearly(arr) {
     parts.push(years[i] + "年 " + counts[years[i]] + "件");
   }
   if (unknown > 0) parts.push("日付不明 " + unknown + "件");
-  if (parts.length === 0) {
+  if (parts.length === 0) return "";
+  return "年間：" + parts.join(" ・ ") + "（通算" + arr.length + "件）";
+}
+function renderMemoYearly(arr) {
+  var box = el("memoYearly");
+  if (!box) return;
+  var text = memoYearlyText(arr);
+  if (!text) {
     box.innerHTML = "";
     box.style.display = "none";
     return;
   }
-  box.innerHTML = esc("年間：" + parts.join(" ・ ") + "（通算" + arr.length + "件）");
+  box.innerHTML = esc(text);
   box.style.display = "";
 }
 function memoWeekdayOf(dateStr) {
@@ -784,6 +785,11 @@ el("memoCopyBtn").onclick = function () {
   if (mtext) {
     lines.push("");
     lines.push(mtext);
+  }
+  var ytext = memoYearlyText(arr);
+  if (ytext) {
+    if (!mtext) lines.push("");
+    lines.push(ytext);
   }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");

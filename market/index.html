@@ -933,6 +933,27 @@ function copyPrices() {
   }
   if (cUnknown > 0) { cTexts.push("日付不明 " + cUnknown + "件"); }
   if (cTexts.length > 0) { lines.push("月別：" + cTexts.join(" ・ ")); }
+  var yMap = {};
+  var yKeys = [];
+  var yUnknown = 0;
+  var yi, yParts, yY;
+  for (yi = 0; yi < list.length; yi++) {
+    yParts = (list[yi].date || "").split("/");
+    yY = parseInt(yParts[0], 10);
+    if (yParts.length >= 1 && !isNaN(yY) && yY > 0) {
+      if (!yMap[yY]) { yMap[yY] = 0; yKeys.push(yY); }
+      yMap[yY]++;
+    } else {
+      yUnknown++;
+    }
+  }
+  yKeys.sort(function (a, b) { return b - a; });
+  var yTexts = [];
+  for (yi = 0; yi < yKeys.length; yi++) {
+    yTexts.push(yKeys[yi] + "年 " + yMap[yKeys[yi]] + "件");
+  }
+  if (yUnknown > 0) { yTexts.push("日付不明 " + yUnknown + "件"); }
+  if (yTexts.length > 0) { lines.push("年間：" + yTexts.join(" ・ ") + "（通算" + list.length + "件）"); }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";
