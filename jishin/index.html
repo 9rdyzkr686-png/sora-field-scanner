@@ -683,6 +683,38 @@ function feltWeekdayText(a) {
   return "曜日別：" + parts.join(" ・ ");
 }
 
+/* (1076) コピー文末尾の最頻レベル行：レベル別集計(831)と同じ数え方で
+   いちばん多いレベルを1行で返す。同数の場合はレベル別集計の並び順
+   （弱い→はっきり→強い→その他）で先のものを選ぶ。 */
+function feltTopLevelText(a) {
+  var order = ["弱い", "はっきり", "強い"];
+  var counts = { "弱い": 0, "はっきり": 0, "強い": 0 };
+  var other = 0;
+  for (var i = 0; i < a.length; i++) {
+    var e = a[i] || {};
+    var lv = e.lv || "";
+    if (lv === "弱い" || lv === "はっきり" || lv === "強い") {
+      counts[lv]++;
+    } else {
+      other++;
+    }
+  }
+  var best = "";
+  var bestCount = 0;
+  for (var j = 0; j < order.length; j++) {
+    if (counts[order[j]] > bestCount) {
+      best = order[j];
+      bestCount = counts[order[j]];
+    }
+  }
+  if (other > bestCount) {
+    best = "その他";
+    bestCount = other;
+  }
+  if (!best) { return ""; }
+  return "いちばん多いレベル：" + best + " " + bestCount + "件";
+}
+
 function buildFeltCopyText(a) {
   var lines = ["JISHIN-6 体感メモ（全" + a.length + "件）"];
   for (var i = 0; i < a.length; i++) {
@@ -695,6 +727,8 @@ function buildFeltCopyText(a) {
   lines.push(feltYearlyText(a));
   lines.push(feltSummaryText(a));
   lines.push(feltWeekdayText(a));
+  var topLevel = feltTopLevelText(a);
+  if (topLevel) { lines.push(topLevel); }
   return lines.join("\n");
 }
 

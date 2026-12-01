@@ -457,6 +457,7 @@ function renderYearList() {
   var end = new Date(now.getFullYear() + 1, now.getMonth(), now.getDate());
   var html = "";
   var d, startAge, endAge, kind, noonAge, trad, cls, mark, diffDays;
+  var fullCnt = 0, newCnt = 0;
   for (d = new Date(start.getTime()); d < end; d.setDate(d.getDate() + 1)) {
     startAge = moonAge(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0));
     endAge = startAge + 1;
@@ -464,6 +465,7 @@ function renderYearList() {
     if (startAge <= half && endAge >= half) kind = "🌕 満月";
     if (endAge >= SYNODIC) kind = "🌑 新月";
     if (!kind) continue;
+    if (kind === "🌕 満月") fullCnt++; else newCnt++;
     noonAge = moonAge(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0));
     trad = tradMoonFor(noonAge);
     diffDays = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - start.getTime()) / 86400000);
@@ -474,6 +476,7 @@ function renderYearList() {
       '<span class="p">' + trad.name + '</span>' +
       '<span class="mark">' + mark + '</span></div>';
   }
+  html += '<div style="font-size:15px; color:#c5cae9; margin-top:10px;">この12ヶ月間：満月 ' + fullCnt + '回 ・ 新月 ' + newCnt + '回</div>';
   document.getElementById("yearList").innerHTML = html;
 }
 

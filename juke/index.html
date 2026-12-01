@@ -1291,6 +1291,14 @@ function histYearlyText() {
     "（通算" + playHist.length + "回）";
 }
 
+function histTopGenreText() {
+  var items = genreSummaryItems();
+  if (!items.length) {
+    return "";
+  }
+  return "いちばん多いジャンル：" + items[0].genre + " " + items[0].count + "曲";
+}
+
 function buildPlayHistoryCopyText() {
   var lines = [];
   lines.push("JUKE-6 再生履歴（全" + playHist.length + "件）");
@@ -1305,6 +1313,7 @@ function buildPlayHistoryCopyText() {
   lines.push(histGenreText());
   lines.push(histMonthlyText());
   lines.push(histYearlyText());
+  lines.push(histTopGenreText());
   return lines.join("\n");
 }
 

@@ -453,6 +453,10 @@ function render(data) {
     if (wMidMin !== null) {
       wHtml += " ・ 最低気温の中央値 " + (Math.round(wMidMin * 10) / 10) + "℃";
     }
+    /* 今週の気温差（同じ取得済み daily だけから計算。追加リクエストはしない。
+       表示中の最高・最低（四捨五入後）の差で出すので、画面の数字と食い違わない） */
+    var wDiff = Math.round(wMax) - Math.round(wMin);
+    wHtml += "<br>今週の気温差：" + wDiff + "℃（最高 " + Math.round(wMax) + "℃ ・ 最低 " + Math.round(wMin) + "℃）";
   }
   document.getElementById("weekSummary").innerHTML = wHtml;
 

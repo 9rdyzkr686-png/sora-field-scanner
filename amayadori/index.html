@@ -954,6 +954,13 @@ function buildVisitCopyText(arr) {
       lines.push('🔥 連続記録：0日（最長 ' + stLongest + '日）');
     }
   }
+  if (wTotal > 0) {
+    var topWi = 0;
+    for (var twi = 1; twi < 7; twi++) {
+      if (wCounts[twi] > wCounts[topWi]) { topWi = twi; }
+    }
+    lines.push('いちばん雨やどりした曜日：' + wNames[topWi] + '曜 ' + wCounts[topWi] + '日');
+  }
   return lines.join('\n');
 }
 visitCopyBtn.onclick = function () {

@@ -90,6 +90,11 @@ textarea {
 #kanpaiMonth { font-size: 15px; color: #c9a06a; margin-top: 4px; }
 #kanpaiMonthly { font-size: 15px; color: #c9a06a; margin-top: 4px; line-height: 1.6; }
 #kanpaiYearly { font-size: 15px; color: #c9a06a; margin-top: 4px; line-height: 1.6; }
+.copyBtn {
+  width: 100%; margin-top: 12px; background: #3a2413; color: #ffd9a0; border: 2px solid #8a5a2b;
+  border-radius: 10px; font-size: 16px; padding: 12px; min-height: 48px; cursor: pointer;
+}
+#kanpaiCopyStatus { font-size: 14px; color: #c9a06a; margin-top: 6px; min-height: 20px; }
 </style>
 </head>
 <body>
@@ -113,6 +118,8 @@ textarea {
   <div id="kanpaiMonth">今月 0回 ・ 自己ベスト 0回</div>
   <div id="kanpaiMonthly"></div>
   <div id="kanpaiYearly"></div>
+  <button class="copyBtn" id="kanpaiCopyBtn" onclick="copyKanpai()">乾杯記録をコピー</button>
+  <div id="kanpaiCopyStatus"></div>
 </div>
 
 <div class="sectionTitle">■ お品書き（話題）</div>
@@ -480,6 +487,85 @@ function tapKanpai() {
   $("kanpaiLine").innerHTML = esc(line);
   renderKanpai();
   speak(line);
+}
+
+function buildKanpaiCopyText() {
+  var o = loadKanpai();
+  var keys = [];
+  var k;
+  for (k in o) {
+    if (o.hasOwnProperty(k) && (o[k] || 0) > 0) { keys.push(k); }
+  }
+  if (!keys.length) { return ""; }
+  keys.sort();
+  keys.reverse();
+  var lines = ["【SAKABA-6 乾杯記録】"];
+  var monthTotals = {};
+  var yearTotals = {};
+  var yearDays = {};
+  var i, parts, y, m, d, v;
+  for (i = 0; i < keys.length; i++) {
+    parts = keys[i].split("-");
+    if (parts.length !== 3) { continue; }
+    y = parseInt(parts[0], 10);
+    m = parseInt(parts[1], 10);
+    d = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d)) { continue; }
+    var dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+    v = o[keys[i]] || 0;
+    lines.push(m + "月" + d + "日：" + v + "回");
+    var mk = keys[i].substring(0, 7);
+    monthTotals[mk] = (monthTotals[mk] || 0) + v;
+    var yk = keys[i].substring(0, 4);
+    yearTotals[yk] = (yearTotals[yk] || 0) + v;
+    yearDays[yk] = (yearDays[yk] || 0) + 1;
+  }
+  if (lines.length < 2) { return ""; }
+  var mKeys = [];
+  for (k in monthTotals) {
+    if (monthTotals.hasOwnProperty(k)) { mKeys.push(k); }
+  }
+  mKeys.sort();
+  mKeys.reverse();
+  lines.push("月別まとめ");
+  for (i = 0; i < mKeys.length; i++) {
+    var mp = mKeys[i].split("-");
+    lines.push(parseInt(mp[0], 10) + "年" + parseInt(mp[1], 10) + "月 " + monthTotals[mKeys[i]] + "回");
+  }
+  var yKeys = [];
+  for (k in yearTotals) {
+    if (yearTotals.hasOwnProperty(k)) { yKeys.push(k); }
+  }
+  yKeys.sort();
+  yKeys.reverse();
+  var yParts = [];
+  for (i = 0; i < yKeys.length; i++) {
+    yParts.push(parseInt(yKeys[i], 10) + "年 " + yearTotals[yKeys[i]] + "回（" + (yearDays[yKeys[i]] || 0) + "日）");
+  }
+  lines.push("年間：" + yParts.join(" ・ "));
+  return lines.join("\n");
+}
+
+function copyKanpai() {
+  var status = $("kanpaiCopyStatus");
+  var text = buildKanpaiCopyText();
+  if (!text) {
+    status.innerHTML = "まだ乾杯の記録がありません。";
+    return;
+  }
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.top = "0";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+  status.innerHTML = ok ? "乾杯記録をコピーしました" : "コピーできませんでした";
 }
 
 renderKanpai();
