@@ -1249,6 +1249,8 @@
     if (yearlyLine) { if (!monthlyLine) { lines.push(""); } lines.push(yearlyLine); }
     var weekdayLine = namedexWeekdayText(list);
     if (weekdayLine) { if (!monthlyLine && !yearlyLine) { lines.push(""); } lines.push(weekdayLine); }
+    var summaryLine = namedexSummaryText(list);
+    if (summaryLine) { if (!monthlyLine && !yearlyLine && !weekdayLine) { lines.push(""); } lines.push(summaryLine); }
     if (copyNameDexText(lines.join("\n"))) {
       status.textContent = "名づけ図鑑をコピーしました（" + list.length + "体）。";
     } else {

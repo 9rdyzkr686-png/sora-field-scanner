@@ -1441,6 +1441,29 @@ mparts.push(myy + "年" + mmm + "月 " + mcounts[mkeys[q]] + "日");
 }
 text += "\n月別：" + mparts.join(" ・ ");
 }
+var ycounts = {};
+for (var yj = 0; yj < dates.length; yj++) {
+var yds = dates[yj];
+if (typeof yds === "string" && yds.length >= 7 && yds.charAt(4) === "-") {
+var ykey = yds.substring(0, 4);
+ycounts[ykey] = (ycounts[ykey] || 0) + 1;
+}
+}
+var ykeys = [];
+for (var yk in ycounts) {
+if (ycounts.hasOwnProperty(yk)) { ykeys.push(yk); }
+}
+ykeys.sort();
+ykeys.reverse();
+if (ykeys.length > 0) {
+var ytotal = 0;
+var yparts = [];
+for (var yq = 0; yq < ykeys.length; yq++) {
+ytotal = ytotal + ycounts[ykeys[yq]];
+yparts.push(ykeys[yq] + "年 " + ycounts[ykeys[yq]] + "日");
+}
+text += "\n年間：" + yparts.join(" ・ ") + "（通算" + ytotal + "日）";
+}
 var ta = document.createElement("textarea");
 ta.value = text;
 ta.style.position = "absolute";

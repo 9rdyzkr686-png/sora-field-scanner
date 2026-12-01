@@ -1432,6 +1432,20 @@ function copyThanksAll() {
     mparts.push(mkeys[n].substring(0, 4) + "年" + parseInt(mkeys[n].substring(5, 7), 10) + "月 " + mcounts[mkeys[n]] + "回");
   }
   if (mparts.length) lines.push("月別まとめ（日付つき記録分）：" + mparts.join(" ・ "));
+  var ycounts = {};
+  var ykeys = [];
+  for (var q = 0; q < items.length; q++) {
+    var yy = "" + items[q].y;
+    if (!ycounts[yy]) { ycounts[yy] = 0; ykeys.push(yy); }
+    ycounts[yy]++;
+  }
+  ykeys.sort();
+  ykeys.reverse();
+  var yparts = [];
+  for (var r = 0; r < ykeys.length; r++) {
+    yparts.push(ykeys[r] + "年 " + ycounts[ykeys[r]] + "回");
+  }
+  if (yparts.length) lines.push("年間まとめ（日付つき記録分）：" + yparts.join(" ・ "));
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

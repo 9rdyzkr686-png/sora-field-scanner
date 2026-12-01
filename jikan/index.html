@@ -1035,12 +1035,10 @@ function renderQuizYearly() {
   box.innerHTML = parts.length ? ("年間：" + parts.join(" ・ ")) : "";
 }
 
-/* (666) クイズ成績の曜日別まとめ：曜日ごとにプレイ回数と平均を、日曜始まりで7曜日すべて表示。日付パースは月別・年間まとめと同じ流儀で、実在しない日付は除外 */
-function renderQuizWeekday() {
-  var box = el("quizWeekday");
-  if (!box) { return; }
+/* (666) クイズ成績の曜日別集計：曜日ごとにプレイ回数と平均を、日曜始まりで7曜日すべて返す。
+   画面表示（666）とコピー文（948）で同じ数字になるよう、集計だけを切り出した共通処理。日付パースは月別・年間まとめと同じ流儀で、実在しない日付は除外 */
+function quizWeekdayData() {
   var list = loadQuizLog();
-  if (!list.length) { box.innerHTML = ""; return; }
   var names = ["日", "月", "火", "水", "木", "金", "土"];
   var sums = [0, 0, 0, 0, 0, 0, 0];
   var counts = [0, 0, 0, 0, 0, 0, 0];
@@ -1058,13 +1056,28 @@ function renderQuizWeekday() {
     sums[w] += list[i].score;
     counts[w] += 1;
   }
-  var parts = [];
+  var out = [];
   for (i = 0; i < 7; i++) {
-    if (counts[i] > 0) {
-      var avg = Math.round((sums[i] / counts[i]) * 10) / 10;
-      parts.push(names[i] + " " + counts[i] + "回（平均" + avg.toFixed(1) + "点）");
+    var avg = counts[i] > 0 ? (Math.round((sums[i] / counts[i]) * 10) / 10) : 0;
+    out.push({ name: names[i], count: counts[i], avg: avg });
+  }
+  return out;
+}
+
+/* (666) クイズ成績の曜日別まとめ：曜日ごとにプレイ回数と平均を、日曜始まりで7曜日すべて表示 */
+function renderQuizWeekday() {
+  var box = el("quizWeekday");
+  if (!box) { return; }
+  var list = loadQuizLog();
+  if (!list.length) { box.innerHTML = ""; return; }
+  var data = quizWeekdayData();
+  var parts = [];
+  var i;
+  for (i = 0; i < data.length; i++) {
+    if (data[i].count > 0) {
+      parts.push(data[i].name + " " + data[i].count + "回（平均" + data[i].avg.toFixed(1) + "点）");
     } else {
-      parts.push(names[i] + " 0回");
+      parts.push(data[i].name + " 0回");
     }
   }
   box.innerHTML = "曜日別：" + parts.join(" ・ ");
@@ -1113,6 +1126,18 @@ function copyQuizLog() {
       text += ydata[i].label + "：" + ydata[i].count + "回 ・ 平均" + ydata[i].avg + "/" + QUIZ.length + "\n";
     }
   }
+  /* (948) 年間まとめの後に、曜日別まとめ（666）と同じ数字の集計行を追加。画面と同じく日曜始まりで7曜日すべて並べる */
+  var wdata = quizWeekdayData();
+  var wparts = [];
+  for (i = 0; i < wdata.length; i++) {
+    if (wdata[i].count > 0) {
+      wparts.push(wdata[i].name + " " + wdata[i].count + "回（平均" + wdata[i].avg.toFixed(1) + "点）");
+    } else {
+      wparts.push(wdata[i].name + " 0回");
+    }
+  }
+  text += "【曜日別まとめ】\n";
+  text += "曜日別：" + wparts.join(" ・ ") + "\n";
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.setAttribute("readonly", "readonly");

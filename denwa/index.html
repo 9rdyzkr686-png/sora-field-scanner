@@ -741,6 +741,20 @@ function histYearlyText(list) {
   return "年間まとめ：" + parts.join(" ・ ") + "（通算" + list.length + "件）";
 }
 
+function histWeekdayText(list) {
+  if (!list || !list.length) { return ""; }
+  var counts = [0, 0, 0, 0, 0, 0, 0], names = ["日", "月", "火", "水", "木", "金", "土"], i, wv;
+  for (i = 0; i < list.length; i++) {
+    wv = histWeekdayOf(list[i].date);
+    if (wv >= 0) { counts[wv] = counts[wv] + 1; }
+  }
+  var parts = [];
+  for (i = 0; i < 7; i++) {
+    parts.push(names[i] + " " + counts[i] + "件");
+  }
+  return "曜日別：" + parts.join(" ・ ");
+}
+
 function copyHistory() {
   var msg = el("histCopyMsg");
   var list = loadHistory();
@@ -761,6 +775,8 @@ function copyHistory() {
   if (monLine) { lines.push(monLine); }
   var yrLine = histYearlyText(list);
   if (yrLine) { lines.push(yrLine); }
+  var wdLine = histWeekdayText(list);
+  if (wdLine) { lines.push(wdLine); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

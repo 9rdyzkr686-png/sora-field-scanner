@@ -2255,10 +2255,8 @@ function srFavAdd() {
   srFavRender();
 }
 /* (709) 川柳お気に入りの月別まとめ */
-function renderSrFavMonthly(list) {
-  var box = el('srFavMonthly');
-  if (!box) { return; }
-  if (!list || list.length === 0) { box.style.display = 'none'; box.innerHTML = ''; return; }
+function srFavMonthlyText(list) {
+  if (!list || list.length === 0) { return ''; }
   var counts = {}, keys = [], unknown = 0, i, p, y, m, key;
   for (i = 0; i < list.length; i++) {
     p = String((list[i] && list[i].date) || '').split('/');
@@ -2276,7 +2274,14 @@ function renderSrFavMonthly(list) {
     parts.push(y + '年' + m + '月 ' + counts[keys[i]] + '句');
   }
   if (unknown > 0) { parts.push('日付不明 ' + unknown + '句'); }
-  box.innerHTML = '月別：' + parts.join(' ・ ') + '（通算' + list.length + '句）';
+  return '月別：' + parts.join(' ・ ') + '（通算' + list.length + '句）';
+}
+function renderSrFavMonthly(list) {
+  var box = el('srFavMonthly');
+  if (!box) { return; }
+  var t = srFavMonthlyText(list);
+  if (!t) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.innerHTML = t;
   box.style.display = '';
 }
 /* (897) 川柳お気に入りの年間まとめ */
@@ -2358,6 +2363,9 @@ function srFavCopy() {
     if (list[i].date) { out += '（' + list[i].date + '）\n'; }
     out += '\n';
   }
+  /* (944) コピーへの月別集計 */
+  var mt = srFavMonthlyText(list);
+  if (mt) { out += mt + '\n'; }
   var ta = document.createElement('textarea');
   ta.value = out;
   ta.style.position = 'absolute';

@@ -941,6 +941,25 @@ function buildHistoryCopyText() {
   }
   if (yunknown > 0) yparts.push("日付不明 " + yunknown + "件");
   lines.push("年間：" + yparts.join(" ・ ") + "（通算" + arr.length + "件）");
+  var wcounts = [0, 0, 0, 0, 0, 0, 0];
+  for (var wi = 0; wi < arr.length; wi++) {
+    var wp = (arr[wi].t || "").split("/");
+    if (wp.length >= 3) {
+      var wy = parseInt(wp[0], 10), wm = parseInt(wp[1], 10), wd = parseInt(wp[2], 10);
+      if (!isNaN(wy) && !isNaN(wm) && !isNaN(wd) && wy > 0 && wm >= 1 && wm <= 12 && wd >= 1 && wd <= 31) {
+        var wdt = new Date(wy, wm - 1, wd);
+        if (wdt.getFullYear() === wy && wdt.getMonth() === wm - 1 && wdt.getDate() === wd) {
+          wcounts[wdt.getDay()]++;
+        }
+      }
+    }
+  }
+  var wnames = ["日", "月", "火", "水", "木", "金", "土"];
+  var wparts = [];
+  for (var wj = 0; wj < 7; wj++) {
+    wparts.push(wnames[wj] + " " + wcounts[wj] + "回");
+  }
+  lines.push("曜日別：" + wparts.join(" ・ "));
   return lines.join("\n");
 }
 function copyRadioHistory() {

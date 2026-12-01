@@ -1473,6 +1473,9 @@ function copyFavList() {
   }
   lines.push("怖さ別：" + cpFearParts.join(" ・ "));
   lines.push("カテゴリ別：" + cpCatParts.join(" ・ "));
+  /* (945) お気に入り率の行：全話（LEGENDS.length）に対する割合（整数%） */
+  var cpFavRate = Math.round(count / LEGENDS.length * 100);
+  lines.push("お気に入り率：" + cpFavRate + "%（" + count + "話／全" + LEGENDS.length + "話）");
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

@@ -1149,6 +1149,30 @@ function copyAllLives() {
     }
     if (yUnknown > 0) lines.push("日付不明：" + yUnknown + "回");
   }
+  var wcounts = [0, 0, 0, 0, 0, 0, 0];
+  var wvalid = 0;
+  for (i = 0; i < lives.length; i++) {
+    var wp = String(lives[i].d || "").split("-");
+    if (wp.length === 3) {
+      var wy = parseInt(wp[0], 10);
+      var wm = parseInt(wp[1], 10);
+      var wdd = parseInt(wp[2], 10);
+      if (!isNaN(wy) && !isNaN(wm) && !isNaN(wdd) && wm >= 1 && wm <= 12 && wdd >= 1 && wdd <= 31) {
+        var wdt = new Date(wy, wm - 1, wdd);
+        if (wdt.getFullYear() === wy && wdt.getMonth() === wm - 1 && wdt.getDate() === wdd) {
+          wcounts[wdt.getDay()]++;
+          wvalid++;
+        }
+      }
+    }
+  }
+  if (wvalid > 0) {
+    var wnames = ["日", "月", "火", "水", "木", "金", "土"];
+    var wparts = [];
+    for (var w = 0; w < 7; w++) wparts.push(wnames[w] + " " + wcounts[w] + "回");
+    lines.push("");
+    lines.push("曜日別：" + wparts.join(" ・ "));
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

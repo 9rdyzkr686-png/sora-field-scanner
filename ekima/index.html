@@ -1287,12 +1287,37 @@ function copyStamps() {
     yParts.push(yOrder[yi2] + "年 " + yCounts[yOrder[yi2]] + "日");
     yTotal += yCounts[yOrder[yi2]];
   }
+  /* (950) 曜日別集計：画面の曜日別まとめ（621）と同じ流儀で、日付文字列を分解して Date を構築し曜日を求める */
+  var wdNames2 = ["日", "月", "火", "水", "木", "金", "土"];
+  var wdCounts2 = [0, 0, 0, 0, 0, 0, 0];
+  var wdValid2 = 0;
+  var wi2, wparts2, wy2, wm3, wday2, wdate2;
+  for (wi2 = 0; wi2 < stamps.length; wi2++) {
+    wparts2 = String(stamps[wi2]).split("-");
+    if (wparts2.length !== 3) { continue; }
+    wy2 = parseInt(wparts2[0], 10);
+    wm3 = parseInt(wparts2[1], 10);
+    wday2 = parseInt(wparts2[2], 10);
+    if (isNaN(wy2) || isNaN(wm3) || isNaN(wday2)) { continue; }
+    wdate2 = new Date(wy2, wm3 - 1, wday2);
+    if (wdate2.getFullYear() !== wy2 || wdate2.getMonth() !== wm3 - 1 || wdate2.getDate() !== wday2) { continue; }
+    wdCounts2[wdate2.getDay()]++;
+    wdValid2++;
+  }
+  var wdParts2 = [];
+  var wj2;
+  for (wj2 = 0; wj2 < 7; wj2++) {
+    wdParts2.push(wdNames2[wj2] + " " + wdCounts2[wj2] + "日");
+  }
   var text = "EKIMA-6 スタンプ（全" + lines.length + "日）\n" + lines.join("\n");
   if (mLines.length > 0) {
     text += "\n\n月別まとめ\n" + mLines.join("\n");
   }
   if (yParts.length > 0) {
     text += "\n\n年間：" + yParts.join(" ・ ") + "（通算" + yTotal + "日）";
+  }
+  if (wdValid2 > 0) {
+    text += "\n\n曜日別：" + wdParts2.join(" ・ ");
   }
   var ta = document.createElement("textarea");
   ta.value = text;
