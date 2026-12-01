@@ -302,7 +302,18 @@ function copyAll() {
   var lines = [];
   var counts = [0, 0, 0];
   var i;
-  for (i = 0; i < SPOTS.length; i++) {
+  var order = [];
+  for (i = 0; i < SPOTS.length; i++) { order.push(i); }
+  if (sortMode === "state") {
+    order.sort(function (a, b) {
+      var ra = (stateOf(a) === 2) ? 0 : (stateOf(a) === 1) ? 1 : 2;
+      var rb = (stateOf(b) === 2) ? 0 : (stateOf(b) === 1) ? 1 : 2;
+      if (ra !== rb) { return ra - rb; }
+      return a - b;
+    });
+  }
+  for (var oi = 0; oi < order.length; oi++) {
+    i = order[oi];
     var st = stateOf(i);
     lines.push(SPOTS[i].name + "（" + labels[st] + "）");
     counts[st]++;

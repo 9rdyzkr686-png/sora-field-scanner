@@ -646,11 +646,7 @@ function renderDreamMonthly(arr) {
   }
 }
 
-function renderDreamYearly(arr) {
-  var box = document.getElementById("dreamYearly");
-  if (!box) { return; }
-  box.innerHTML = "";
-  if (!arr || arr.length === 0) { return; }
+function dreamYearlyText(arr) {
   var counts = {};
   var order = [];
   var total = 0;
@@ -663,16 +659,26 @@ function renderDreamYearly(arr) {
     counts[key] = counts[key] + 1;
     total = total + 1;
   }
-  if (order.length === 0) { return; }
+  if (order.length === 0) { return ""; }
   order.sort();
   order.reverse();
   var parts = [];
   for (var j = 0; j < order.length; j++) {
     parts.push(order[j] + "年 " + counts[order[j]] + "件");
   }
+  return "年間：" + parts.join(" ・ ") + "（通算" + total + "件）";
+}
+
+function renderDreamYearly(arr) {
+  var box = document.getElementById("dreamYearly");
+  if (!box) { return; }
+  box.innerHTML = "";
+  if (!arr || arr.length === 0) { return; }
+  var text = dreamYearlyText(arr);
+  if (!text) { return; }
   var row = document.createElement("div");
   row.className = "dreamMonthlyRow";
-  row.appendChild(document.createTextNode("年間：" + parts.join(" ・ ") + "（通算" + total + "件）"));
+  row.appendChild(document.createTextNode(text));
   box.appendChild(row);
 }
 
@@ -888,6 +894,10 @@ document.getElementById("dreamCopyBtn").onclick = function () {
   var monthly = dreamMonthlyLines(arr);
   if (monthly.length > 0) {
     out.push(monthly.join("\n"));
+  }
+  var yearly = dreamYearlyText(arr);
+  if (yearly) {
+    out.push(yearly);
   }
   var ta = document.createElement("textarea");
   ta.value = out.join("\n\n");

@@ -556,14 +556,7 @@ function renderMonthly() {
   el.style.display = "block";
 }
 
-function renderYearly() {
-  var el = document.getElementById("galYearly");
-  if (!el) { return; }
-  if (galleryItems.length === 0) {
-    el.style.display = "none";
-    el.innerHTML = "";
-    return;
-  }
+function yearlySegs() {
   var counts = {};
   var years = [];
   var unknown = 0;
@@ -585,7 +578,18 @@ function renderYearly() {
     out.push(years[i] + "年 " + counts[years[i]] + "点");
   }
   if (unknown > 0) { out.push("日付不明 " + unknown + "点"); }
-  el.innerHTML = "年間：" + out.join(" ・ ") + "（通算" + galleryItems.length + "点）";
+  return out;
+}
+
+function renderYearly() {
+  var el = document.getElementById("galYearly");
+  if (!el) { return; }
+  if (galleryItems.length === 0) {
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = "年間：" + yearlySegs().join(" ・ ") + "（通算" + galleryItems.length + "点）";
   el.style.display = "block";
 }
 
@@ -789,6 +793,7 @@ galCopyBtn.onclick = function () {
     lines.push("・" + galleryItems[i].title + "（" + galleryItems[i].date + "）");
   }
   lines.push("月別：" + monthlySegs().join(" ・ "));
+  lines.push("年間：" + yearlySegs().join(" ・ ") + "（通算" + galleryItems.length + "点）");
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

@@ -339,17 +339,20 @@ function render(data) {
   }
   document.getElementById("hourSummary").innerHTML = sumHtml;
 
-  /* 24時間の降水確率ピーク（上の表・バーと同じ12点だけから計算。追加リクエストはしない。
-     null は除外し、同値の場合は先に現れた時刻を採用する） */
+  /* 24時間の降水確率ピークと平均（上の表・バーと同じ12点だけから計算。追加リクエストはしない。
+     null は除外（平均の分母にも入れない）。ピークの同値の場合は先に現れた時刻を採用する） */
   var peakHtml = "";
   var peakP = null, peakH = "";
+  var sumP = 0, cntP = 0;
   for (i = 0; i < barPts.length; i++) {
     var bp = barPts[i].p;
     if (bp === null || bp === undefined) continue;
     if (peakP === null || bp > peakP) { peakP = bp; peakH = barPts[i].h; }
+    sumP += bp; cntP++;
   }
   if (peakP !== null) {
-    peakHtml = "この先24時間の降水確率：最大 " + Math.round(peakP) + "%（" + peakH + "）";
+    peakHtml = "この先24時間の降水確率：最大 " + Math.round(peakP) + "%（" + peakH + "）"
+      + " ・ 平均 " + Math.round(sumP / cntP) + "%";
   }
   document.getElementById("rainPeakSummary").innerHTML = peakHtml;
 

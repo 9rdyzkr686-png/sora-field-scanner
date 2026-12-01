@@ -431,7 +431,7 @@ function renderReadWeekday() {
   line.style.display = "block";
 }
 
-function renderReadYearly() {
+function readYearlyLineText() {
   var counts = {};
   var total = 0;
   var i, d, y;
@@ -443,12 +443,7 @@ function renderReadYearly() {
     counts[y] = (counts[y] || 0) + 1;
     total++;
   }
-  var line = el("readYearly");
-  if (total === 0) {
-    line.textContent = "";
-    line.style.display = "none";
-    return;
-  }
+  if (total === 0) { return ""; }
   var keys = [];
   var k;
   for (k in counts) { keys.push(k); }
@@ -459,7 +454,18 @@ function renderReadYearly() {
   for (j = 0; j < keys.length; j++) {
     parts.push(keys[j] + "年 " + counts[keys[j]] + "通");
   }
-  line.textContent = "読了の年間：" + parts.join(" ・ ");
+  return "読了の年間：" + parts.join(" ・ ");
+}
+
+function renderReadYearly() {
+  var line = el("readYearly");
+  var t = readYearlyLineText();
+  if (!t) {
+    line.textContent = "";
+    line.style.display = "none";
+    return;
+  }
+  line.textContent = t;
   line.style.display = "block";
 }
 
@@ -539,6 +545,11 @@ function buildReadCopyText() {
   if (mt) {
     lines.push("【月別まとめ】");
     lines.push(mt);
+  }
+  var yt = readYearlyLineText();
+  if (yt) {
+    lines.push("【年間まとめ】");
+    lines.push(yt);
   }
   return lines.join("\n");
 }

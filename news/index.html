@@ -452,14 +452,8 @@ function renderFavSummary(a) {
   el.style.display = "";
 }
 
-function renderFavSectionSum(a) {
-  var el = document.getElementById("favSectionSum");
-  if (!el) return;
-  if (!a || a.length === 0) {
-    el.style.display = "none";
-    el.textContent = "";
-    return;
-  }
+function favSectionText(a) {
+  if (!a || a.length === 0) return "";
   var counts = {};
   var order = [];
   for (var i = 0; i < a.length; i++) {
@@ -480,7 +474,19 @@ function renderFavSectionSum(a) {
   for (var k = 0; k < items.length; k++) {
     parts.push(items[k].name + " " + items[k].count + "件");
   }
-  el.textContent = "セクション別：" + parts.join(" ・ ");
+  return "セクション別：" + parts.join(" ・ ");
+}
+
+function renderFavSectionSum(a) {
+  var el = document.getElementById("favSectionSum");
+  if (!el) return;
+  var text = favSectionText(a);
+  if (!text) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
+  }
+  el.textContent = text;
   el.style.display = "";
 }
 
@@ -557,6 +563,8 @@ function copyFavs() {
   }
   var monthly = favMonthlyText(a);
   if (monthly) lines.push(monthly);
+  var section = favSectionText(a);
+  if (section) lines.push(section);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";

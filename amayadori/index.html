@@ -785,6 +785,28 @@ function buildVisitCopyText(arr) {
     lines.push('');
     lines.push('月別：' + mParts.join(' ・ '));
   }
+  var yCounts = {};
+  var yKeys = [];
+  var yTotal = 0;
+  for (var n = 0; n < arr.length; n++) {
+    var yKey = visitYmOf(arr[n]);
+    if (yKey) {
+      var yy = yKey.substring(0, 4);
+      if (!yCounts[yy]) { yCounts[yy] = 0; yKeys.push(yy); }
+      yCounts[yy] = yCounts[yy] + 1;
+      yTotal = yTotal + 1;
+    }
+  }
+  yKeys.sort();
+  yKeys.reverse();
+  if (yKeys.length > 0) {
+    var yParts = [];
+    for (var q = 0; q < yKeys.length; q++) {
+      yParts.push(yKeys[q] + '年 ' + yCounts[yKeys[q]] + '日');
+    }
+    if (mKeys.length === 0) { lines.push(''); }
+    lines.push('年間：' + yParts.join(' ・ ') + '（通算' + yTotal + '日）');
+  }
   return lines.join('\n');
 }
 visitCopyBtn.onclick = function () {
