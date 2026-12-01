@@ -245,6 +245,7 @@ background: #1a1a1a; color: #faf6ec; border: none; cursor: pointer;
 <div class="archive-count" id="archiveCount"></div>
 <div class="archive-count" id="archiveKindCount"></div>
 <div class="archive-count" id="archiveMonthCount"></div>
+<div class="archive-count" id="archiveYearCount"></div>
 <div id="archiveList"></div>
 </div>
 
@@ -892,10 +893,40 @@ if (unknown > 0) parts.push("日付不明 " + unknown + "件");
 mc.textContent = "月別：" + parts.join("・");
 }
 
+function archiveYearOf(dateStr) {
+var k = archiveMonthKey(dateStr);
+if (k < 0) return -1;
+return Math.floor(k / 100);
+}
+
+function renderArchiveYearCount(a) {
+var yc = el("archiveYearCount");
+if (!yc) return;
+if (!a || a.length === 0) { yc.textContent = ""; return; }
+var counts = {};
+var years = [];
+var unknown = 0;
+var i, y;
+for (i = 0; i < a.length; i++) {
+y = archiveYearOf(a[i].date);
+if (y < 0) { unknown++; continue; }
+if (!counts[y]) { counts[y] = 0; years.push(y); }
+counts[y]++;
+}
+years.sort(function (x, z) { return z - x; });
+var parts = [];
+for (i = 0; i < years.length; i++) {
+parts.push(years[i] + "年 " + counts[years[i]] + "件");
+}
+if (unknown > 0) parts.push("日付不明 " + unknown + "件");
+yc.textContent = "年間：" + parts.join("・") + "（通算" + a.length + "件）";
+}
+
 function renderArchive() {
 var a = loadArchive();
 renderArchiveKindCount(a);
 renderArchiveMonthCount(a);
+renderArchiveYearCount(a);
 var wrap = el("archiveList");
 wrap.innerHTML = "";
 var cnt = el("archiveCount");

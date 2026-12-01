@@ -128,6 +128,7 @@
   <div class="list" id="histBox"></div>
   <div class="note" id="histChSum"></div>
   <div class="note" id="histMonthSum"></div>
+  <div class="note" id="histYearSum"></div>
   <button type="button" class="toggle" id="histClearBtn">🗑 再生履歴を消す</button>
 
   <div class="footer">
@@ -738,6 +739,31 @@ function renderHistory() {
       }
       if (unknown > 0) mparts.push("日付不明 " + unknown + "回");
       msum.textContent = "月別：" + mparts.join(" ・ ");
+    }
+  }
+  var ysum = el("histYearSum");
+  if (ysum) {
+    if (!arr.length) {
+      ysum.textContent = "";
+    } else {
+      var ycounts = {}, ykeys = [], yunknown = 0;
+      for (var yi = 0; yi < arr.length; yi++) {
+        var yp = (arr[yi].t || "").split("/");
+        var yv = parseInt(yp[0], 10);
+        if (yp.length >= 1 && !isNaN(yv) && yv > 0) {
+          if (!ycounts[yv]) { ycounts[yv] = 0; ykeys.push(yv); }
+          ycounts[yv]++;
+        } else {
+          yunknown++;
+        }
+      }
+      ykeys.sort(function (x, z) { return z - x; });
+      var yparts = [];
+      for (var yr = 0; yr < ykeys.length; yr++) {
+        yparts.push(ykeys[yr] + "年 " + ycounts[ykeys[yr]] + "件");
+      }
+      if (yunknown > 0) yparts.push("日付不明 " + yunknown + "件");
+      ysum.textContent = "年間：" + yparts.join(" ・ ") + "（通算" + arr.length + "件）";
     }
   }
   var cb = el("histClearBtn");

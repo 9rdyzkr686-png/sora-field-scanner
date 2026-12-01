@@ -364,6 +364,7 @@
   <button id="favCopyBtn" type="button" style="width:100%;margin-bottom:4px;">お気に入り一覧をコピー</button>
   <p class="status" id="favCopyStatus"></p>
   <p class="readprogress" id="favBreakdown" style="font-size:14px;display:none;">お気に入りの内訳： ―</p>
+  <p class="readprogress" id="favFearRate" style="font-size:14px;display:none;">怖さ別お気に入り率： ―</p>
   <p class="filterlabel">地域で絞り込む（舞台・発祥とされる地域）</p>
   <div class="chips" id="regionBox"></div>
   <p class="filterlabel">年代で絞り込む（噂が広まった時代）</p>
@@ -934,6 +935,27 @@ function renderArchive() {
     }
     favBdEl.textContent = "お気に入りの内訳：怖さ " + favFearParts.join(" ・ ") + " ／ カテゴリ " + favCatParts.join(" ・ ");
     favBdEl.style.display = "";
+  }
+  var favRateEl = el("favFearRate");
+  if (favTotal === 0) {
+    favRateEl.style.display = "none";
+    favRateEl.textContent = "";
+  } else {
+    var favRateLevels = fearLevels.slice();
+    favRateLevels.sort(function (a, b) { return b - a; });
+    var favRateParts = [];
+    var frI;
+    var frLv;
+    var frFav;
+    var frPct;
+    for (frI = 0; frI < favRateLevels.length; frI++) {
+      frLv = favRateLevels[frI];
+      frFav = favFearCounts[frLv] || 0;
+      frPct = fearTotals[frLv] > 0 ? Math.round(frFav * 100 / fearTotals[frLv]) : 0;
+      favRateParts.push("★" + frLv + " " + frPct + "%（" + frFav + "/" + fearTotals[frLv] + "話）");
+    }
+    favRateEl.textContent = "怖さ別お気に入り率： " + favRateParts.join(" ・ ");
+    favRateEl.style.display = "";
   }
   var box = el("archiveBox");
   box.innerHTML = "";

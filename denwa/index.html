@@ -237,6 +237,7 @@
   <b>つうわ履歴</b>（タップで かけ直し）<br>
   <div id="histTop"></div>
   <div id="histMonthly"></div>
+  <div id="histYearly"></div>
   <div class="histsearchrow">
     <input type="text" id="histSearchInput" placeholder="番号・名前で検索">
     <button type="button" class="histsearchclear" id="histSearchClear">消去</button>
@@ -453,6 +454,15 @@ function histMonthKey(dstr) {
   return y + "-" + (m < 10 ? "0" : "") + m;
 }
 
+function histYearKey(dstr) {
+  if (!dstr) { return null; }
+  var p = String(dstr).split("/");
+  if (p.length < 1) { return null; }
+  var y = parseInt(p[0], 10);
+  if (isNaN(y)) { return null; }
+  return y;
+}
+
 var histSearchQuery = "";
 function histMatches(entry, q) {
   var needle = q.toLowerCase();
@@ -471,11 +481,13 @@ function renderHistory() {
   var box = el("histList");
   var top = el("histTop");
   var mon = el("histMonthly");
+  var yr = el("histYearly");
   var info = el("histSearchInfo");
   var list = loadHistory();
   box.innerHTML = "";
   if (top) { top.innerHTML = ""; }
   if (mon) { mon.innerHTML = ""; }
+  if (yr) { yr.innerHTML = ""; }
   if (info) { info.textContent = ""; }
   if (!list.length) {
     box.innerHTML = "まだ履歴がありません";
@@ -520,6 +532,24 @@ function renderHistory() {
         mparts.push(parseInt(mp[0], 10) + "年" + parseInt(mp[1], 10) + "月 " + mcounts[morder[j]] + "件");
       }
       mon.innerHTML = "月別まとめ：" + mparts.join(" ／ ");
+    }
+  }
+  if (yr) {
+    var ycounts = {}, yorder = [], yunknown = 0, yk, k;
+    for (k = 0; k < list.length; k++) {
+      yk = histYearKey(list[k].date);
+      if (yk === null) { yunknown = yunknown + 1; continue; }
+      if (ycounts[yk] === undefined) { ycounts[yk] = 0; yorder.push(yk); }
+      ycounts[yk] = ycounts[yk] + 1;
+    }
+    yorder.sort(function (a, b) { return b - a; });
+    if (yorder.length || yunknown) {
+      var yparts = [];
+      for (k = 0; k < yorder.length; k++) {
+        yparts.push(yorder[k] + "年 " + ycounts[yorder[k]] + "件");
+      }
+      if (yunknown) { yparts.push("日付不明 " + yunknown + "件"); }
+      yr.innerHTML = "年間まとめ：" + yparts.join(" ・ ") + "（通算" + list.length + "件）";
     }
   }
   var q = histSearchQuery.replace(/^\s+|\s+$/g, "");

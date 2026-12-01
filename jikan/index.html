@@ -275,6 +275,7 @@
   <div class="quizStats" id="quizStats"></div>
   <div class="quizMonthly" id="quizMonthly"></div>
   <div class="quizMonthly" id="quizBest"></div>
+  <div class="quizMonthly" id="quizYearly"></div>
   <button class="quizCopyBtn" id="quizCopyBtn" type="button">成績をコピー</button>
   <div class="quizCopyMsg" id="quizCopyMsg"></div>
   <div class="quizProg" id="quizProg">全5問。出来事が起きた年を3択で当ててください。</div>
@@ -904,6 +905,7 @@ function renderQuizStats() {
     box.innerHTML = "成績記録：まだありません。クイズを最後まで解くと、ここに成績が残ります。";
     renderQuizMonthly();
     renderQuizBest();
+    renderQuizYearly();
     return;
   }
   for (i = 0; i < list.length; i++) {
@@ -914,6 +916,7 @@ function renderQuizStats() {
     " ・ 通算プレイ" + list.length + "回";
   renderQuizMonthly();
   renderQuizBest();
+  renderQuizYearly();
 }
 
 /* (512) 年代クイズの最高記録：通算ベストと、それを出した日（同点なら一番新しい日）を表示 */
@@ -966,6 +969,39 @@ function renderQuizMonthly() {
       " ・ ベスト" + m.best + "/" + QUIZ.length + "<br>";
   }
   box.innerHTML = html;
+}
+
+/* (618) クイズ成績の年間まとめ：年ごとにプレイ回数と平均を、新しい年から表示。日付パースは月別まとめ（460）と同じ流儀 */
+function renderQuizYearly() {
+  var box = el("quizYearly");
+  if (!box) { return; }
+  var list = loadQuizLog();
+  if (!list.length) { box.innerHTML = ""; return; }
+  var years = {};
+  var order = [];
+  var i, y, mm, dstr, key;
+  for (i = 0; i < list.length; i++) {
+    dstr = String(list[i].date || "");
+    mm = dstr.match(/^(\d+)年(\d+)月(\d+)日/);
+    if (!mm) { continue; }
+    key = mm[1];
+    if (!years[key]) {
+      years[key] = { sum: 0, count: 0 };
+      order.push(key);
+    }
+    y = years[key];
+    y.sum += list[i].score;
+    y.count += 1;
+  }
+  order.sort();
+  order.reverse();
+  var parts = [];
+  for (i = 0; i < order.length; i++) {
+    y = years[order[i]];
+    var avg = Math.round((y.sum / y.count) * 10) / 10;
+    parts.push(order[i] + "年 " + y.count + "回（平均" + avg.toFixed(1) + "点）");
+  }
+  box.innerHTML = parts.length ? ("年間：" + parts.join(" ・ ")) : "";
 }
 
 function recordQuizResult() {

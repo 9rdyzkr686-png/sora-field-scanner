@@ -232,6 +232,7 @@
   <div class="stat" id="markMsg">読み物コーナーの各読み物にある「★ 保存」で、気に入った読み物をここに残せます（この端末の中だけに保存されます）。</div>
   <button type="button" id="markCopyBtn">ブックマークをコピー</button>
   <div class="stat" id="markMonthly" style="display:none"></div>
+  <div class="stat" id="markYearly" style="display:none"></div>
   <div id="markList"></div>
 </div>
 
@@ -1425,9 +1426,33 @@ function renderMarkMonthly(a) {
   box.innerHTML = '月別：' + parts.join(' ・ ');
   box.style.display = '';
 }
+/* (614) ブックマークの年間まとめ */
+function renderMarkYearly(a) {
+  var box = el('markYearly');
+  if (!box) { return; }
+  if (!a || a.length === 0) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  var counts = {}, keys = [], unknown = 0, i, p, y, m;
+  for (i = 0; i < a.length; i++) {
+    p = String((a[i] && a[i].date) || '').split('/');
+    y = parseInt(p[0], 10); m = parseInt(p[1], 10);
+    if (p.length >= 2 && !isNaN(y) && !isNaN(m) && m >= 1 && m <= 12) {
+      if (!counts[y]) { counts[y] = 0; keys.push(y); }
+      counts[y]++;
+    } else { unknown++; }
+  }
+  keys.sort(function (x, y2) { return y2 - x; });
+  var parts = [];
+  for (i = 0; i < keys.length; i++) {
+    parts.push(keys[i] + '年 ' + counts[keys[i]] + '件');
+  }
+  if (unknown > 0) { parts.push('日付不明 ' + unknown + '件'); }
+  box.innerHTML = '年間：' + parts.join(' ・ ') + '（通算' + a.length + '件）';
+  box.style.display = '';
+}
 function renderMarks() {
   var a = loadMarks(), box = el('markList'), html = '', i, it;
   renderMarkMonthly(a);
+  renderMarkYearly(a);
   if (a.length === 0) {
     box.innerHTML = '<div class="stat">（まだ保存した読み物はありません）</div>';
     return;

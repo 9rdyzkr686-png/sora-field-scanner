@@ -153,6 +153,7 @@
   }
   #sentSearchClearBtn { flex:0 0 76px; min-height:52px; font-size:16px; font-weight:bold; }
   #sentSearchStatus { font-size:13px; color:#a9bde0; min-height:18px; margin-bottom:6px; line-height:1.5; }
+  #sentMonthly { font-size:13px; color:#a9bde0; margin-bottom:8px; line-height:1.5; }
   .sentitem { border:1px dashed #7a5fd0; padding:8px; margin-bottom:8px; }
   body.sora .sentitem { border-color:#33ff66; }
   .sentdate { font-size:12px; color:#a9bde0; margin-bottom:4px; }
@@ -294,6 +295,7 @@
   </div>
   <div id="sentSearchStatus"></div>
   <div id="sentLogList"></div>
+  <div id="sentMonthly" style="display:none"></div>
   <div class="utilrow">
     <button type="button" id="sentLogCopyBtn">履歴を全文コピー</button>
   </div>
@@ -1460,8 +1462,68 @@ function loadSentLog() {
   } catch (e) {}
   return [];
 }
+/* ---- 伝言履歴の月別まとめ（全件ベース。検索の絞り込みには影響されない） ---- */
+function sentAllDigits(s) {
+  if (!s) return false;
+  var i;
+  for (i = 0; i < s.length; i++) {
+    var c = s.charAt(i);
+    if (c < "0" || c > "9") return false;
+  }
+  return true;
+}
+function sentMonthKey(dateStr) {
+  /* date は "YYYY-MM-DD HH:MM" 形式。文字列処理だけで年月を取り出す */
+  if (!dateStr || dateStr.length < 7) return -1;
+  if (dateStr.charAt(4) !== "-") return -1;
+  var ys = dateStr.substring(0, 4);
+  var ms = dateStr.substring(5, 7);
+  if (!sentAllDigits(ys) || !sentAllDigits(ms)) return -1;
+  var y = parseInt(ys, 10);
+  var m = parseInt(ms, 10);
+  if (m < 1 || m > 12) return -1;
+  return y * 100 + m;
+}
+function renderSentMonthly(log) {
+  var el = document.getElementById("sentMonthly");
+  if (!el) return;
+  if (!log || log.length === 0) {
+    el.innerHTML = "";
+    el.style.display = "none";
+    return;
+  }
+  var counts = {};
+  var unknown = 0;
+  var i;
+  for (i = 0; i < log.length; i++) {
+    var k = sentMonthKey(log[i].date || "");
+    if (k < 0) { unknown++; }
+    else { counts[k] = (counts[k] || 0) + 1; }
+  }
+  var keys = [];
+  var kk;
+  for (kk in counts) {
+    if (Object.prototype.hasOwnProperty.call(counts, kk)) keys.push(parseInt(kk, 10));
+  }
+  keys.sort(function (a, b) { return b - a; });
+  var parts = [];
+  for (i = 0; i < keys.length; i++) {
+    var y2 = Math.floor(keys[i] / 100);
+    var m2 = keys[i] - y2 * 100;
+    parts.push(y2 + "年" + m2 + "月 " + counts[keys[i]] + "件");
+  }
+  if (unknown > 0) parts.push("日付不明 " + unknown + "件");
+  if (parts.length === 0) {
+    el.innerHTML = "";
+    el.style.display = "none";
+    return;
+  }
+  el.innerHTML = "月別：" + parts.join(" ・ ");
+  el.style.display = "";
+}
 function renderSentLog() {
   var log = loadSentLog();
+  renderSentMonthly(log);
   /* キーワード検索（表示だけの絞り込み。伝言テキストだけを対象に部分一致） */
   var sentKwRaw = sentKeyword.replace(/^\s+|\s+$/g, "");
   var sentKw = sentKwRaw.toLowerCase();

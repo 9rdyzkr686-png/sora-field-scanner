@@ -59,6 +59,13 @@
   .trow.sel { border-color:#ffb000; background:rgba(50,32,0,.5); }
   .empty { font-size:15px; color:#9fe8b0; padding:8px 0; }
   .legend { font-size:14px; color:#9fe8b0; margin-bottom:8px; }
+  .searchrow { display:flex; gap:6px; margin-bottom:6px; }
+  #obsLogSearch {
+    flex:1 1 auto; min-width:0; min-height:48px; background:#021a08; color:#c8ffd6;
+    border:1px solid #33ff66; font-family:inherit; font-size:17px; padding:6px 8px;
+  }
+  #obsLogSearchClear { flex:0 0 auto; padding:6px 12px; }
+  body.night #obsLogSearch { background:#1a0302; color:#ffd6c8; border-color:#ff5040; }
   .hidden { display:none; }
   #reportText, #quizText { font-size:15px; line-height:1.7; color:#c8ffd6; white-space:pre-wrap; }
   footer { font-size:13px; color:#5f9a6c; margin-top:14px; line-height:1.6; }
@@ -214,6 +221,11 @@
   <div class="legend" id="obsLogMonthly"></div>
   <div class="legend" id="obsLogYearly"></div>
   <div class="legend" id="obsLogUnseen"></div>
+  <div class="searchrow">
+    <input type="text" id="obsLogSearch" placeholder="ターゲット名で検索" autocomplete="off">
+    <button type="button" class="small" id="obsLogSearchClear">消去</button>
+  </div>
+  <div class="legend" id="obsLogSearchInfo"></div>
   <div id="obsLogList"></div>
   <div class="btnrow" style="margin-top:8px;">
     <button type="button" class="small" id="obsLogCopy">ログをコピー</button>
@@ -918,6 +930,7 @@ function updateSeasonNote() {
 /* ---- observation log (localStorage rdr6_log_v1) ---- */
 var OBS_KEY = "rdr6_log_v1";
 var obsLog = [];
+var obsSearchQuery = "";
 function loadObs() {
   try {
     var raw = localStorage.getItem(OBS_KEY);
@@ -1057,20 +1070,42 @@ function renderObs() {
   var box = document.getElementById("obsLogList");
   if (!box) return;
   box.innerHTML = "";
+  var infoEl = document.getElementById("obsLogSearchInfo");
   if (obsLog.length === 0) {
+    if (infoEl) infoEl.textContent = "";
     var e = document.createElement("div");
     e.className = "empty";
     e.innerHTML = "まだ観測ログがありません。探知リストの項目をタップすると記録されます。";
     box.appendChild(e);
     return;
   }
-  var n = Math.min(obsLog.length, 10), j;
-  for (j = 0; j < n; j++) {
-    var row = document.createElement("div");
-    row.className = "trow";
-    row.innerHTML = "<span class=\"ds\">" + obsLog[j].date + "</span>　<span class=\"nm\">" + obsLog[j].name + "</span>";
-    box.appendChild(row);
+  var q = obsSearchQuery.replace(/^\s+|\s+$/g, "");
+  var j, shown = 0;
+  if (q === "") {
+    if (infoEl) infoEl.textContent = "";
+    var n = Math.min(obsLog.length, 10);
+    for (j = 0; j < n; j++) appendObsRow(box, j);
+    return;
   }
+  for (j = 0; j < obsLog.length; j++) {
+    if ((obsLog[j].name || "").indexOf(q) !== -1) {
+      appendObsRow(box, j);
+      shown++;
+    }
+  }
+  if (infoEl) infoEl.textContent = "『" + q + "』の検索：" + shown + "件（全" + obsLog.length + "件中）";
+  if (shown === 0) {
+    var ne = document.createElement("div");
+    ne.className = "empty";
+    ne.textContent = "『" + q + "』に一致する観測ログはありません。";
+    box.appendChild(ne);
+  }
+}
+function appendObsRow(box, j) {
+  var row = document.createElement("div");
+  row.className = "trow";
+  row.innerHTML = "<span class=\"ds\">" + obsLog[j].date + "</span>　<span class=\"nm\">" + obsLog[j].name + "</span>";
+  box.appendChild(row);
 }
 
 /* ---- observation log copy / clear ---- */
@@ -1109,6 +1144,21 @@ var obsCopyBtn = document.getElementById("obsLogCopy");
 if (obsCopyBtn) obsCopyBtn.onclick = copyObsLog;
 var obsClearBtn = document.getElementById("obsLogClear");
 if (obsClearBtn) obsClearBtn.onclick = clearObsLog;
+var obsSearchInput = document.getElementById("obsLogSearch");
+if (obsSearchInput) {
+  obsSearchInput.oninput = function () {
+    obsSearchQuery = obsSearchInput.value || "";
+    renderObs();
+  };
+}
+var obsSearchClearBtn = document.getElementById("obsLogSearchClear");
+if (obsSearchClearBtn) {
+  obsSearchClearBtn.onclick = function () {
+    obsSearchQuery = "";
+    if (obsSearchInput) obsSearchInput.value = "";
+    renderObs();
+  };
+}
 
 /* ---- dachshund silhouette blip for the seasonal target ---- */
 function drawDachshund(x, y, rgbStr, alpha) {

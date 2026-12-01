@@ -75,6 +75,7 @@ canvas { display: block; width: 100%; background: #000a10; border: 1px solid #0e
 .fav-search { float: left; width: 66%; min-height: 44px; font-size: 17px; padding: 6px 8px; background: #02141a; color: #eafff8; border: 1px solid #0e5a4a; box-sizing: border-box; }
 .fav-search-clear { float: right; width: 30%; min-height: 44px; font-size: 15px; margin: 0; }
 .fav-search-info { font-size: 13px; color: #ffb000; min-height: 18px; }
+.fav-monthly { font-size: 13px; color: #7fb8a8; }
 .planet-item { padding: 5px 0; border-bottom: 1px dashed #0e5a4a; font-size: 16px; }
 .planet-item:last-child { border-bottom: none; }
 .planet-dir { color: #7fb8a8; font-size: 14px; }
@@ -486,6 +487,7 @@ button:active { background: #33ff66; color: #000; }
     <button type="button" class="fav-search-clear" id="newsFavSearchClear">消去</button>
   </div>
   <div class="fav-search-info" id="newsFavSearchInfo"></div>
+  <div class="fav-monthly" id="newsFavMonthly"></div>
   <div id="newsFavList"></div>
   <div class="msg" id="newsFavMsg"></div>
   <button type="button" id="newsFavCopyBtn">保存したニュースをコピー COPY</button>
@@ -1025,11 +1027,53 @@ function newsFavMatches(it, q) {
   return t.indexOf(q.toLowerCase()) !== -1;
 }
 
+function renderNewsFavMonthly(a) {
+  var box = el("newsFavMonthly");
+  if (!box) return;
+  if (!a || a.length === 0) {
+    box.textContent = "";
+    box.style.display = "none";
+    return;
+  }
+  var counts = {};
+  var unknown = 0;
+  for (var i = 0; i < a.length; i++) {
+    var d = (a[i] && a[i].date) ? String(a[i].date) : "";
+    var parts = d.split("/");
+    var y = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10);
+    if (parts.length >= 2 && !isNaN(y) && !isNaN(m) && m >= 1 && m <= 12 && String(y).length === 4) {
+      var key = y * 100 + m;
+      counts[key] = (counts[key] || 0) + 1;
+    } else {
+      unknown++;
+    }
+  }
+  var keys = [];
+  for (var k in counts) { if (counts.hasOwnProperty(k)) keys.push(parseInt(k, 10)); }
+  keys.sort(function (x, y2) { return y2 - x; });
+  var parts2 = [];
+  for (var j = 0; j < keys.length; j++) {
+    var yy = Math.floor(keys[j] / 100);
+    var mm = keys[j] % 100;
+    parts2.push(yy + "年" + mm + "月 " + counts[keys[j]] + "件");
+  }
+  if (unknown > 0) parts2.push("日付不明 " + unknown + "件");
+  if (parts2.length === 0) {
+    box.textContent = "";
+    box.style.display = "none";
+    return;
+  }
+  box.textContent = "月別：" + parts2.join(" ・ ");
+  box.style.display = "";
+}
+
 function renderNewsFavs() {
   var list = el("newsFavList");
   if (!list) return;
   var info = el("newsFavSearchInfo");
   var a = loadNewsFavs();
+  renderNewsFavMonthly(a);
   if (a.length === 0) {
     if (info) info.textContent = "";
     list.innerHTML = '<div class="fav-empty">まだ保存したニュースはありません。見出しの「保存」ボタンで残せます。</div>';
