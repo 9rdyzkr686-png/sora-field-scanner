@@ -353,6 +353,8 @@ a { color: #ffd54f; }
     <div class="fav-empty" id="favEmpty">まだお気に入りがありません。曲がかかったら、レコードカードの★ボタンで登録できます。</div>
     <div id="favList"></div>
     <div class="genre-sum" id="favGenreSummary"></div>
+    <button class="hist-copy-btn" id="favCopyBtn" type="button">お気に入りの曲を全文コピー</button>
+    <div class="hist-copy-msg" id="favCopyMsg"></div>
   </div>
 
   <div class="sec-title">ジャンルを選んでください</div>
@@ -433,6 +435,8 @@ var favSearchInput = document.getElementById("favSearchInput");
 var favSearchClear = document.getElementById("favSearchClear");
 var favSearchInfo = document.getElementById("favSearchInfo");
 var favGenreSummary = document.getElementById("favGenreSummary");
+var favCopyBtn = document.getElementById("favCopyBtn");
+var favCopyMsg = document.getElementById("favCopyMsg");
 var favSearchQuery = "";
 var favs = [];
 var currentSong = null;
@@ -716,6 +720,89 @@ favSearchClear.onclick = function () {
   favSearchQuery = "";
   renderFavs();
 };
+
+/* (1118) お気に入りの曲の全文コピー：見出し＋各曲の行＋ジャンル別集計。
+   ジャンル別集計は画面のまとめ（renderFavGenreSummary）と同一の流儀：
+   検索で絞り込んでも常に全件から集計し、genre が空の曲は「不明」にまとめ、
+   件数の多い順（同数は初出順）に並べる。 */
+function favGenreText() {
+  var counts = {};
+  var order = [];
+  var i;
+  for (i = 0; i < favs.length; i++) {
+    var g = favs[i].genre;
+    if (!g) {
+      g = "不明";
+    }
+    if (!counts[g]) {
+      counts[g] = 0;
+      order.push(g);
+    }
+    counts[g]++;
+  }
+  var items = [];
+  for (i = 0; i < order.length; i++) {
+    items.push({ name: order[i], count: counts[order[i]], idx: i });
+  }
+  items.sort(function (x, y) {
+    if (y.count !== x.count) {
+      return y.count - x.count;
+    }
+    return x.idx - y.idx;
+  });
+  var parts = [];
+  for (i = 0; i < items.length; i++) {
+    parts.push(items[i].name + " " + items[i].count + "曲");
+  }
+  return "ジャンル別：" + parts.join(" ・ ");
+}
+
+function buildFavCopyText() {
+  var lines = [];
+  lines.push("JUKE-6 お気に入りの曲（全" + favs.length + "曲）");
+  var i;
+  var f;
+  for (i = 0; i < favs.length; i++) {
+    f = favs[i];
+    lines.push("♪ " + (f.title || "") + " / " +
+      (f.artist || "") + "（" + (f.genre || "不明") + "）");
+  }
+  lines.push("");
+  lines.push(favGenreText());
+  return lines.join("\n");
+}
+
+function copyFavs() {
+  if (!favs.length) {
+    if (favCopyMsg) {
+      favCopyMsg.textContent = "お気に入りの曲はまだありません。";
+    }
+    return;
+  }
+  var text = buildFavCopyText();
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  var ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch (e) {}
+  document.body.removeChild(ta);
+  if (favCopyMsg) {
+    favCopyMsg.textContent = ok ?
+      "コピーしました（全" + favs.length + "曲）。" :
+      "コピーできませんでした。";
+  }
+}
+
+if (favCopyBtn) {
+  favCopyBtn.onclick = copyFavs;
+}
 
 function showError(kind, httpStatus) {
   var msg;

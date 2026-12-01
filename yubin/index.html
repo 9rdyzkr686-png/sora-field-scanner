@@ -798,6 +798,22 @@ function buildLettersCopyText() {
   }
   lines.push('');
   lines.push('文字数（開封済み）：全' + opened.length + '通 合計' + cTotal + '文字 ・ 最長 ' + cLongest + '文字 ・ 最短 ' + cShortest + '文字');
+  // 最頻月も開封済みの手紙だけを数える（未開封・未到着は件数にも含めない）。
+  // 上の月別集計と同じ mCounts をそのまま使い、同数の場合は新しい月を選ぶ。
+  if (mKeys.length) {
+    var topM = null;
+    for (var w = 0; w < mKeys.length; w++) {
+      var tc = mCounts[mKeys[w]];
+      var tkey = tc.y * 100 + tc.m;
+      if (!topM || tc.n > topM.n || (tc.n === topM.n && tkey > topM.key)) {
+        topM = { key: tkey, y: tc.y, m: tc.m, n: tc.n };
+      }
+    }
+    if (topM) {
+      lines.push('');
+      lines.push('いちばん開いた月：' + topM.y + '年' + topM.m + '月 ' + topM.n + '通');
+    }
+  }
   return lines.join('\n');
 }
 function copyOpenedLetters() {

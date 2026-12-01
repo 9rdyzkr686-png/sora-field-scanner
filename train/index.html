@@ -769,6 +769,38 @@ function storyCharsText(list) {
     " ・ 最長「" + (longest.title || "無題") + "」" + (longest.text || "").length + "文字" +
     " ・ 最短「" + (shortest.title || "無題") + "」" + (shortest.text || "").length + "文字";
 }
+function storyTopMonthText(list) {
+  if (!list.length) { return ""; }
+  var counts = {};
+  var i, dstr, parts, y, m, key;
+  for (i = 0; i < list.length; i++) {
+    dstr = list[i].date || "";
+    parts = dstr.split(" ")[0].split("/");
+    y = 0;
+    m = 0;
+    if (parts.length >= 2) {
+      y = parseInt(parts[0], 10);
+      m = parseInt(parts[1], 10);
+    }
+    if (y > 0 && m >= 1 && m <= 12) {
+      key = y + "-" + (m < 10 ? "0" : "") + m;
+      if (!counts[key]) { counts[key] = 0; }
+      counts[key]++;
+    }
+  }
+  var bestKey = "";
+  var bestCount = 0;
+  for (key in counts) {
+    if (!counts.hasOwnProperty(key)) { continue; }
+    if (counts[key] > bestCount || (counts[key] === bestCount && key > bestKey)) {
+      bestKey = key;
+      bestCount = counts[key];
+    }
+  }
+  if (!bestKey) { return ""; }
+  var kp = bestKey.split("-");
+  return "いちばん書いた月：" + parseInt(kp[0], 10) + "年" + parseInt(kp[1], 10) + "月 " + bestCount + "編";
+}
 function renderStoryChars(list) {
   var box = el("storyChars");
   var text = storyCharsText(list);
@@ -982,6 +1014,8 @@ function copyStoryText(entry) {
   if (modeSum) { full += "\n\n" + modeSum; }
   var charsSum = storyCharsText(allStories);
   if (charsSum) { full += "\n\n" + charsSum; }
+  var topMonth = storyTopMonthText(allStories);
+  if (topMonth) { full += "\n\n" + topMonth; }
   var ta = document.createElement("textarea");
   ta.value = full;
   ta.style.position = "fixed";

@@ -780,6 +780,9 @@ el("evaCopyBtn").onclick = function() {
   }
   lines.push("");
   lines.push(sumLine);
+  if (aitems.length > 0) {
+    lines.push("いちばん多い活動：" + aitems[0].name + " " + aitems[0].count + "回");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";
