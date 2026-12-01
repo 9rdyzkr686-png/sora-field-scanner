@@ -1464,6 +1464,34 @@ yparts.push(ykeys[yq] + "年 " + ycounts[ykeys[yq]] + "日");
 }
 text += "\n年間：" + yparts.join(" ・ ") + "（通算" + ytotal + "日）";
 }
+var wcounts2 = [0, 0, 0, 0, 0, 0, 0];
+var wtotal2 = 0;
+for (var wj2 = 0; wj2 < dates.length; wj2++) {
+var wds2 = dates[wj2];
+if (typeof wds2 === "string") {
+var wparts2 = wds2.split("-");
+if (wparts2.length === 3) {
+var wyy2 = parseInt(wparts2[0], 10);
+var wmm2 = parseInt(wparts2[1], 10);
+var wdd2 = parseInt(wparts2[2], 10);
+if (!isNaN(wyy2) && !isNaN(wmm2) && !isNaN(wdd2)) {
+var wdt2 = new Date(wyy2, wmm2 - 1, wdd2);
+if (wdt2.getFullYear() === wyy2 && wdt2.getMonth() === wmm2 - 1 && wdt2.getDate() === wdd2) {
+wcounts2[wdt2.getDay()] = wcounts2[wdt2.getDay()] + 1;
+wtotal2 = wtotal2 + 1;
+}
+}
+}
+}
+}
+if (wtotal2 > 0) {
+var wnames2 = ["日", "月", "火", "水", "木", "金", "土"];
+var wparts3 = [];
+for (var wq2 = 0; wq2 < 7; wq2++) {
+wparts3.push(wnames2[wq2] + " " + wcounts2[wq2] + "日");
+}
+text += "\n曜日別：" + wparts3.join(" ・ ");
+}
 var ta = document.createElement("textarea");
 ta.value = text;
 ta.style.position = "absolute";

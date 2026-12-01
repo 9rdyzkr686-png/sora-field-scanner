@@ -1309,6 +1309,32 @@ function copyStamps() {
   for (wj2 = 0; wj2 < 7; wj2++) {
     wdParts2.push(wdNames2[wj2] + " " + wdCounts2[wj2] + "日");
   }
+  /* (1004) サマリー行：有効な日付の日数と最新・最古を集計する。検証は曜日別集計と同じ流儀 */
+  var sValid = 0;
+  var sMinObj = null;
+  var sMaxObj = null;
+  var si2, sparts2, sy2, sm3, sd3, sdate3, skey3;
+  for (si2 = 0; si2 < stamps.length; si2++) {
+    sparts2 = String(stamps[si2]).split("-");
+    if (sparts2.length !== 3) { continue; }
+    sy2 = parseInt(sparts2[0], 10);
+    sm3 = parseInt(sparts2[1], 10);
+    sd3 = parseInt(sparts2[2], 10);
+    if (isNaN(sy2) || isNaN(sm3) || isNaN(sd3)) { continue; }
+    sdate3 = new Date(sy2, sm3 - 1, sd3);
+    if (sdate3.getFullYear() !== sy2 || sdate3.getMonth() !== sm3 - 1 || sdate3.getDate() !== sd3) { continue; }
+    sValid++;
+    skey3 = sy2 * 10000 + sm3 * 100 + sd3;
+    if (sMinObj === null || skey3 < sMinObj.key) { sMinObj = { key: skey3, y: sy2, m: sm3, d: sd3 }; }
+    if (sMaxObj === null || skey3 > sMaxObj.key) { sMaxObj = { key: skey3, y: sy2, m: sm3, d: sd3 }; }
+  }
+  var sLine = "";
+  if (sValid > 0) {
+    var sWithYear = (sMaxObj.y !== sMinObj.y) || (sMaxObj.y !== new Date().getFullYear());
+    var sNewLabel = (sWithYear ? sMaxObj.y + "年" : "") + sMaxObj.m + "月" + sMaxObj.d + "日";
+    var sOldLabel = (sWithYear ? sMinObj.y + "年" : "") + sMinObj.m + "月" + sMinObj.d + "日";
+    sLine = "スタンプ：全" + sValid + "日 ・ 最新 " + sNewLabel + " ・ 最古 " + sOldLabel;
+  }
   var text = "EKIMA-6 スタンプ（全" + lines.length + "日）\n" + lines.join("\n");
   if (mLines.length > 0) {
     text += "\n\n月別まとめ\n" + mLines.join("\n");
@@ -1318,6 +1344,9 @@ function copyStamps() {
   }
   if (wdValid2 > 0) {
     text += "\n\n曜日別：" + wdParts2.join(" ・ ");
+  }
+  if (sLine !== "") {
+    text += "\n\n" + sLine;
   }
   var ta = document.createElement("textarea");
   ta.value = text;

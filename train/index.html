@@ -753,13 +753,8 @@ function renderStoryWeekday(list) {
   box.style.display = "block";
   box.textContent = text;
 }
-function renderStoryChars(list) {
-  var box = el("storyChars");
-  if (!list.length) {
-    box.style.display = "none";
-    box.textContent = "";
-    return;
-  }
+function storyCharsText(list) {
+  if (!list.length) { return ""; }
   var total = 0;
   var longest = null;
   var shortest = null;
@@ -770,10 +765,20 @@ function renderStoryChars(list) {
     if (longest === null || len > (longest.text || "").length) { longest = list[i]; }
     if (shortest === null || len < (shortest.text || "").length) { shortest = list[i]; }
   }
-  box.style.display = "block";
-  box.textContent = "文字数：全" + list.length + "編 合計" + total + "文字" +
+  return "文字数：全" + list.length + "編 合計" + total + "文字" +
     " ・ 最長「" + (longest.title || "無題") + "」" + (longest.text || "").length + "文字" +
     " ・ 最短「" + (shortest.title || "無題") + "」" + (shortest.text || "").length + "文字";
+}
+function renderStoryChars(list) {
+  var box = el("storyChars");
+  var text = storyCharsText(list);
+  if (!text) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
+  box.style.display = "block";
+  box.textContent = text;
 }
 function storyDayOf(dstr) {
   var parts = (dstr || "").split(" ")[0].split("/");
@@ -975,6 +980,8 @@ function copyStoryText(entry) {
   if (weekday) { full += "\n\n" + weekday; }
   var modeSum = storyModeText(allStories);
   if (modeSum) { full += "\n\n" + modeSum; }
+  var charsSum = storyCharsText(allStories);
+  if (charsSum) { full += "\n\n" + charsSum; }
   var ta = document.createElement("textarea");
   ta.value = full;
   ta.style.position = "fixed";

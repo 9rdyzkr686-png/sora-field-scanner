@@ -1173,6 +1173,27 @@ function copyAllLives() {
     lines.push("");
     lines.push("曜日別：" + wparts.join(" ・ "));
   }
+  var vcounts = {};
+  var vnames = [];
+  for (i = 0; i < lives.length; i++) {
+    var vname = String(lives[i].v || "");
+    if (vname === "") vname = "会場未入力";
+    if (!vcounts[vname]) { vcounts[vname] = 0; vnames.push(vname); }
+    vcounts[vname]++;
+  }
+  var vpairs = [];
+  for (i = 0; i < vnames.length; i++) {
+    vpairs.push([vnames[i], vcounts[vnames[i]]]);
+  }
+  vpairs.sort(function (a, b) { return b[1] - a[1]; });
+  var vparts = [];
+  for (i = 0; i < vpairs.length; i++) {
+    vparts.push(vpairs[i][0] + " " + vpairs[i][1] + "回");
+  }
+  if (vparts.length) {
+    lines.push("");
+    lines.push("会場別：" + vparts.join(" ・ "));
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

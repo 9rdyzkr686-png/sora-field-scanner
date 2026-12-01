@@ -763,6 +763,23 @@ el("evaCopyBtn").onclick = function() {
   }
   lines.push("");
   lines.push("活動別：" + aparts.join(" ・ "));
+  var snewest = null;
+  var soldest = null;
+  var sdt;
+  for (i = 0; i < evaEntries.length; i++) {
+    sdt = evaDateOf(evaEntries[i].t);
+    if (!sdt) continue;
+    if (!snewest || sdt.key > snewest.key) snewest = sdt;
+    if (!soldest || sdt.key < soldest.key) soldest = sdt;
+  }
+  var sumLine = "EVAログ：全" + evaEntries.length + "件";
+  if (snewest && soldest) {
+    var swithYear = (snewest.y !== soldest.y);
+    sumLine += " ・ 最新 " + (swithYear ? snewest.y + "年" : "") + snewest.m + "月" + snewest.day + "日";
+    sumLine += " ・ 最古 " + (swithYear ? soldest.y + "年" : "") + soldest.m + "月" + soldest.day + "日";
+  }
+  lines.push("");
+  lines.push(sumLine);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

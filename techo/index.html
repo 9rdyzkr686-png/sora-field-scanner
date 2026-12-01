@@ -1081,6 +1081,20 @@ function tbDelThanks(i){
   tbSave("techo6_thanks_v1", tbThanks);
   tbRenderThanks();
 }
+function tbThanksCharsText(){
+  var total = 0, maxLen = 0, minLen = null, i, len;
+  for (i = 0; i < tbThanks.length; i++){
+    len = (tbThanks[i].text || "").length;
+    total += len;
+    if (len > maxLen) maxLen = len;
+    if (len > 0 && (minLen === null || len < minLen)) minLen = len;
+  }
+  var text = "文字数：全" + tbThanks.length + "件 合計" + total + "文字";
+  if (minLen !== null){
+    text += " ・ 最長 " + maxLen + "文字 ・ 最短 " + minLen + "文字";
+  }
+  return text;
+}
 function tbCopyThanks(){
   var msg = tbEl("tbThanksCopyMsg");
   if (!tbThanks.length){
@@ -1142,6 +1156,7 @@ function tbCopyThanks(){
   }
   lines.push("");
   lines.push(tbThanksRangeText(new Date().getFullYear()));
+  lines.push(tbThanksCharsText());
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.setAttribute("readonly", "readonly");

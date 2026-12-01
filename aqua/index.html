@@ -692,14 +692,8 @@ function memoDateLabelOf(dateStr) {
   if (dk) return dk.m + "月" + dk.d + "日";
   return dateStr ? String(dateStr) : "";
 }
-function renderMemoChars(arr) {
-  var box = el("memoChars");
-  if (!box) return;
-  if (!arr || arr.length === 0) {
-    box.innerHTML = "";
-    box.style.display = "none";
-    return;
-  }
+function memoCharsText(arr) {
+  if (!arr || arr.length === 0) return "";
   var total = 0;
   var maxLen = -1;
   var minLen = -1;
@@ -715,6 +709,17 @@ function renderMemoChars(arr) {
   var text = "文字数：全" + arr.length + "件 合計" + total + "文字";
   text += " ・ 最長 " + memoDateLabelOf(maxDate) + " " + maxLen + "文字";
   text += " ・ 最短 " + memoDateLabelOf(minDate) + " " + minLen + "文字";
+  return text;
+}
+function renderMemoChars(arr) {
+  var box = el("memoChars");
+  if (!box) return;
+  var text = memoCharsText(arr);
+  if (!text) {
+    box.innerHTML = "";
+    box.style.display = "none";
+    return;
+  }
   box.innerHTML = esc(text);
   box.style.display = "";
 }
@@ -806,6 +811,11 @@ el("memoCopyBtn").onclick = function () {
   if (stext) {
     if (!mtext && !ytext && !wtext) lines.push("");
     lines.push(stext);
+  }
+  var ctext = memoCharsText(arr);
+  if (ctext) {
+    if (!mtext && !ytext && !wtext && !stext) lines.push("");
+    lines.push(ctext);
   }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");

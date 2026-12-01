@@ -855,6 +855,14 @@ function copyHistory() {
   if (rText) { lines.push(rText); }
   /* (956) コピー末尾に最頻購入商品行を追加：画面の商品別集計と同じ共通計算（全件ベース）の先頭が最も多く買った商品 */
   if (pItems.length > 0) { lines.push('いちばん買った商品：' + pItems[0].name + ' ' + pItems[0].count + '本'); }
+  /* (1009) コピー末尾に最少購入商品行を追加：商品別集計と同じ共通計算（全件ベース）から本数が最小の商品（同数は初出順）を選ぶ。買った商品の種類が1種類だけのときは追加しない */
+  if (pItems.length > 1) {
+    var least = pItems[0];
+    for (i = 1; i < pItems.length; i++) {
+      if (pItems[i].count < least.count || (pItems[i].count === least.count && pItems[i].idx < least.idx)) { least = pItems[i]; }
+    }
+    lines.push('いちばん買っていない商品：' + least.name + ' ' + least.count + '本');
+  }
   var ta = document.createElement('textarea');
   ta.value = lines.join('\n');
   ta.style.position = 'absolute';

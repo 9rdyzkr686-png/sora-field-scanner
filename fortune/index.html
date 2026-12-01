@@ -605,10 +605,9 @@ parts.push(escapeHtml(order[j]) + counts[order[j]] + '回');
 el.innerHTML = '<div class="hmonth">ランク別：' + parts.join(' ・ ') + '（全' + total + '回）</div>';
 }
 
-function renderFortuneTotalSummary(log) {
-var el = document.getElementById('historyTotalSummary');
-if (!el) { return;}
-if (!log.length) { el.innerHTML = ''; return;}
+/* ---- おみくじ履歴のサマリー行（画面表示とコピーで共用） ---- */
+function fortuneHistoryTotalLines(log) {
+if (!log.length) { return [];}
 var total = log.length;
 var newest = null;
 var oldest = null;
@@ -635,7 +634,15 @@ return (withYear ? (r.y + '年') : '') + r.m + '月' + r.d + '日';
 };
 text += ' ・ 最新 ' + fmt(newest) + ' ・ 最古 ' + fmt(oldest);
 }
-el.innerHTML = '<div class="hmonth">' + text + '</div>';
+return [text];
+}
+
+function renderFortuneTotalSummary(log) {
+var el = document.getElementById('historyTotalSummary');
+if (!el) { return;}
+var lines = fortuneHistoryTotalLines(log);
+if (!lines.length) { el.innerHTML = ''; return;}
+el.innerHTML = '<div class="hmonth">' + lines[0] + '</div>';
 }
 
 function renderFortuneCharSummary(log) {
@@ -891,6 +898,10 @@ lines.push(weekdayLines[wi]);
 var rankLines = fortuneHistoryRankLines(log);
 for (var ri = 0; ri < rankLines.length; ri++) {
 lines.push(rankLines[ri]);
+}
+var totalLines = fortuneHistoryTotalLines(log);
+for (var ti = 0; ti < totalLines.length; ti++) {
+lines.push(totalLines[ti]);
 }
 var text = lines.join('\n');
 var ta = document.createElement('textarea');
