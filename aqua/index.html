@@ -778,6 +778,26 @@ function memoTopMonthText(arr) {
   }
   return "いちばん書いた月：" + counts[best].label + " " + counts[best].n + "件";
 }
+function memoTopWeekdayText(arr) {
+  if (!arr || arr.length === 0) return "";
+  var WD = ["日", "月", "火", "水", "木", "金", "土"];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  var i, wd;
+  for (i = 0; i < arr.length; i++) {
+    wd = memoWeekdayOf(arr[i] ? arr[i].date : null);
+    if (wd !== null) {
+      counts[wd]++;
+      valid++;
+    }
+  }
+  if (valid === 0) return "";
+  var best = 0;
+  for (i = 1; i < 7; i++) {
+    if (counts[i] > counts[best]) best = i;
+  }
+  return "いちばん書いた曜日：" + WD[best] + "曜 " + counts[best] + "件";
+}
 function renderMemoChars(arr) {
   var box = el("memoChars");
   if (!box) return;
@@ -888,6 +908,11 @@ el("memoCopyBtn").onclick = function () {
   if (ttext) {
     if (!mtext && !ytext && !wtext && !stext && !ctext) lines.push("");
     lines.push(ttext);
+  }
+  var wdtext = memoTopWeekdayText(arr);
+  if (wdtext) {
+    if (!mtext && !ytext && !wtext && !stext && !ctext && !ttext) lines.push("");
+    lines.push(wdtext);
   }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");

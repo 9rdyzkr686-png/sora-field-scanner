@@ -375,6 +375,7 @@
     <button class="saved-search-clear" id="savedStorySearchClear">消去</button>
   </div>
   <div class="story-status" id="savedStorySearchInfo"></div>
+  <div class="story-status" id="savedStoryMonthly"></div>
   <div id="savedStoryList"></div>
   <div class="story-text" id="savedStoryView">一覧から選ぶと、ここに全文が表示されます。</div>
   <div class="btn-row">
@@ -724,9 +725,42 @@ function savedStoriesSave() {
   try { localStorage.setItem(STORIES_KEY, JSON.stringify(savedStories)); } catch (e) {}
 }
 
+function savedStoryMonthlyText() {
+  var counts = {};
+  var keys = [];
+  for (var i = 0; i < savedStories.length; i++) {
+    var d = savedStories[i].date ? '' + savedStories[i].date : '';
+    if (d.length < 7 || d.charAt(4) !== '-') { continue; }
+    var y = d.substring(0, 4);
+    var mo = d.substring(5, 7);
+    if (!/^[0-9]+$/.test(y) || !/^[0-9]+$/.test(mo)) { continue; }
+    var mn = parseInt(mo, 10);
+    if (mn < 1 || mn > 12) { continue; }
+    var key = parseInt(y, 10) * 100 + mn;
+    if (!counts[key]) { counts[key] = 0; keys.push(key); }
+    counts[key]++;
+  }
+  if (!keys.length) { return ''; }
+  keys.sort(function(a, b) { return b - a; });
+  var parts = [];
+  for (var j = 0; j < keys.length; j++) {
+    var k = keys[j];
+    parts.push(Math.floor(k / 100) + '年' + (k % 100) + '月 ' + counts[k] + '件');
+  }
+  return '月別：' + parts.join(' ・ ');
+}
+
+function renderSavedMonthly() {
+  var box = document.getElementById('savedStoryMonthly');
+  var text = savedStoryMonthlyText();
+  box.textContent = text;
+  box.style.display = text ? '' : 'none';
+}
+
 function savedStoriesRender() {
   var list = document.getElementById('savedStoryList');
   var info = document.getElementById('savedStorySearchInfo');
+  renderSavedMonthly();
   list.innerHTML = '';
   var q = savedStoryQuery.replace(/^\s+|\s+$/g, '');
   var qLow = q.toLowerCase();

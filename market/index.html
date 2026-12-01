@@ -1048,6 +1048,13 @@ function copyPrices() {
     cParts = mBest.split("-");
     lines.push("いちばん記録した月：" + parseInt(cParts[0], 10) + "年" + parseInt(cParts[1], 10) + "月 " + cMap[mBest] + "件");
   }
+  if (wValid > 0) {
+    var wBest = 0;
+    for (wi = 1; wi < 7; wi++) {
+      if (wCounts[wi] > wCounts[wBest]) { wBest = wi; }
+    }
+    lines.push("いちばん記録した曜日：" + wNames[wBest] + "曜 " + wCounts[wBest] + "件");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

@@ -210,6 +210,7 @@ function fetchWave() {
       var minMd = '';
       var sumWv = 0;
       var cntWv = 0;
+      var wvList = [];
       var n = Math.min(d.daily.time.length, 7);
       for (var wi = 0; wi < n; wi++) {
         var wv = d.daily.wave_height_max[wi];
@@ -222,6 +223,7 @@ function fetchWave() {
         var wdate = new Date(wy, wm2 - 1, wd2);
         sumWv += wv;
         cntWv++;
+        wvList.push(wv);
         if (wv > maxWv) { maxWv = wv; maxRi = rowList.length; }
         if (minWv < 0 || wv < minWv) { minWv = wv; minMd = wm2 + '月' + wd2 + '日'; }
         rowList.push(wm2 + '月' + wd2 + '日（' + WD[wdate.getDay()] + '） 最大 ' + wv.toFixed(1) + ' m');
@@ -234,6 +236,13 @@ function fetchWave() {
         weekHtml = '<div class="wavetime" style="margin-top:10px;">波の週間予報（各日の最大）</div>' + rows;
         if (cntWv > 0) {
           weekHtml += '<div class="weekline">今週の波（日別最大）の平均 ' + (sumWv / cntWv).toFixed(2) + ' m</div>';
+        }
+        if (wvList.length > 0) {
+          var sortedWv = wvList.slice(0);
+          sortedWv.sort(function (a, b) { return a - b; });
+          var midWv = Math.floor(sortedWv.length / 2);
+          var medWv = (sortedWv.length % 2 === 1) ? sortedWv[midWv] : (sortedWv[midWv - 1] + sortedWv[midWv]) / 2;
+          weekHtml += '<div class="weekline">今週の波（日別最大）の中央値 ' + medWv.toFixed(2) + ' m</div>';
         }
         if (minWv >= 0) {
           weekHtml += '<div class="weekline">今週のいちばん低い波 ' + minWv.toFixed(1) + ' m（' + minMd + '）</div>';

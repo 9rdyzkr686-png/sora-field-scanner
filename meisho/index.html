@@ -228,8 +228,8 @@ function render() {
   }
   document.getElementById("spotSearchClear").style.display = searchQuery ? "block" : "none";
   document.getElementById("stateSummary").innerHTML = "行った " + went + "件 ・ 行きたい " + want + "件 ・ 全 " + SPOTS.length + "件";
-  document.getElementById("progressLine").innerHTML = "行った " + went + "/" + SPOTS.length + " ・ 行きたい " + want + "件";
   var yet = SPOTS.length - went - want;
+  document.getElementById("progressLine").innerHTML = "行った " + Math.round(went * 100 / SPOTS.length) + "% ・ 行きたい " + Math.round(want * 100 / SPOTS.length) + "% ・ まだ " + Math.round(yet * 100 / SPOTS.length) + "%";
   document.getElementById("sbWent").style.width = (went * 100 / SPOTS.length) + "%";
   document.getElementById("sbWant").style.width = (want * 100 / SPOTS.length) + "%";
   document.getElementById("sbYet").style.width = (yet * 100 / SPOTS.length) + "%";

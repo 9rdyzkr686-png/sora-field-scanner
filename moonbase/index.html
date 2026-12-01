@@ -783,6 +783,13 @@ el("evaCopyBtn").onclick = function() {
   if (aitems.length > 0) {
     lines.push("いちばん多い活動：" + aitems[0].name + " " + aitems[0].count + "回");
   }
+  if (keys.length > 0) {
+    var topMonthKey = keys[0];
+    for (i = 1; i < keys.length; i++) {
+      if (counts[keys[i]] > counts[topMonthKey]) topMonthKey = keys[i];
+    }
+    lines.push("いちばん活動した月：" + labels[topMonthKey] + " " + counts[topMonthKey] + "回");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

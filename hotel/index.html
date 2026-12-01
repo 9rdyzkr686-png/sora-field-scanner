@@ -679,6 +679,37 @@ function bfTopMonthText(list) {
   if (bestKey === null) { return ""; }
   return "いちばん食べた月：" + counts[bestKey].label + " " + bestCount + "回";
 }
+function bfTopWeekdayText(list) {
+  if (!list || list.length === 0) { return ""; }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  for (var i = 0; i < list.length; i++) {
+    var ent = list[i];
+    if (!ent || typeof ent.date !== "string") { continue; }
+    var datePart = ent.date.split(" ")[0];
+    var parts = datePart.split("/");
+    if (parts.length < 3) { continue; }
+    if (parts[0].length !== 4 || isNaN(parseInt(parts[0], 10))) { continue; }
+    var y = parseInt(parts[0], 10);
+    var mo = parseInt(parts[1], 10);
+    var d = parseInt(parts[2], 10);
+    if (isNaN(mo) || isNaN(d)) { continue; }
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) { continue; }
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) { continue; }
+    counts[dt.getDay()]++;
+    valid++;
+  }
+  if (valid === 0) { return ""; }
+  var bestDay = -1;
+  var bestCount = 0;
+  for (var k = 0; k < 7; k++) {
+    if (counts[k] > bestCount) { bestCount = counts[k]; bestDay = k; }
+  }
+  if (bestDay < 0) { return ""; }
+  return "いちばん食べた曜日：" + names[bestDay] + "曜 " + bestCount + "回";
+}
 function bfCopyHistory() {
   var list = bfLoad();
   if (list.length === 0) {
@@ -724,6 +755,10 @@ function bfCopyHistory() {
   var tmLine = bfTopMonthText(list);
   if (tmLine) {
     lines.push(tmLine);
+  }
+  var twLine = bfTopWeekdayText(list);
+  if (twLine) {
+    lines.push(twLine);
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

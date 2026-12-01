@@ -1386,6 +1386,35 @@ function histTopGenreText() {
   return "いちばん多いジャンル：" + items[0].genre + " " + items[0].count + "曲";
 }
 
+function histTopMonthText() {
+  var counts = {};
+  var keys = [];
+  var i;
+  var k;
+  for (i = 0; i < playHist.length; i++) {
+    k = histMonthKeyOf(playHist[i].date);
+    if (k >= 0) {
+      if (!counts[k]) {
+        counts[k] = 0;
+        keys.push(k);
+      }
+      counts[k]++;
+    }
+  }
+  if (!keys.length) {
+    return "";
+  }
+  keys.sort(function (a, b) { return b - a; });
+  var best = keys[0];
+  for (i = 1; i < keys.length; i++) {
+    if (counts[keys[i]] > counts[best]) {
+      best = keys[i];
+    }
+  }
+  return "いちばん聞いた月：" + Math.floor(best / 100) + "年" +
+    (best % 100) + "月 " + counts[best] + "曲";
+}
+
 function buildPlayHistoryCopyText() {
   var lines = [];
   lines.push("JUKE-6 再生履歴（全" + playHist.length + "件）");
@@ -1401,6 +1430,10 @@ function buildPlayHistoryCopyText() {
   lines.push(histMonthlyText());
   lines.push(histYearlyText());
   lines.push(histTopGenreText());
+  var topMonth = histTopMonthText();
+  if (topMonth) {
+    lines.push(topMonth);
+  }
   return lines.join("\n");
 }
 
