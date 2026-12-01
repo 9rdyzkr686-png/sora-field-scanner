@@ -239,6 +239,7 @@
   <div id="histMonthly"></div>
   <div id="histYearly"></div>
   <div id="histWeekday"></div>
+  <div id="histByNumber"></div>
   <div class="histsearchrow">
     <input type="text" id="histSearchInput" placeholder="番号・名前で検索">
     <button type="button" class="histsearchclear" id="histSearchClear">消去</button>
@@ -499,6 +500,7 @@ function renderHistory() {
   var mon = el("histMonthly");
   var yr = el("histYearly");
   var wd = el("histWeekday");
+  var bn = el("histByNumber");
   var info = el("histSearchInfo");
   var list = loadHistory();
   box.innerHTML = "";
@@ -506,6 +508,7 @@ function renderHistory() {
   if (mon) { mon.innerHTML = ""; }
   if (yr) { yr.innerHTML = ""; }
   if (wd) { wd.innerHTML = ""; }
+  if (bn) { bn.innerHTML = ""; }
   if (info) { info.textContent = ""; }
   if (!list.length) {
     box.innerHTML = "まだ履歴がありません";
@@ -581,6 +584,31 @@ function renderHistory() {
       wparts.push(wnames[w] + " " + wcounts[w] + "件");
     }
     wd.innerHTML = "曜日別：" + wparts.join(" ・ ");
+  }
+  if (bn && list.length) {
+    var bcounts = {}, bfirst = {}, bnames = {}, border = [], bi, bnum;
+    for (bi = 0; bi < list.length; bi++) {
+      bnum = list[bi].number;
+      if (bcounts[bnum] === undefined) {
+        bcounts[bnum] = 0;
+        bfirst[bnum] = bi;
+        bnames[bnum] = list[bi].name;
+        border.push(bnum);
+      }
+      bcounts[bnum] = bcounts[bnum] + 1;
+    }
+    border.sort(function (a, b) {
+      if (bcounts[b] !== bcounts[a]) { return bcounts[b] - bcounts[a]; }
+      return bfirst[a] - bfirst[b];
+    });
+    var bparts = [];
+    for (bi = 0; bi < border.length; bi++) {
+      bnum = border[bi];
+      var blabel = escHtml(bnum);
+      if (bnames[bnum]) { blabel = blabel + "（" + escHtml(bnames[bnum]) + "）"; }
+      bparts.push(blabel + bcounts[bnum] + "回");
+    }
+    bn.innerHTML = "番号別：" + bparts.join(" ・ ");
   }
   var q = histSearchQuery.replace(/^\s+|\s+$/g, "");
   var shown = 0;

@@ -489,6 +489,7 @@ button:active { background: #33ff66; color: #000; }
   <div class="fav-search-info" id="newsFavSearchInfo"></div>
   <div class="fav-monthly" id="newsFavMonthly"></div>
   <div class="fav-monthly" id="newsFavYearly"></div>
+  <div class="fav-monthly" id="newsFavWeekday"></div>
   <div id="newsFavList"></div>
   <div class="msg" id="newsFavMsg"></div>
   <button type="button" id="newsFavCopyBtn">保存したニュースをコピー COPY</button>
@@ -1106,6 +1107,44 @@ function renderNewsFavYearly(a) {
   box.style.display = "";
 }
 
+function renderNewsFavWeekday(a) {
+  var box = el("newsFavWeekday");
+  if (!box) return;
+  if (!a || a.length === 0) {
+    box.textContent = "";
+    box.style.display = "none";
+    return;
+  }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  for (var i = 0; i < a.length; i++) {
+    var d = (a[i] && a[i].date) ? String(a[i].date) : "";
+    var parts = d.split("/");
+    if (parts.length < 3) continue;
+    var y = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10);
+    var dy = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(dy)) continue;
+    if (String(y).length !== 4 || m < 1 || m > 12 || dy < 1 || dy > 31) continue;
+    var dt = new Date(y, m - 1, dy);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== dy) continue;
+    counts[dt.getDay()] = counts[dt.getDay()] + 1;
+    valid++;
+  }
+  if (valid === 0) {
+    box.textContent = "";
+    box.style.display = "none";
+    return;
+  }
+  var parts2 = [];
+  for (var j = 0; j < 7; j++) {
+    parts2.push(names[j] + " " + counts[j] + "件");
+  }
+  box.textContent = "曜日別：" + parts2.join(" ・ ");
+  box.style.display = "";
+}
+
 function renderNewsFavs() {
   var list = el("newsFavList");
   if (!list) return;
@@ -1113,6 +1152,7 @@ function renderNewsFavs() {
   var a = loadNewsFavs();
   renderNewsFavMonthly(a);
   renderNewsFavYearly(a);
+  renderNewsFavWeekday(a);
   if (a.length === 0) {
     if (info) info.textContent = "";
     list.innerHTML = '<div class="fav-empty">まだ保存したニュースはありません。見出しの「保存」ボタンで残せます。</div>';

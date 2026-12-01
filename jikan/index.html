@@ -251,6 +251,7 @@
   <ul class="zukanList" id="ctList"></ul>
   <div id="ctEmpty" style="font-size:15px; color:#8a8064; margin-top:6px;">まだ保存されたマイ切符はありません。</div>
   <div class="quizMonthly" id="ctMonthly" style="display:none;"></div>
+  <div class="quizMonthly" id="ctWeekday" style="display:none;"></div>
 </div>
 
 <h2>切符図鑑</h2>
@@ -1138,6 +1139,7 @@ function renderMyTickets() {
   el("ctHead").innerHTML = list.length + " 枚";
   el("ctEmpty").style.display = list.length ? "none" : "block";
   renderCtMonthly(list);
+  renderCtWeekday(list);
   var btns = el("ctList").getElementsByTagName("button");
   for (i = 0; i < btns.length; i++) {
     (function (b) {
@@ -1177,6 +1179,36 @@ function renderCtMonthly(list) {
   }
   if (unknown > 0) { parts.push("日付不明 " + unknown + "枚"); }
   box.innerHTML = "月別：" + parts.join(" ・ ");
+  box.style.display = "block";
+}
+
+/* (713) マイ切符の曜日別まとめ：発行日を /^(\d+)年(\d+)月(\d+)日/ で数値化し、new Date(年, 月-1, 日) で構築した日付の getDay() で集計。構築した日付が入力と一致しないもの（存在しない日付など）は除外 */
+function renderCtWeekday(list) {
+  var box = el("ctWeekday");
+  if (!box) { return; }
+  if (!list.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  var i, mm, y, mo, d, dt;
+  for (i = 0; i < list.length; i++) {
+    mm = String(list[i].date || "").match(/^(\d+)年(\d+)月(\d+)日/);
+    if (!mm) { continue; }
+    y = parseInt(mm[1], 10);
+    mo = parseInt(mm[2], 10);
+    d = parseInt(mm[3], 10);
+    if (isNaN(y) || isNaN(mo) || isNaN(d)) { continue; }
+    dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) { continue; }
+    counts[dt.getDay()]++;
+    valid++;
+  }
+  if (!valid) { box.style.display = "none"; box.innerHTML = ""; return; }
+  var parts = [];
+  for (i = 0; i < 7; i++) {
+    parts.push(names[i] + " " + counts[i] + "枚");
+  }
+  box.innerHTML = "曜日別：" + parts.join(" ・ ");
   box.style.display = "block";
 }
 

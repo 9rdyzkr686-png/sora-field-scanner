@@ -363,6 +363,12 @@
     margin: 0 0 6px 0;
     line-height: 1.6;
   }
+  .rec-chars {
+    font-size: 13px;
+    color: #7e93a8;
+    margin: 0 0 6px 0;
+    line-height: 1.6;
+  }
   .rec-sort {
     display: inline-block;
     min-height: 48px;
@@ -488,6 +494,7 @@
   <div class="rec-monthly" id="recMonthly"></div>
   <div class="rec-yearly" id="recYearly"></div>
   <div class="rec-weekday" id="recWeekday"></div>
+  <div class="rec-chars" id="recChars"></div>
   <button class="rec-sort" id="recSortBtn" type="button">並び替え：新しい順</button>
   <div id="recList"></div>
   <button class="rec-clear" id="recCopyBtn" type="button" style="display:none;">録画を全文コピー</button>
@@ -1196,6 +1203,27 @@ function renderRecWeekday(list) {
   el("recWeekday").textContent = list.length ? ("曜日別：" + out.join(" ・ ")) : "";
 }
 
+function renderRecChars(list) {
+  if (!list.length) {
+    el("recChars").textContent = "";
+    return;
+  }
+  var total = 0;
+  var maxLen = -1;
+  var minLen = -1;
+  var maxTitle = "";
+  var minTitle = "";
+  var i, len, title;
+  for (i = list.length - 1; i >= 0; i--) {
+    len = (list[i] && list[i].text) ? String(list[i].text).length : 0;
+    title = (list[i] && list[i].title) ? String(list[i].title) : "（無題）";
+    total += len;
+    if (len > maxLen) { maxLen = len; maxTitle = title; }
+    if (minLen < 0 || len < minLen) { minLen = len; minTitle = title; }
+  }
+  el("recChars").textContent = "文字数：全" + list.length + "件 合計" + total + "文字 ・ 最長「" + maxTitle + "」" + maxLen + "文字 ・ 最短「" + minTitle + "」" + minLen + "文字";
+}
+
 function renderRecs() {
   var list = loadRecs();
   var box = el("recList");
@@ -1211,6 +1239,7 @@ function renderRecs() {
     el("recMonthly").textContent = "";
     el("recYearly").textContent = "";
     el("recWeekday").textContent = "";
+    el("recChars").textContent = "";
     recSortLabel();
     el("recSearchClearBtn").style.display = recQuery ? "inline-block" : "none";
     recFilter = 0;
@@ -1238,6 +1267,7 @@ function renderRecs() {
   renderRecMonthly(list);
   renderRecYearly(list);
   renderRecWeekday(list);
+  renderRecChars(list);
   for (i = 0; i < order.length; i++) {
     (function (idx, item) {
       var wrap = document.createElement("div");

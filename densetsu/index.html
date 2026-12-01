@@ -363,6 +363,8 @@
   <div class="chips" id="readBox"></div>
   <button id="favCopyBtn" type="button" style="width:100%;margin-bottom:4px;">お気に入り一覧をコピー</button>
   <p class="status" id="favCopyStatus"></p>
+  <button id="unreadCopyBtn" type="button" style="width:100%;margin-bottom:4px;">未読一覧をコピー</button>
+  <p class="status" id="unreadCopyStatus"></p>
   <p class="readprogress" id="favBreakdown" style="font-size:14px;display:none;">お気に入りの内訳： ―</p>
   <p class="readprogress" id="favFearRate" style="font-size:14px;display:none;">怖さ別お気に入り率： ―</p>
   <p class="readprogress" id="favCatRate" style="font-size:14px;display:none;">カテゴリ別お気に入り率： ―</p>
@@ -1449,6 +1451,36 @@ function copyFavList() {
   st.textContent = ok ? "お気に入り一覧をコピーしました（" + count + "件）。" : "コピーできませんでした。";
 }
 
+/* ===== (710) 未読一覧コピー（タイトルとメタ情報のみ・全話ベース） ===== */
+function copyUnreadList() {
+  var st = el("unreadCopyStatus");
+  var i, L, count = 0;
+  for (i = 0; i < LEGENDS.length; i++) {
+    if (marksData.read.indexOf(i) < 0) { count++; }
+  }
+  if (count === 0) {
+    st.textContent = "未読の話はありません。全話読了です！";
+    return;
+  }
+  var lines = [];
+  lines.push("【DENSETSU-6 未読の都市伝説】" + count + "話");
+  for (i = 0; i < LEGENDS.length; i++) {
+    if (marksData.read.indexOf(i) >= 0) { continue; }
+    L = LEGENDS[i];
+    lines.push("・" + L.name + "（怖さ★" + L.fear + "・" + L.cat + "）");
+  }
+  var ta = document.createElement("textarea");
+  ta.value = lines.join("\n");
+  ta.style.position = "absolute";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  st.textContent = ok ? "未読一覧をコピーしました（" + count + "話）。" : "コピーできませんでした。";
+}
+
 /* ===== 怪談読み上げ（🔊 読む＋全体の止めるバー） ===== */
 var readBtnNow = null;
 
@@ -2346,6 +2378,7 @@ function init() {
   initMap();
   el("randomBtn").onclick = randomStory;
   el("favCopyBtn").onclick = copyFavList;
+  el("unreadCopyBtn").onclick = copyUnreadList;
   el("paperBtn").onclick = togglePaper;
   el("searchBtn").onclick = doLegendSearch;
   el("searchClearBtn").onclick = clearLegendSearch;

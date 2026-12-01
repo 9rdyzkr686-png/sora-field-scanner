@@ -222,6 +222,7 @@
   <div class="legend" id="obsLogYearly"></div>
   <div class="legend" id="obsLogWeekday"></div>
   <div class="legend" id="obsLogUnseen"></div>
+  <div class="legend" id="obsLogSeen"></div>
   <div class="searchrow">
     <input type="text" id="obsLogSearch" placeholder="ターゲット名で検索" autocomplete="off">
     <button type="button" class="small" id="obsLogSearchClear">消去</button>
@@ -1084,6 +1085,49 @@ function renderObsUnseen() {
   for (j = 0; j < unseen.length; j++) names.push(TARGETS[unseen[j]].name);
   uEl.innerHTML = "未観測 " + unseen.length + "件／全" + total + "件：" + names.join("・");
 }
+function renderObsSeen() {
+  var sEl = document.getElementById("obsLogSeen");
+  if (!sEl) return;
+  if (obsLog.length === 0) { sEl.innerHTML = ""; return; }
+  /* fixed targets only: the seasonal target names are excluded, same as
+     renderObsUnseen, because the seasonal name changes with the season,
+     so a past season's name would stay in this list forever. */
+  var seasonNames = { "雪だるま反応": 1, "お花見ダックス": 1, "入道雲のかたまり": 1, "紅葉ダックス": 1 };
+  var latest = [], j, k, nm, dt, found;
+  for (j = 0; j < obsLog.length; j++) {
+    nm = obsLog[j].name;
+    if (!nm || seasonNames[nm]) continue;
+    dt = obsLog[j].date || "";
+    found = -1;
+    for (k = 0; k < latest.length; k++) {
+      if (latest[k].name === nm) { found = k; break; }
+    }
+    if (found >= 0) {
+      if (dt > latest[found].date) latest[found].date = dt;
+    } else {
+      latest.push({ name: nm, date: dt });
+    }
+  }
+  if (latest.length === 0) { sEl.innerHTML = ""; return; }
+  latest.sort(function (a, b) {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    if (a.name < b.name) return -1;
+    if (a.name > b.name) return 1;
+    return 0;
+  });
+  var parts = [], p, mo, dy, label;
+  for (j = 0; j < latest.length; j++) {
+    p = latest[j].date.split("-");
+    label = latest[j].date;
+    if (p.length === 3) {
+      mo = parseInt(p[1], 10);
+      dy = parseInt(p[2], 10);
+      if (!isNaN(mo) && !isNaN(dy)) label = mo + "月" + dy + "日";
+    }
+    parts.push(latest[j].name + "（最終観測：" + label + "）");
+  }
+  sEl.innerHTML = "観測済み " + latest.length + "件：" + parts.join(" ・ ");
+}
 function renderObs() {
   var totalEl = document.getElementById("obsLogTotal");
   if (totalEl) totalEl.innerHTML = "通算観測数：" + obsLog.length + "件（この端末に保存）";
@@ -1092,6 +1136,7 @@ function renderObs() {
   renderObsYearly();
   renderObsWeekday();
   renderObsUnseen();
+  renderObsSeen();
   var box = document.getElementById("obsLogList");
   if (!box) return;
   box.innerHTML = "";

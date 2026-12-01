@@ -130,6 +130,9 @@
   <div class="note" id="histMonthSum"></div>
   <div class="note" id="histYearSum"></div>
   <div class="note" id="histWeekdaySum"></div>
+  <button type="button" class="toggle" id="histCopyBtn">📋 再生履歴をコピー</button>
+  <div class="note" id="histCopyMsg"></div>
+  <textarea id="histCopyArea" readonly rows="6" style="display:none;width:100%;box-sizing:border-box;font-size:16px;"></textarea>
   <button type="button" class="toggle" id="histClearBtn">🗑 再生履歴を消す</button>
 
   <div class="footer">
@@ -795,6 +798,8 @@ function renderHistory() {
   }
   var cb = el("histClearBtn");
   if (cb) cb.style.display = arr.length ? "" : "none";
+  var pb = el("histCopyBtn");
+  if (pb) pb.style.display = arr.length ? "" : "none";
   box.innerHTML = "";
   if (!arr.length) {
     var d0 = document.createElement("div");
@@ -840,6 +845,36 @@ function clearRadioHistory() {
   saveHistory([]);
   renderHistory();
 }
+function buildHistoryCopyText() {
+  var arr = loadHistory();
+  if (!arr.length) return "";
+  var lines = ["RADIO-6 再生履歴（全" + arr.length + "件）"];
+  for (var i = 0; i < arr.length; i++) {
+    var nm = arr[i].name || CH_LABEL[arr[i].ch] || "不明";
+    lines.push((arr[i].t || "日時不明") + " ・ " + nm);
+  }
+  return lines.join("\n");
+}
+function copyRadioHistory() {
+  var msg = el("histCopyMsg");
+  var area = el("histCopyArea");
+  var arr = loadHistory();
+  if (!arr.length) {
+    if (msg) msg.textContent = "コピーできる再生履歴がまだありません。";
+    if (area) area.style.display = "none";
+    return;
+  }
+  var text = buildHistoryCopyText();
+  if (!area) return;
+  area.value = text;
+  area.style.display = "";
+  area.focus();
+  area.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  if (msg) msg.textContent = ok ? "再生履歴（全" + arr.length + "件）をコピーしました。" : "下の枠の文章が全選択されています。長押しでコピーしてください。";
+}
+el("histCopyBtn").onclick = copyRadioHistory;
 el("histClearBtn").onclick = clearRadioHistory;
 renderHistory();
 el("refetchBtn").onclick = function () {

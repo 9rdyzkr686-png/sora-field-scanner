@@ -248,6 +248,8 @@ background: #1a1a1a; color: #faf6ec; border: none; cursor: pointer;
 <div class="archive-count" id="archiveYearCount"></div>
 <div class="archive-count" id="archiveWeekdayCount"></div>
 <div id="archiveList"></div>
+<button class="copy-btn" id="archiveCopyBtn" type="button">アーカイブを全文コピー</button>
+<div class="copy-note" id="archiveCopyNote"></div>
 </div>
 
 <div class="post-form">
@@ -1110,6 +1112,30 @@ document.body.removeChild(ta);
 el("gogaiCopyNote").textContent = ok? "コピーしました": "コピーできませんでした";
 }
 
+function copyArchive() {
+var a = loadArchive();
+if (!a || a.length === 0) { el("archiveCopyNote").textContent = "まだ保存された新聞はありません。発行するとここに貯まります"; return;}
+var lines = [];
+lines.push("SHINBUN-6 アーカイブ（全" + a.length + "件）");
+lines.push("");
+for (var i = 0; i < a.length; i++) {
+lines.push((a[i].date || "") + " ・ " + (a[i].kind || ""));
+lines.push(a[i].text || "");
+lines.push("");
+}
+var text = lines.join("\n");
+var ta = document.createElement("textarea");
+ta.value = text;
+ta.style.position = "absolute";
+ta.style.left = "-9999px";
+document.body.appendChild(ta);
+ta.select();
+var ok = false;
+try { ok = document.execCommand("copy");} catch (e) { ok = false;}
+document.body.removeChild(ta);
+el("archiveCopyNote").textContent = ok? "コピーしました": "コピーできませんでした";
+}
+
 el("issueBtn").addEventListener("click", issuePaper, false);
 el("copyBtn").addEventListener("click", copyAll, false);
 el("gogaiCopyBtn").addEventListener("click", copyGogai, false);
@@ -1120,6 +1146,7 @@ el("edEveningBtn").addEventListener("click", function () { setEdition("evening")
 el("postSaveBtn").addEventListener("click", savePost, false);
 el("archiveSearchInput").addEventListener("input", onArchiveSearch, false);
 el("archiveSearchClear").addEventListener("click", clearArchiveSearch, false);
+el("archiveCopyBtn").addEventListener("click", copyArchive, false);
 el("fontNormalBtn").addEventListener("click", function () { setFont("normal");}, false);
 el("fontLargeBtn").addEventListener("click", function () { setFont("large");}, false);
 el("fontXlargeBtn").addEventListener("click", function () { setFont("xlarge");}, false);
