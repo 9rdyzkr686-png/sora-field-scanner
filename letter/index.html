@@ -437,6 +437,19 @@ function readTopSenderLineText() {
   return "いちばん読んだ差出人：" + best + " " + counts[best] + "通";
 }
 
+function readTopMonthLineText() {
+  var mc = readMonthlyCounts();
+  if (mc.total === 0) { return ""; }
+  var best = "";
+  var i, key;
+  for (i = 0; i < mc.keys.length; i++) {
+    key = mc.keys[i];
+    if (!best || mc.counts[key] > mc.counts[best]) { best = key; }
+  }
+  var p = best.split("-");
+  return "いちばん読んだ月：" + p[0] + "年" + parseInt(p[1], 10) + "月 " + mc.counts[best] + "通";
+}
+
 function readWeekdayCounts() {
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var total = 0;
@@ -630,6 +643,10 @@ function buildReadCopyText() {
   var tt = readTopSenderLineText();
   if (tt) {
     lines.push(tt);
+  }
+  var tm = readTopMonthLineText();
+  if (tm) {
+    lines.push(tm);
   }
   return lines.join("\n");
 }

@@ -1194,6 +1194,14 @@ function copyBathAll() {
   if (monthParts.length > 0) {
     lines.push("月別：" + monthParts.join(" ・ "));
   }
+  if (monthOrder.length > 0) {
+    var topMk = monthOrder[0];
+    for (var t = 1; t < monthOrder.length; t++) {
+      if (monthCounts[monthOrder[t]].n > monthCounts[topMk].n) topMk = monthOrder[t];
+    }
+    var topMc = monthCounts[topMk];
+    lines.push("いちばん入った月：" + topMc.y + "年" + topMc.m + "月 " + topMc.n + "日");
+  }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

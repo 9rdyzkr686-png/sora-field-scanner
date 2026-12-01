@@ -272,6 +272,23 @@ if (unknown > 0) { parts.push("日付不明 " + unknown + "件");}
 if (!parts.length) { return "";}
 return "月別：" + parts.join(" ・ ");
 }
+function favTopMonthText(arr) {
+var counts = {};
+var keys = [];
+for (var i = 0; i < arr.length; i++) {
+var key = favMonthKey(arr[i].date);
+if (key === null) { continue;}
+if (!counts[key]) { counts[key] = 0; keys.push(key);}
+counts[key]++;
+}
+if (!keys.length) { return "";}
+keys.sort(function (a, b) { return b - a;});
+var best = keys[0];
+for (var j = 1; j < keys.length; j++) {
+if (counts[keys[j]] > counts[best]) { best = keys[j];}
+}
+return "いちばん作った月：" + Math.floor(best / 100) + "年" + (best % 100) + "月 " + counts[best] + "件";
+}
 function favYearlyText(arr) {
 var counts = {};
 var years = [];
@@ -474,6 +491,8 @@ var summary = favSummaryText(arr);
 if (summary) { text += "\n" + summary;}
 var chars = favCharsText(arr);
 if (chars) { text += "\n" + chars;}
+var topMonth = favTopMonthText(arr);
+if (topMonth) { text += "\n" + topMonth;}
 var ta = document.createElement("textarea");
 ta.value = text;
 ta.style.position = "fixed";

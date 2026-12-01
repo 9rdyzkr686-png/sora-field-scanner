@@ -873,6 +873,26 @@ if (!best) return "";
 return "いちばん多い種別：" + best + " " + bestCount + "件";
 }
 
+function archiveTopMonthText(a) {
+if (!a || a.length === 0) return "";
+var counts = {};
+var keys = [];
+var i, k;
+for (i = 0; i < a.length; i++) {
+k = archiveMonthKey(a[i].date);
+if (k < 0) continue;
+if (!counts[k]) { counts[k] = 0; keys.push(k); }
+counts[k]++;
+}
+var bestKey = -1;
+var bestCount = 0;
+for (i = 0; i < keys.length; i++) {
+if (counts[keys[i]] > bestCount || (counts[keys[i]] === bestCount && keys[i] > bestKey)) { bestKey = keys[i]; bestCount = counts[keys[i]]; }
+}
+if (bestKey < 0) return "";
+return "いちばん多い月：" + Math.floor(bestKey / 100) + "年" + (bestKey % 100) + "月 " + bestCount + "件";
+}
+
 function renderArchiveKindCount(a) {
 var kc = el("archiveKindCount");
 if (!kc) return;
@@ -1260,6 +1280,8 @@ var charLine = archiveCharSummaryText(a);
 if (charLine) lines.push(charLine);
 var topKindLine = archiveTopKindText(a);
 if (topKindLine) lines.push(topKindLine);
+var topMonthLine = archiveTopMonthText(a);
+if (topMonthLine) lines.push(topMonthLine);
 var text = lines.join("\n");
 var ta = document.createElement("textarea");
 ta.value = text;

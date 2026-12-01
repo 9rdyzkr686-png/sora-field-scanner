@@ -1715,6 +1715,33 @@ function renderSentLog() {
   }
 }
 
+/* ---- 伝言履歴の最頻月（コピー用。全件ベース。月別まとめと同じ流儀で数え、同数は新しい月） ---- */
+function sentTopMonthText(log) {
+  if (!log || log.length === 0) return "";
+  var counts = {};
+  var i;
+  for (i = 0; i < log.length; i++) {
+    var k = sentMonthKey(log[i].date || "");
+    if (k >= 0) counts[k] = (counts[k] || 0) + 1;
+  }
+  var bestK = -1;
+  var bestN = 0;
+  var kk;
+  for (kk in counts) {
+    if (!Object.prototype.hasOwnProperty.call(counts, kk)) continue;
+    var key = parseInt(kk, 10);
+    var n = counts[kk];
+    if (n > bestN || (n === bestN && key > bestK)) {
+      bestN = n;
+      bestK = key;
+    }
+  }
+  if (bestK < 0) return "";
+  var y = Math.floor(bestK / 100);
+  var m = bestK - y * 100;
+  return "いちばん送った月：" + y + "年" + m + "月 " + bestN + "件";
+}
+
 document.getElementById("sentLogCopyBtn").onclick = function () {
   var log = loadSentLog();
   if (log.length === 0) {
@@ -1734,6 +1761,8 @@ document.getElementById("sentLogCopyBtn").onclick = function () {
   if (sentWeekdayLine) lines.push(sentWeekdayLine);
   var sentSummaryLine = sentSummaryText(log);
   if (sentSummaryLine) lines.push(sentSummaryLine);
+  var sentTopMonthLine = sentTopMonthText(log);
+  if (sentTopMonthLine) lines.push(sentTopMonthLine);
   copyTextCommon(lines.join("\n"), "伝言履歴を全文コピーしました。");
 };
 

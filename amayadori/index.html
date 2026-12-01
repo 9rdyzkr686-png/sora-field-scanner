@@ -961,6 +961,13 @@ function buildVisitCopyText(arr) {
     }
     lines.push('いちばん雨やどりした曜日：' + wNames[topWi] + '曜 ' + wCounts[topWi] + '日');
   }
+  if (mKeys.length > 0) {
+    var topMk = mKeys[0];
+    for (var tmi = 1; tmi < mKeys.length; tmi++) {
+      if (mCounts[mKeys[tmi]] > mCounts[topMk]) { topMk = mKeys[tmi]; }
+    }
+    lines.push('いちばん雨やどりした月：' + topMk.substring(0, 4) + '年' + parseInt(topMk.substring(5, 7), 10) + '月 ' + mCounts[topMk] + '日');
+  }
   return lines.join('\n');
 }
 visitCopyBtn.onclick = function () {

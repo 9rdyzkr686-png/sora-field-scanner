@@ -911,6 +911,14 @@ lines.push('🎫 来店：全' + days.length + '日 ・ 最新 ' + smFmt2(days[0
 var wdBest = 0;
 for (var wbj = 1; wbj < 7; wbj++) { if (wdCounts[wbj] > wdCounts[wdBest]) wdBest = wbj; }
 lines.push('いちばん来店した曜日：' + wdNames[wdBest] + '曜 ' + wdCounts[wdBest] + '日');
+var mBestKey = null;
+for (var mbj = 0; mbj < mKeys.length; mbj++) {
+if (mBestKey === null || mByMonth[mKeys[mbj]] > mByMonth[mBestKey]) mBestKey = mKeys[mbj];
+}
+if (mBestKey !== null) {
+var mbp = mBestKey.split('-');
+lines.push('いちばん来店した月：' + parseInt(mbp[0], 10) + '年' + parseInt(mbp[1], 10) + '月 ' + mByMonth[mBestKey] + '日');
+}
 var ta = document.createElement('textarea');
 ta.value = lines.join('\n');
 ta.style.position = 'fixed';

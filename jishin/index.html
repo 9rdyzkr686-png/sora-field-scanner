@@ -715,6 +715,45 @@ function feltTopLevelText(a) {
   return "いちばん多いレベル：" + best + " " + bestCount + "件";
 }
 
+/* (1136) コピー文末尾の最頻月行：月別集計(878)と同じ数え方で
+   いちばん多い月を1行で返す。年の推定も月別集計と完全に同一の方式
+   （新しい順の配列をたどり、月が増えたら年を1つ戻す）を使う。
+   同数の場合は新しい順の並びで先に現れる月（＝新しい月）を選ぶ。 */
+function feltTopMonthText(a) {
+  var now = new Date();
+  var year = now.getFullYear();
+  var prevMonth = 0;
+  var counts = {};
+  var order = [];
+  for (var i = 0; i < a.length; i++) {
+    var e = a[i] || {};
+    var m = /^(\d+)月/.exec(e.t || "");
+    if (!m) { continue; }
+    var mon = parseInt(m[1], 10);
+    if (i === 0) {
+      if (mon > now.getMonth() + 1) { year--; }
+    } else if (mon > prevMonth) {
+      year--;
+    }
+    prevMonth = mon;
+    var key = year + "-" + (mon < 10 ? "0" : "") + mon;
+    if (!counts[key]) { counts[key] = 0; order.push({ y: year, m: mon }); }
+    counts[key]++;
+  }
+  var best = null;
+  var bestCount = 0;
+  for (var j = 0; j < order.length; j++) {
+    var o = order[j];
+    var k = o.y + "-" + (o.m < 10 ? "0" : "") + o.m;
+    if (counts[k] > bestCount) {
+      best = o;
+      bestCount = counts[k];
+    }
+  }
+  if (!best) { return ""; }
+  return "いちばん感じた月：" + best.y + "年" + best.m + "月 " + bestCount + "件";
+}
+
 function buildFeltCopyText(a) {
   var lines = ["JISHIN-6 体感メモ（全" + a.length + "件）"];
   for (var i = 0; i < a.length; i++) {
@@ -729,6 +768,8 @@ function buildFeltCopyText(a) {
   lines.push(feltWeekdayText(a));
   var topLevel = feltTopLevelText(a);
   if (topLevel) { lines.push(topLevel); }
+  var topMonth = feltTopMonthText(a);
+  if (topMonth) { lines.push(topMonth); }
   return lines.join("\n");
 }
 

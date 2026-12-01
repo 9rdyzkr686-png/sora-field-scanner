@@ -871,6 +871,15 @@ function copyHistory() {
     }
     lines.push('いちばん買った月：' + bestMk.substring(0, 4) + '年' + parseInt(bestMk.substring(5, 7), 10) + '月 ' + mData.months[bestMk].count + '本');
   }
+  /* (1144) コピー末尾に最頻曜日行を追加：曜日別集計と同じ共通計算（全件ベース）から最も買った曜日を選ぶ。同数の場合は日曜始まりの並び順で先の曜日を選ぶ */
+  if (wData.valid > 0) {
+    var wLabels2 = ['日', '月', '火', '水', '木', '金', '土'];
+    var bestW = 0;
+    for (i = 1; i < 7; i++) {
+      if (wData.counts[i] > wData.counts[bestW]) { bestW = i; }
+    }
+    lines.push('いちばん買った曜日：' + wLabels2[bestW] + ' ' + wData.counts[bestW] + '本');
+  }
   var ta = document.createElement('textarea');
   ta.value = lines.join('\n');
   ta.style.position = 'absolute';
