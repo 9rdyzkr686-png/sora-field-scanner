@@ -1138,6 +1138,23 @@ function copyQuizLog() {
   }
   text += "【曜日別まとめ】\n";
   text += "曜日別：" + wparts.join(" ・ ") + "\n";
+  /* (1001) 曜日別まとめの後に、サマリー行（全回数・最新・最古・最高得点）を追加。
+     日付パースは月別まとめ（460）と同じ流儀で、解釈できない日付は最新・最古から外すが件数には含める */
+  var sNewest = null, sOldest = null, sNewLabel = "", sOldLabel = "", smm, skey, slabel;
+  for (i = 0; i < list.length; i++) {
+    smm = String(list[i].date || "").match(/^(\d+)年(\d+)月(\d+)日/);
+    if (!smm) { continue; }
+    skey = parseInt(smm[1], 10) * 10000 + parseInt(smm[2], 10) * 100 + parseInt(smm[3], 10);
+    slabel = parseInt(smm[2], 10) + "月" + parseInt(smm[3], 10) + "日";
+    if (sNewest === null || skey > sNewest) { sNewest = skey; sNewLabel = slabel; }
+    if (sOldest === null || skey < sOldest) { sOldest = skey; sOldLabel = slabel; }
+  }
+  var sline = "クイズ成績：全" + list.length + "回";
+  if (sNewest !== null) {
+    sline += " ・ 最新 " + sNewLabel + " ・ 最古 " + sOldLabel;
+  }
+  sline += " ・ 最高 " + best + "/" + QUIZ.length;
+  text += sline + "\n";
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.setAttribute("readonly", "readonly");

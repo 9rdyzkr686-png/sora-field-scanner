@@ -960,6 +960,31 @@ function buildHistoryCopyText() {
     wparts.push(wnames[wj] + " " + wcounts[wj] + "回");
   }
   lines.push("曜日別：" + wparts.join(" ・ "));
+  var sMax = null, sMin = null;
+  for (var si = 0; si < arr.length; si++) {
+    var sp = (arr[si].t || "").split("/");
+    if (sp.length >= 3) {
+      var sy = parseInt(sp[0], 10), sm = parseInt(sp[1], 10), sd = parseInt(sp[2], 10);
+      if (!isNaN(sy) && !isNaN(sm) && !isNaN(sd) && sy > 0 && sm >= 1 && sm <= 12 && sd >= 1 && sd <= 31) {
+        var sdt = new Date(sy, sm - 1, sd);
+        if (sdt.getFullYear() === sy && sdt.getMonth() === sm - 1 && sdt.getDate() === sd) {
+          var skey = sy * 10000 + sm * 100 + sd;
+          if (sMax === null || skey > sMax.key) sMax = { key: skey, y: sy, m: sm, d: sd };
+          if (sMin === null || skey < sMin.key) sMin = { key: skey, y: sy, m: sm, d: sd };
+        }
+      }
+    }
+  }
+  if (sMax === null || sMin === null) {
+    lines.push("再生履歴：全" + arr.length + "件");
+  } else {
+    var sCurY = new Date().getFullYear();
+    var sWithYear = (sMax.y !== sMin.y) || (sMax.y !== sCurY);
+    var sFmt = function (o) {
+      return (sWithYear ? o.y + "年" : "") + o.m + "月" + o.d + "日";
+    };
+    lines.push("再生履歴：全" + arr.length + "件 ・ 最新 " + sFmt(sMax) + " ・ 最古 " + sFmt(sMin));
+  }
   return lines.join("\n");
 }
 function copyRadioHistory() {

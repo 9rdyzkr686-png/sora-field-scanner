@@ -1153,14 +1153,8 @@ function renderNewsFavWeekday(a) {
   box.style.display = "";
 }
 
-function renderNewsFavSummary(a) {
-  var box = el("newsFavSummary");
-  if (!box) return;
-  if (!a || a.length === 0) {
-    box.textContent = "";
-    box.style.display = "none";
-    return;
-  }
+function newsFavSummaryText(a) {
+  if (!a || a.length === 0) return "";
   var minKey = null;
   var maxKey = null;
   var minParts = null;
@@ -1187,6 +1181,18 @@ function renderNewsFavSummary(a) {
     var maxLabel = (withYear ? maxParts[0] + "年" : "") + maxParts[1] + "月" + maxParts[2] + "日";
     var minLabel = (withYear ? minParts[0] + "年" : "") + minParts[1] + "月" + minParts[2] + "日";
     text += " ・ 最新 " + maxLabel + " ・ 最古 " + minLabel;
+  }
+  return text;
+}
+
+function renderNewsFavSummary(a) {
+  var box = el("newsFavSummary");
+  if (!box) return;
+  var text = newsFavSummaryText(a);
+  if (!text) {
+    box.textContent = "";
+    box.style.display = "none";
+    return;
   }
   box.textContent = text;
   box.style.display = "";
@@ -1278,6 +1284,8 @@ function copyNewsFavs() {
   if (yearlyText) lines.push(yearlyText);
   var weekdayText = newsFavWeekdayText(a);
   if (weekdayText) lines.push(weekdayText);
+  var summaryText = newsFavSummaryText(a);
+  if (summaryText) lines.push(summaryText);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";

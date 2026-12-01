@@ -755,6 +755,27 @@ function histWeekdayText(list) {
   return "曜日別：" + parts.join(" ・ ");
 }
 
+function histSummaryText(list) {
+  if (!list || !list.length) { return ""; }
+  var sNew = null, sOld = null, sk, si;
+  for (si = 0; si < list.length; si++) {
+    sk = histDayKey(list[si].date);
+    if (sk === null) { continue; }
+    if (sNew === null || sk > sNew) { sNew = sk; }
+    if (sOld === null || sk < sOld) { sOld = sk; }
+  }
+  var stext = "通話履歴：全" + list.length + "件";
+  if (sNew !== null && sOld !== null) {
+    var curYear = new Date().getFullYear();
+    var newYear = Math.floor(sNew / 10000);
+    var oldYear = Math.floor(sOld / 10000);
+    var withYear = (newYear !== oldYear) || (newYear !== curYear);
+    stext = stext + " ・ 最新 " + histDayLabel(sNew, withYear) +
+      " ・ 最古 " + histDayLabel(sOld, withYear);
+  }
+  return stext;
+}
+
 function copyHistory() {
   var msg = el("histCopyMsg");
   var list = loadHistory();
@@ -777,6 +798,8 @@ function copyHistory() {
   if (yrLine) { lines.push(yrLine); }
   var wdLine = histWeekdayText(list);
   if (wdLine) { lines.push(wdLine); }
+  var smLine = histSummaryText(list);
+  if (smLine) { lines.push(smLine); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

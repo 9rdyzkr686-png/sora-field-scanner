@@ -1247,10 +1247,9 @@ function renderRecChars(list) {
   el("recChars").textContent = "文字数：全" + list.length + "件 合計" + total + "文字 ・ 最長「" + maxTitle + "」" + maxLen + "文字 ・ 最短「" + minTitle + "」" + minLen + "文字";
 }
 
-function renderRecSummary(list) {
+function recSummaryText(list) {
   if (!list.length) {
-    el("recSummary").textContent = "";
-    return;
+    return "";
   }
   var maxKey = -1;
   var minKey = -1;
@@ -1275,14 +1274,17 @@ function renderRecSummary(list) {
     if (minKey < 0 || key < minKey) { minKey = key; minY = y; minM = m; minD = day; }
   }
   if (maxKey < 0) {
-    el("recSummary").textContent = "録画：全" + list.length + "件";
-    return;
+    return "録画：全" + list.length + "件";
   }
   var curYear = new Date().getFullYear();
   var withYear = (maxY !== minY) || (maxY !== curYear);
   var maxLabel = withYear ? (maxY + "年" + maxM + "月" + maxD + "日") : (maxM + "月" + maxD + "日");
   var minLabel = withYear ? (minY + "年" + minM + "月" + minD + "日") : (minM + "月" + minD + "日");
-  el("recSummary").textContent = "録画：全" + list.length + "件 ・ 最新 " + maxLabel + " ・ 最古 " + minLabel;
+  return "録画：全" + list.length + "件 ・ 最新 " + maxLabel + " ・ 最古 " + minLabel;
+}
+
+function renderRecSummary(list) {
+  el("recSummary").textContent = recSummaryText(list);
 }
 
 function renderRecs() {
@@ -1421,6 +1423,10 @@ function copyRecs() {
   var wdLine = recWeekdayText(list);
   if (wdLine) {
     lines.push(wdLine);
+  }
+  var sumLine = recSummaryText(list);
+  if (sumLine) {
+    lines.push(sumLine);
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

@@ -1406,11 +1406,9 @@ function loadMarks() {
 function storeMarks(a) {
   try { localStorage.setItem(MARK_KEY, JSON.stringify(a)); } catch (e) {}
 }
-/* (567) ブックマークの月別まとめ */
-function renderMarkMonthly(a) {
-  var box = el('markMonthly');
-  if (!box) { return; }
-  if (!a || a.length === 0) { box.style.display = 'none'; box.innerHTML = ''; return; }
+/* 月別まとめのプレーンテキスト（画面表示とコピーで共用） */
+function markMonthlyText(a) {
+  if (!a || a.length === 0) { return ''; }
   var counts = {}, keys = [], unknown = 0, i, p, y, m, key;
   for (i = 0; i < a.length; i++) {
     p = String((a[i] && a[i].date) || '').split('/');
@@ -1428,7 +1426,15 @@ function renderMarkMonthly(a) {
     parts.push(y + '年' + m + '月 ' + counts[keys[i]] + '件');
   }
   if (unknown > 0) { parts.push('日付不明 ' + unknown + '件'); }
-  box.innerHTML = '月別：' + parts.join(' ・ ');
+  return '月別：' + parts.join(' ・ ');
+}
+/* (567) ブックマークの月別まとめ */
+function renderMarkMonthly(a) {
+  var box = el('markMonthly');
+  if (!box) { return; }
+  var text = markMonthlyText(a);
+  if (!text) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.innerHTML = text;
   box.style.display = '';
 }
 /* (614) ブックマークの年間まとめ */
@@ -1587,6 +1593,12 @@ function copyMarks() {
   if (kindLine) {
     lines.push('');
     lines.push(kindLine);
+  }
+  /* (997) コピー文の末尾に月別集計を追加 */
+  var monthlyLine = markMonthlyText(a);
+  if (monthlyLine) {
+    lines.push('');
+    lines.push(monthlyLine);
   }
   var ta = document.createElement('textarea');
   ta.value = lines.join('\n');

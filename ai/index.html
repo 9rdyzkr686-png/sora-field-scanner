@@ -1577,14 +1577,8 @@ function sentWeekdayOf(dateStr) {
   if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return -1;
   return dt.getDay();
 }
-function renderSentWeekday(log) {
-  var el = document.getElementById("sentWeekday");
-  if (!el) return;
-  if (!log || log.length === 0) {
-    el.innerHTML = "";
-    el.style.display = "none";
-    return;
-  }
+function sentWeekdayText(log) {
+  if (!log || log.length === 0) return "";
   var names = ["日", "月", "火", "水", "木", "金", "土"];
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var valid = 0;
@@ -1593,16 +1587,23 @@ function renderSentWeekday(log) {
     var w = sentWeekdayOf(log[i].date || "");
     if (w >= 0) { counts[w]++; valid++; }
   }
-  if (valid === 0) {
-    el.innerHTML = "";
-    el.style.display = "none";
-    return;
-  }
+  if (valid === 0) return "";
   var parts = [];
   for (i = 0; i < 7; i++) {
     parts.push(names[i] + " " + counts[i] + "件");
   }
-  el.innerHTML = "曜日別：" + parts.join(" ・ ");
+  return "曜日別：" + parts.join(" ・ ");
+}
+function renderSentWeekday(log) {
+  var el = document.getElementById("sentWeekday");
+  if (!el) return;
+  var text = sentWeekdayText(log);
+  if (!text) {
+    el.innerHTML = "";
+    el.style.display = "none";
+    return;
+  }
+  el.innerHTML = text;
   el.style.display = "";
 }
 /* ---- 伝言履歴のサマリー行（全件ベース。検索の絞り込みには影響されない） ---- */
@@ -1724,6 +1725,8 @@ document.getElementById("sentLogCopyBtn").onclick = function () {
   }
   var sentMonthlyLine = sentMonthlyText(log);
   if (sentMonthlyLine) lines.push(sentMonthlyLine);
+  var sentWeekdayLine = sentWeekdayText(log);
+  if (sentWeekdayLine) lines.push(sentWeekdayLine);
   copyTextCommon(lines.join("\n"), "伝言履歴を全文コピーしました。");
 };
 

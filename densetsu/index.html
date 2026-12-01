@@ -1476,6 +1476,8 @@ function copyFavList() {
   /* (945) お気に入り率の行：全話（LEGENDS.length）に対する割合（整数%） */
   var cpFavRate = Math.round(count / LEGENDS.length * 100);
   lines.push("お気に入り率：" + cpFavRate + "%（" + count + "話／全" + LEGENDS.length + "話）");
+  /* (998) サマリー行：画面のサマリー行（#favSummary）と同じ内容 */
+  lines.push("お気に入り： " + count + "話／全" + LEGENDS.length + "話");
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

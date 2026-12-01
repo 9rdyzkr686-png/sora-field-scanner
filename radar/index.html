@@ -1319,6 +1319,31 @@ function copyObsLog() {
     for (j = 0; j < 7; j++) wout.push(wnames[j] + " " + wcounts[j] + "件");
     lines.push("曜日別：" + wout.join(" ・ "));
   }
+  /* (996) コピー末尾にサマリー行を追加。数え方・書式は画面の renderObsRange と
+     同じ（日付を分割パースし、構築したDateの往復照合で実在しない日付を除外。
+     年がまたぐ場合、または最新が今年でない場合は両方のラベルに年を付ける）。
+     検索で絞っても全件ベース。有効な日付が1件も無い場合は行を付けない。 */
+  var rparts, ryy, rmm, rdd, rdt, rkey, rnewest = null, roldest = null;
+  for (j = 0; j < obsLog.length; j++) {
+    rparts = (obsLog[j].date || "").split("-");
+    if (rparts.length !== 3) continue;
+    ryy = parseInt(rparts[0], 10);
+    rmm = parseInt(rparts[1], 10);
+    rdd = parseInt(rparts[2], 10);
+    if (isNaN(ryy) || isNaN(rmm) || isNaN(rdd)) continue;
+    rdt = new Date(ryy, rmm - 1, rdd);
+    if (rdt.getFullYear() !== ryy || rdt.getMonth() !== rmm - 1 || rdt.getDate() !== rdd) continue;
+    rkey = ryy * 10000 + rmm * 100 + rdd;
+    if (rnewest === null || rkey > rnewest.key) rnewest = { key: rkey, y: ryy, m: rmm, d: rdd };
+    if (roldest === null || rkey < roldest.key) roldest = { key: rkey, y: ryy, m: rmm, d: rdd };
+  }
+  if (rnewest !== null) {
+    var rcurYear = new Date().getFullYear();
+    var rwithYear = (rnewest.y !== roldest.y) || (rnewest.y !== rcurYear);
+    var rlabelNew = (rwithYear ? rnewest.y + "年" : "") + rnewest.m + "月" + rnewest.d + "日";
+    var rlabelOld = (rwithYear ? roldest.y + "年" : "") + roldest.m + "月" + roldest.d + "日";
+    lines.push("観測ログ：全" + obsLog.length + "件 ・ 最新 " + rlabelNew + " ・ 最古 " + rlabelOld);
+  }
   var txt = lines.join("\n");
   var ok = false;
   try {

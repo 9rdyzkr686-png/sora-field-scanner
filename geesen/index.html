@@ -897,6 +897,14 @@ for (var yj = 0; yj < yKeys.length; yj++) {
 yParts.push(parseInt(yKeys[yj], 10) + '年 ' + yByYear[yKeys[yj]] + '日');
 }
 if (yParts.length) lines.push('年間：' + yParts.join(' ・ ') + '（通算' + days.length + '日）');
+var wdCounts = [0, 0, 0, 0, 0, 0, 0];
+for (var wi = 0; wi < days.length; wi++) {
+wdCounts[new Date(days[wi].y, days[wi].m - 1, days[wi].d).getDay()]++;
+}
+var wdNames = ['日', '月', '火', '水', '木', '金', '土'];
+var wdParts = [];
+for (var wj = 0; wj < 7; wj++) { wdParts.push(wdNames[wj] + ' ' + wdCounts[wj] + '日'); }
+if (days.length) lines.push('曜日別：' + wdParts.join(' ・ '));
 var ta = document.createElement('textarea');
 ta.value = lines.join('\n');
 ta.style.position = 'fixed';
