@@ -166,6 +166,7 @@ font-family: inherit; display: none;
 <div class="counter" id="counter">未済み 0件</div>
 <div class="sitesum" id="siteSummary">要望0件（★優先0件）（対応済み0件）</div>
 <div class="sitesum" id="doneBreakdown" style="display:none;"></div>
+<div class="sitesum" id="monthSummary" style="display:none;"></div>
 <div class="searchrow"><input type="text" id="searchInput" placeholder="要望を検索（ことば・サイト名）"><button type="button" id="searchClear">検索を消す</button></div>
 <div class="searchhit" id="searchHit"></div>
 <div id="listBox"></div>
@@ -292,6 +293,38 @@ doneBox.style.display = "";
 } else {
 doneBox.innerHTML = "";
 doneBox.style.display = "none";
+}
+
+var monthBox = el("monthSummary");
+var monthMap = {};
+var monthKeys = [];
+var monthUnknown = 0;
+var monthUnknownDone = 0;
+for (i = 0; i < entries.length; i++) {
+var ets = entries[i].ts;
+if (typeof ets === "number" && isFinite(ets) && ets > 0) {
+var ym = fmtDay(ets).substring(0, 7);
+if (monthMap[ym] === undefined) { monthMap[ym] = { u: 0, d: 0 }; monthKeys.push(ym); }
+if (entries[i].done) monthMap[ym].d++; else monthMap[ym].u++;
+} else if (entries[i].done) { monthUnknownDone++; } else { monthUnknown++; }
+}
+if (monthKeys.length > 0 || monthUnknown + monthUnknownDone > 0) {
+monthKeys.sort();
+monthKeys.reverse();
+var monthParts = [];
+for (i = 0; i < monthKeys.length; i++) {
+var mk = monthKeys[i];
+var mLabel = mk.substring(0, 4) + "年" + Number(mk.substring(5, 7)) + "月";
+monthParts.push(mLabel + " 未" + monthMap[mk].u + "件・済" + monthMap[mk].d + "件");
+}
+if (monthUnknown + monthUnknownDone > 0) {
+monthParts.push("日付不明 未" + monthUnknown + "件・済" + monthUnknownDone + "件");
+}
+monthBox.innerHTML = "月別：" + monthParts.join(" ・ ");
+monthBox.style.display = "";
+} else {
+monthBox.innerHTML = "";
+monthBox.style.display = "none";
 }
 
 if (entries.length === 0) {

@@ -102,6 +102,7 @@
   #note a { color: #90caf9; }
   #nextFrameNote { font-size: 12px; color: #ccc; line-height: 1.6; margin-top: 6px; }
   #frameFavNote { font-size: 12px; color: #ccc; line-height: 1.6; margin-top: 2px; }
+  #frameCountNote { font-size: 12px; color: #999; line-height: 1.6; margin-top: 1px; }
 
   /* ===== Clock-only mode ===== */
   #clockMode {
@@ -177,6 +178,7 @@
       </div>
       <div id="nextFrameNote"></div>
       <div id="frameFavNote"></div>
+      <div id="frameCountNote"></div>
       <div id="note">
         写真立てとして使うときは、iPhoneの「設定 → 画面表示と明るさ → 自動ロック」を「なし」にすると画面が消えません。<br>
         <a href="https://9rdyzkr686-png.github.io/sora-field-scanner/portal/">全サイト一覧へ</a>
@@ -494,6 +496,17 @@ function updateFrameFav() {
     if (!isNaN(n) && n > bestN) { bestN = n; best = FRAME_COUNTABLE[i]; }
   }
   note.textContent = best ? ("よく使う枠：" + FRAME_COUNT_NAME[best] + "（" + bestN + "回）") : "";
+  var sub = el("frameCountNote");
+  if (!sub) return;
+  var used = [];
+  for (i = 0; i < FRAME_COUNTABLE.length; i++) {
+    n = parseInt(frameCounts[FRAME_COUNTABLE[i]], 10);
+    if (!isNaN(n) && n > 0) { used.push({ mode: FRAME_COUNTABLE[i], n: n, idx: i }); }
+  }
+  used.sort(function (a, b) { if (b.n !== a.n) return b.n - a.n; return a.idx - b.idx; });
+  var parts = [];
+  for (i = 0; i < used.length; i++) { parts.push(FRAME_COUNT_NAME[used[i].mode] + " " + used[i].n + "回"); }
+  sub.textContent = parts.length ? ("内訳：" + parts.join(" ・ ")) : "";
 }
 
 /* Tap on the stage: toggle pause and reveal UI */

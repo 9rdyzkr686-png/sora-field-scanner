@@ -203,6 +203,7 @@
   <div class="ratebar"><div class="ratefill" id="readRateFill"></div></div>
   <p class="monthlyline" id="readMonthly" style="display:none"></p>
   <p class="monthnote" id="readMonthlyNote" style="display:none">内蔵手紙を初めて読んだ日の月別集計です</p>
+  <p class="monthlyline" id="readYearly" style="display:none"></p>
 
   <button class="bigbtn" id="takeBtn" type="button">木から手紙を取る</button>
   <button class="bigbtn sub" id="aiBtn" type="button">新しい便りを待つ（AI）</button>
@@ -319,6 +320,39 @@ function renderReadRate() {
   el("readRateText").textContent = "読んだ手紙 " + n + "/" + LETTERS.length + "通";
   el("readRateFill").style.width = Math.round(n * 100 / LETTERS.length) + "%";
   renderReadMonthly();
+  renderReadYearly();
+}
+
+function renderReadYearly() {
+  var counts = {};
+  var total = 0;
+  var i, d, y;
+  for (i = 0; i < LETTERS.length; i++) {
+    d = readDates["b" + i];
+    if (!d || d.length < 5 || d.charAt(4) !== "-") { continue; }
+    y = d.substring(0, 4);
+    if (!/^[0-9][0-9][0-9][0-9]$/.test(y)) { continue; }
+    counts[y] = (counts[y] || 0) + 1;
+    total++;
+  }
+  var line = el("readYearly");
+  if (total === 0) {
+    line.textContent = "";
+    line.style.display = "none";
+    return;
+  }
+  var keys = [];
+  var k;
+  for (k in counts) { keys.push(k); }
+  keys.sort();
+  keys.reverse();
+  var parts = [];
+  var j;
+  for (j = 0; j < keys.length; j++) {
+    parts.push(keys[j] + "年 " + counts[keys[j]] + "通");
+  }
+  line.textContent = "読了の年間：" + parts.join(" ・ ");
+  line.style.display = "block";
 }
 
 function renderReadMonthly() {

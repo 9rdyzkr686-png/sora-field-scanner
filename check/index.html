@@ -253,6 +253,7 @@ h1 {
   <div id="histCopyMsg"></div>
   <div id="histSummary"></div>
   <div id="histMonthly"></div>
+  <div id="histYearly"></div>
   <div id="histList"></div>
 </div>
 
@@ -389,15 +390,48 @@ function histMonthlySummary(a) {
   }
   return lines.join("<br>");
 }
+/* (602) 年間まとめ：履歴の t（"YYYY/M/D HH:MM"）を文字列分割で年に分け、年ごとの回数と成功回数を数える */
+function histYearlySummary(a) {
+  var stats = {}, keys = [], unk = { ok: 0, total: 0 }, i, e, t, y, m, key;
+  for (i = 0; i < a.length; i++) {
+    e = a[i];
+    t = String(e.t == null ? "" : e.t);
+    var datePart = t.split(" ")[0];
+    var parts = datePart.split("/");
+    y = parseInt(parts[0], 10);
+    m = parseInt(parts[1], 10);
+    if (parts.length >= 2 && !isNaN(y) && !isNaN(m) && y > 0 && m >= 1 && m <= 12) {
+      key = y;
+      if (!stats[key]) { stats[key] = { y: y, ok: 0, total: 0 }; keys.push(key); }
+      stats[key].total++;
+      if (e.ok) { stats[key].ok++; }
+    } else {
+      unk.total++;
+      if (e.ok) { unk.ok++; }
+    }
+  }
+  keys.sort(function (x, y2) { return y2 - x; });
+  var lines = [];
+  for (i = 0; i < keys.length; i++) {
+    var s = stats[keys[i]];
+    lines.push(s.y + "年：" + s.total + "回（成功" + s.ok + "回）");
+  }
+  if (unk.total > 0) {
+    lines.push("日付不明：" + unk.total + "回（成功" + unk.ok + "回）");
+  }
+  return lines.join("<br>");
+}
 function renderHist() {
   var box = $("histList");
   if (!box) { return; }
   var sumEl = $("histSummary");
   var monEl = $("histMonthly");
+  var yrEl = $("histYearly");
   var a = histLoad();
   if (!a.length) {
     if (sumEl) { sumEl.innerHTML = ""; }
     if (monEl) { monEl.innerHTML = ""; }
+    if (yrEl) { yrEl.innerHTML = ""; }
     box.innerHTML = '<div class="hitem">まだ履歴がありません。診断するとここに残ります。</div>';
     return;
   }
@@ -406,6 +440,9 @@ function renderHist() {
   }
   if (monEl) {
     monEl.innerHTML = '<div class="hsum"><span class="hsumtitle">月別まとめ</span><br>' + histMonthlySummary(a) + "</div>";
+  }
+  if (yrEl) {
+    yrEl.innerHTML = '<div class="hsum"><span class="hsumtitle">年間まとめ</span><br>' + histYearlySummary(a) + "</div>";
   }
   var html = "", i;
   var cmp = histCompareLine(a);

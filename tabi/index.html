@@ -90,6 +90,7 @@ border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4
 .favSearchRow input { width: 68%; font-size: 17px; padding: 12px; min-height: 48px; border-radius: 10px; border: 2px solid #b39b63; background: #fffdf6; color: #3a2f23;}
 .favSearchRow button { font-size: 15px; padding: 12px 14px; min-height: 48px; border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4a1f; cursor: pointer; margin-left: 6px;}
 .favSearchInfo { font-size: 14px; color: #97835e; min-height: 20px; margin-bottom: 6px;}
+.favMonthly { font-size: 14px; color: #6b4a1f; margin-bottom: 8px;}
 .favNone { font-size: 15px; color: #97835e; padding: 8px 2px;}
 </style>
 </head>
@@ -138,6 +139,7 @@ border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4
 <h2>⭐ 保存したしおり</h2>
 <div class="favSearchRow"><input type="text" id="favSearchBox" placeholder="行き先や本文で検索" oninput="renderFavs()"><button type="button" id="favSearchClearBtn" onclick="clearFavSearch()">消去</button></div>
 <div class="favSearchInfo" id="favSearchInfo"></div>
+<div class="favMonthly" id="favMonthly"></div>
 <div id="favList"></div>
 <button class="copyBtn" id="favCopyBtn" onclick="copyFavs()">📋 保存したしおりを全部コピー</button>
 </div>
@@ -221,6 +223,51 @@ var box = document.getElementById("favSearchBox");
 if (box) { box.value = "";}
 renderFavs();
 }
+function favMonthKey(dateStr) {
+if (!dateStr) { return null;}
+var s = String(dateStr);
+var y = null;
+var m = null;
+var yi = s.indexOf("年");
+if (yi > 0) {
+y = parseInt(s.substring(0, yi), 10);
+var rest = s.substring(yi + 1);
+var mi = rest.indexOf("月");
+if (mi < 0) { return null;}
+m = parseInt(rest.substring(0, mi), 10);
+} else {
+var parts = s.split(/[\/\-]/);
+if (parts.length < 2) { return null;}
+y = parseInt(parts[0], 10);
+m = parseInt(parts[1], 10);
+}
+if (isNaN(y) || isNaN(m) || m < 1 || m > 12) { return null;}
+return y * 100 + m;
+}
+function favMonthlyText(arr) {
+var counts = {};
+var keys = [];
+var labels = {};
+var unknown = 0;
+for (var i = 0; i < arr.length; i++) {
+var key = favMonthKey(arr[i].date);
+if (key === null) { unknown++; continue;}
+if (!counts[key]) {
+counts[key] = 0;
+keys.push(key);
+labels[key] = Math.floor(key / 100) + "年" + (key % 100) + "月";
+}
+counts[key]++;
+}
+keys.sort(function (a, b) { return b - a;});
+var parts = [];
+for (var j = 0; j < keys.length; j++) {
+parts.push(labels[keys[j]] + " " + counts[keys[j]] + "件");
+}
+if (unknown > 0) { parts.push("日付不明 " + unknown + "件");}
+if (!parts.length) { return "";}
+return "月別：" + parts.join(" ・ ");
+}
 function renderFavs() {
 var arr = loadFavs();
 var sec = document.getElementById("favSec");
@@ -245,6 +292,7 @@ if (!hits) { html = '<div class="favNone">合うしおりはありません</div
 info.textContent = "";
 }
 document.getElementById("favList").innerHTML = html;
+document.getElementById("favMonthly").textContent = favMonthlyText(arr);
 }
 function viewFav(i) {
 var arr = loadFavs();

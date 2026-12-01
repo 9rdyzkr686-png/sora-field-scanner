@@ -126,6 +126,7 @@
   <div class="status" id="feltSearchInfo"></div>
   <div id="feltList" style="margin-top:10px;"></div>
   <div id="feltMonthly" class="feltMonthly" style="display:none;"></div>
+  <div id="feltYearly" class="feltMonthly" style="display:none;"></div>
   <div class="note">体感メモは個人の記録です。実際の地震情報は上の公式データで確認してください。</div>
 </div>
 
@@ -316,6 +317,43 @@ function renderFeltMonthly(a) {
   box.style.display = "";
 }
 
+function renderFeltYearly(a) {
+  var box = document.getElementById("feltYearly");
+  if (!box) { return; }
+  if (!a.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+  var now = new Date();
+  var year = now.getFullYear();
+  var prevMonth = 0;
+  var counts = {};
+  var order = [];
+  var unknown = 0;
+  for (var i = 0; i < a.length; i++) {
+    var e = a[i] || {};
+    var m = /^(\d+)月/.exec(e.t || "");
+    if (!m) { unknown++; continue; }
+    var mon = parseInt(m[1], 10);
+    if (i === 0) {
+      if (mon > now.getMonth() + 1) { year--; }
+    } else if (mon > prevMonth) {
+      year--;
+    }
+    prevMonth = mon;
+    if (!counts[year]) { counts[year] = 0; order.push(year); }
+    counts[year]++;
+  }
+  var html = '<div class="feltMonth">年間まとめ</div>';
+  for (var j = 0; j < order.length; j++) {
+    var y = order[j];
+    html += '<div class="feltMonth">' + y + "年：" + counts[y] + "件</div>";
+  }
+  if (unknown > 0) {
+    html += '<div class="feltMonth">日付不明：' + unknown + "件</div>";
+  }
+  html += '<div class="feltMonth">通算：' + a.length + "件</div>";
+  box.innerHTML = html;
+  box.style.display = "";
+}
+
 function renderFelt() {
   var list = document.getElementById("feltList");
   var info = document.getElementById("feltSearchInfo");
@@ -323,6 +361,7 @@ function renderFelt() {
   var q = input ? input.value : "";
   var a = loadFelt();
   renderFeltMonthly(a);
+  renderFeltYearly(a);
   if (!a.length) {
     list.innerHTML = '<div class="note">まだ体感メモはありません。</div>';
     if (info) { info.innerHTML = ""; }
