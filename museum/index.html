@@ -602,7 +602,7 @@ function copyAllMemos() {
     return;
   }
   var ta = document.createElement("textarea");
-  ta.value = "HAKUBUTSU-6 感想メモ（" + blocks.length + "件の企画展）\n\n" + blocks.join("\n\n") + "\n\n合計 " + totalLen + "字\n最長：" + longestTitle + " " + longestLen + "字\n最短：" + shortestTitle + " " + shortestLen + "字";
+  ta.value = "HAKUBUTSU-6 感想メモ（" + blocks.length + "件の企画展）\n\n" + blocks.join("\n\n") + "\n\n合計 " + totalLen + "字\n最長：" + longestTitle + " " + longestLen + "字\n最短：" + shortestTitle + " " + shortestLen + "字\n" + memoSummaryLine(blocks.length, totalLen);
   ta.readOnly = true;
   ta.style.position = "fixed";
   ta.style.left = "-9999px";
@@ -693,6 +693,10 @@ function renderMemoCounts() {
   box.style.display = "block";
 }
 
+function memoSummaryLine(count, total) {
+  return "📝 感想メモ：" + count + "件の企画展にメモ／全" + SPECIALS.length + "件 ・ 合計 " + total + "字";
+}
+
 function renderMemoSummary() {
   var box = el("spMemoSummary");
   if (!box) { return; }
@@ -711,7 +715,7 @@ function renderMemoSummary() {
     box.style.display = "none";
     return;
   }
-  box.innerHTML = "📝 感想メモ：" + count + "件の企画展にメモ／全" + SPECIALS.length + "件 ・ 合計 " + total + "字";
+  box.innerHTML = memoSummaryLine(count, total);
   box.style.display = "block";
 }
 

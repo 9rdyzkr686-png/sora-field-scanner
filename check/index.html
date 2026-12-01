@@ -708,6 +708,10 @@ function histCopyAll() {
   lines.push("【年間まとめ】");
   var yrLines = histYearlySummaryText(a);
   for (i = 0; i < yrLines.length; i++) { lines.push(yrLines[i]); }
+  /* (1033) 年間まとめの後にサマリー行（画面の histRangeSummary と同じ内容）を追加する */
+  lines.push("");
+  lines.push("【サマリー】");
+  lines.push(histRangeSummary(a));
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

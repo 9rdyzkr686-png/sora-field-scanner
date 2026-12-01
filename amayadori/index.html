@@ -902,6 +902,58 @@ function buildVisitCopyText(arr) {
     var sumShowYear = (sumNewYear !== sumOldYear) || (sumNewYear !== sumCurYear);
     lines.push('雨やどり記録：全' + arr.length + '日 ・ 最新 ' + visitDateLabel(sumNewest, sumShowYear) + ' ・ 最古 ' + visitDateLabel(sumOldest, sumShowYear));
   }
+  var stDaySet = {};
+  var stDayList = [];
+  for (var ti = 0; ti < arr.length; ti++) {
+    var tiKey = visitKeyOf(arr[ti]);
+    if (tiKey >= 0) {
+      var tiY = Math.floor(tiKey / 10000);
+      var tiM = Math.floor(tiKey / 100) % 100;
+      var tiD = tiKey % 100;
+      var tiSerial = Math.floor(Date.UTC(tiY, tiM - 1, tiD) / 86400000);
+      if (!stDaySet[tiSerial]) {
+        stDaySet[tiSerial] = true;
+        stDayList.push(tiSerial);
+      }
+    }
+  }
+  if (stDayList.length > 0) {
+    stDayList.sort(function (a, b) { return a - b; });
+    var stLongest = 1;
+    var stRun = 1;
+    for (var ri = 1; ri < stDayList.length; ri++) {
+      if (stDayList[ri] === stDayList[ri - 1] + 1) {
+        stRun = stRun + 1;
+        if (stRun > stLongest) { stLongest = stRun; }
+      } else {
+        stRun = 1;
+      }
+    }
+    var stNow = new Date();
+    var stTodaySerial = Math.floor(Date.UTC(stNow.getFullYear(), stNow.getMonth(), stNow.getDate()) / 86400000);
+    var stCur = 0;
+    var stCurFrom = -1;
+    if (stDaySet[stTodaySerial]) {
+      stCurFrom = stTodaySerial;
+    } else if (stDaySet[stTodaySerial - 1]) {
+      stCurFrom = stTodaySerial - 1;
+    }
+    if (stCurFrom >= 0) {
+      stCur = 1;
+      var stBack = stCurFrom - 1;
+      while (stDaySet[stBack]) {
+        stCur = stCur + 1;
+        stBack = stBack - 1;
+      }
+    }
+    if (stCurFrom === stTodaySerial) {
+      lines.push('🔥 連続記録：' + stCur + '日（最長 ' + stLongest + '日）');
+    } else if (stCurFrom >= 0) {
+      lines.push('🔥 連続記録：昨日まで' + stCur + '日連続（最長 ' + stLongest + '日）');
+    } else {
+      lines.push('🔥 連続記録：0日（最長 ' + stLongest + '日）');
+    }
+  }
   return lines.join('\n');
 }
 visitCopyBtn.onclick = function () {

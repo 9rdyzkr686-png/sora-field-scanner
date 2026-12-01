@@ -1044,10 +1044,8 @@ if (!sc) return;
 sc.textContent = archiveSummaryText(a);
 }
 
-function renderArchiveCharSummary(a) {
-var cc = el("archiveCharSummary");
-if (!cc) return;
-if (!a || a.length === 0) { cc.textContent = ""; return; }
+function archiveCharSummaryText(a) {
+if (!a || a.length === 0) return "";
 var total = 0;
 var maxLen = -1, maxKey = -1, minLen = -1, minKey = -1;
 var i, len, k;
@@ -1063,7 +1061,13 @@ var text = "文字数：全" + a.length + "件 合計" + total + "文字";
 if (maxKey >= 0 && minKey >= 0) {
 text += " ・ 最長 " + archiveDayLabel(maxKey, false) + " " + maxLen + "文字 ・ 最短 " + archiveDayLabel(minKey, false) + " " + minLen + "文字";
 }
-cc.textContent = text;
+return text;
+}
+
+function renderArchiveCharSummary(a) {
+var cc = el("archiveCharSummary");
+if (!cc) return;
+cc.textContent = archiveCharSummaryText(a);
 }
 
 function renderArchive() {
@@ -1233,6 +1237,8 @@ var weekdayLine = archiveWeekdayCountText(a);
 if (weekdayLine) lines.push(weekdayLine);
 var summaryLine = archiveSummaryText(a);
 if (summaryLine) lines.push(summaryLine);
+var charLine = archiveCharSummaryText(a);
+if (charLine) lines.push(charLine);
 var text = lines.join("\n");
 var ta = document.createElement("textarea");
 ta.value = text;
