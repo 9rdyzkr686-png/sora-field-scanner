@@ -53,6 +53,7 @@ button:active { background: #2c3a63; }
 .bfSavedDate { color: #d4af37; font-size: 13px; margin-bottom: 3px; }
 .bfCatLine { font-size: 15px; line-height: 1.8; background: #0a1128; border: 1px solid #2c3a63; border-radius: 6px; padding: 9px 11px; margin-top: 8px; }
 #bfMonthly { font-size: 15px; line-height: 1.8; margin-top: 8px; color: #e8e2d0; }
+#bfYearly { font-size: 15px; line-height: 1.8; margin-top: 4px; color: #e8e2d0; }
 #bfSearchRow { margin-top: 10px; }
 #bfSearchInput { width: 68%; font-size: 17px; padding: 9px 10px; box-sizing: border-box; background: #0a1128; color: #e8e2d0; border: 1px solid #2c3a63; border-radius: 6px; }
 #bfSearchClear { width: 29%; margin-left: 2%; }
@@ -115,6 +116,7 @@ button:active { background: #2c3a63; }
   <button id="bfCopyBtn" type="button">朝食の履歴をコピー</button>
   <div id="bfCatStats"></div>
   <div id="bfMonthly"></div>
+  <div id="bfYearly"></div>
 </div>
 
 <hr class="goldline">
@@ -395,6 +397,7 @@ function bfRenderSaved() {
   box.innerHTML = "";
   $("bfCatStats").innerHTML = "";
   $("bfMonthly").innerHTML = "";
+  $("bfYearly").innerHTML = "";
   var list = bfLoad();
   var q = bfSearchQuery.replace(/^\s+|\s+$/g, "");
   $("bfSearchRow").style.display = (list.length === 0) ? "none" : "block";
@@ -453,6 +456,7 @@ function bfRenderSaved() {
   }
   bfRenderCatStats(list);
   bfRenderMonthly(list);
+  bfRenderYearly(list);
 }
 function bfRenderMonthly(list) {
   var box = $("bfMonthly");
@@ -492,6 +496,46 @@ function bfRenderMonthly(list) {
   if (unknown > 0) { segs.push("日付不明 " + unknown + "回"); }
   if (segs.length === 0) { return; }
   box.appendChild(document.createTextNode("月別：" + segs.join(" ・ ")));
+}
+function bfRenderYearly(list) {
+  var box = $("bfYearly");
+  box.innerHTML = "";
+  if (!list || list.length === 0) { return; }
+  var counts = {};
+  var keys = [];
+  var unknown = 0;
+  for (var i = 0; i < list.length; i++) {
+    var ent = list[i];
+    var key = null;
+    if (ent && typeof ent.date === "string") {
+      var parts = ent.date.split("/");
+      if (parts.length >= 2) {
+        var y = parts[0];
+        var mi = parseInt(parts[1], 10);
+        if (y.length === 4 && !isNaN(parseInt(y, 10)) && !isNaN(mi) && mi >= 1 && mi <= 12) {
+          key = y;
+        }
+      }
+    }
+    if (key === null) {
+      unknown++;
+    } else {
+      if (!counts[key]) { counts[key] = 0; keys.push(key); }
+      counts[key]++;
+    }
+  }
+  keys.sort();
+  keys.reverse();
+  var segs = [];
+  var total = 0;
+  for (var k = 0; k < keys.length; k++) {
+    segs.push(keys[k] + "年 " + counts[keys[k]] + "回");
+    total += counts[keys[k]];
+  }
+  if (unknown > 0) { segs.push("日付不明 " + unknown + "回"); }
+  total += unknown;
+  if (segs.length === 0) { return; }
+  box.appendChild(document.createTextNode("年間：" + segs.join(" ・ ") + "（通算" + total + "回）"));
 }
 function bfCopyHistory() {
   var list = bfLoad();

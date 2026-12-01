@@ -125,6 +125,10 @@ footer { text-align:center; font-size:12px; color:#a3805a; margin-top:16px; line
   <h2>📆 年別のまとめ</h2>
   <div id="pfYearSummary"></div>
   </div>
+  <div id="pfWeekBox" style="display:none">
+  <h2>🗓 曜日別のまとめ</h2>
+  <div id="pfWeekSummary"></div>
+  </div>
   <h2>🏆 品目ごとの最安値</h2>
   <div id="pfBest"></div>
   <h2>📋 記録の一覧</h2>
@@ -613,6 +617,8 @@ function renderPrices() {
   var monthSum = el("pfMonthSummary");
   var yearBox = el("pfYearBox");
   var yearSum = el("pfYearSummary");
+  var weekBox = el("pfWeekBox");
+  var weekSum = el("pfWeekSummary");
   var info = el("pfSearchInfo");
   if (info) { info.textContent = ""; }
   best.innerHTML = "";
@@ -622,6 +628,8 @@ function renderPrices() {
   monthBox.style.display = "none";
   yearSum.innerHTML = "";
   yearBox.style.display = "none";
+  weekSum.innerHTML = "";
+  weekBox.style.display = "none";
   if (list.length === 0) {
     var e0 = document.createElement("p");
     e0.className = "empty";
@@ -723,6 +731,36 @@ function renderPrices() {
     yrow.textContent = "年間：" + yTexts.join(" ・ ") + "（通算" + list.length + "件）";
     yearSum.appendChild(yrow);
     yearBox.style.display = "";
+  }
+  var wNames = ["日", "月", "火", "水", "木", "金", "土"];
+  var wCounts = [0, 0, 0, 0, 0, 0, 0];
+  var wValid = 0;
+  var wi, wParts, wY, wMo, wD, wDate;
+  for (wi = 0; wi < list.length; wi++) {
+    wParts = (list[wi].date || "").split("/");
+    if (wParts.length >= 3) {
+      wY = parseInt(wParts[0], 10);
+      wMo = parseInt(wParts[1], 10);
+      wD = parseInt(wParts[2], 10);
+      if (!isNaN(wY) && !isNaN(wMo) && !isNaN(wD) && wY > 0 && wMo >= 1 && wMo <= 12 && wD >= 1 && wD <= 31) {
+        wDate = new Date(wY, wMo - 1, wD);
+        if (wDate.getFullYear() === wY && wDate.getMonth() === wMo - 1 && wDate.getDate() === wD) {
+          wCounts[wDate.getDay()]++;
+          wValid++;
+        }
+      }
+    }
+  }
+  if (wValid > 0) {
+    var wTexts = [];
+    for (wi = 0; wi < 7; wi++) {
+      wTexts.push(wNames[wi] + " " + wCounts[wi] + "件");
+    }
+    var wrow = document.createElement("div");
+    wrow.className = "bestLine";
+    wrow.textContent = "曜日別：" + wTexts.join(" ・ ");
+    weekSum.appendChild(wrow);
+    weekBox.style.display = "";
   }
   var order = [];
   var map = {};

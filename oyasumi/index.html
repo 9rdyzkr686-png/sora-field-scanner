@@ -279,6 +279,7 @@
   <div id="dreamList"></div>
   <div class="dreamMonthly" id="dreamMonthly"></div>
   <div class="dreamMonthly" id="dreamYearly"></div>
+  <div class="dreamMonthly" id="dreamWeekday"></div>
   <button class="ghostbtn" id="dreamCopyBtn">夢日記を全文コピー</button>
 </div>
 
@@ -672,6 +673,38 @@ function renderDreamYearly(arr) {
   box.appendChild(row);
 }
 
+function renderDreamWeekday(arr) {
+  var box = document.getElementById("dreamWeekday");
+  if (!box) { return; }
+  box.innerHTML = "";
+  if (!arr || arr.length === 0) { return; }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  for (var i = 0; i < arr.length; i++) {
+    var p = String(arr[i].date || "").split("-");
+    if (p.length !== 3) { continue; }
+    if (!/^\d{4}$/.test(p[0])) { continue; }
+    var y = parseInt(p[0], 10);
+    var mo = parseInt(p[1], 10);
+    var dy = parseInt(p[2], 10);
+    if (isNaN(y) || isNaN(mo) || isNaN(dy)) { continue; }
+    var dt = new Date(y, mo - 1, dy);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== dy) { continue; }
+    counts[dt.getDay()] = counts[dt.getDay()] + 1;
+    valid = valid + 1;
+  }
+  if (valid === 0) { return; }
+  var parts = [];
+  for (var j = 0; j < 7; j++) {
+    parts.push(names[j] + " " + counts[j] + "件");
+  }
+  var row = document.createElement("div");
+  row.className = "dreamMonthlyRow";
+  row.appendChild(document.createTextNode("曜日別：" + parts.join(" ・ ")));
+  box.appendChild(row);
+}
+
 var dreamSearchQuery = "";
 
 function dreamMatches(entry, q) {
@@ -685,6 +718,7 @@ function renderDreams() {
   var arr = dreamLoad();
   renderDreamMonthly(arr);
   renderDreamYearly(arr);
+  renderDreamWeekday(arr);
   var box = document.getElementById("dreamList");
   box.innerHTML = "";
   var info = document.getElementById("dreamSearchInfo");

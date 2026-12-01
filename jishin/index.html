@@ -127,6 +127,7 @@
   <div id="feltList" style="margin-top:10px;"></div>
   <div id="feltMonthly" class="feltMonthly" style="display:none;"></div>
   <div id="feltYearly" class="feltMonthly" style="display:none;"></div>
+  <div id="feltWeekday" class="feltMonthly" style="display:none;"></div>
   <div class="note">体感メモは個人の記録です。実際の地震情報は上の公式データで確認してください。</div>
 </div>
 
@@ -354,6 +355,43 @@ function renderFeltYearly(a) {
   box.style.display = "";
 }
 
+function renderFeltWeekday(a) {
+  var box = document.getElementById("feltWeekday");
+  if (!box) { return; }
+  if (!a.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+  var now = new Date();
+  var year = now.getFullYear();
+  var prevMonth = 0;
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  for (var i = 0; i < a.length; i++) {
+    var e = a[i] || {};
+    var m = /^(\d+)月/.exec(e.t || "");
+    if (!m) { continue; }
+    var mon = parseInt(m[1], 10);
+    if (i === 0) {
+      if (mon > now.getMonth() + 1) { year--; }
+    } else if (mon > prevMonth) {
+      year--;
+    }
+    prevMonth = mon;
+    var dm = /^(\d+)月(\d+)日/.exec(e.t || "");
+    if (!dm) { continue; }
+    var day = parseInt(dm[2], 10);
+    var dt = new Date(year, mon - 1, day);
+    if (dt.getFullYear() !== year || dt.getMonth() !== mon - 1 || dt.getDate() !== day) { continue; }
+    counts[dt.getDay()]++;
+  }
+  var parts = [];
+  for (var j = 0; j < 7; j++) {
+    parts.push(names[j] + " " + counts[j] + "件");
+  }
+  var html = '<div class="feltMonth">曜日別まとめ</div>';
+  html += '<div class="feltMonth">曜日別：' + parts.join(" ・ ") + "</div>";
+  box.innerHTML = html;
+  box.style.display = "";
+}
+
 function renderFelt() {
   var list = document.getElementById("feltList");
   var info = document.getElementById("feltSearchInfo");
@@ -362,6 +400,7 @@ function renderFelt() {
   var a = loadFelt();
   renderFeltMonthly(a);
   renderFeltYearly(a);
+  renderFeltWeekday(a);
   if (!a.length) {
     list.innerHTML = '<div class="note">まだ体感メモはありません。</div>';
     if (info) { info.innerHTML = ""; }

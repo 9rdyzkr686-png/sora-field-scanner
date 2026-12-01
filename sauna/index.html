@@ -49,6 +49,7 @@ input[type="date"], input[type="text"] { width:100%; min-height:50px; font-size:
 #totoDays { font-size:16px; color:#ffd9a8; margin:2px 0 4px 0; text-align:center; }
 #totoYear { font-size:16px; color:#ffd9a8; margin:2px 0 4px 0; text-align:center; }
 #logMonthly { font-size:15px; color:#e8d3b5; margin:4px 0 8px 0; line-height:1.6; }
+#logWeekday { font-size:15px; color:#e8d3b5; margin:4px 0 8px 0; line-height:1.6; }
 .totoStrip { text-align:center; margin:10px 0 4px 0; }
 .totoDay { display:inline-block; width:12.8%; min-width:38px; margin:2px 0.4%; padding:6px 0; background:#241408; border:1px solid #6b4423; border-radius:8px; font-size:14px; line-height:1.35; color:#a98d6d; vertical-align:top; }
 .totoDay .mark { display:block; font-size:19px; color:#6b5540; }
@@ -96,6 +97,7 @@ footer { text-align:center; font-size:13px; color:#a98d6d; margin-top:20px; padd
 <h2>🪵 ととのう記録</h2>
 <div id="totalLine">通算0回</div>
 <div id="logMonthly"></div>
+<div id="logWeekday"></div>
 <label class="f" for="logDate">日付</label>
 <input type="date" id="logDate">
 <label class="f">セット数</label>
@@ -362,10 +364,48 @@ function renderLogMonthly(arr) {
   box.innerHTML = "月別まとめ：" + parts.join(" ／ ");
 }
 
+function renderLogWeekday(arr) {
+  var box = document.getElementById("logWeekday");
+  if (!box) { return; }
+  if (!arr || arr.length === 0) { box.innerHTML = ""; return; }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var days = [[], [], [], [], [], [], []];
+  var seen = [{}, {}, {}, {}, {}, {}, {}];
+  var sets = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  var i, it, y, m, d, dt, wd, sv;
+  for (i = 0; i < arr.length; i++) {
+    it = arr[i];
+    if (!it.date || typeof it.date !== "string") { continue; }
+    if (it.date.length !== 10 || it.date.charAt(4) !== "-" || it.date.charAt(7) !== "-") { continue; }
+    y = parseInt(it.date.substring(0, 4), 10);
+    m = parseInt(it.date.substring(5, 7), 10);
+    d = parseInt(it.date.substring(8, 10), 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d)) { continue; }
+    dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+    wd = dt.getDay();
+    valid++;
+    if (!seen[wd][it.date]) {
+      seen[wd][it.date] = true;
+      days[wd].push(it.date);
+    }
+    sv = parseInt(it.sets, 10);
+    if (!isNaN(sv)) { sets[wd] += sv; }
+  }
+  if (valid === 0) { box.innerHTML = ""; return; }
+  var parts = [];
+  for (i = 0; i < 7; i++) {
+    parts.push(names[i] + " " + days[i].length + "日（" + sets[i] + "セット）");
+  }
+  box.innerHTML = "曜日別：" + parts.join(" ・ ");
+}
+
 function renderLogs() {
   var arr = loadLogs();
   document.getElementById("totalLine").innerHTML = "通算" + arr.length + "回";
   renderLogMonthly(arr);
+  renderLogWeekday(arr);
   var q = document.getElementById("logSearchInput").value.replace(/^\s+|\s+$/g, "");
   var searching = q !== "";
   var hits = 0;

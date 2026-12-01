@@ -372,6 +372,7 @@
   <div class="gal-search-info" id="galSearchInfo"></div>
   <div class="gallery" id="gallery"></div>
   <div class="gal-monthly" id="galMonthly"></div>
+  <div class="gal-monthly" id="galYearly"></div>
   <button type="button" class="gal-copy-btn" id="galCopyBtn">画廊の一覧をコピー</button>
   <div class="gal-copy-msg" id="galCopyMsg"></div>
   <div class="gal-note">絵は外部サービス（Pollinations）で表示しています。絵をタップすると、上の額縁に大きく表示します</div>
@@ -548,6 +549,39 @@ function renderMonthly() {
   el.style.display = "block";
 }
 
+function renderYearly() {
+  var el = document.getElementById("galYearly");
+  if (!el) { return; }
+  if (galleryItems.length === 0) {
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
+  var counts = {};
+  var years = [];
+  var unknown = 0;
+  var i, dp, y, m;
+  for (i = 0; i < galleryItems.length; i++) {
+    dp = (galleryItems[i].date ? String(galleryItems[i].date) : "").split("/");
+    y = parseInt(dp[0], 10);
+    m = parseInt(dp[1], 10);
+    if (dp.length >= 2 && !isNaN(y) && y > 0 && !isNaN(m) && m >= 1 && m <= 12) {
+      if (!counts[y]) { counts[y] = 0; years.push(y); }
+      counts[y]++;
+    } else {
+      unknown++;
+    }
+  }
+  years.sort(function (a, b) { return b - a; });
+  var out = [];
+  for (i = 0; i < years.length; i++) {
+    out.push(years[i] + "年 " + counts[years[i]] + "点");
+  }
+  if (unknown > 0) { out.push("日付不明 " + unknown + "点"); }
+  el.innerHTML = "年間：" + out.join(" ・ ") + "（通算" + galleryItems.length + "点）";
+  el.style.display = "block";
+}
+
 var galSearchQuery = "";
 
 function galMatches(item) {
@@ -558,6 +592,7 @@ function galMatches(item) {
 
 function renderGallery() {
   renderMonthly();
+  renderYearly();
   var box = document.getElementById("gallery");
   var info = document.getElementById("galSearchInfo");
   var html = "";
