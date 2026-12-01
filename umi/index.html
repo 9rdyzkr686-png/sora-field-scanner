@@ -44,6 +44,7 @@ h1 { text-align: center; color: #fff; font-size: 26px; text-shadow: 0 2px 6px rg
 .card h2 { font-size: 18px; color: #1a5a8a; margin-bottom: 8px; }
 .wavebig { font-size: 30px; font-weight: bold; color: #0d4a75; text-align: center; margin: 8px 0; }
 .wavetime { font-size: 13px; color: #567; text-align: center; }
+.weekline { font-size: 15px; color: #1a5a8a; text-align: center; padding: 2px 0; }
 .note { font-size: 14px; color: #567; text-align: center; padding: 8px 0; }
 .bigbtn {
   display: block; width: 100%; min-height: 56px; border: none; border-radius: 12px;
@@ -96,6 +97,7 @@ h1 { text-align: center; color: #fff; font-size: 26px; text-shadow: 0 2px 6px rg
     <div id="waveBody">
       <div class="note">波の情報を取得しています…</div>
     </div>
+    <div id="waveWeek"></div>
     <button class="bigbtn sub2" id="waveRetry" onclick="fetchWave()" style="display:none;">もう一度取得する</button>
   </div>
 
@@ -160,7 +162,8 @@ function fetchWave() {
   var retry = document.getElementById('waveRetry');
   retry.style.display = 'none';
   body.innerHTML = '<div class="note">波の情報を取得しています…</div>';
-  var url = 'https://marine-api.open-meteo.com/v1/marine?latitude=35.6&longitude=139.8&current=wave_height,wave_period&daily=wave_height_max&forecast_days=2&timezone=Asia%2FTokyo';
+  document.getElementById('waveWeek').innerHTML = '';
+  var url = 'https://marine-api.open-meteo.com/v1/marine?latitude=35.6&longitude=139.8&current=wave_height,wave_period&daily=wave_height_max&forecast_days=7&timezone=Asia%2FTokyo';
   var xhr = new XMLHttpRequest();
   xhr.open('GET', url, true);
   xhr.timeout = 20000;
@@ -196,6 +199,28 @@ function fetchWave() {
         html += '<div class="wavetime" style="margin-top:8px;">明日（' + (tmD.getMonth() + 1) + '月' + tmD.getDate() + '日）の波の高さ（最大） ' + d.daily.wave_height_max[di].toFixed(1) + ' m</div>';
       }
     }
+    /* 週間予報：daily が取れたときだけ静かに表示する（取れなければ今日の表示に影響しない） */
+    var weekHtml = '';
+    if (d.daily && d.daily.time && d.daily.wave_height_max) {
+      var WD = ['日', '月', '火', '水', '木', '金', '土'];
+      var rows = '';
+      var n = Math.min(d.daily.time.length, 7);
+      for (var wi = 0; wi < n; wi++) {
+        var wv = d.daily.wave_height_max[wi];
+        if (typeof wv !== 'number') { continue; }
+        var parts = String(d.daily.time[wi]).split('-');
+        if (parts.length !== 3) { continue; }
+        var wy = Number(parts[0]);
+        var wm2 = Number(parts[1]);
+        var wd2 = Number(parts[2]);
+        var wdate = new Date(wy, wm2 - 1, wd2);
+        rows += '<div class="weekline">' + wm2 + '月' + wd2 + '日（' + WD[wdate.getDay()] + '） 最大 ' + wv.toFixed(1) + ' m</div>';
+      }
+      if (rows) {
+        weekHtml = '<div class="wavetime" style="margin-top:10px;">波の週間予報（各日の最大）</div>' + rows;
+      }
+    }
+    document.getElementById('waveWeek').innerHTML = weekHtml;
     body.innerHTML = html;
   };
   xhr.onerror = function () { waveFail(); };
@@ -204,6 +229,7 @@ function fetchWave() {
 }
 
 function waveFail() {
+  document.getElementById('waveWeek').innerHTML = '';
   document.getElementById('waveBody').innerHTML = '<div class="note">波の情報が取れませんでした。電波の良いところでお試しください。</div>';
   document.getElementById('waveRetry').style.display = 'block';
 }

@@ -306,6 +306,25 @@
     margin-top: 3px;
     word-break: break-all;
   }
+  #letterSearchInput {
+    float: left;
+    width: 62%;
+    min-height: 48px;
+    font-size: 17px;
+    padding: 10px;
+    border: 2px solid #c9a86a;
+    border-radius: 6px;
+    background: #fffef9;
+    color: #3a2e22;
+    margin: 0 8px 6px 0;
+  }
+  #letterSearchInfo {
+    font-size: 15px;
+    color: #2e5f8a;
+    line-height: 1.6;
+    min-height: 22px;
+    margin-bottom: 8px;
+  }
   .notes {
     margin-top: 22px;
     background: #fdf3e3;
@@ -366,6 +385,12 @@
     <div class="btn" id="closeCardBtn">閉じる</div>
   </div>
 
+  <div style="overflow:hidden;">
+    <input type="text" id="letterSearchInput" placeholder="手紙を検索（あて先・日付・本文）">
+    <div class="btn" id="letterSearchClearBtn">消去</div>
+  </div>
+  <div id="letterSearchInfo"></div>
+
   <div id="listWrap"></div>
 
   <h2>🗓 届く予定</h2>
@@ -391,6 +416,7 @@ var selDays = 7;
 var selMonths = 0;
 var confirmId = '';
 var confirmTimer = null;
+var searchQuery = '';
 
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
 function fmtDate(d) { return d.getFullYear() + '/' + pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()); }
@@ -607,17 +633,48 @@ function onDeleteTap(id, btn) {
     renderList();
   }, 3000);
 }
+function letterMatches(l, q) {
+  if (!q) { return true; }
+  var s = q.toLowerCase();
+  if (String(l.to).toLowerCase().indexOf(s) >= 0) { return true; }
+  if (String(l.created).toLowerCase().indexOf(s) >= 0) { return true; }
+  if (String(l.openDate).toLowerCase().indexOf(s) >= 0) { return true; }
+  // 本文は、届いた手紙（開封済み、または開封日が来たもの）だけを検索する。
+  // まだ届いていない手紙の本文は検索対象にしない（内容が漏れないように）。
+  var arrived = l.opened || daysUntil(l.openDate) <= 0;
+  if (arrived && String(l.body).toLowerCase().indexOf(s) >= 0) { return true; }
+  return false;
+}
 function renderList() {
   var wrap = document.getElementById('listWrap');
+  var info = document.getElementById('letterSearchInfo');
   if (!letters.length) {
     wrap.innerHTML = '<div class="empty">まだ預けた手紙はありません。</div>';
+    if (info) { info.innerHTML = ''; }
+    renderSchedule();
+    renderMonthly();
+    return;
+  }
+  var shown = [];
+  for (var k = 0; k < letters.length; k++) {
+    if (letterMatches(letters[k], searchQuery)) { shown.push(letters[k]); }
+  }
+  if (info) {
+    if (searchQuery) {
+      info.innerHTML = '『' + esc(searchQuery) + '』の検索：' + shown.length + '件（全' + letters.length + '件中）<br>※まだ届いていない手紙は、あて先と日付だけを検索します（本文は開封できる日まで検索にも出ません）';
+    } else {
+      info.innerHTML = '';
+    }
+  }
+  if (!shown.length) {
+    wrap.innerHTML = '<div class="empty">『' + esc(searchQuery) + '』に合う手紙はありません。</div>';
     renderSchedule();
     renderMonthly();
     return;
   }
   var html = '';
-  for (var i = 0; i < letters.length; i++) {
-    var l = letters[i];
+  for (var i = 0; i < shown.length; i++) {
+    var l = shown[i];
     var remain = daysUntil(l.openDate);
     html += '<div class="env">';
     html += '<div class="stampMini">〒</div>';
@@ -746,6 +803,16 @@ function init() {
   document.getElementById('closeCardBtn').onclick = closeCard;
   document.getElementById('draftSaveBtn').onclick = saveDraft;
   document.getElementById('draftClearBtn').onclick = clearDraft;
+  var searchInput = document.getElementById('letterSearchInput');
+  searchInput.oninput = function () {
+    searchQuery = searchInput.value.replace(/^\s+|\s+$/g, '');
+    renderList();
+  };
+  document.getElementById('letterSearchClearBtn').onclick = function () {
+    searchInput.value = '';
+    searchQuery = '';
+    renderList();
+  };
   loadDraft();
 }
 init();

@@ -117,6 +117,10 @@ footer { text-align:center; font-size:12px; color:#a3805a; margin-top:16px; line
   <div class="pfStatus" id="pfStatus"></div>
   <h2>🏪 店別のまとめ</h2>
   <div id="pfShopSummary"></div>
+  <div id="pfMonthBox" style="display:none">
+  <h2>📅 月別のまとめ</h2>
+  <div id="pfMonthSummary"></div>
+  </div>
   <h2>🏆 品目ごとの最安値</h2>
   <div id="pfBest"></div>
   <h2>📋 記録の一覧</h2>
@@ -601,11 +605,15 @@ function renderPrices() {
   var best = el("pfBest");
   var box = el("pfList");
   var shopBox = el("pfShopSummary");
+  var monthBox = el("pfMonthBox");
+  var monthSum = el("pfMonthSummary");
   var info = el("pfSearchInfo");
   if (info) { info.textContent = ""; }
   best.innerHTML = "";
   box.innerHTML = "";
   shopBox.innerHTML = "";
+  monthSum.innerHTML = "";
+  monthBox.style.display = "none";
   if (list.length === 0) {
     var e0 = document.createElement("p");
     e0.className = "empty";
@@ -650,6 +658,36 @@ function renderPrices() {
     srow.appendChild(sy);
     srow.appendChild(document.createTextNode("）"));
     shopBox.appendChild(srow);
+  }
+  var mMap = {};
+  var mKeys = [];
+  var mUnknown = 0;
+  var mi, mParts, mY, mM, mKey;
+  for (mi = 0; mi < list.length; mi++) {
+    mParts = (list[mi].date || "").split("/");
+    mY = parseInt(mParts[0], 10);
+    mM = parseInt(mParts[1], 10);
+    if (mParts.length >= 2 && !isNaN(mY) && !isNaN(mM) && mY > 0 && mM >= 1 && mM <= 12) {
+      mKey = mY + "-" + (mM < 10 ? "0" : "") + mM;
+      if (!mMap[mKey]) { mMap[mKey] = 0; mKeys.push(mKey); }
+      mMap[mKey]++;
+    } else {
+      mUnknown++;
+    }
+  }
+  mKeys.sort(function (a, b) { return a < b ? 1 : (a > b ? -1 : 0); });
+  var mTexts = [];
+  for (mi = 0; mi < mKeys.length; mi++) {
+    mParts = mKeys[mi].split("-");
+    mTexts.push(parseInt(mParts[0], 10) + "年" + parseInt(mParts[1], 10) + "月 " + mMap[mKeys[mi]] + "件");
+  }
+  if (mUnknown > 0) { mTexts.push("日付不明 " + mUnknown + "件"); }
+  if (mTexts.length > 0) {
+    var mrow = document.createElement("div");
+    mrow.className = "bestLine";
+    mrow.textContent = "月別：" + mTexts.join(" ・ ");
+    monthSum.appendChild(mrow);
+    monthBox.style.display = "";
   }
   var order = [];
   var map = {};

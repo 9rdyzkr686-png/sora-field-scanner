@@ -139,6 +139,7 @@
     border:1px solid #3a4680; min-height:48px; font-size:14px;
   }
   .storySearchInfo { font-size:13px; color:#9aa5d6; line-height:1.7; margin:0 0 8px; display:none; }
+  .storyMonthly { font-size:13px; color:#9aa5d6; line-height:1.7; margin:0 0 8px; display:none; }
   .storyNoHit { font-size:13px; color:#7783b5; line-height:1.7; }
   .bentoArea { margin-top:18px; }
   .bentoBtn {
@@ -208,6 +209,7 @@
   <button class="storySearchClear" id="storySearchClear" type="button">クリア</button>
 </div>
 <p class="storySearchInfo" id="storySearchInfo"></p>
+<p class="storyMonthly" id="storyMonthly"></p>
 <div id="storyList"></div>
 <p class="storyEmpty" id="storyEmpty">まだ保存した物語はありません。「乗車する」で物語を作ってから保存できます。</p>
 
@@ -623,10 +625,51 @@ function storyMatches(entry, q) {
   var b = (entry.text || "").toLowerCase();
   return t.indexOf(q) !== -1 || b.indexOf(q) !== -1;
 }
+function renderStoryMonthly(list) {
+  var box = el("storyMonthly");
+  if (!list.length) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
+  var counts = {};
+  var keys = [];
+  var unknown = 0;
+  var i, dstr, parts, y, m, key;
+  for (i = 0; i < list.length; i++) {
+    dstr = list[i].date || "";
+    parts = dstr.split(" ")[0].split("/");
+    y = 0;
+    m = 0;
+    if (parts.length >= 2) {
+      y = parseInt(parts[0], 10);
+      m = parseInt(parts[1], 10);
+    }
+    if (y > 0 && m >= 1 && m <= 12) {
+      key = y + "-" + (m < 10 ? "0" : "") + m;
+      if (!counts[key]) { counts[key] = 0; keys.push(key); }
+      counts[key]++;
+    } else {
+      unknown++;
+    }
+  }
+  keys.sort();
+  keys.reverse();
+  var out = [];
+  var kp;
+  for (i = 0; i < keys.length; i++) {
+    kp = keys[i].split("-");
+    out.push(parseInt(kp[0], 10) + "年" + parseInt(kp[1], 10) + "月 " + counts[keys[i]] + "編");
+  }
+  if (unknown > 0) { out.push("日付不明 " + unknown + "編"); }
+  box.style.display = "block";
+  box.textContent = "月別まとめ：" + out.join(" ・ ");
+}
 function renderStories() {
   var list = loadStories();
   var box = el("storyList");
   box.innerHTML = "";
+  renderStoryMonthly(list);
   el("storyEmpty").style.display = list.length ? "none" : "block";
   el("storySearchWrap").style.display = list.length ? "block" : "none";
   var q = storyQuery.replace(/^\s+|\s+$/g, "").toLowerCase();

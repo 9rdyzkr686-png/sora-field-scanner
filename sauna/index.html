@@ -36,6 +36,7 @@ input[type="date"], input[type="text"] { width:100%; min-height:50px; font-size:
 .chip:last-child { margin-right:0; }
 .chip.sel { background:#e05f00; color:#fff; border-color:#ffb066; }
 #totalLine { font-size:16px; color:#ffd9a8; margin:6px 0 10px 0; }
+#logSearchInfo { font-size:15px; color:#d9b48c; margin:8px 0 2px 0; min-height:22px; }
 .logItem { background:#241408; border:1px solid #6b4423; border-left:6px solid #ff7b2d; border-radius:8px; padding:10px; margin:8px 0; overflow:hidden; }
 .logItem .d { font-size:16px; font-weight:bold; color:#ffd9a8; }
 .logItem .m { font-size:15px; color:#e8d3b5; white-space:pre-wrap; word-break:break-all; }
@@ -106,6 +107,10 @@ footer { text-align:center; font-size:13px; color:#a98d6d; margin-top:20px; padd
 <label class="f" for="logMemo">一言メモ</label>
 <input type="text" id="logMemo" placeholder="例：今日はよく汗が出た">
 <button class="subbtn" onclick="saveLog()">記録する</button>
+<label class="f" for="logSearchInput">メモを検索（表示のみ）</label>
+<input type="text" id="logSearchInput" placeholder="例：汗" oninput="renderLogs()">
+<button class="subbtn" id="logSearchClear" onclick="clearLogSearch()">検索を消す</button>
+<div id="logSearchInfo"></div>
 <div id="logList"></div>
 </div>
 
@@ -313,20 +318,40 @@ function deleteLog(idx) {
 
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 
+function clearLogSearch() {
+  document.getElementById("logSearchInput").value = "";
+  renderLogs();
+}
+
 function renderLogs() {
   var arr = loadLogs();
   document.getElementById("totalLine").innerHTML = "通算" + arr.length + "回";
+  var q = document.getElementById("logSearchInput").value.replace(/^\s+|\s+$/g, "");
+  var searching = q !== "";
+  var hits = 0;
   var html = "";
   for (var i = 0; i < arr.length; i++) {
     var it = arr[i];
+    if (searching) {
+      if (!it.memo || it.memo.indexOf(q) < 0) { continue; }
+      hits++;
+    }
     html += "<div class=\"logItem\">";
     html += "<button class=\"delBtn\" onclick=\"deleteLog(" + i + ")\">削除</button>";
     html += "<div class=\"d\">" + escapeHtml(it.date || "") + " ／ " + it.sets + "セット</div>";
     if (it.memo) { html += "<div class=\"m\">" + escapeHtml(it.memo) + "</div>"; }
     html += "</div>";
   }
-  if (arr.length === 0) {
-    html = "<p style=\"font-size:15px;color:#a98d6d;\">まだ記録がありません。サウナに入ったら記録してみてください。</p>";
+  if (searching) {
+    document.getElementById("logSearchInfo").innerHTML = "『" + escapeHtml(q) + "』の検索：" + hits + "件（全" + arr.length + "件中）";
+    if (hits === 0) {
+      html = "<p style=\"font-size:15px;color:#a98d6d;\">『" + escapeHtml(q) + "』に合う記録はありません。</p>";
+    }
+  } else {
+    document.getElementById("logSearchInfo").innerHTML = "";
+    if (arr.length === 0) {
+      html = "<p style=\"font-size:15px;color:#a98d6d;\">まだ記録がありません。サウナに入ったら記録してみてください。</p>";
+    }
   }
   document.getElementById("logList").innerHTML = html;
   renderTotonoi();

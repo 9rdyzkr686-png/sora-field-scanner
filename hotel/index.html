@@ -52,6 +52,7 @@ button:active { background: #2c3a63; }
 .bfSaved { background: #0a1128; border: 1px solid #2c3a63; border-radius: 6px; padding: 9px 11px; margin-top: 8px; font-size: 15px; }
 .bfSavedDate { color: #d4af37; font-size: 13px; margin-bottom: 3px; }
 .bfCatLine { font-size: 15px; line-height: 1.8; background: #0a1128; border: 1px solid #2c3a63; border-radius: 6px; padding: 9px 11px; margin-top: 8px; }
+#bfMonthly { font-size: 15px; line-height: 1.8; margin-top: 8px; color: #e8e2d0; }
 .bfDelBtn { margin-top: 7px; }
 .footer { text-align: center; color: #9aa7c7; font-size: 13px; margin: 14px 0 6px 0; letter-spacing: 2px; }
 .clearfix:after { content: ""; display: block; clear: both; }
@@ -104,6 +105,7 @@ button:active { background: #2c3a63; }
   <div id="bfSavedList"></div>
   <button id="bfCopyBtn" type="button">朝食の履歴をコピー</button>
   <div id="bfCatStats"></div>
+  <div id="bfMonthly"></div>
 </div>
 
 <hr class="goldline">
@@ -374,6 +376,7 @@ function bfRenderSaved() {
   var box = $("bfSavedList");
   box.innerHTML = "";
   $("bfCatStats").innerHTML = "";
+  $("bfMonthly").innerHTML = "";
   var list = bfLoad();
   if (list.length === 0) { return; }
   var head = document.createElement("div");
@@ -411,6 +414,46 @@ function bfRenderSaved() {
     })(i);
   }
   bfRenderCatStats(list);
+  bfRenderMonthly(list);
+}
+function bfRenderMonthly(list) {
+  var box = $("bfMonthly");
+  box.innerHTML = "";
+  if (!list || list.length === 0) { return; }
+  var counts = {};
+  var keys = [];
+  var unknown = 0;
+  for (var i = 0; i < list.length; i++) {
+    var ent = list[i];
+    var key = null;
+    var label = null;
+    if (ent && typeof ent.date === "string") {
+      var parts = ent.date.split("/");
+      if (parts.length >= 2) {
+        var y = parts[0];
+        var mi = parseInt(parts[1], 10);
+        if (y.length === 4 && !isNaN(parseInt(y, 10)) && !isNaN(mi) && mi >= 1 && mi <= 12) {
+          key = y + "-" + (mi < 10 ? "0" : "") + mi;
+          label = y + "年" + mi + "月";
+        }
+      }
+    }
+    if (key === null) {
+      unknown++;
+    } else {
+      if (!counts[key]) { counts[key] = { label: label, n: 0 }; keys.push(key); }
+      counts[key].n++;
+    }
+  }
+  keys.sort();
+  keys.reverse();
+  var segs = [];
+  for (var k = 0; k < keys.length; k++) {
+    segs.push(counts[keys[k]].label + " " + counts[keys[k]].n + "回");
+  }
+  if (unknown > 0) { segs.push("日付不明 " + unknown + "回"); }
+  if (segs.length === 0) { return; }
+  box.appendChild(document.createTextNode("月別：" + segs.join(" ・ ")));
 }
 function bfCopyHistory() {
   var list = bfLoad();

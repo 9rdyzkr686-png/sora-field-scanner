@@ -69,6 +69,12 @@
   .evaCount { color:#f5f2e9; font-size:17px; margin:8px 0; }
   .evaMonthly { color:#b9b4a6; font-size:14px; margin:4px 0 8px; line-height:1.8; }
   .evaMonthly .mHead { color:#f0b64a; font-weight:bold; }
+  .evaSearch {
+    display:block; width:100%; min-height:48px;
+    background:#1b1c20; color:#e8e6df; border:1px solid #f0b64a; border-radius:8px;
+    font-size:16px; padding:10px; margin:6px 0;
+  }
+  .evaSearchInfo { color:#b9b4a6; font-size:14px; margin:4px 0; min-height:20px; }
   .evaEntry .when { font-family:"Courier New",monospace; }
   .evaDel {
     display:inline-block; width:auto; min-height:48px; min-width:76px;
@@ -136,6 +142,9 @@
   <div id="evaStatus"></div>
   <div class="evaCount" id="evaCount"></div>
   <div class="evaMonthly" id="evaMonthly"></div>
+  <input type="text" class="evaSearch" id="evaSearchInput" placeholder="活動内容で検索">
+  <button type="button" class="toggleBtn" id="evaSearchClear">検索を消す</button>
+  <div class="evaSearchInfo" id="evaSearchInfo"></div>
   <div id="evaList"></div>
 </div>
 
@@ -431,20 +440,39 @@ function evaMonthlyRender() {
   box.innerHTML = html;
 }
 
+var evaSearchQuery = "";
+
+function evaSearchMatches(en, q) {
+  var a = String(en.a || "").toLowerCase();
+  return a.indexOf(String(q).toLowerCase()) >= 0;
+}
+
 function evaRender() {
   el("evaCount").innerHTML = "船外活動 " + evaEntries.length + " 回";
   evaMonthlyRender();
+  var info = el("evaSearchInfo");
   if (evaEntries.length === 0) {
+    info.innerHTML = "";
     el("evaList").innerHTML = '<div class="note">まだ記録がありません。</div>';
     return;
   }
+  var q = evaSearchQuery;
+  var hits = 0;
   var html = "";
   var i, en;
   for (i = evaEntries.length - 1; i >= 0; i--) {
     en = evaEntries[i];
+    if (q && !evaSearchMatches(en, q)) continue;
+    hits++;
     html += '<div class="logEntry evaEntry"><span class="when">EVA-' + pad3(en.n) +
       " ／ " + esc(en.t) + "</span><br>" + esc(en.a) +
       '<br><button type="button" class="evaDel" data-eva-del="' + i + '">この記録を削除</button></div>';
+  }
+  if (q) {
+    info.innerHTML = "『" + esc(q) + "』の検索：" + hits + "件（全" + evaEntries.length + "件中）";
+    if (hits === 0) html = '<div class="note">見つかりませんでした。</div>';
+  } else {
+    info.innerHTML = "";
   }
   el("evaList").innerHTML = html;
 }
@@ -523,6 +551,17 @@ el("evaList").onclick = function(e) {
       evaRender();
     }
   }
+};
+
+el("evaSearchInput").oninput = function() {
+  evaSearchQuery = el("evaSearchInput").value.replace(/^\s+|\s+$/g, "");
+  evaRender();
+};
+
+el("evaSearchClear").onclick = function() {
+  el("evaSearchInput").value = "";
+  evaSearchQuery = "";
+  evaRender();
 };
 
 evaLoad();

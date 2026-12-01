@@ -232,6 +232,30 @@ h1 {
   min-height: 20px;
   margin-top: 4px;
 }
+.chBars {
+  margin: 6px 0 4px 0;
+}
+.chBarRow {
+  overflow: hidden;
+  margin: 3px 0;
+}
+.chBarLabel {
+  float: left;
+  width: 34%;
+  font-size: 13px;
+  color: #7a6a45;
+}
+.chBarTrack {
+  float: left;
+  width: 66%;
+  background: #e3d9b8;
+  border-radius: 3px;
+}
+.chBarFill {
+  height: 12px;
+  background: #8a6d3b;
+  border-radius: 3px;
+}
 </style>
 </head>
 <body>
@@ -270,6 +294,7 @@ h1 {
 <div class="book" id="bookArea">
   <p id="bookTitle"></p>
   <div id="bookGenre"></div>
+  <div class="chBars" id="chBars"></div>
   <div id="chapters"></div>
   <div id="finLine"></div>
 </div>
@@ -343,6 +368,7 @@ function render() {
   if (chapters.length === 0) {
     el("bookTitle").innerHTML = "";
     el("bookGenre").innerHTML = "";
+    el("chBars").innerHTML = "";
     wrap.innerHTML = '<p class="emptyNote">まだ物語はありません。<br>ジャンルを選んで「新しい物語をはじめる」を押してください。</p>';
     el("finLine").innerHTML = "";
     el("searchCount").innerHTML = "";
@@ -351,6 +377,17 @@ function render() {
     var totalChars = 0;
     for (var c = 0; c < chapters.length; c++) { totalChars += chapters[c].length; }
     el("bookGenre").innerHTML = "ジャンル：" + esc(genre) + " ／ 全" + chapters.length + "章 ・ 合計" + totalChars + "文字";
+    var maxChars = 0;
+    for (var m = 0; m < chapters.length; m++) {
+      if (chapters[m].length > maxChars) { maxChars = chapters[m].length; }
+    }
+    var barHtml = "";
+    for (var b = 0; b < chapters.length; b++) {
+      var pct = (maxChars > 0) ? Math.round(chapters[b].length * 100 / maxChars) : 0;
+      if (chapters[b].length > 0 && pct < 1) { pct = 1; }
+      barHtml += '<div class="chBarRow"><div class="chBarLabel">第' + (b + 1) + '章 ' + chapters[b].length + '文字</div><div class="chBarTrack"><div class="chBarFill" style="width:' + pct + '%"></div></div></div>';
+    }
+    el("chBars").innerHTML = barHtml;
     var q = searchQuery;
     var titleHit = (q !== "" && (title || "").indexOf(q) >= 0);
     var hits = 0;

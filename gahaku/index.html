@@ -236,6 +236,12 @@
     color: #6e5c33;
     margin-top: 4px;
   }
+  .gal-monthly {
+    font-size: 14px;
+    color: #a08c5f;
+    line-height: 1.7;
+    margin: 4px 0 10px;
+  }
   .gal-copy-btn {
     display: block;
     width: 100%;
@@ -325,6 +331,7 @@
 <div class="section" style="margin-top:26px;">
   <div class="section-label">画廊（保存した作品）</div>
   <div class="gallery" id="gallery"></div>
+  <div class="gal-monthly" id="galMonthly"></div>
   <button type="button" class="gal-copy-btn" id="galCopyBtn">画廊の一覧をコピー</button>
   <div class="gal-copy-msg" id="galCopyMsg"></div>
   <div class="gal-note">絵は外部サービス（Pollinations）で表示しています。絵をタップすると、上の額縁に大きく表示します</div>
@@ -467,7 +474,42 @@ function addToGallery(item) {
   renderGallery();
 }
 
+function renderMonthly() {
+  var el = document.getElementById("galMonthly");
+  if (!el) { return; }
+  if (galleryItems.length === 0) {
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
+  var counts = {};
+  var keys = [];
+  var unknown = 0;
+  var i, dp, y, m, key;
+  for (i = 0; i < galleryItems.length; i++) {
+    dp = (galleryItems[i].date ? String(galleryItems[i].date) : "").split("/");
+    y = parseInt(dp[0], 10);
+    m = parseInt(dp[1], 10);
+    if (dp.length >= 2 && !isNaN(y) && y > 0 && !isNaN(m) && m >= 1 && m <= 12) {
+      key = y * 100 + m;
+      if (!counts[key]) { counts[key] = { y: y, m: m, n: 0 }; keys.push(key); }
+      counts[key].n++;
+    } else {
+      unknown++;
+    }
+  }
+  keys.sort(function (a, b) { return b - a; });
+  var out = [];
+  for (i = 0; i < keys.length; i++) {
+    out.push(counts[keys[i]].y + "年" + counts[keys[i]].m + "月 " + counts[keys[i]].n + "点");
+  }
+  if (unknown > 0) { out.push("日付不明 " + unknown + "点"); }
+  el.innerHTML = "月別：" + out.join(" ・ ");
+  el.style.display = "block";
+}
+
 function renderGallery() {
+  renderMonthly();
   var box = document.getElementById("gallery");
   var html = "";
   var i, it;
