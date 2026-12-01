@@ -678,6 +678,33 @@ function renderHistory() {
   }
 }
 
+function histByNumberText(list) {
+  var counts = {}, first = {}, names = {}, order = [], i, num;
+  for (i = 0; i < list.length; i++) {
+    num = list[i].number;
+    if (counts[num] === undefined) {
+      counts[num] = 0;
+      first[num] = i;
+      names[num] = list[i].name;
+      order.push(num);
+    }
+    counts[num] = counts[num] + 1;
+  }
+  if (!order.length) { return ""; }
+  order.sort(function (a, b) {
+    if (counts[b] !== counts[a]) { return counts[b] - counts[a]; }
+    return first[a] - first[b];
+  });
+  var parts = [];
+  for (i = 0; i < order.length; i++) {
+    num = order[i];
+    var label = "" + num;
+    if (names[num]) { label = label + "（" + names[num] + "）"; }
+    parts.push(label + counts[num] + "回");
+  }
+  return "番号別：" + parts.join(" ・ ");
+}
+
 function copyHistory() {
   var msg = el("histCopyMsg");
   var list = loadHistory();
@@ -692,6 +719,8 @@ function copyHistory() {
     var nm = NUMBER_NAMES[e.number] || e.name || "案内";
     lines.push(e.number + " " + nm + "（" + e.date + "）");
   }
+  var bnLine = histByNumberText(list);
+  if (bnLine) { lines.push(bnLine); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

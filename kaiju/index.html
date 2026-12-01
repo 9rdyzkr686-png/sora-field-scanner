@@ -1243,6 +1243,8 @@
       if (e.profile) { line += " " + String(e.profile).replace(/\s*\n\s*/g, " "); }
       lines.push(line);
     }
+    var monthlyLine = namedexMonthlyText(list);
+    if (monthlyLine) { lines.push(""); lines.push(monthlyLine); }
     if (copyNameDexText(lines.join("\n"))) {
       status.textContent = "名づけ図鑑をコピーしました（" + list.length + "体）。";
     } else {

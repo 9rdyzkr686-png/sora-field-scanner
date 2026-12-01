@@ -235,6 +235,7 @@
   <div class="stat" id="markYearly" style="display:none"></div>
   <div class="stat" id="markWeekday" style="display:none"></div>
   <div class="stat" id="markSummary" style="display:none"></div>
+  <div class="stat" id="markKind" style="display:none"></div>
   <div id="markList"></div>
 </div>
 
@@ -1501,12 +1502,36 @@ function renderMarkSummary(a) {
   box.innerHTML = text;
   box.style.display = '';
 }
+/* (803) ブックマークの種類別まとめ */
+function renderMarkKind(a) {
+  var box = el('markKind');
+  if (!box) { return; }
+  if (!a || a.length === 0) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  var counts = {}, order = [], i, k;
+  for (i = 0; i < a.length; i++) {
+    k = (a[i] && a[i].kind) ? String(a[i].kind) : '';
+    if (k === '') { k = '不明'; }
+    if (!counts[k]) { counts[k] = 0; order.push(k); }
+    counts[k]++;
+  }
+  var items = [];
+  for (i = 0; i < order.length; i++) { items.push({ name: order[i], count: counts[order[i]], idx: i }); }
+  items.sort(function (x, y) {
+    if (y.count !== x.count) { return y.count - x.count; }
+    return x.idx - y.idx;
+  });
+  var parts = [];
+  for (i = 0; i < items.length; i++) { parts.push(items[i].name + ' ' + items[i].count + '件'); }
+  box.innerHTML = '種類別：' + parts.join(' ・ ');
+  box.style.display = '';
+}
 function renderMarks() {
   var a = loadMarks(), box = el('markList'), html = '', i, it;
   renderMarkMonthly(a);
   renderMarkYearly(a);
   renderMarkWeekday(a);
   renderMarkSummary(a);
+  renderMarkKind(a);
   if (a.length === 0) {
     box.innerHTML = '<div class="stat">（まだ保存した読み物はありません）</div>';
     return;

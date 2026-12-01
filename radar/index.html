@@ -1217,6 +1217,28 @@ function copyObsLog() {
   for (j = 0; j < obsLog.length; j++) {
     lines.push(obsLog[j].date + "　" + obsLog[j].name);
   }
+  /* (802) コピー末尾にターゲット別集計（全ターゲット分）を追加。数え方は画面の
+     renderObsTop と同じ（件数の多い順・同数は初出順）。検索で絞っても全件ベース。 */
+  var counts = [], k, nm, found;
+  for (j = 0; j < obsLog.length; j++) {
+    nm = obsLog[j].name;
+    found = -1;
+    for (k = 0; k < counts.length; k++) {
+      if (counts[k].name === nm) { found = k; break; }
+    }
+    if (found >= 0) { counts[found].count++; }
+    else { counts.push({ name: nm, count: 1, ord: counts.length }); }
+  }
+  counts.sort(function (a, b) {
+    if (b.count !== a.count) return b.count - a.count;
+    return a.ord - b.ord;
+  });
+  var parts = [];
+  for (j = 0; j < counts.length; j++) {
+    parts.push(counts[j].name + " " + counts[j].count + "件");
+  }
+  lines.push("");
+  lines.push("ターゲット別：" + parts.join(" ・ "));
   var txt = lines.join("\n");
   var ok = false;
   try {

@@ -1089,6 +1089,21 @@ function tbCopyThanks(){
     e = tbThanks[i];
     lines.push((e.date ? tbFmtDate(e.date) + " " : "") + e.text);
   }
+  var mcounts = {}, j, mym;
+  for (j = 0; j < tbThanks.length; j++){
+    if (tbThanks[j].date){
+      mym = String(tbThanks[j].date).substring(0, 7);
+      mcounts[mym] = (mcounts[mym] || 0) + 1;
+    }
+  }
+  var mnow = new Date();
+  lines.push("");
+  lines.push("【月別集計】");
+  for (j = 0; j < 6; j++){
+    var md = new Date(mnow.getFullYear(), mnow.getMonth() - j, 1);
+    var mk = md.getFullYear() + "-" + tbPad2(md.getMonth() + 1);
+    lines.push(md.getFullYear() + "年" + (md.getMonth() + 1) + "月：" + (mcounts[mk] || 0) + "件");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.setAttribute("readonly", "readonly");

@@ -248,6 +248,7 @@ background: #1a1a1a; color: #faf6ec; border: none; cursor: pointer;
 <div class="archive-count" id="archiveYearCount"></div>
 <div class="archive-count" id="archiveWeekdayCount"></div>
 <div class="archive-count" id="archiveSummary"></div>
+<div class="archive-count" id="archiveCharSummary"></div>
 <div id="archiveList"></div>
 <button class="copy-btn" id="archiveCopyBtn" type="button">アーカイブを全文コピー</button>
 <div class="copy-note" id="archiveCopyNote"></div>
@@ -1023,6 +1024,28 @@ text += " ・ 最新 " + archiveDayLabel(maxK, withYear) + " ・ 最古 " + arch
 sc.textContent = text;
 }
 
+function renderArchiveCharSummary(a) {
+var cc = el("archiveCharSummary");
+if (!cc) return;
+if (!a || a.length === 0) { cc.textContent = ""; return; }
+var total = 0;
+var maxLen = -1, maxKey = -1, minLen = -1, minKey = -1;
+var i, len, k;
+for (i = 0; i < a.length; i++) {
+len = String(a[i].text || "").length;
+total += len;
+k = archiveDayKey(a[i].date);
+if (k < 0) continue;
+if (maxLen < 0 || len >= maxLen) { maxLen = len; maxKey = k; }
+if (minLen < 0 || len <= minLen) { minLen = len; minKey = k; }
+}
+var text = "文字数：全" + a.length + "件 合計" + total + "文字";
+if (maxKey >= 0 && minKey >= 0) {
+text += " ・ 最長 " + archiveDayLabel(maxKey, false) + " " + maxLen + "文字 ・ 最短 " + archiveDayLabel(minKey, false) + " " + minLen + "文字";
+}
+cc.textContent = text;
+}
+
 function renderArchive() {
 var a = loadArchive();
 renderArchiveKindCount(a);
@@ -1030,6 +1053,7 @@ renderArchiveMonthCount(a);
 renderArchiveYearCount(a);
 renderArchiveWeekdayCount(a);
 renderArchiveSummary(a);
+renderArchiveCharSummary(a);
 var wrap = el("archiveList");
 wrap.innerHTML = "";
 var cnt = el("archiveCount");

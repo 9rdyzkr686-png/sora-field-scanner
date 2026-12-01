@@ -938,12 +938,10 @@ function renderQuizBest() {
     (bestDate ? "（" + bestDate + "）" : "");
 }
 
-/* (460) クイズ成績の月別まとめ：年月ごとにクイズした日数・平均・ベストを、新しい月から表示 */
-function renderQuizMonthly() {
-  var box = el("quizMonthly");
-  if (!box) { return; }
+/* (460) クイズ成績の月別集計：年月ごとにクイズした日数・平均・ベストを新しい月から並べた配列で返す。
+   画面表示（460）とコピー文（807）で同じ数字になるよう、集計だけを切り出した共通処理 */
+function quizMonthlyData() {
   var list = loadQuizLog();
-  if (!list.length) { box.innerHTML = ""; return; }
   var months = {};
   var order = [];
   var i, m, mm, dstr, key;
@@ -964,14 +962,29 @@ function renderQuizMonthly() {
   }
   order.sort();
   order.reverse();
-  var html = "";
+  var out = [];
   for (i = 0; i < order.length; i++) {
     m = months[order[i]];
     var dayCount = 0, dk;
     for (dk in m.days) { if (m.days.hasOwnProperty(dk)) { dayCount++; } }
     var avg = Math.round((m.sum / m.count) * 10) / 10;
-    html += m.label + "：" + dayCount + "日 ・ 平均" + avg + "/" + QUIZ.length +
-      " ・ ベスト" + m.best + "/" + QUIZ.length + "<br>";
+    out.push({ label: m.label, dayCount: dayCount, avg: avg, best: m.best });
+  }
+  return out;
+}
+
+/* (460) クイズ成績の月別まとめ：年月ごとにクイズした日数・平均・ベストを、新しい月から表示 */
+function renderQuizMonthly() {
+  var box = el("quizMonthly");
+  if (!box) { return; }
+  var list = loadQuizLog();
+  if (!list.length) { box.innerHTML = ""; return; }
+  var data = quizMonthlyData();
+  var html = "";
+  var i;
+  for (i = 0; i < data.length; i++) {
+    html += data[i].label + "：" + data[i].dayCount + "日 ・ 平均" + data[i].avg + "/" + QUIZ.length +
+      " ・ ベスト" + data[i].best + "/" + QUIZ.length + "<br>";
   }
   box.innerHTML = html;
 }
@@ -1069,6 +1082,15 @@ function copyQuizLog() {
     " ・ 通算プレイ" + list.length + "回\n";
   for (i = 0; i < list.length; i++) {
     text += list[i].date + "：" + list[i].score + "/" + QUIZ.length + "問正解\n";
+  }
+  /* (807) コピー文の末尾に、月別まとめ（460）と同じ数字の集計行を追加 */
+  var mdata = quizMonthlyData();
+  if (mdata.length) {
+    text += "【月別まとめ】\n";
+    for (i = 0; i < mdata.length; i++) {
+      text += mdata[i].label + "：" + mdata[i].dayCount + "日 ・ 平均" + mdata[i].avg + "/" + QUIZ.length +
+        " ・ ベスト" + mdata[i].best + "/" + QUIZ.length + "\n";
+    }
   }
   var ta = document.createElement("textarea");
   ta.value = text;

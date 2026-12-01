@@ -491,6 +491,7 @@ button:active { background: #33ff66; color: #000; }
   <div class="fav-monthly" id="newsFavYearly"></div>
   <div class="fav-monthly" id="newsFavWeekday"></div>
   <div class="fav-monthly" id="newsFavSummary"></div>
+  <div class="fav-monthly" id="newsFavChars"></div>
   <div id="newsFavList"></div>
   <div class="msg" id="newsFavMsg"></div>
   <button type="button" id="newsFavCopyBtn">保存したニュースをコピー COPY</button>
@@ -1185,6 +1186,28 @@ function renderNewsFavSummary(a) {
   box.style.display = "";
 }
 
+function renderNewsFavChars(a) {
+  var box = el("newsFavChars");
+  if (!box) return;
+  if (!a || a.length === 0) {
+    box.textContent = "";
+    box.style.display = "none";
+    return;
+  }
+  var total = 0;
+  var maxLen = -1;
+  var minLen = -1;
+  for (var i = 0; i < a.length; i++) {
+    var t = (a[i] && a[i].title) ? String(a[i].title) : "";
+    var len = t.length;
+    total += len;
+    if (maxLen < 0 || len >= maxLen) maxLen = len;
+    if (minLen < 0 || len <= minLen) minLen = len;
+  }
+  box.textContent = "文字数：全" + a.length + "件 合計" + total + "文字 ・ 最長 " + maxLen + "文字 ・ 最短 " + minLen + "文字";
+  box.style.display = "";
+}
+
 function renderNewsFavs() {
   var list = el("newsFavList");
   if (!list) return;
@@ -1194,6 +1217,7 @@ function renderNewsFavs() {
   renderNewsFavYearly(a);
   renderNewsFavWeekday(a);
   renderNewsFavSummary(a);
+  renderNewsFavChars(a);
   if (a.length === 0) {
     if (info) info.textContent = "";
     list.innerHTML = '<div class="fav-empty">まだ保存したニュースはありません。見出しの「保存」ボタンで残せます。</div>';

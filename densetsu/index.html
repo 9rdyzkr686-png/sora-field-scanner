@@ -1448,6 +1448,31 @@ function copyFavList() {
     L = LEGENDS[i];
     lines.push("・" + L.name + "（怖さ★" + L.fear + "・" + L.cat + "）");
   }
+  /* (804) 内訳の集計行：画面の内訳表示（566）と同じ集計（怖さは降順・カテゴリは初出順） */
+  var cpFearCounts = {};
+  var cpFearLevels = [];
+  var cpCatNames = [];
+  var cpCatCounts = {};
+  for (i = 0; i < LEGENDS.length; i++) {
+    if (marksData.fav.indexOf(i) < 0) { continue; }
+    L = LEGENDS[i];
+    if (!cpFearCounts[L.fear]) { cpFearCounts[L.fear] = 0; cpFearLevels.push(L.fear); }
+    cpFearCounts[L.fear]++;
+    if (!cpCatCounts[L.cat]) { cpCatCounts[L.cat] = 0; cpCatNames.push(L.cat); }
+    cpCatCounts[L.cat]++;
+  }
+  cpFearLevels.sort(function (a, b) { return b - a; });
+  var cpFearParts = [];
+  var cpCatParts = [];
+  var cpJ;
+  for (cpJ = 0; cpJ < cpFearLevels.length; cpJ++) {
+    cpFearParts.push("★" + cpFearLevels[cpJ] + " " + cpFearCounts[cpFearLevels[cpJ]] + "話");
+  }
+  for (cpJ = 0; cpJ < cpCatNames.length; cpJ++) {
+    cpCatParts.push(cpCatNames[cpJ] + " " + cpCatCounts[cpCatNames[cpJ]] + "話");
+  }
+  lines.push("怖さ別：" + cpFearParts.join(" ・ "));
+  lines.push("カテゴリ別：" + cpCatParts.join(" ・ "));
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

@@ -886,6 +886,23 @@ function buildHistoryCopyText() {
     var nm = arr[i].name || CH_LABEL[arr[i].ch] || "不明";
     lines.push((arr[i].t || "日時不明") + " ・ " + nm);
   }
+  var order = [], counts = {};
+  for (var k = 0; k < arr.length; k++) {
+    var nm2 = arr[k].name || CH_LABEL[arr[k].ch] || "不明";
+    if (!counts[nm2]) { counts[nm2] = 0; order.push(nm2); }
+    counts[nm2]++;
+  }
+  var parts = [], used = {};
+  for (var a = 0; a < order.length; a++) {
+    var best = null;
+    for (var b = 0; b < order.length; b++) {
+      if (used[order[b]]) continue;
+      if (best === null || counts[order[b]] > counts[best]) best = order[b];
+    }
+    used[best] = 1;
+    parts.push(best + " " + counts[best] + "回");
+  }
+  lines.push("チャンネル別まとめ：" + parts.join(" ・ "));
   return lines.join("\n");
 }
 function copyRadioHistory() {
