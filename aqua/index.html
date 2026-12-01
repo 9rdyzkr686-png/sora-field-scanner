@@ -757,6 +757,27 @@ function memoCharsText(arr) {
   text += " ・ 最短 " + memoDateLabelOf(minDate) + " " + minLen + "文字";
   return text;
 }
+function memoTopMonthText(arr) {
+  if (!arr || arr.length === 0) return "";
+  var counts = {};
+  var keys = [];
+  var i, mk;
+  for (i = 0; i < arr.length; i++) {
+    mk = memoMonthOf(arr[i] ? arr[i].date : null);
+    if (mk) {
+      if (!counts[mk.key]) { counts[mk.key] = { label: mk.label, n: 0 }; keys.push(mk.key); }
+      counts[mk.key].n++;
+    }
+  }
+  if (keys.length === 0) return "";
+  var best = keys[0];
+  for (i = 1; i < keys.length; i++) {
+    if (counts[keys[i]].n > counts[best].n || (counts[keys[i]].n === counts[best].n && keys[i] > best)) {
+      best = keys[i];
+    }
+  }
+  return "いちばん書いた月：" + counts[best].label + " " + counts[best].n + "件";
+}
 function renderMemoChars(arr) {
   var box = el("memoChars");
   if (!box) return;
@@ -862,6 +883,11 @@ el("memoCopyBtn").onclick = function () {
   if (ctext) {
     if (!mtext && !ytext && !wtext && !stext) lines.push("");
     lines.push(ctext);
+  }
+  var ttext = memoTopMonthText(arr);
+  if (ttext) {
+    if (!mtext && !ytext && !wtext && !stext && !ctext) lines.push("");
+    lines.push(ttext);
   }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");

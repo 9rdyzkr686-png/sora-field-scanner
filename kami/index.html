@@ -937,6 +937,13 @@ function buildVisitsCopyText() {
     }
     lines.push('いちばん参拝した曜日：' + wdNames[topWd] + '曜 ' + wdCounts[topWd] + '日');
   }
+  if (monthKeys.length) {
+    var topMk = monthKeys[0];
+    for (i = 1; i < monthKeys.length; i++) {
+      if (monthMap[monthKeys[i]] > monthMap[topMk]) topMk = monthKeys[i];
+    }
+    lines.push('いちばん参拝した月：' + parseInt(topMk.substring(0, 4), 10) + '年' + parseInt(topMk.substring(5, 7), 10) + '月 ' + monthMap[topMk] + '日');
+  }
   return lines.join('\n');
 }
 visitCopyBtn.onclick = function () {

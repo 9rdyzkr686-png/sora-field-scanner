@@ -738,6 +738,29 @@ if (counts[j] > counts[best]) { best = j;}
 return 'いちばん記録した曜日：' + names[best] + '曜 ' + counts[best] + '日';
 }
 
+function goodTopMonthText(arr) {
+var order = [];
+var counts = {};
+var seen = {};
+for (var i = 0; i < arr.length; i++) {
+var d = String(arr[i].date);
+if (seen[d]) { continue;}
+seen[d] = true;
+var ym = d.substring(0, 7);
+if (!counts[ym]) { counts[ym] = 0; order.push(ym);}
+counts[ym]++;
+}
+var best = '';
+for (var j = 0; j < order.length; j++) {
+var p = order[j].split('-');
+if (p.length !== 2 || isNaN(parseInt(p[0], 10)) || isNaN(parseInt(p[1], 10))) { continue;}
+if (best === '' || counts[order[j]] > counts[best] || (counts[order[j]] === counts[best] && order[j] > best)) { best = order[j];}
+}
+if (best === '') { return '';}
+var bp = best.split('-');
+return 'いちばん書いた月：' + parseInt(bp[0], 10) + '年' + parseInt(bp[1], 10) + '月 ' + counts[best] + '日';
+}
+
 function goodStreakText(arr) {
 var seen = {};
 var days = [];
@@ -992,6 +1015,8 @@ var streak = goodStreakText(arr);
 if (streak) { out.push(streak);}
 var topWeekday = goodTopWeekdayText(arr);
 if (topWeekday) { out.push(topWeekday);}
+var topMonth = goodTopMonthText(arr);
+if (topMonth) { out.push(topMonth);}
 var ta = document.createElement('textarea');
 ta.value = out.join(NL + NL);
 ta.style.position = 'fixed';

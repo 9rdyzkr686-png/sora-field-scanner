@@ -1040,6 +1040,14 @@ function copyPrices() {
   if (tBest !== null) {
     lines.push("いちばん記録した店：" + tBest + " " + tMap[tBest] + "件");
   }
+  var mBest = null;
+  for (ci = 0; ci < cKeys.length; ci++) {
+    if (mBest === null || cMap[cKeys[ci]] > cMap[mBest]) { mBest = cKeys[ci]; }
+  }
+  if (mBest !== null) {
+    cParts = mBest.split("-");
+    lines.push("いちばん記録した月：" + parseInt(cParts[0], 10) + "年" + parseInt(cParts[1], 10) + "月 " + cMap[mBest] + "件");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

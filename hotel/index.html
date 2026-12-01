@@ -651,6 +651,34 @@ function bfTopItemText(list) {
   if (!bestName) { return ""; }
   return "いちばん出た一品：" + bestName + " " + bestCount + "回";
 }
+function bfTopMonthText(list) {
+  if (!list || list.length === 0) { return ""; }
+  var counts = {};
+  var keys = [];
+  for (var i = 0; i < list.length; i++) {
+    var ent = list[i];
+    if (!ent || typeof ent.date !== "string") { continue; }
+    var parts = ent.date.split("/");
+    if (parts.length < 2) { continue; }
+    var y = parts[0];
+    var mi = parseInt(parts[1], 10);
+    if (y.length !== 4 || isNaN(parseInt(y, 10)) || isNaN(mi) || mi < 1 || mi > 12) { continue; }
+    var key = y + "-" + (mi < 10 ? "0" : "") + mi;
+    if (!counts[key]) { counts[key] = { label: y + "年" + mi + "月", n: 0 }; keys.push(key); }
+    counts[key].n++;
+  }
+  var bestKey = null;
+  var bestCount = 0;
+  for (var k = 0; k < keys.length; k++) {
+    var kk = keys[k];
+    if (counts[kk].n > bestCount || (counts[kk].n === bestCount && bestKey !== null && kk > bestKey)) {
+      bestCount = counts[kk].n;
+      bestKey = kk;
+    }
+  }
+  if (bestKey === null) { return ""; }
+  return "いちばん食べた月：" + counts[bestKey].label + " " + bestCount + "回";
+}
 function bfCopyHistory() {
   var list = bfLoad();
   if (list.length === 0) {
@@ -692,6 +720,10 @@ function bfCopyHistory() {
   var topLine = bfTopItemText(list);
   if (topLine) {
     lines.push(topLine);
+  }
+  var tmLine = bfTopMonthText(list);
+  if (tmLine) {
+    lines.push(tmLine);
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

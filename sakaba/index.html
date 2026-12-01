@@ -544,6 +544,15 @@ function buildKanpaiCopyText() {
     yParts.push(parseInt(yKeys[i], 10) + "年 " + yearTotals[yKeys[i]] + "回（" + (yearDays[yKeys[i]] || 0) + "日）");
   }
   lines.push("年間：" + yParts.join(" ・ "));
+  var topMk = "";
+  var topMv = -1;
+  for (i = 0; i < mKeys.length; i++) {
+    if (monthTotals[mKeys[i]] > topMv) { topMv = monthTotals[mKeys[i]]; topMk = mKeys[i]; }
+  }
+  if (topMk) {
+    var tp = topMk.split("-");
+    lines.push("いちばん乾杯した月：" + parseInt(tp[0], 10) + "年" + parseInt(tp[1], 10) + "月 " + topMv + "回");
+  }
   return lines.join("\n");
 }
 

@@ -528,6 +528,32 @@ function favTopSectionText(a) {
   return "いちばん多いセクション：" + items[0].name + " " + items[0].count + "件";
 }
 
+function favTopMonthText(a) {
+  if (!a || a.length === 0) return "";
+  var counts = {};
+  var keys = [];
+  for (var i = 0; i < a.length; i++) {
+    var d = a[i] && a[i].date ? String(a[i].date) : "";
+    var p = d.split("/");
+    var y = p.length >= 2 ? parseInt(p[0], 10) : NaN;
+    var m = p.length >= 2 ? parseInt(p[1], 10) : NaN;
+    if (isNaN(y) || isNaN(m) || y < 1000 || m < 1 || m > 12) continue;
+    var k = y * 100 + m;
+    if (!counts[k]) { counts[k] = 0; keys.push(k); }
+    counts[k]++;
+  }
+  if (keys.length === 0) return "";
+  var best = keys[0];
+  for (var j = 1; j < keys.length; j++) {
+    if (counts[keys[j]] > counts[best] || (counts[keys[j]] === counts[best] && keys[j] > best)) {
+      best = keys[j];
+    }
+  }
+  var yy = Math.floor(best / 100);
+  var mm = best - yy * 100;
+  return "いちばん保存した月：" + yy + "年" + mm + "月 " + counts[best] + "件";
+}
+
 function renderFavSectionSum(a) {
   var el = document.getElementById("favSectionSum");
   if (!el) return;
@@ -626,6 +652,8 @@ function copyFavs() {
   if (chars) lines.push(chars);
   var topSection = favTopSectionText(a);
   if (topSection) lines.push(topSection);
+  var topMonth = favTopMonthText(a);
+  if (topMonth) lines.push(topMonth);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";

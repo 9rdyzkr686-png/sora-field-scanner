@@ -816,6 +816,28 @@ function dreamTopMoodText(arr) {
   return "いちばん多い気分：" + best + " " + counts[best] + "件";
 }
 
+function dreamTopMonthText(arr) {
+  if (!arr || arr.length === 0) { return ""; }
+  var counts = {};
+  var order = [];
+  for (var i = 0; i < arr.length; i++) {
+    var p = String(arr[i].date || "").split("-");
+    if (p.length !== 3) { continue; }
+    var key = p[0] + "-" + p[1];
+    if (!counts[key]) { counts[key] = 0; order.push(key); }
+    counts[key] = counts[key] + 1;
+  }
+  if (order.length === 0) { return ""; }
+  order.sort();
+  order.reverse();
+  var best = order[0];
+  for (var j = 1; j < order.length; j++) {
+    if (counts[order[j]] > counts[best]) { best = order[j]; }
+  }
+  var kp = best.split("-");
+  return "いちばん夢を見た月：" + kp[0] + "年" + parseInt(kp[1], 10) + "月 " + counts[best] + "件";
+}
+
 var dreamSearchQuery = "";
 
 function dreamMatches(entry, q) {
@@ -978,6 +1000,10 @@ document.getElementById("dreamCopyBtn").onclick = function () {
   var topMood = dreamTopMoodText(arr);
   if (topMood) {
     out.push(topMood);
+  }
+  var topMonth = dreamTopMonthText(arr);
+  if (topMonth) {
+    out.push(topMonth);
   }
   var ta = document.createElement("textarea");
   ta.value = out.join("\n\n");

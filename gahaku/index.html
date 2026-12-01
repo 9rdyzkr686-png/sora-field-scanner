@@ -715,6 +715,31 @@ function topSubjectText() {
   return "いちばん多い題材：" + items[0].name + " " + items[0].n + "点";
 }
 
+function topMonthText() {
+  var counts = {};
+  var keys = [];
+  var i, dp, y, m, key;
+  for (i = 0; i < galleryItems.length; i++) {
+    dp = (galleryItems[i].date ? String(galleryItems[i].date) : "").split("/");
+    y = parseInt(dp[0], 10);
+    m = parseInt(dp[1], 10);
+    if (dp.length >= 2 && !isNaN(y) && y > 0 && !isNaN(m) && m >= 1 && m <= 12) {
+      key = y * 100 + m;
+      if (!counts[key]) { counts[key] = { y: y, m: m, n: 0 }; keys.push(key); }
+      counts[key].n++;
+    }
+  }
+  if (keys.length === 0) { return ""; }
+  var best = null;
+  for (i = 0; i < keys.length; i++) {
+    if (best === null || counts[keys[i]].n > counts[best].n ||
+        (counts[keys[i]].n === counts[best].n && keys[i] > best)) {
+      best = keys[i];
+    }
+  }
+  return "いちばん描いた月：" + counts[best].y + "年" + counts[best].m + "月 " + counts[best].n + "点";
+}
+
 function renderSubject() {
   var el = document.getElementById("galSubject");
   if (!el) { return; }
@@ -828,6 +853,8 @@ galCopyBtn.onclick = function () {
   lines.push("題材別：" + subjectSegs().join(" ・ "));
   var topSubj = topSubjectText();
   if (topSubj) { lines.push(topSubj); }
+  var topMonth = topMonthText();
+  if (topMonth) { lines.push(topMonth); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;
