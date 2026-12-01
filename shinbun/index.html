@@ -879,10 +879,8 @@ if (!isNaN(y2) && !isNaN(m2) && y2 >= 1000 && m2 >= 1 && m2 <= 12) return y2 * 1
 return -1;
 }
 
-function renderArchiveMonthCount(a) {
-var mc = el("archiveMonthCount");
-if (!mc) return;
-if (!a || a.length === 0) { mc.textContent = ""; return; }
+function archiveMonthCountText(a) {
+if (!a || a.length === 0) return "";
 var counts = {};
 var keys = [];
 var unknown = 0;
@@ -899,7 +897,13 @@ for (i = 0; i < keys.length; i++) {
 parts.push(Math.floor(keys[i] / 100) + "年" + (keys[i] % 100) + "月 " + counts[keys[i]] + "件");
 }
 if (unknown > 0) parts.push("日付不明 " + unknown + "件");
-mc.textContent = "月別：" + parts.join("・");
+return "月別：" + parts.join("・");
+}
+
+function renderArchiveMonthCount(a) {
+var mc = el("archiveMonthCount");
+if (!mc) return;
+mc.textContent = archiveMonthCountText(a);
 }
 
 function archiveYearOf(dateStr) {
@@ -1209,6 +1213,8 @@ lines.push("");
 }
 var kindLine = archiveKindCountText(a);
 if (kindLine) lines.push(kindLine);
+var monthLine = archiveMonthCountText(a);
+if (monthLine) lines.push(monthLine);
 var text = lines.join("\n");
 var ta = document.createElement("textarea");
 ta.value = text;

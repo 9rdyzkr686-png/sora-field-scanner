@@ -575,6 +575,17 @@ function copyFrameCounts() {
     text += "\n";
   }
   text += "合計：" + total + "回";
+  /* Most used actual frame, ranked like the on-page favourite line:
+     countable frames only, first in FRAME_COUNTABLE order wins ties. */
+  var best = null;
+  var bestN = 0;
+  for (i = 0; i < FRAME_COUNTABLE.length; i++) {
+    n = parseInt(frameCounts[FRAME_COUNTABLE[i]], 10);
+    if (!isNaN(n) && n > bestN) { bestN = n; best = FRAME_COUNTABLE[i]; }
+  }
+  if (best) {
+    text += "\nいちばん使ったフレーム：" + FRAME_COUNT_NAME[best] + " " + bestN + "回";
+  }
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.style.position = "fixed";

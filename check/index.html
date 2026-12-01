@@ -635,6 +635,12 @@ function histMonthlySummaryText(a) {
   return lines;
 }
 
+/* (887) 曜日別まとめのプレーンテキスト版：画面表示（651 histWeekdaySummary）は
+   HTMLを含まない1行（曜日別：日 X回（成功Y回） ・ …）を返すので、そのままコピー文用に返す */
+function histWeekdaySummaryText(a) {
+  return [histWeekdaySummary(a)];
+}
+
 /* (402) 診断履歴を全文コピー（チャットでクーに貼る用） */
 function histCopyAll() {
   var a = histLoad();
@@ -659,6 +665,11 @@ function histCopyAll() {
   lines.push("【月別まとめ】");
   var monLines = histMonthlySummaryText(a);
   for (i = 0; i < monLines.length; i++) { lines.push(monLines[i]); }
+  /* (887) 月別まとめの後に曜日別まとめ（651と同じ数字）を追加する */
+  lines.push("");
+  lines.push("【曜日別まとめ】");
+  var wdLines = histWeekdaySummaryText(a);
+  for (i = 0; i < wdLines.length; i++) { lines.push(wdLines[i]); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

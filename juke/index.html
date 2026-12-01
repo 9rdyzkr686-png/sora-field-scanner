@@ -1228,6 +1228,36 @@ function histGenreText() {
   return "ジャンル別：" + parts.join(" ・ ");
 }
 
+function histMonthlyText() {
+  var counts = {};
+  var keys = [];
+  var unknown = 0;
+  var i;
+  var k;
+  for (i = 0; i < playHist.length; i++) {
+    k = histMonthKeyOf(playHist[i].date);
+    if (k < 0) {
+      unknown++;
+    } else {
+      if (!counts[k]) {
+        counts[k] = 0;
+        keys.push(k);
+      }
+      counts[k]++;
+    }
+  }
+  keys.sort(function (a, b) { return b - a; });
+  var parts = [];
+  for (i = 0; i < keys.length; i++) {
+    k = keys[i];
+    parts.push(Math.floor(k / 100) + "年" + (k % 100) + "月 " + counts[k] + "回");
+  }
+  if (unknown > 0) {
+    parts.push("日付不明 " + unknown + "回");
+  }
+  return "月別：" + parts.join(" ・ ");
+}
+
 function buildPlayHistoryCopyText() {
   var lines = [];
   lines.push("JUKE-6 再生履歴（全" + playHist.length + "件）");
@@ -1240,6 +1270,7 @@ function buildPlayHistoryCopyText() {
   }
   lines.push("");
   lines.push(histGenreText());
+  lines.push(histMonthlyText());
   return lines.join("\n");
 }
 

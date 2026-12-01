@@ -868,6 +868,21 @@ var lines = ['GEESEN-6 来店記録（全' + days.length + '日）'];
 for (var j = 0; j < days.length; j++) {
 lines.push(days[j].y + '年' + days[j].m + '月' + days[j].d + '日');
 }
+var mByMonth = {};
+for (var ci = 0; ci < days.length; ci++) {
+var cmk = days[ci].y + '-' + (days[ci].m < 10 ? '0' : '') + days[ci].m;
+mByMonth[cmk] = (mByMonth[cmk] || 0) + 1;
+}
+var mKeys = [];
+for (var cmk2 in mByMonth) { mKeys.push(cmk2); }
+mKeys.sort();
+mKeys.reverse();
+var mParts = [];
+for (var cj = 0; cj < mKeys.length; cj++) {
+var cmp = mKeys[cj].split('-');
+mParts.push(parseInt(cmp[0], 10) + '年' + parseInt(cmp[1], 10) + '月 ' + mByMonth[mKeys[cj]] + '日');
+}
+if (mParts.length) lines.push('月別：' + mParts.join(' ・ '));
 var ta = document.createElement('textarea');
 ta.value = lines.join('\n');
 ta.style.position = 'fixed';

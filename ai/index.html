@@ -1787,6 +1787,15 @@ document.getElementById("favCopyBtn").onclick = function () {
     }
     lines.push("モード別：" + modeParts.join(" ・ "));
   }
+  /* 文字数サマリー（画面の #favChars と同じ計算・同じ書式。全件ベース） */
+  var ccTotal = 0, ccMax = -1, ccMin = -1, cci, ccLen;
+  for (cci = 0; cci < favs.length; cci++) {
+    ccLen = (favs[cci].t || "").length;
+    ccTotal += ccLen;
+    if (ccMax < 0 || ccLen > ccMax) ccMax = ccLen;
+    if (ccMin < 0 || ccLen < ccMin) ccMin = ccLen;
+  }
+  lines.push("文字数：全" + favs.length + "件 合計" + ccTotal + "文字 ・ 最長 " + ccMax + "文字 ・ 最短 " + ccMin + "文字");
   var txt = "AI-6 お気に入り回答（" + favs.length + "件）\n\n" + lines.join("\n");
   var ok = false;
   try {

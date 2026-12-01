@@ -528,7 +528,32 @@ lines.push((e.pri? "★": "") + "【" + siteOf(e) + "】" + text + "（" + fmtDa
 }
 var catLine = undoneCatText();
 if (catLine) { lines.push(""); lines.push(catLine); }
+var wdLine = undoneWeekdayText();
+if (wdLine) { lines.push(wdLine); }
 return lines.join("\n");
+}
+
+function undoneWeekdayText() {
+var names = ["日", "月", "火", "水", "木", "金", "土"];
+var counts = [0, 0, 0, 0, 0, 0, 0];
+var unknown = 0;
+var total = 0;
+var i;
+for (i = 0; i < entries.length; i++) {
+if (entries[i].done) continue;
+total++;
+var ts = entries[i].ts;
+var d = null;
+if (typeof ts === "number" && isFinite(ts) && ts > 0) d = new Date(ts);
+if (d && isFinite(d.getTime())) { counts[d.getDay()]++; } else { unknown++; }
+}
+if (total === 0) return "";
+var parts = [];
+for (i = 0; i < 7; i++) {
+parts.push(names[i] + " " + counts[i] + "件");
+}
+if (unknown > 0) parts.push("日付不明 " + unknown + "件");
+return "曜日別（未済み分）：" + parts.join(" ・ ");
 }
 
 function undoneCatText() {
