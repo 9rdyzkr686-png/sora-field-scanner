@@ -139,6 +139,7 @@
   .favdel { font-size:13px; min-height:48px; margin-top:6px; padding:6px 14px; }
   .favempty { font-size:14px; color:#a9bde0; line-height:1.6; }
   .favcount { font-size:13px; color:#a9bde0; margin-bottom:8px; }
+  #favChars { font-size:13px; color:#a9bde0; margin-bottom:8px; line-height:1.5; }
   .favsearchrow { display:flex; gap:8px; margin-bottom:8px; }
   #favSearchBox {
     flex:1 1 auto; min-width:0; min-height:52px; font-size:17px; font-family:inherit;
@@ -276,6 +277,7 @@
 <div class="panel" id="favPanel" style="display:none">
   <div class="panel-title">FAVORITES / お気に入り回答</div>
   <div id="favCount" class="favcount">お気に入り 0件</div>
+  <div id="favChars" style="display:none"></div>
   <div class="chiprow" id="favFilterRow" style="display:none"></div>
   <div class="favsearchrow" id="favSearchRow" style="display:none">
     <input type="text" id="favSearchBox" placeholder="お気に入りをキーワード検索" autocomplete="off">
@@ -631,6 +633,25 @@ function renderFavs() {
       }
       favCountEl.style.display = "";
       favCountEl.innerHTML = "お気に入り：全" + favs.length + "件（モード" + favModeKinds.length + "種）";
+    }
+  }
+  /* 文字数サマリー：回答文(t)の長さを全件ベースで集計（フィルタ・検索に左右されない）。
+     同点のときは先に保存された方を採用するため、比較は厳密な > / < を使う */
+  var favCharsEl = document.getElementById("favChars");
+  if (favCharsEl) {
+    if (favs.length === 0) {
+      favCharsEl.style.display = "none";
+      favCharsEl.innerHTML = "";
+    } else {
+      var fcTotal = 0, fcMax = -1, fcMin = -1, fci, fcLen;
+      for (fci = 0; fci < favs.length; fci++) {
+        fcLen = (favs[fci].t || "").length;
+        fcTotal += fcLen;
+        if (fcMax < 0 || fcLen > fcMax) fcMax = fcLen;
+        if (fcMin < 0 || fcLen < fcMin) fcMin = fcLen;
+      }
+      favCharsEl.style.display = "";
+      favCharsEl.innerHTML = "文字数：全" + favs.length + "件 合計" + fcTotal + "文字 ・ 最長 " + fcMax + "文字 ・ 最短 " + fcMin + "文字";
     }
   }
   /* キーワード検索（表示だけの絞り込み。回答文だけを対象に部分一致） */

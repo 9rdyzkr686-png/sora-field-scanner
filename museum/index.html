@@ -587,7 +587,7 @@ function copyAllMemos() {
     return;
   }
   var ta = document.createElement("textarea");
-  ta.value = blocks.join("\n\n");
+  ta.value = "HAKUBUTSU-6 感想メモ（" + blocks.length + "件の企画展）\n\n" + blocks.join("\n\n");
   ta.readOnly = true;
   ta.style.position = "fixed";
   ta.style.left = "-9999px";

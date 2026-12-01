@@ -1109,7 +1109,7 @@ function recNow() {
   setStatus("「" + firstLine(lastText) + "」を録画しました。");
 }
 
-function renderRecChCounts(list) {
+function recChCountsText(list) {
   var counts = {};
   var nums = [];
   var other = 0;
@@ -1127,7 +1127,11 @@ function renderRecChCounts(list) {
   var parts = [];
   for (i = 0; i < nums.length; i++) { parts.push("CH" + nums[i] + "：" + counts[nums[i]] + "件"); }
   if (other > 0) { parts.push("その他：" + other + "件"); }
-  el("recChCount").textContent = parts.length ? ("チャンネル別：" + parts.join(" ・ ")) : "";
+  return parts.length ? ("チャンネル別：" + parts.join(" ・ ")) : "";
+}
+
+function renderRecChCounts(list) {
+  el("recChCount").textContent = recChCountsText(list);
 }
 
 function renderRecMonthly(list) {
@@ -1389,6 +1393,10 @@ function copyRecs() {
     lines.push(it.title || "");
     lines.push(it.text || "");
     lines.push("");
+  }
+  var chLine = recChCountsText(list);
+  if (chLine) {
+    lines.push(chLine);
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

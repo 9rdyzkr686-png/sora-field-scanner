@@ -213,6 +213,7 @@ margin: 0 4px 6px 0; border: 2px dashed #555580; border-radius: 50%; color: #667
 <div class="visitMonthly" id="visitYearly"></div>
 <div class="visitMonthly" id="visitWeekday"></div>
 <div class="visitMonthly" id="visitSummary"></div>
+<div class="visitMonthly" id="visitAvg"></div>
 </div>
 <button type="button" class="machine m-pink" data-p="p1">1. うらないマシン<small>今日の運勢をAIが占います</small></button>
 <button type="button" class="machine m-cyan" data-p="p2">2. AI店長<small>店長と雑談できます</small></button>
@@ -793,6 +794,26 @@ var smFmt = function (o) { return (smShowYear ? o.y + '年' : '') + o.m + '月' 
 el('visitSummary').textContent = '🎫 来店：全' + smTotal + '日 ・ 最新 ' + smFmt(smNew) + ' ・ 最古 ' + smFmt(smOld);
 } else {
 el('visitSummary').textContent = '';
+}
+var avSeen = {};
+var avNums = [];
+for (var ai = 0; ai < stamps.length; ai++) {
+if (avSeen[stamps[ai]]) continue;
+avSeen[stamps[ai]] = true;
+var ap = stamps[ai].split('-');
+if (ap.length !== 3) continue;
+var ay = parseInt(ap[0], 10), am2 = parseInt(ap[1], 10), ad = parseInt(ap[2], 10);
+if (isNaN(ay) || isNaN(am2) || isNaN(ad)) continue;
+var adt = new Date(ay, am2 - 1, ad);
+if (adt.getFullYear() !== ay || adt.getMonth() !== am2 - 1 || adt.getDate() !== ad) continue;
+avNums.push(Math.floor(Date.UTC(ay, am2 - 1, ad) / 86400000));
+}
+if (avNums.length >= 2) {
+avNums.sort(function (a, b) { return a - b; });
+var avGap = (avNums[avNums.length - 1] - avNums[0]) / (avNums.length - 1);
+el('visitAvg').textContent = '⏱ 平均 ' + (Math.round(avGap * 10) / 10).toFixed(1) + '日に1回ペース';
+} else {
+el('visitAvg').textContent = '';
 }
 var firstDay = new Date(y, mo, 1).getDay();
 var daysInMonth = new Date(y, mo + 1, 0).getDate();

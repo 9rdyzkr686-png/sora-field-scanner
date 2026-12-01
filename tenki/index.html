@@ -159,6 +159,7 @@
     <tr><td>取得待ち…</td></tr>
   </table>
   <div class="weeksum" id="weekSummary"></div>
+  <div class="weeksum" id="weekRainDetail"></div>
 </div>
 
 <div class="card">
@@ -370,6 +371,7 @@ function render(data) {
   /* 週間まとめ（取得済み daily だけから計算。追加リクエストはしない）
      雨の日は天気名に「雨」を含む日を数える（雪は数えない） */
   var wMax = null, wMin = null, wMaxD = "", wMinD = "", rainDays = 0;
+  var rainProbMax = null, rainProbD = "";
   for (i = 0; i < dy.time.length && i < 7; i++) {
     var wmx = dy.temperature_2m_max[i];
     var wmn = dy.temperature_2m_min[i];
@@ -380,6 +382,10 @@ function render(data) {
       wMin = wmn; wMinD = dy.time[i];
     }
     if (wxName(dy.weather_code[i]).indexOf("雨") >= 0) rainDays++;
+    var wpp = dy.precipitation_probability_max[i];
+    if (wpp !== null && wpp !== undefined && (rainProbMax === null || wpp > rainProbMax)) {
+      rainProbMax = wpp; rainProbD = dy.time[i];
+    }
   }
   var wHtml = "";
   if (wMax !== null && wMin !== null) {
@@ -388,6 +394,19 @@ function render(data) {
       + " ・ 雨の日 " + rainDays + "日";
   }
   document.getElementById("weekSummary").innerHTML = wHtml;
+
+  /* 雨の日の内訳（同じ取得済み daily だけから計算。追加リクエストはしない）
+     雨の日数は上の週間まとめと同じ判定（天気名に「雨」を含む日、雪は数えない）。
+     いちばん高い日は雨の日に限らず7日間全体で降水確率が最大の日（同値は早い日を採用、
+     null は除外）。文言で「降水確率がいちばん高い日」と明示する */
+  var rHtml = "";
+  if (dy.time.length > 0) {
+    rHtml = "雨の日：" + rainDays + "日";
+    if (rainProbMax !== null) {
+      rHtml += " ・ いちばん降水確率が高い日 " + mdLabel(rainProbD) + "（" + Math.round(rainProbMax) + "%）";
+    }
+  }
+  document.getElementById("weekRainDetail").innerHTML = rHtml;
 
   /* 明日のまとめ（daily の2番目、すでに取得済みのデータから） */
   var tHtml = "";

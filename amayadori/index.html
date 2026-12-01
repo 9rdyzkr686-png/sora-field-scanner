@@ -156,6 +156,9 @@
     <p class="small" id="visitYearly"></p>
     <p class="small" id="visitWeekday"></p>
     <p class="small" id="visitSummary"></p>
+    <button type="button" id="visitCopyBtn">記録を全文コピー</button>
+    <p class="status" id="visitCopyStatus"></p>
+    <textarea id="visitCopyArea" readonly style="position:absolute;left:-9999px;top:0;"></textarea>
   </div>
 
   <footer>AMAYADORI-6 雨宿り<br>雨の日も、雨じゃない日も、どうぞごゆっくり。</footer>
@@ -747,6 +750,34 @@ visitBtn.onclick = function () {
   saveVisits(arr);
   renderVisits();
   visitStatus.innerHTML = '今日の雨やどりを記録しました。ごゆっくりどうぞ☂';
+};
+var visitCopyBtn = document.getElementById('visitCopyBtn');
+var visitCopyStatus = document.getElementById('visitCopyStatus');
+var visitCopyArea = document.getElementById('visitCopyArea');
+function buildVisitCopyText(arr) {
+  var lines = [];
+  lines.push('AMAYADORI-6 雨やどり記録（全' + arr.length + '日）');
+  for (var i = 0; i < arr.length; i++) {
+    var key = visitKeyOf(arr[i]);
+    if (key >= 0) {
+      lines.push(visitDateLabel(key, true));
+    } else {
+      lines.push('' + arr[i]);
+    }
+  }
+  return lines.join('\n');
+}
+visitCopyBtn.onclick = function () {
+  var arr = loadVisits();
+  if (arr.length === 0) {
+    visitCopyStatus.innerHTML = 'コピーできる記録がまだありません。';
+    return;
+  }
+  visitCopyArea.value = buildVisitCopyText(arr);
+  visitCopyArea.select();
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  visitCopyStatus.innerHTML = ok ? '記録をコピーしました。' : 'コピーできませんでした。';
 };
 renderVisits();
 </script>

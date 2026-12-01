@@ -48,6 +48,7 @@
   .ssWeekRow { font-size: 17px; padding: 3px 0; }
   #ssWeekBest { font-size: 18px; font-weight: bold; color: #ffb27a; padding: 2px 0 6px; }
   #ssWeekAvg { font-size: 17px; padding: 2px 0 6px; }
+  #ssWeekWorst { font-size: 17px; padding: 2px 0 6px; }
   #ssWeekNote { color: #a9c6da; font-size: 14px; margin-top: 4px; }
   .ssSub { border-top: 1px solid #2c4a68; margin-top: 14px; padding-top: 12px; }
   .cloud { border-top: 1px solid #2c4a68; padding: 10px 0 2px; }
@@ -120,6 +121,7 @@
     <h2>🌇 夕焼け指数の週間予報</h2>
     <div id="ssWeekBest"></div>
     <div id="ssWeekAvg"></div>
+    <div id="ssWeekWorst"></div>
     <div id="ssWeek"></div>
     <div id="ssWeekNote"></div>
   </div>
@@ -257,6 +259,7 @@ function sunsetFail() {
   el("ssWeekWrap").style.display = "none";
   el("ssWeekBest").textContent = "";
   el("ssWeekAvg").textContent = "";
+  el("ssWeekWorst").textContent = "";
   el("ssWeek").innerHTML = "";
   el("ssWeekNote").textContent = "";
 }
@@ -329,13 +332,16 @@ function renderSunsetWeek(data) {
   var box = el("ssWeek");
   var bestBox = el("ssWeekBest");
   var avgBox = el("ssWeekAvg");
+  var worstBox = el("ssWeekWorst");
   box.innerHTML = "";
   bestBox.textContent = "";
   avgBox.textContent = "";
+  worstBox.textContent = "";
   var dayIdx, r;
   /* 取得済みの7日分だけから指数最大の日を選ぶ（同点は早い日。追加リクエストなし）。
      あわせて、計算できた日だけの平均も出す */
   var bestIdx = -1, bestScore = -1, bestR = null;
+  var worstIdx = -1, worstScore = -1, worstR = null;
   var sumScore = 0, cntScore = 0;
   for (dayIdx = 0; dayIdx <= 6; dayIdx++) {
     r = sunsetCompute(data, dayIdx);
@@ -343,6 +349,7 @@ function renderSunsetWeek(data) {
     sumScore += r.score;
     cntScore++;
     if (r.score > bestScore) { bestScore = r.score; bestIdx = dayIdx; bestR = r; }
+    if (worstScore < 0 || r.score < worstScore) { worstScore = r.score; worstIdx = dayIdx; worstR = r; }
   }
   var shown = 0;
   var row;
@@ -365,6 +372,11 @@ function renderSunsetWeek(data) {
   }
   if (cntScore > 0) {
     avgBox.textContent = "今週の夕焼け平均：" + Math.round(sumScore / cntScore) + "点";
+  }
+  /* ワーストはベストと別の日があるときだけ出す（計算できた日が1日だけ、
+     または全日同点でベストと同じ日になるときは出さない） */
+  if (worstR && worstIdx !== bestIdx) {
+    worstBox.textContent = "ワースト：" + sunsetDateLabel(worstR.sunset) + "　指数 " + worstR.score + "点";
   }
   el("ssWeekNote").textContent = "雲量から計算した目安です。先の日の予報ほど変わりやすいので、参考程度にどうぞ（Open-Meteo）";
   wrap.style.display = "block";

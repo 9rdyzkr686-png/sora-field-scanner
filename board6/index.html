@@ -170,6 +170,7 @@ font-family: inherit; display: none;
 <div class="sitesum" id="yearSummary" style="display:none;"></div>
 <div class="sitesum" id="weekdaySummary" style="display:none;"></div>
 <div class="sitesum" id="rangeSummary" style="display:none;"></div>
+<div class="sitesum" id="catSummary" style="display:none;"></div>
 <div class="searchrow"><input type="text" id="searchInput" placeholder="要望を検索（ことば・サイト名）"><button type="button" id="searchClear">検索を消す</button></div>
 <div class="searchhit" id="searchHit"></div>
 <div id="listBox"></div>
@@ -421,6 +422,27 @@ rangeBox.style.display = "";
 } else {
 rangeBox.innerHTML = "";
 rangeBox.style.display = "none";
+}
+
+var catBox = el("catSummary");
+if (entries.length > 0) {
+var catCounts = {};
+var catDoneCounts = {};
+var catOrder = [];
+for (i = 0; i < entries.length; i++) {
+var cName = entries[i].cat? entries[i].cat: "未分類";
+if (catCounts[cName] === undefined) { catCounts[cName] = 0; catDoneCounts[cName] = 0; catOrder.push(cName); }
+if (entries[i].done) { catDoneCounts[cName]++; } else { catCounts[cName]++; }
+}
+var catParts = [];
+for (i = 0; i < catOrder.length; i++) {
+catParts.push(esc(catOrder[i]) + " 未" + catCounts[catOrder[i]] + "件・済" + catDoneCounts[catOrder[i]] + "件");
+}
+catBox.innerHTML = "カテゴリ別：" + catParts.join(" ・ ");
+catBox.style.display = "";
+} else {
+catBox.innerHTML = "";
+catBox.style.display = "none";
 }
 
 if (entries.length === 0) {

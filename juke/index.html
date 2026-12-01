@@ -340,6 +340,7 @@ a { color: #ffd54f; }
     <div class="fav-search-info" id="favSearchInfo"></div>
     <div class="fav-empty" id="favEmpty">まだお気に入りがありません。曲がかかったら、レコードカードの★ボタンで登録できます。</div>
     <div id="favList"></div>
+    <div class="genre-sum" id="favGenreSummary"></div>
   </div>
 
   <div class="sec-title">ジャンルを選んでください</div>
@@ -417,6 +418,7 @@ var favEmpty = document.getElementById("favEmpty");
 var favSearchInput = document.getElementById("favSearchInput");
 var favSearchClear = document.getElementById("favSearchClear");
 var favSearchInfo = document.getElementById("favSearchInfo");
+var favGenreSummary = document.getElementById("favGenreSummary");
 var favSearchQuery = "";
 var favs = [];
 var currentSong = null;
@@ -591,6 +593,47 @@ function favMatches(f) {
   return t.indexOf(q) !== -1 || a.indexOf(q) !== -1 || g.indexOf(q) !== -1;
 }
 
+/* (795) お気に入りのジャンル別まとめ：検索で絞り込んでも常に全件から集計する純表示処理。
+   genre が空の曲は「不明」にまとめ、件数の多い順（同数は初出順）に並べる。お気に入り0曲のときは行自体を隠す。 */
+function renderFavGenreSummary() {
+  if (!favGenreSummary) {
+    return;
+  }
+  if (!favs.length) {
+    favGenreSummary.innerHTML = "";
+    return;
+  }
+  var counts = {};
+  var order = [];
+  var i;
+  for (i = 0; i < favs.length; i++) {
+    var g = favs[i].genre;
+    if (!g) {
+      g = "不明";
+    }
+    if (!counts[g]) {
+      counts[g] = 0;
+      order.push(g);
+    }
+    counts[g]++;
+  }
+  var items = [];
+  for (i = 0; i < order.length; i++) {
+    items.push({ name: order[i], count: counts[order[i]], idx: i });
+  }
+  items.sort(function (x, y) {
+    if (y.count !== x.count) {
+      return y.count - x.count;
+    }
+    return x.idx - y.idx;
+  });
+  var parts = [];
+  for (i = 0; i < items.length; i++) {
+    parts.push(escapeHtml(items[i].name) + " " + items[i].count + "曲");
+  }
+  favGenreSummary.innerHTML = "ジャンル別：" + parts.join(" ・ ");
+}
+
 function renderFavs() {
   var html = "";
   var i;
@@ -616,6 +659,7 @@ function renderFavs() {
     favSearchInfo.innerHTML = "";
   }
   updateFavBtn();
+  renderFavGenreSummary();
   renderPlayHistory();
 }
 

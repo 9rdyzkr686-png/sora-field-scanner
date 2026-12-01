@@ -583,6 +583,25 @@ function histClear() {
   renderHist();
 }
 
+/* (793) 項目別まとめのプレーンテキスト版：画面表示（495 histItemSummary）と
+   同じ集計・同じ書式（名前：成功 X / 全 Y回）を、コピー文用にHTMLなしで返す */
+function histItemSummaryText(a) {
+  var order = [], stats = {}, i, e, name;
+  for (i = 0; i < a.length; i++) {
+    e = a[i];
+    name = e.name || "";
+    if (!stats[name]) { stats[name] = { ok: 0, total: 0 }; order.push(name); }
+    stats[name].total++;
+    if (e.ok) { stats[name].ok++; }
+  }
+  var lines = [];
+  for (i = 0; i < order.length; i++) {
+    name = order[i];
+    lines.push(name + "：成功 " + stats[name].ok + " / 全 " + stats[name].total + "回");
+  }
+  return lines;
+}
+
 /* (402) 診断履歴を全文コピー（チャットでクーに貼る用） */
 function histCopyAll() {
   var a = histLoad();
@@ -597,6 +616,11 @@ function histCopyAll() {
     var e = a[i];
     lines.push(e.t + " " + e.name + "：" + (e.ok ? "OK" : "NG") + (e.detail ? "（" + e.detail + "）" : ""));
   }
+  /* (793) 末尾に項目別まとめ（495と同じ数字）を追加する */
+  lines.push("");
+  lines.push("【項目別まとめ】");
+  var itemLines = histItemSummaryText(a);
+  for (i = 0; i < itemLines.length; i++) { lines.push(itemLines[i]); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;
