@@ -402,6 +402,8 @@
   </div>
   <div id="letterSearchInfo"></div>
 
+  <div id="letterSummary" style="display:none;"></div>
+
   <div id="listWrap"></div>
 
   <div style="overflow:hidden;">
@@ -712,7 +714,25 @@ function copyOpenedLetters() {
     msg.innerHTML = '下の枠の文章が全選択されています。そのまま長押しして「コピー」してください。';
   }
 }
+function renderSummary() {
+  var wrap = document.getElementById('letterSummary');
+  if (!wrap) { return; }
+  if (!letters.length) {
+    wrap.innerHTML = '';
+    wrap.style.display = 'none';
+    return;
+  }
+  var openedCount = 0;
+  for (var i = 0; i < letters.length; i++) {
+    if (isOpenedLetter(letters[i])) { openedCount++; }
+  }
+  var rest = letters.length - openedCount;
+  var line = '手紙：全' + letters.length + '通 ・ 開封済み' + openedCount + '通 ・ まだ' + rest + '通（未開封・未到着）';
+  wrap.innerHTML = '<div class="sched"><span class="sdate">' + esc(line) + '</span></div>';
+  wrap.style.display = '';
+}
 function renderList() {
+  renderSummary();
   var wrap = document.getElementById('listWrap');
   var info = document.getElementById('letterSearchInfo');
   if (!letters.length) {

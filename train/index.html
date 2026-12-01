@@ -213,6 +213,7 @@
 <p class="storyMonthly" id="storyYearly"></p>
 <p class="storyMonthly" id="storyWeekday"></p>
 <p class="storyMonthly" id="storyChars"></p>
+<p class="storyMonthly" id="storySummary"></p>
 <div id="storyList"></div>
 <p class="storyEmpty" id="storyEmpty">まだ保存した物語はありません。「乗車する」で物語を作ってから保存できます。</p>
 
@@ -757,6 +758,45 @@ function renderStoryChars(list) {
     " ・ 最長「" + (longest.title || "無題") + "」" + (longest.text || "").length + "文字" +
     " ・ 最短「" + (shortest.title || "無題") + "」" + (shortest.text || "").length + "文字";
 }
+function storyDayOf(dstr) {
+  var parts = (dstr || "").split(" ")[0].split("/");
+  if (parts.length < 3) { return null; }
+  var y = parseInt(parts[0], 10);
+  var m = parseInt(parts[1], 10);
+  var d = parseInt(parts[2], 10);
+  if (!(y > 0) || !(m >= 1 && m <= 12) || !(d >= 1 && d <= 31)) { return null; }
+  var dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { return null; }
+  return { y: y, m: m, d: d, key: y * 10000 + m * 100 + d };
+}
+function renderStorySummary(list) {
+  var box = el("storySummary");
+  if (!list.length) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
+  var newest = null;
+  var oldest = null;
+  var i, day;
+  for (i = 0; i < list.length; i++) {
+    day = storyDayOf(list[i].date);
+    if (!day) { continue; }
+    if (newest === null || day.key > newest.key) { newest = day; }
+    if (oldest === null || day.key < oldest.key) { oldest = day; }
+  }
+  var text = "保存した物語：全" + list.length + "編";
+  if (newest !== null && oldest !== null) {
+    var thisYear = new Date().getFullYear();
+    var withYear = (newest.y !== oldest.y) || (newest.y !== thisYear);
+    var fmt = function(day) {
+      return (withYear ? day.y + "年" : "") + day.m + "月" + day.d + "日";
+    };
+    text += " ・ 最新 " + fmt(newest) + " ・ 最古 " + fmt(oldest);
+  }
+  box.style.display = "block";
+  box.textContent = text;
+}
 function renderStories() {
   var list = loadStories();
   var box = el("storyList");
@@ -765,6 +805,7 @@ function renderStories() {
   renderStoryYearly(list);
   renderStoryWeekday(list);
   renderStoryChars(list);
+  renderStorySummary(list);
   el("storyEmpty").style.display = list.length ? "none" : "block";
   el("storySearchWrap").style.display = list.length ? "block" : "none";
   var q = storyQuery.replace(/^\s+|\s+$/g, "").toLowerCase();

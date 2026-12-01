@@ -95,6 +95,7 @@ input[type="number"] { width: 100%; min-height: 48px; font-size: 17px; padding: 
 .liveyearly { font-size: 15px; color: #c2517d; margin: 2px 0 6px; line-height: 1.7; }
 .liveweekday { font-size: 15px; color: #c2517d; margin: 2px 0 6px; line-height: 1.7; }
 .livevenue { font-size: 15px; color: #c2517d; margin: 2px 0 6px; line-height: 1.7; }
+.liverange { font-size: 15px; color: #c2517d; margin: 2px 0 6px; line-height: 1.7; }
 .foot { text-align: center; font-size: 12px; color: #c08aa2; margin-top: 18px; }
 </style>
 </head>
@@ -169,6 +170,7 @@ input[type="number"] { width: 100%; min-height: 48px; font-size: 17px; padding: 
   <div class="liveyearly" id="liveYearly"></div>
   <div class="liveweekday" id="liveWeekday"></div>
   <div class="livevenue" id="liveVenueSum"></div>
+  <div class="liverange" id="liveRange"></div>
   <button class="subbtn" id="liveYearCopy" type="button">今年のまとめをコピー</button>
   <div class="status" id="liveCopyStatus"></div>
   <div id="liveList"></div>
@@ -887,6 +889,44 @@ function renderLives() {
         vnEl.innerHTML = "";
         vnEl.style.display = "none";
       }
+    }
+  }
+  var rgEl = document.getElementById("liveRange");
+  if (rgEl) {
+    if (!lives.length) {
+      rgEl.innerHTML = "";
+      rgEl.style.display = "none";
+    } else {
+      var rMin = null;
+      var rMax = null;
+      for (i = 0; i < lives.length; i++) {
+        var rp = String(lives[i].d || "").split("-");
+        if (rp.length === 3) {
+          var ry = parseInt(rp[0], 10);
+          var rm = parseInt(rp[1], 10);
+          var rd = parseInt(rp[2], 10);
+          if (!isNaN(ry) && !isNaN(rm) && !isNaN(rd) && rm >= 1 && rm <= 12 && rd >= 1 && rd <= 31) {
+            var rdt = new Date(ry, rm - 1, rd);
+            if (rdt.getFullYear() === ry && rdt.getMonth() === rm - 1 && rdt.getDate() === rd) {
+              var rkey = ry * 10000 + rm * 100 + rd;
+              if (rMin === null || rkey < rMin.key) rMin = { key: rkey, y: ry, m: rm, d: rd };
+              if (rMax === null || rkey > rMax.key) rMax = { key: rkey, y: ry, m: rm, d: rd };
+            }
+          }
+        }
+      }
+      var rhtml = "参戦記録：全" + lives.length + "件";
+      if (rMin !== null && rMax !== null) {
+        var curY = new Date().getFullYear();
+        var withYear = (rMin.y !== rMax.y) || (rMin.y !== curY);
+        var fmtR = function (o) {
+          if (withYear) return o.y + "年" + o.m + "月" + o.d + "日";
+          return o.m + "月" + o.d + "日";
+        };
+        rhtml += " ・ 最新 " + fmtR(rMax) + " ・ 最古 " + fmtR(rMin);
+      }
+      rgEl.innerHTML = rhtml;
+      rgEl.style.display = "block";
     }
   }
   if (!lives.length) {

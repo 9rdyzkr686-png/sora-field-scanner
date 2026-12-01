@@ -76,6 +76,7 @@ letter-spacing: 1px;
 #ippinMaster { font-size: 17px; line-height: 1.7; margin-top: 10px; color: #ffcf87;}
 #ippinHistory { font-size: 15px; line-height: 1.7; margin-top: 12px; color: #ffcf87;}
 #ippinMonthly { font-size: 15px; line-height: 1.7; margin-top: 8px; color: #ffcf87;}
+#ippinYearly { font-size: 15px; line-height: 1.7; margin-top: 8px; color: #ffcf87;}
 #ippinCopyMsg { font-size: 15px; line-height: 1.6; margin-top: 8px; color: #ffcf87;}
 .menuitem {
 border-bottom: 1px solid #4a2d16;
@@ -345,6 +346,7 @@ body.noren-kinari .portallink { color: #ecd9a8;}
 <p id="ippinMaster"></p>
 <div id="ippinHistory"></div>
 <div id="ippinMonthly"></div>
+<div id="ippinYearly"></div>
 <button type="button" class="orderbtn" id="ippinCopyBtn">一品の履歴をコピー</button>
 <p id="ippinCopyMsg"></p>
 </div>
@@ -634,6 +636,7 @@ html += (i === 0 && a[i].date === today ? "今日" : parts[1] + "/" + parts[2]) 
 }
 el("ippinHistory").innerHTML = "【最近の一品】<br>" + html;
 renderIppinMonthly(a);
+renderIppinYearly(a);
 }
 
 function renderIppinMonthly(a) {
@@ -671,6 +674,38 @@ if (unknown > 0) parts.push("日付不明 " + unknown + "品");
 if (!parts.length) { box.innerHTML = ""; box.style.display = "none"; return; }
 box.style.display = "";
 box.innerHTML = "月別：" + parts.join(" ・ ");
+}
+
+function renderIppinYearly(a) {
+var box = el("ippinYearly");
+if (!a.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+var counts = {};
+var order = [];
+var total = 0;
+for (var i = 0; i < a.length; i++) {
+var d = (a[i] && a[i].date) ? "" + a[i].date : "";
+if (d.length >= 7 && d.charAt(4) === "-") {
+var y = d.substring(0, 4);
+var mo = d.substring(5, 7);
+if (/^[0-9]+$/.test(y) && /^[0-9]+$/.test(mo)) {
+var mn = parseInt(mo, 10);
+if (mn >= 1 && mn <= 12) {
+if (!counts[y]) { counts[y] = 0; order.push(y); }
+counts[y]++;
+total++;
+}
+}
+}
+}
+order.sort();
+order.reverse();
+if (!order.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+var parts = [];
+for (var j = 0; j < order.length; j++) {
+parts.push(order[j] + "年 " + counts[order[j]] + "品");
+}
+box.style.display = "";
+box.innerHTML = "年間：" + parts.join(" ・ ") + "（通算" + total + "品）";
 }
 
 function loadIppinHistory() {

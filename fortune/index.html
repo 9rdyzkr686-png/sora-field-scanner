@@ -116,6 +116,7 @@ footer { text-align:center; color:#9a86b8; font-size:13px; margin-top:26px;}
 <div id="historyYearSummary"></div>
 <div id="historyWeekdaySummary"></div>
 <div id="historyRankSummary"></div>
+<div id="historyTotalSummary"></div>
 <div class="hsearchrow"><input type="text" id="historySearchInput" placeholder="履歴を検索（ランク・コメント）" oninput="onHistorySearch()"><button class="hsearchclear" id="historySearchClearBtn" onclick="clearHistorySearch()">消去</button></div>
 <div id="historySearchCount"></div>
 <div id="historyList"></div>
@@ -603,6 +604,39 @@ parts.push(escapeHtml(order[j]) + counts[order[j]] + '回');
 el.innerHTML = '<div class="hmonth">ランク別：' + parts.join(' ・ ') + '（全' + total + '回）</div>';
 }
 
+function renderFortuneTotalSummary(log) {
+var el = document.getElementById('historyTotalSummary');
+if (!el) { return;}
+if (!log.length) { el.innerHTML = ''; return;}
+var total = log.length;
+var newest = null;
+var oldest = null;
+for (var i = 0; i < log.length; i++) {
+if (!log[i] || typeof log[i].date !== 'string') { continue;}
+var parts = log[i].date.split('/');
+if (parts.length < 3) { continue;}
+var y = parseInt(parts[0], 10);
+var m = parseInt(parts[1], 10);
+var d = parseInt(parts[2], 10);
+if (isNaN(y) || isNaN(m) || isNaN(d)) { continue;}
+var dt = new Date(y, m - 1, d);
+if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue;}
+var key = y * 10000 + m * 100 + d;
+var rec = { key: key, y: y, m: m, d: d };
+if (!newest || key > newest.key) { newest = rec;}
+if (!oldest || key < oldest.key) { oldest = rec;}
+}
+var text = 'おみくじ履歴：全' + total + '回';
+if (newest && oldest) {
+var withYear = (newest.y !== oldest.y);
+var fmt = function (r) {
+return (withYear ? (r.y + '年') : '') + r.m + '月' + r.d + '日';
+};
+text += ' ・ 最新 ' + fmt(newest) + ' ・ 最古 ' + fmt(oldest);
+}
+el.innerHTML = '<div class="hmonth">' + text + '</div>';
+}
+
 var historySearchQuery = '';
 
 function onHistorySearch() {
@@ -629,6 +663,7 @@ renderFortuneMonthSummary(log);
 renderFortuneYearSummary(log);
 renderFortuneWeekdaySummary(log);
 renderFortuneRankSummary(log);
+renderFortuneTotalSummary(log);
 if (!log.length) {
 el.innerHTML = '<div class="hempty">まだ履歴がありません。おみくじを引くと、ここに残ります。</div>';
 if (btn) { btn.style.display = 'none';}

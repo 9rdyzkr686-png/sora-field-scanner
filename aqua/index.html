@@ -62,6 +62,7 @@ h2 { font-size:19px; color:#bfeaff; margin:16px 0 8px; border-left:6px solid #2e
 #memoMonthly { font-size:15px; color:#9fd8ff; line-height:1.7; margin:6px 0 10px; text-align:center; }
 #memoYearly { font-size:15px; color:#9fd8ff; line-height:1.7; margin:6px 0 10px; text-align:center; }
 #memoWeekday { font-size:15px; color:#9fd8ff; line-height:1.7; margin:6px 0 10px; text-align:center; }
+#memoSummary { font-size:15px; color:#9fd8ff; line-height:1.7; margin:6px 0 10px; text-align:center; }
 .memoItem { background:#0a3a5c; border:2px solid #2e7cb6; border-radius:10px; padding:10px 12px; margin:0 0 8px; font-size:16px; line-height:1.6; overflow:hidden; white-space:pre-wrap; word-break:break-word; }
 .memoDate { font-size:14px; color:#9fd8ff; margin-bottom:4px; }
 .memoDel { float:right; min-height:48px; min-width:64px; font-size:15px; background:#0a3a5c; color:#ffb3b3; border:2px solid #b6524d; border-radius:10px; padding:8px 10px; margin-left:8px; cursor:pointer; }
@@ -116,6 +117,7 @@ h2 { font-size:19px; color:#bfeaff; margin:16px 0 8px; border-left:6px solid #2e
 <div id="memoMonthly"></div>
 <div id="memoYearly"></div>
 <div id="memoWeekday"></div>
+<div id="memoSummary"></div>
 <div id="memoList"></div>
 
 <h2>📖 生き物コレクション</h2>
@@ -631,11 +633,56 @@ function renderMemoWeekday(arr) {
   box.innerHTML = esc("曜日別：" + parts.join(" ・ "));
   box.style.display = "";
 }
+function memoDateKeyOf(dateStr) {
+  if (typeof dateStr !== "string") return null;
+  var p = dateStr.split("/");
+  if (p.length < 3) return null;
+  var ys = p[0];
+  if (ys.length !== 4) return null;
+  var y = parseInt(ys, 10);
+  var mi = parseInt(p[1], 10);
+  var d = parseInt(p[2], 10);
+  if (isNaN(y) || isNaN(mi) || isNaN(d)) return null;
+  if (mi < 1 || mi > 12 || d < 1 || d > 31) return null;
+  var dt = new Date(y, mi - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mi - 1 || dt.getDate() !== d) return null;
+  return { key: y * 10000 + mi * 100 + d, y: y, m: mi, d: d };
+}
+function renderMemoSummary(arr) {
+  var box = el("memoSummary");
+  if (!box) return;
+  if (!arr || arr.length === 0) {
+    box.innerHTML = "";
+    box.style.display = "none";
+    return;
+  }
+  var newest = null;
+  var oldest = null;
+  var i, dk;
+  for (i = 0; i < arr.length; i++) {
+    dk = memoDateKeyOf(arr[i] ? arr[i].date : null);
+    if (dk) {
+      if (newest === null || dk.key > newest.key) newest = dk;
+      if (oldest === null || dk.key < oldest.key) oldest = dk;
+    }
+  }
+  var text = "観察メモ：全" + arr.length + "件";
+  if (newest !== null && oldest !== null) {
+    var thisYear = new Date().getFullYear();
+    var withYear = (newest.y !== oldest.y) || (newest.y !== thisYear);
+    var newLabel = (withYear ? newest.y + "年" : "") + newest.m + "月" + newest.d + "日";
+    var oldLabel = (withYear ? oldest.y + "年" : "") + oldest.m + "月" + oldest.d + "日";
+    text += " ・ 最新 " + newLabel + " ・ 最古 " + oldLabel;
+  }
+  box.innerHTML = esc(text);
+  box.style.display = "";
+}
 function renderMemos() {
   var arr = loadMemos();
   renderMemoMonthly(arr);
   renderMemoYearly(arr);
   renderMemoWeekday(arr);
+  renderMemoSummary(arr);
   var box = el("memoList");
   box.innerHTML = "";
   if (arr.length === 0) {

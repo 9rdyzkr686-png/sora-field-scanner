@@ -272,6 +272,7 @@
     <div class="status" id="thanksMonthly"></div>
     <div class="status" id="thanksYearly"></div>
     <div class="status" id="thanksWeekday"></div>
+    <div class="status" id="thanksSummary"></div>
   </div>
 
   <!-- 今日の湯 -->
@@ -1263,7 +1264,7 @@ function thanksWeekdayOf(dateStr) {
 function renderThanksWeekday() {
   var box = el("thanksWeekday");
   var a = loadThanksLog();
-  if (!a.length) { box.textContent = ""; return; }
+  if (!a.length) { box.textContent = ""; renderThanksSummary(); return; }
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var valid = 0;
   for (var i = 0; i < a.length; i++) {
@@ -1272,13 +1273,49 @@ function renderThanksWeekday() {
       if (w >= 0) { counts[w]++; valid++; }
     }
   }
-  if (!valid) { box.textContent = ""; return; }
+  if (!valid) { box.textContent = ""; renderThanksSummary(); return; }
   var names = ["日", "月", "火", "水", "木", "金", "土"];
   var parts = [];
   for (var j = 0; j < 7; j++) {
     parts.push(names[j] + " " + counts[j] + "回");
   }
   box.textContent = "曜日別：" + parts.join(" ・ ");
+  renderThanksSummary();
+}
+function thanksDateInfoOf(dateStr) {
+  if (!dateStr) return null;
+  var p = String(dateStr).split("-");
+  if (p.length !== 3) return null;
+  var y = parseInt(p[0], 10);
+  var m = parseInt(p[1], 10);
+  var d = parseInt(p[2], 10);
+  if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+  var dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  return { y: y, m: m, d: d, key: y * 10000 + m * 100 + d };
+}
+function thanksDateLabelOf(info) {
+  var s = "";
+  if (info.y !== new Date().getFullYear()) s += info.y + "年";
+  s += info.m + "月" + info.d + "日";
+  return s;
+}
+function renderThanksSummary() {
+  var box = el("thanksSummary");
+  var a = loadThanksLog();
+  var newest = null;
+  var oldest = null;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] && a[i].date) {
+      var info = thanksDateInfoOf(a[i].date);
+      if (info) {
+        if (!newest || info.key > newest.key) newest = info;
+        if (!oldest || info.key < oldest.key) oldest = info;
+      }
+    }
+  }
+  if (!newest || !oldest) { box.textContent = ""; return; }
+  box.textContent = "ありがとう：通算" + thanksTotal + "回 ・ 記録の最新 " + thanksDateLabelOf(newest) + " ・ 記録の最古 " + thanksDateLabelOf(oldest) + "（日付は日付つきの記録分だけです）";
 }
 el("thanksBtn").onclick = function () {
   thanksTotal++;

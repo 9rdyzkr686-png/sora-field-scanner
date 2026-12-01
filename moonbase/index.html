@@ -145,6 +145,7 @@
   <div class="evaMonthly" id="evaYearly"></div>
   <div class="evaMonthly" id="evaWeekday"></div>
   <div class="evaMonthly" id="evaActivity"></div>
+  <div class="evaMonthly" id="evaSummary"></div>
   <input type="text" class="evaSearch" id="evaSearchInput" placeholder="活動内容で検索">
   <button type="button" class="toggleBtn" id="evaSearchClear">検索を消す</button>
   <div class="evaSearchInfo" id="evaSearchInfo"></div>
@@ -541,6 +542,46 @@ function evaActivityRender() {
   box.innerHTML = html;
 }
 
+function evaDateOf(t) {
+  var parts = String(t).split(" ");
+  var d = parts[0].split("/");
+  if (d.length !== 3) return null;
+  var y = parseInt(d[0], 10);
+  var m = parseInt(d[1], 10);
+  var day = parseInt(d[2], 10);
+  if (isNaN(y) || isNaN(m) || isNaN(day)) return null;
+  if (m < 1 || m > 12 || day < 1 || day > 31) return null;
+  var dt = new Date(y, m - 1, day);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) return null;
+  return { y: y, m: m, day: day, key: y * 10000 + m * 100 + day };
+}
+
+function evaDateLabel(dt, withYear) {
+  if (withYear) return dt.y + "年" + dt.m + "月" + dt.day + "日";
+  return dt.m + "月" + dt.day + "日";
+}
+
+function evaSummaryRender() {
+  var box = el("evaSummary");
+  if (evaEntries.length === 0) { box.innerHTML = ""; return; }
+  var newest = null;
+  var oldest = null;
+  var i, dt;
+  for (i = 0; i < evaEntries.length; i++) {
+    dt = evaDateOf(evaEntries[i].t);
+    if (!dt) continue;
+    if (!newest || dt.key > newest.key) newest = dt;
+    if (!oldest || dt.key < oldest.key) oldest = dt;
+  }
+  var html = "EVAログ：全" + evaEntries.length + "件";
+  if (newest && oldest) {
+    var withYear = (newest.y !== oldest.y);
+    html += " ・ 最新 " + evaDateLabel(newest, withYear);
+    html += " ・ 最古 " + evaDateLabel(oldest, withYear);
+  }
+  box.innerHTML = html;
+}
+
 var evaSearchQuery = "";
 
 function evaSearchMatches(en, q) {
@@ -554,6 +595,7 @@ function evaRender() {
   evaYearlyRender();
   evaWeekdayRender();
   evaActivityRender();
+  evaSummaryRender();
   var info = el("evaSearchInfo");
   if (evaEntries.length === 0) {
     info.innerHTML = "";

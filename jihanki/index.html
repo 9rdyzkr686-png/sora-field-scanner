@@ -114,6 +114,7 @@
   #histProducts { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
   #histYearly { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
   #histWeekday { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
+  #histRange { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
   .hist-month-title { font-size:14px; color:#8fa8d8; letter-spacing:1px; margin-top:4px; }
   #histClearBtn {
     display:block; width:100%; min-height:48px; margin-top:10px; padding:8px 12px;
@@ -221,6 +222,7 @@
     <div id="histProducts"></div>
     <div id="histYearly"></div>
     <div id="histWeekday"></div>
+    <div id="histRange"></div>
     <div class="hist-search-row">
       <input id="histSearchInput" type="text" placeholder="商品名で検索">
       <button id="histSearchClear" type="button">消す</button>
@@ -669,6 +671,40 @@ function renderWeekdaySummary(a) {
   row.appendChild(document.createTextNode('曜日別：' + parts.join(' ・ ')));
   box.appendChild(row);
 }
+/* (718) サマリー行：履歴全体の件数と、解釈できる日付の中での最新・最古の購入日を表示する純表示処理。
+   日付の検証は曜日別まとめと同じ流儀（split で数値化し、new Date(年, 月-1, 日) で構築した日付と照合）。
+   解釈できないエントリは最新・最古の判定から除外する（件数には含める）。年がまたぐ場合は両方に年を付ける。 */
+function renderRangeSummary(a) {
+  var box = el('histRange');
+  if (!box) { return; }
+  box.innerHTML = '';
+  if (a.length === 0) { return; }
+  var minV = -1, maxV = -1, i;
+  for (i = 0; i < a.length; i++) {
+    if (!a[i].date) { continue; }
+    var dp = ('' + a[i].date).split(' ')[0].split('/');
+    if (dp.length !== 3) { continue; }
+    if (!/^[0-9]+$/.test(dp[0]) || !/^[0-9]+$/.test(dp[1]) || !/^[0-9]+$/.test(dp[2])) { continue; }
+    var y = parseInt(dp[0], 10), m = parseInt(dp[1], 10), d = parseInt(dp[2], 10);
+    var dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+    var v = y * 10000 + m * 100 + d;
+    if (minV < 0 || v < minV) { minV = v; }
+    if (maxV < 0 || v > maxV) { maxV = v; }
+  }
+  var text = '購入履歴：全' + a.length + '件';
+  if (minV >= 0) {
+    var maxY = Math.floor(maxV / 10000), maxM = Math.floor(maxV / 100) % 100, maxD = maxV % 100;
+    var minY = Math.floor(minV / 10000), minM = Math.floor(minV / 100) % 100, minD = minV % 100;
+    var cross = (maxY !== minY);
+    var maxLabel = (cross ? maxY + '年' : '') + maxM + '月' + maxD + '日';
+    var minLabel = (cross ? minY + '年' : '') + minM + '月' + minD + '日';
+    text += ' ・ 最新 ' + maxLabel + ' ・ 最古 ' + minLabel;
+  }
+  var row = document.createElement('div');
+  row.appendChild(document.createTextNode(text));
+  box.appendChild(row);
+}
 function renderHistory() {
   var sum = el('histSummary'), list = el('histList');
   if (!sum || !list) { return; }
@@ -683,6 +719,7 @@ function renderHistory() {
     renderProductSummary(a);
     renderYearlySummary(a);
     renderWeekdaySummary(a);
+    renderRangeSummary(a);
     updateUsualBtn();
     return;
   }
@@ -701,6 +738,7 @@ function renderHistory() {
     renderProductSummary(a);
   renderYearlySummary(a);
   renderWeekdaySummary(a);
+  renderRangeSummary(a);
   var filtered = [];
   for (i = 0; i < a.length; i++) {
     if (!histQuery || (a[i].name && a[i].name.indexOf(histQuery) >= 0)) { filtered.push(a[i]); }
