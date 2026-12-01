@@ -396,6 +396,14 @@ var SEASON_STARTS = [
   { m: 11, s: "winter" }
 ];
 var FRAME_NAME = { spring: "🌸 春", summer: "🌻 夏", autumn: "🍁 秋", winter: "❄ 冬" };
+/* Concrete frame names available in each season (winter adds the special
+   frames 雪の結晶・クリスマス・お正月 on top of the plain 冬 frame). */
+var SEASON_FRAMES = {
+  spring: "🌸 春",
+  summer: "🌻 夏",
+  autumn: "🍁 秋",
+  winter: "❄ 冬・❄ 雪の結晶・🎄 クリスマス・🎍 お正月"
+};
 
 function nextSeasonInfo() {
   var now = new Date();
@@ -420,7 +428,7 @@ function updateNextFrameNote() {
   var note = el("nextFrameNote");
   if (!note) return;
   var info = nextSeasonInfo();
-  var name = FRAME_NAME[info.season] || info.season;
+  var name = SEASON_FRAMES[info.season] || FRAME_NAME[info.season] || info.season;
   var when = info.month + "月" + info.day + "日から";
   var left = "（あと" + info.days + "日）";
   if (frameMode === "auto") {

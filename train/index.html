@@ -801,6 +801,22 @@ function storyTopMonthText(list) {
   var kp = bestKey.split("-");
   return "いちばん書いた月：" + parseInt(kp[0], 10) + "年" + parseInt(kp[1], 10) + "月 " + bestCount + "編";
 }
+function storyTopWeekdayText(list) {
+  if (!list.length) { return ""; }
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var total = 0;
+  var i, w;
+  for (i = 0; i < list.length; i++) {
+    w = storyWeekdayOf(list[i].date);
+    if (w >= 0) { counts[w]++; total++; }
+  }
+  if (total === 0) { return ""; }
+  var best = 0;
+  for (i = 1; i < 7; i++) {
+    if (counts[i] > counts[best]) { best = i; }
+  }
+  return "いちばん書いた曜日：" + WEEKDAY_NAMES[best] + "曜 " + counts[best] + "編";
+}
 function renderStoryChars(list) {
   var box = el("storyChars");
   var text = storyCharsText(list);
@@ -1016,6 +1032,8 @@ function copyStoryText(entry) {
   if (charsSum) { full += "\n\n" + charsSum; }
   var topMonth = storyTopMonthText(allStories);
   if (topMonth) { full += "\n\n" + topMonth; }
+  var topWeekday = storyTopWeekdayText(allStories);
+  if (topWeekday) { full += "\n\n" + topWeekday; }
   var ta = document.createElement("textarea");
   ta.value = full;
   ta.style.position = "fixed";

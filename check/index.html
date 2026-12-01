@@ -694,6 +694,36 @@ function histTopItemText(a) {
   return "いちばん診断した項目：" + best + " " + bestN + "回";
 }
 
+/* (1162) 最頻曜日のプレーンテキスト版：曜日別まとめ（651 histWeekdaySummary）と
+   同じ集計（t の日付部分を文字列分割し、構築Dateで照合して実在しない日付を除外）で、
+   いちばん多い曜日を1行で返す。同数の場合は日曜始まりの並び順で先の曜日を選ぶ。
+   解釈できる日付が1件も無い場合は空文字を返す */
+function histTopWeekdayText(a) {
+  var NAMES = ["日", "月", "火", "水", "木", "金", "土"];
+  var totals = [0, 0, 0, 0, 0, 0, 0];
+  var i, e, t, y, m, d, dt, w;
+  for (i = 0; i < a.length; i++) {
+    e = a[i];
+    t = String(e.t == null ? "" : e.t);
+    var parts = t.split(" ")[0].split("/");
+    if (parts.length < 3) { continue; }
+    y = parseInt(parts[0], 10);
+    m = parseInt(parts[1], 10);
+    d = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d) || y <= 0 || m < 1 || m > 12 || d < 1 || d > 31) { continue; }
+    dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+    w = dt.getDay();
+    totals[w]++;
+  }
+  var best = -1, bestN = 0;
+  for (i = 0; i < 7; i++) {
+    if (totals[i] > bestN) { bestN = totals[i]; best = i; }
+  }
+  if (best < 0) { return ""; }
+  return "いちばん診断した曜日：" + NAMES[best] + "曜 " + bestN + "件";
+}
+
 /* (402) 診断履歴を全文コピー（チャットでクーに貼る用） */
 function histCopyAll() {
   var a = histLoad();
@@ -735,6 +765,9 @@ function histCopyAll() {
   /* (1108) サマリーの後に最頻項目（793と同じ数字）を追加する */
   var topLine = histTopItemText(a);
   if (topLine) { lines.push(topLine); }
+  /* (1162) 最頻項目の後に最頻曜日（651と同じ数字）を追加する */
+  var topWdLine = histTopWeekdayText(a);
+  if (topWdLine) { lines.push(topWdLine); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

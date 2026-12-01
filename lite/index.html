@@ -121,7 +121,8 @@ function nw(){ $("nwst").innerHTML="取得中…";
  get(u,
  function(j){if(!j||!j.items||!j.items.length){$("news").innerHTML="見出しがありません。";$("nwst").innerHTML=nowT()+" 取得";return;}
   var h="<ul>",i,it,n=0;for(i=0;i<j.items.length&&i<3;i++){it=j.items[i];h+="<li><a href='"+it.link+"'>"+it.title+"</a><br><span class='d'>"+fmtNewsTime(it.pubDate)+"</span></li>";n++;}
-  $("news").innerHTML="見出し "+n+"件"+h+"</ul>";$("nwst").innerHTML=nowT()+" 取得";},
+  var fd=new Date();var ft="取得："+(fd.getMonth()+1)+"月"+fd.getDate()+"日 "+p2(fd.getHours())+"時"+p2(fd.getMinutes())+"分<br>";
+  $("news").innerHTML=ft+"見出し "+n+"件"+h+"</ul>";$("nwst").innerHTML=nowT()+" 取得";},
  function(){$("news").innerHTML="見出しを取得できませんでした。";$("nwst").innerHTML="取得失敗";});
 }
 function all(){wx();qk();ov();nw();}

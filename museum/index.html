@@ -602,7 +602,7 @@ function copyAllMemos() {
     return;
   }
   var ta = document.createElement("textarea");
-  ta.value = "HAKUBUTSU-6 感想メモ（" + blocks.length + "件の企画展）\n\n" + blocks.join("\n\n") + "\n\n合計 " + totalLen + "字\n最長：" + longestTitle + " " + longestLen + "字\n最短：" + shortestTitle + " " + shortestLen + "字\n" + memoSummaryLine(blocks.length, totalLen);
+  ta.value = "HAKUBUTSU-6 感想メモ（" + blocks.length + "件の企画展）\n\n" + blocks.join("\n\n") + "\n\n合計 " + totalLen + "字\n感想メモ：1件あたり平均" + Math.floor(totalLen / blocks.length) + "文字\n最長：" + longestTitle + " " + longestLen + "字\n最短：" + shortestTitle + " " + shortestLen + "字\n" + memoSummaryLine(blocks.length, totalLen);
   ta.readOnly = true;
   ta.style.position = "fixed";
   ta.style.left = "-9999px";

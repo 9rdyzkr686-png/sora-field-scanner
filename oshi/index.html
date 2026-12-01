@@ -1227,6 +1227,14 @@ function copyAllLives() {
   if (vpairs.length) {
     lines.push("いちばん行った会場：" + vpairs[0][0] + " " + vpairs[0][1] + "回");
   }
+  if (mkeys.length) {
+    var tkey = mkeys[0];
+    for (i = 1; i < mkeys.length; i++) {
+      if (mcounts[mkeys[i]] > mcounts[tkey]) tkey = mkeys[i];
+    }
+    var tparts = tkey.split("-");
+    lines.push("いちばん参戦した月：" + tparts[0] + "年" + parseInt(tparts[1], 10) + "月 " + mcounts[tkey] + "回");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

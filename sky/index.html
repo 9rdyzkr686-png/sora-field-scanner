@@ -47,6 +47,7 @@
   #ssNote, #ssClouds, #ssNote2, #ssClouds2, #ssNote3, #ssClouds3 { margin-top: 4px; }
   .ssWeekRow { font-size: 17px; padding: 3px 0; }
   #ssWeekBest { font-size: 18px; font-weight: bold; color: #ffb27a; padding: 2px 0 6px; }
+  #ssWeekBestClouds { color: #a9c6da; font-size: 14px; padding: 0 0 6px; }
   #ssWeekAvg { font-size: 17px; padding: 2px 0 6px; }
   #ssWeekWorst { font-size: 17px; padding: 2px 0 6px; }
   #ssWeekRange { font-size: 17px; padding: 2px 0 6px; }
@@ -126,6 +127,7 @@
   <div class="ssSub" id="ssWeekWrap" style="display:none">
     <h2>🌇 夕焼け指数の週間予報</h2>
     <div id="ssWeekBest"></div>
+    <div id="ssWeekBestClouds"></div>
     <div id="ssWeekAvg"></div>
     <div id="ssWeekWorst"></div>
     <div id="ssWeekRange"></div>
@@ -268,6 +270,7 @@ function sunsetFail() {
   el("ssDiff0").textContent = "";
   el("ssWeekWrap").style.display = "none";
   el("ssWeekBest").textContent = "";
+  el("ssWeekBestClouds").textContent = "";
   el("ssWeekAvg").textContent = "";
   el("ssWeekWorst").textContent = "";
   el("ssWeekRange").textContent = "";
@@ -343,12 +346,14 @@ function renderSunsetWeek(data) {
   var wrap = el("ssWeekWrap");
   var box = el("ssWeek");
   var bestBox = el("ssWeekBest");
+  var bestCloudsBox = el("ssWeekBestClouds");
   var avgBox = el("ssWeekAvg");
   var worstBox = el("ssWeekWorst");
   var rangeBox = el("ssWeekRange");
   var medianBox = el("ssWeekMedian");
   box.innerHTML = "";
   bestBox.textContent = "";
+  bestCloudsBox.textContent = "";
   avgBox.textContent = "";
   worstBox.textContent = "";
   rangeBox.textContent = "";
@@ -387,6 +392,12 @@ function renderSunsetWeek(data) {
   }
   if (bestR) {
     bestBox.textContent = "今週のベスト：" + sunsetDateLabel(bestR.sunset) + "　指数 " + bestR.score + "点";
+    /* ベストの日の雲の内訳も、取得済みの計算結果から併記する（追加リクエストなし）。
+       高い雲が取れていない日は出さない（今日の内訳と同じ流儀） */
+    if (typeof bestR.high === "number") {
+      bestCloudsBox.textContent = "雲の内訳（夕方）：低い雲 " + Math.round(bestR.low) + "% ・ 中くらいの雲 "
+        + Math.round(bestR.mid) + "% ・ 高い雲 " + Math.round(bestR.high) + "%";
+    }
   }
   if (cntScore > 0) {
     avgBox.textContent = "今週の夕焼け平均：" + Math.round(sumScore / cntScore) + "点";

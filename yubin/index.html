@@ -814,6 +814,19 @@ function buildLettersCopyText() {
       lines.push('いちばん開いた月：' + topM.y + '年' + topM.m + '月 ' + topM.n + '通');
     }
   }
+  // 最頻曜日も開封済みの手紙だけを数える（未開封・未到着は件数にも含めない）。
+  // 上の曜日別集計と同じ wCounts をそのまま使い、同数の場合は日曜始まりで先の曜日を選ぶ。
+  if (wValid > 0) {
+    var topWNames = ['日', '月', '火', '水', '木', '金', '土'];
+    var topW = -1;
+    for (var x = 0; x < 7; x++) {
+      if (topW < 0 || wCounts[x] > wCounts[topW]) { topW = x; }
+    }
+    if (topW >= 0 && wCounts[topW] > 0) {
+      lines.push('');
+      lines.push('いちばん開いた曜日：' + topWNames[topW] + '曜 ' + wCounts[topW] + '通');
+    }
+  }
   return lines.join('\n');
 }
 function copyOpenedLetters() {
