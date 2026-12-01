@@ -718,6 +718,34 @@ function buildVisitsCopyText() {
       lines.push(y + '年' + mo + '月：' + monthMap[monthKeys[i]] + '日');
     }
   }
+  var yearMap = {};
+  var yearKeys = [];
+  var yearTotal = 0;
+  for (i = 0; i < visits.length; i++) {
+    var vs = String(visits[i]);
+    var yk = vs.substring(0, 4);
+    var yOk = (yk.length === 4 && vs.charAt(4) === '-');
+    if (yOk) {
+      for (var c = 0; c < 4; c++) {
+        var ch = yk.charAt(c);
+        if (ch < '0' || ch > '9') { yOk = false; break; }
+      }
+    }
+    if (yOk) {
+      if (typeof yearMap[yk] === 'undefined') { yearMap[yk] = 0; yearKeys.push(yk); }
+      yearMap[yk]++;
+      yearTotal++;
+    }
+  }
+  if (yearKeys.length) {
+    yearKeys.sort();
+    yearKeys.reverse();
+    var yparts = [];
+    for (i = 0; i < yearKeys.length; i++) {
+      yparts.push(parseInt(yearKeys[i], 10) + '年 ' + yearMap[yearKeys[i]] + ' 日');
+    }
+    lines.push('年間まとめ：' + yparts.join(' ・ ') + '（通算' + yearTotal + '日）');
+  }
   return lines.join('\n');
 }
 visitCopyBtn.onclick = function () {

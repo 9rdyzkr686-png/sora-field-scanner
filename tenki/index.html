@@ -401,7 +401,10 @@ function render(data) {
      null は除外）。文言で「降水確率がいちばん高い日」と明示する */
   var rHtml = "";
   if (dy.time.length > 0) {
-    rHtml = "雨の日：" + rainDays + "日";
+    var dayCount = dy.time.length;
+    if (dayCount > 7) dayCount = 7;
+    var rainPct = Math.round(rainDays * 100 / dayCount);
+    rHtml = "雨の日：" + rainDays + "日（" + dayCount + "日中 " + rainPct + "%）";
     if (rainProbMax !== null) {
       rHtml += " ・ いちばん降水確率が高い日 " + mdLabel(rainProbD) + "（" + Math.round(rainProbMax) + "%）";
     }

@@ -518,14 +518,7 @@ function addToGallery(item) {
   renderGallery();
 }
 
-function renderMonthly() {
-  var el = document.getElementById("galMonthly");
-  if (!el) { return; }
-  if (galleryItems.length === 0) {
-    el.style.display = "none";
-    el.innerHTML = "";
-    return;
-  }
+function monthlySegs() {
   var counts = {};
   var keys = [];
   var unknown = 0;
@@ -548,7 +541,18 @@ function renderMonthly() {
     out.push(counts[keys[i]].y + "年" + counts[keys[i]].m + "月 " + counts[keys[i]].n + "点");
   }
   if (unknown > 0) { out.push("日付不明 " + unknown + "点"); }
-  el.innerHTML = "月別：" + out.join(" ・ ");
+  return out;
+}
+
+function renderMonthly() {
+  var el = document.getElementById("galMonthly");
+  if (!el) { return; }
+  if (galleryItems.length === 0) {
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = "月別：" + monthlySegs().join(" ・ ");
   el.style.display = "block";
 }
 
@@ -784,6 +788,7 @@ galCopyBtn.onclick = function () {
   for (i = 0; i < galleryItems.length; i++) {
     lines.push("・" + galleryItems[i].title + "（" + galleryItems[i].date + "）");
   }
+  lines.push("月別：" + monthlySegs().join(" ・ "));
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

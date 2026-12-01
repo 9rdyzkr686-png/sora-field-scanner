@@ -509,12 +509,39 @@ function renderFelt() {
 
 /* (784) 体感メモの全文コピー：検索で絞り込んでも常に保存されている全件をコピーする。
    コピー文は見出し＋「日時 ・ レベル」を新しい順に並べたプレーンテキスト。 */
+/* (831) コピー文末尾のレベル別集計：画面のレベル別まとめ(690)と同じ数え方で
+   プレーンテキストの1行を返す。 */
+function feltLevelText(a) {
+  var order = ["弱い", "はっきり", "強い"];
+  var counts = { "弱い": 0, "はっきり": 0, "強い": 0 };
+  var other = 0;
+  for (var i = 0; i < a.length; i++) {
+    var e = a[i] || {};
+    var lv = e.lv || "";
+    if (lv === "弱い" || lv === "はっきり" || lv === "強い") {
+      counts[lv]++;
+    } else {
+      other++;
+    }
+  }
+  var parts = [];
+  for (var j = 0; j < order.length; j++) {
+    parts.push(order[j] + " " + counts[order[j]] + "件");
+  }
+  if (other > 0) {
+    parts.push("その他 " + other + "件");
+  }
+  return "レベル別：" + parts.join(" ・ ") + "（全" + a.length + "件）";
+}
+
 function buildFeltCopyText(a) {
   var lines = ["JISHIN-6 体感メモ（全" + a.length + "件）"];
   for (var i = 0; i < a.length; i++) {
     var e = a[i] || {};
     lines.push((e.t || "") + " ・ " + (e.lv || ""));
   }
+  lines.push("");
+  lines.push(feltLevelText(a));
   return lines.join("\n");
 }
 

@@ -449,6 +449,8 @@ var arr = loadFavs();
 if (!arr.length) { return;}
 var text = "【TABI-6 保存したしおり】全" + arr.length + "件";
 for (var i = 0; i < arr.length; i++) { text += "\n＝＝＝＝＝" + favTextOf(arr[i]);}
+var monthly = favMonthlyText(arr);
+if (monthly) { text += "\n" + monthly;}
 var ta = document.createElement("textarea");
 ta.value = text;
 ta.style.position = "fixed";

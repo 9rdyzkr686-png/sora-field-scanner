@@ -302,14 +302,8 @@ function saveFav(sec, title, url, btn) {
   setFavMsg("「" + title + "」を保存しました。「保存した見出し」にあります。");
 }
 
-function renderFavMonthly(a) {
-  var el = document.getElementById("favMonthly");
-  if (!el) return;
-  if (!a || a.length === 0) {
-    el.style.display = "none";
-    el.textContent = "";
-    return;
-  }
+function favMonthlyText(a) {
+  if (!a || a.length === 0) return "";
   var counts = {};
   var keys = [];
   var unknown = 0;
@@ -334,7 +328,19 @@ function renderFavMonthly(a) {
     parts.push(yy + "年" + mm + "月 " + counts[keys[j]] + "件");
   }
   if (unknown > 0) parts.push("日付不明 " + unknown + "件");
-  el.textContent = "月別：" + parts.join(" ・ ");
+  return "月別：" + parts.join(" ・ ");
+}
+
+function renderFavMonthly(a) {
+  var el = document.getElementById("favMonthly");
+  if (!el) return;
+  var text = favMonthlyText(a);
+  if (!text) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
+  }
+  el.textContent = text;
   el.style.display = "";
 }
 
@@ -549,6 +555,8 @@ function copyFavs() {
     lines.push("・" + a[i].title + "（" + (a[i].section || "") + " / " + (a[i].date || "") + "）");
     lines.push(a[i].url);
   }
+  var monthly = favMonthlyText(a);
+  if (monthly) lines.push(monthly);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";

@@ -909,6 +909,30 @@ function copyPrices() {
     var e = list[i];
     lines.push(e.name + " " + e.price + "円" + (e.store ? "（" + e.store + "）" : ""));
   }
+  var cMap = {};
+  var cKeys = [];
+  var cUnknown = 0;
+  var ci, cParts, cY, cM, cKey;
+  for (ci = 0; ci < list.length; ci++) {
+    cParts = (list[ci].date || "").split("/");
+    cY = parseInt(cParts[0], 10);
+    cM = parseInt(cParts[1], 10);
+    if (cParts.length >= 2 && !isNaN(cY) && !isNaN(cM) && cY > 0 && cM >= 1 && cM <= 12) {
+      cKey = cY + "-" + (cM < 10 ? "0" : "") + cM;
+      if (!cMap[cKey]) { cMap[cKey] = 0; cKeys.push(cKey); }
+      cMap[cKey]++;
+    } else {
+      cUnknown++;
+    }
+  }
+  cKeys.sort(function (a, b) { return a < b ? 1 : (a > b ? -1 : 0); });
+  var cTexts = [];
+  for (ci = 0; ci < cKeys.length; ci++) {
+    cParts = cKeys[ci].split("-");
+    cTexts.push(parseInt(cParts[0], 10) + "年" + parseInt(cParts[1], 10) + "月 " + cMap[cKeys[ci]] + "件");
+  }
+  if (cUnknown > 0) { cTexts.push("日付不明 " + cUnknown + "件"); }
+  if (cTexts.length > 0) { lines.push("月別：" + cTexts.join(" ・ ")); }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

@@ -463,7 +463,7 @@ function renderReadYearly() {
   line.style.display = "block";
 }
 
-function renderReadMonthly() {
+function readMonthlyCounts() {
   var counts = {};
   var total = 0;
   var i, d, ym;
@@ -474,26 +474,37 @@ function renderReadMonthly() {
     counts[ym] = (counts[ym] || 0) + 1;
     total++;
   }
-  var line = el("readMonthly");
-  var note = el("readMonthlyNote");
-  if (total === 0) {
-    line.textContent = "";
-    line.style.display = "none";
-    note.style.display = "none";
-    return;
-  }
   var keys = [];
   var k;
   for (k in counts) { keys.push(k); }
   keys.sort();
   keys.reverse();
+  return { counts: counts, total: total, keys: keys };
+}
+
+function readMonthlyLineText() {
+  var mc = readMonthlyCounts();
+  if (mc.total === 0) { return ""; }
   var parts = [];
   var j, p;
-  for (j = 0; j < keys.length; j++) {
-    p = keys[j].split("-");
-    parts.push(p[0] + "年" + parseInt(p[1], 10) + "月 " + counts[keys[j]] + "通");
+  for (j = 0; j < mc.keys.length; j++) {
+    p = mc.keys[j].split("-");
+    parts.push(p[0] + "年" + parseInt(p[1], 10) + "月 " + mc.counts[mc.keys[j]] + "通");
   }
-  line.textContent = "読了の月別：" + parts.join(" ・ ");
+  return "読了の月別：" + parts.join(" ・ ");
+}
+
+function renderReadMonthly() {
+  var line = el("readMonthly");
+  var note = el("readMonthlyNote");
+  var t = readMonthlyLineText();
+  if (!t) {
+    line.textContent = "";
+    line.style.display = "none";
+    note.style.display = "none";
+    return;
+  }
+  line.textContent = t;
   line.style.display = "block";
   note.style.display = "block";
 }
@@ -523,6 +534,11 @@ function buildReadCopyText() {
     lines.push(LETTERS[idx].from + " ・ 読んだ日：" + fmtReadDateFull(readDates["b" + idx]));
     lines.push(LETTERS[idx].text);
     lines.push("");
+  }
+  var mt = readMonthlyLineText();
+  if (mt) {
+    lines.push("【月別まとめ】");
+    lines.push(mt);
   }
   return lines.join("\n");
 }

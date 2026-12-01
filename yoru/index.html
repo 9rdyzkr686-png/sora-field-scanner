@@ -619,7 +619,7 @@ function goodEsc(s) {
 return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function goodMonthlyHtml(arr) {
+function goodMonthlyText(arr) {
 var order = [];
 var counts = {};
 var seen = {};
@@ -637,7 +637,13 @@ for (var j = 0; j < order.length; j++) {
 var p = order[j].split('-');
 parts.push(parseInt(p[0], 10) + '年' + parseInt(p[1], 10) + '月 ' + counts[order[j]] + '日');
 }
-return '📅 月別まとめ：' + goodEsc(parts.join(' ・ '));
+return '📅 月別まとめ：' + parts.join(' ・ ');
+}
+
+function goodMonthlyHtml(arr) {
+var t = goodMonthlyText(arr);
+if (t === '') { return '';}
+return goodEsc(t);
 }
 
 function goodYearlyHtml(arr) {
@@ -914,6 +920,8 @@ block.push('・' + arr[i].lines[j]);
 }
 out.push(block.join(NL));
 }
+var monthly = goodMonthlyText(arr);
+if (monthly) { out.push(monthly);}
 var ta = document.createElement('textarea');
 ta.value = out.join(NL + NL);
 ta.style.position = 'fixed';

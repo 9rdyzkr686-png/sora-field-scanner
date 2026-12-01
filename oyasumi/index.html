@@ -854,6 +854,27 @@ document.getElementById("dreamSaveBtn").onclick = function () {
   renderDreams();
 };
 
+function dreamMonthlyLines(arr) {
+  var counts = {};
+  var order = [];
+  for (var i = 0; i < arr.length; i++) {
+    var p = String(arr[i].date || "").split("-");
+    if (p.length !== 3) { continue; }
+    var key = p[0] + "-" + p[1];
+    if (!counts[key]) { counts[key] = 0; order.push(key); }
+    counts[key] = counts[key] + 1;
+  }
+  if (order.length === 0) { return []; }
+  order.sort();
+  order.reverse();
+  var lines = ["【月別まとめ】"];
+  for (var j = 0; j < order.length; j++) {
+    var kp = order[j].split("-");
+    lines.push(kp[0] + "年" + parseInt(kp[1], 10) + "月：" + counts[order[j]] + "件");
+  }
+  return lines;
+}
+
 document.getElementById("dreamCopyBtn").onclick = function () {
   var arr = dreamLoad();
   if (arr.length === 0) {
@@ -863,6 +884,10 @@ document.getElementById("dreamCopyBtn").onclick = function () {
   var out = [];
   for (var i = 0; i < arr.length; i++) {
     out.push(dreamDateLabel(arr[i].date) + "【" + arr[i].mood + "】\n" + arr[i].text);
+  }
+  var monthly = dreamMonthlyLines(arr);
+  if (monthly.length > 0) {
+    out.push(monthly.join("\n"));
   }
   var ta = document.createElement("textarea");
   ta.value = out.join("\n\n");
