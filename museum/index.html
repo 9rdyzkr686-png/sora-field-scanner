@@ -194,6 +194,7 @@
   #btnSpMemoCopy { width: 100%; margin-top: 8px; }
   #spMemoMsg { font-size: 13px; color: #cdb1e0; margin-top: 8px; min-height: 18px; text-align: center; }
   #spMemoCounts { display: none; font-size: 14px; color: #cdb1e0; margin-top: 6px; line-height: 1.7; text-align: center; }
+  #spMemoSummary { display: none; font-size: 14px; color: #d9c6ee; margin-top: 6px; line-height: 1.7; text-align: center; }
   #spMemoPreviews { display: none; font-size: 13px; color: #9fb0d0; margin-top: 6px; line-height: 1.7; }
   .memo-preview { margin-bottom: 4px; word-break: break-all; }
   .memo-preview .pv-title { color: #cdb1e0; }
@@ -264,6 +265,7 @@
     <button id="btnSpMemoSave" type="button">感想メモを保存</button>
     <button id="btnSpMemoCopy" type="button">全メモをコピー</button>
     <div id="spMemoMsg"></div>
+    <div id="spMemoSummary"></div>
     <div id="spMemoCounts"></div>
     <div id="spMemoPreviews"></div>
     <div class="memo-search">
@@ -537,6 +539,7 @@ function loadSpMemo() {
   el("spMemoTitle").innerHTML = "📝 感想メモ：「" + SPECIALS[spIdx].title + "」";
   el("spMemoText").value = memo;
   el("spMemoMsg").innerHTML = memo ? "この企画展の感想メモが保存されています。" : "";
+  renderMemoSummary();
   renderMemoCounts();
   renderMemoPreviews();
 }
@@ -554,6 +557,7 @@ function saveSpMemo() {
     localStorage.setItem(MEMO_KEY, JSON.stringify(obj));
     el("spMemoMsg").innerHTML = "保存しました。";
     renderMemoSearch();
+    renderMemoSummary();
     renderMemoCounts();
     renderMemoPreviews();
   } catch (e) {
@@ -671,6 +675,28 @@ function renderMemoCounts() {
     return;
   }
   box.innerHTML = "✏️ メモの文字数：" + parts.join(" ・ ") + "（合計 " + total + "字）";
+  box.style.display = "block";
+}
+
+function renderMemoSummary() {
+  var box = el("spMemoSummary");
+  if (!box) { return; }
+  var obj = loadAllMemos();
+  var count = 0;
+  var total = 0;
+  var i;
+  for (i = 0; i < SPECIALS.length; i++) {
+    var memo = obj["sp" + i];
+    if (!memoHasText(memo)) { continue; }
+    count++;
+    total += memo.replace(/^\s+|\s+$/g, "").length;
+  }
+  if (count === 0) {
+    box.innerHTML = "";
+    box.style.display = "none";
+    return;
+  }
+  box.innerHTML = "📝 感想メモ：" + count + "件の企画展にメモ／全" + SPECIALS.length + "件 ・ 合計 " + total + "字";
   box.style.display = "block";
 }
 

@@ -278,6 +278,7 @@ h1 {
   <div id="histMonthly"></div>
   <div id="histYearly"></div>
   <div id="histWeekday"></div>
+  <div id="histRange"></div>
   <div id="histSearchRow">
     <input type="text" id="histSearchInput" placeholder="履歴を検索（項目名・詳細）">
     <button id="histSearchClear" type="button">クリア</button>
@@ -485,6 +486,42 @@ function histWeekdaySummary(a) {
   }
   return "曜日別：" + parts2.join(" ・ ");
 }
+/* (745) サマリー行：履歴全件の件数・成功件数と、解釈できる日付の中での最新・最古を示す。t は月別・年間まとめと同じ文字列分割で読み、実在しない日付は曜日別まとめと同じく構築Dateで照合して除外。検索で絞っても全件ベース */
+function histRangeSummary(a) {
+  var total = a.length, okCount = 0, i, e, t, dp, tp, dparts, tparts, y, m, d, hh, mm, dt, key;
+  var newest = null, oldest = null;
+  for (i = 0; i < a.length; i++) {
+    e = a[i];
+    if (e.ok) { okCount++; }
+    t = String(e.t == null ? "" : e.t);
+    dp = t.split(" ")[0];
+    tp = t.split(" ")[1] || "";
+    dparts = dp.split("/");
+    if (dparts.length < 3) { continue; }
+    y = parseInt(dparts[0], 10);
+    m = parseInt(dparts[1], 10);
+    d = parseInt(dparts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d) || y <= 0 || m < 1 || m > 12 || d < 1 || d > 31) { continue; }
+    dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+    tparts = tp.split(":");
+    hh = parseInt(tparts[0], 10);
+    mm = parseInt(tparts[1], 10);
+    if (isNaN(hh) || hh < 0 || hh > 23) { hh = 0; }
+    if (isNaN(mm) || mm < 0 || mm > 59) { mm = 0; }
+    key = (((y * 100 + m) * 100 + d) * 100 + hh) * 100 + mm;
+    if (!newest || key > newest.key) { newest = { key: key, y: y, m: m, d: d }; }
+    if (!oldest || key < oldest.key) { oldest = { key: key, y: y, m: m, d: d }; }
+  }
+  var line = "診断履歴：全" + total + "件 ・ 成功" + okCount + "件";
+  if (newest && oldest) {
+    var curYear = new Date().getFullYear();
+    var withYear = (newest.y !== oldest.y) || (newest.y !== curYear);
+    line += " ・ 最新 " + (withYear ? newest.y + "年" : "") + newest.m + "月" + newest.d + "日";
+    line += " ・ 最古 " + (withYear ? oldest.y + "年" : "") + oldest.m + "月" + oldest.d + "日";
+  }
+  return line;
+}
 function renderHist() {
   var box = $("histList");
   if (!box) { return; }
@@ -492,6 +529,7 @@ function renderHist() {
   var monEl = $("histMonthly");
   var yrEl = $("histYearly");
   var wdEl = $("histWeekday");
+  var rangeEl = $("histRange");
   var infoEl = $("histSearchInfo");
   var a = histLoad();
   if (!a.length) {
@@ -499,6 +537,7 @@ function renderHist() {
     if (monEl) { monEl.innerHTML = ""; }
     if (yrEl) { yrEl.innerHTML = ""; }
     if (wdEl) { wdEl.innerHTML = ""; }
+    if (rangeEl) { rangeEl.innerHTML = ""; }
     if (infoEl) { infoEl.innerHTML = ""; }
     box.innerHTML = '<div class="hitem">まだ履歴がありません。診断するとここに残ります。</div>';
     return;
@@ -514,6 +553,9 @@ function renderHist() {
   }
   if (wdEl) {
     wdEl.innerHTML = '<div class="hsum"><span class="hsumtitle">曜日別まとめ</span><br>' + histWeekdaySummary(a) + "</div>";
+  }
+  if (rangeEl) {
+    rangeEl.innerHTML = '<div class="hsum">' + escHist(histRangeSummary(a)) + "</div>";
   }
   var html = "", i;
   var cmp = histCompareLine(a);

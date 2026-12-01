@@ -618,7 +618,21 @@ function attachCopyBtn(msgEl, text) {
 
 function renderFavs() {
   var favCountEl = document.getElementById("favCount");
-  if (favCountEl) favCountEl.innerHTML = "お気に入り " + favs.length + "件";
+  if (favCountEl) {
+    if (favs.length === 0) {
+      favCountEl.style.display = "none";
+    } else {
+      /* サマリー行：全件数＋モード種数（フィルタ・検索に左右されない全件ベース） */
+      var favModeKinds = [];
+      var fki;
+      for (fki = 0; fki < favs.length; fki++) {
+        var fkm = favs[fki].m || "";
+        if (fkm && favModeKinds.indexOf(fkm) < 0) favModeKinds.push(fkm);
+      }
+      favCountEl.style.display = "";
+      favCountEl.innerHTML = "お気に入り：全" + favs.length + "件（モード" + favModeKinds.length + "種）";
+    }
+  }
   /* キーワード検索（表示だけの絞り込み。回答文だけを対象に部分一致） */
   var favKwRaw = favKeyword.replace(/^\s+|\s+$/g, "");
   var favKw = favKwRaw.toLowerCase();

@@ -382,6 +382,7 @@ a { color: #ffd54f; }
     <div class="hist-monthly" id="historyMonthly"></div>
     <div class="hist-monthly" id="historyYearly"></div>
     <div class="hist-monthly" id="historyWeekday"></div>
+    <div class="hist-monthly" id="historySummary"></div>
   </div>
 </div>
 
@@ -799,6 +800,7 @@ var genreSummary = document.getElementById("genreSummary");
 var historyMonthly = document.getElementById("historyMonthly");
 var historyYearly = document.getElementById("historyYearly");
 var historyWeekday = document.getElementById("historyWeekday");
+var historySummary = document.getElementById("historySummary");
 
 function pad2j(n) {
   return (n < 10 ? "0" : "") + n;
@@ -867,6 +869,7 @@ function renderPlayHistory() {
   renderHistoryMonthly();
   renderHistoryYearly();
   renderHistoryWeekday();
+  renderHistorySummary();
 }
 
 function histMonthKeyOf(dateStr) {
@@ -1024,6 +1027,82 @@ function renderHistoryWeekday() {
   }
   historyWeekday.textContent = "曜日別：" + parts.join(" ・ ");
   historyWeekday.style.display = "block";
+}
+
+function histDayKeyOf(dateStr) {
+  if (!dateStr) {
+    return -1;
+  }
+  var s = String(dateStr);
+  var sp = s.indexOf(" ");
+  if (sp >= 0) {
+    s = s.substring(0, sp);
+  }
+  var parts = s.split("/");
+  if (parts.length < 3) {
+    return -1;
+  }
+  var y = parseInt(parts[0], 10);
+  var m = parseInt(parts[1], 10);
+  var d = parseInt(parts[2], 10);
+  if (isNaN(y) || isNaN(m) || isNaN(d) || y < 1000 || m < 1 || m > 12 ||
+      d < 1 || d > 31) {
+    return -1;
+  }
+  var dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 ||
+      dt.getDate() !== d) {
+    return -1;
+  }
+  return y * 10000 + m * 100 + d;
+}
+
+function histDayLabel(key, withYear) {
+  var y = Math.floor(key / 10000);
+  var m = Math.floor(key / 100) % 100;
+  var d = key % 100;
+  if (withYear) {
+    return y + "年" + m + "月" + d + "日";
+  }
+  return m + "月" + d + "日";
+}
+
+function renderHistorySummary() {
+  if (!historySummary) {
+    return;
+  }
+  if (!playHist.length) {
+    historySummary.innerHTML = "";
+    historySummary.style.display = "none";
+    return;
+  }
+  var newest = -1;
+  var oldest = -1;
+  var i;
+  var k;
+  for (i = 0; i < playHist.length; i++) {
+    k = histDayKeyOf(playHist[i].date);
+    if (k < 0) {
+      continue;
+    }
+    if (newest < 0 || k > newest) {
+      newest = k;
+    }
+    if (oldest < 0 || k < oldest) {
+      oldest = k;
+    }
+  }
+  var text = "再生履歴：全" + playHist.length + "回";
+  if (newest >= 0) {
+    var thisYear = new Date().getFullYear();
+    var ny = Math.floor(newest / 10000);
+    var oy = Math.floor(oldest / 10000);
+    var withYear = (ny !== oy) || (ny !== thisYear);
+    text += " ・ 最新 " + histDayLabel(newest, withYear) +
+      " ・ 最古 " + histDayLabel(oldest, withYear);
+  }
+  historySummary.textContent = text;
+  historySummary.style.display = "block";
 }
 
 function renderGenreSummary() {

@@ -212,6 +212,7 @@ margin: 0 4px 6px 0; border: 2px dashed #555580; border-radius: 50%; color: #667
 <div class="visitMonthly" id="visitMonthly"></div>
 <div class="visitMonthly" id="visitYearly"></div>
 <div class="visitMonthly" id="visitWeekday"></div>
+<div class="visitMonthly" id="visitSummary"></div>
 </div>
 <button type="button" class="machine m-pink" data-p="p1">1. うらないマシン<small>今日の運勢をAIが占います</small></button>
 <button type="button" class="machine m-cyan" data-p="p2">2. AI店長<small>店長と雑談できます</small></button>
@@ -770,6 +771,29 @@ var wdNames = ['日', '月', '火', '水', '木', '金', '土'];
 var wdParts = [];
 for (var wj = 0; wj < 7; wj++) { wdParts.push(wdNames[wj] + ' ' + wdCounts[wj] + '日'); }
 el('visitWeekday').textContent = wdTotal ? '🗓 曜日別：' + wdParts.join(' ・ ') : '';
+var smSeen = {};
+var smTotal = 0, smNew = null, smOld = null, smNewK = 0, smOldK = 0;
+for (var si = 0; si < stamps.length; si++) {
+if (smSeen[stamps[si]]) continue;
+smSeen[stamps[si]] = true;
+var sp = stamps[si].split('-');
+if (sp.length !== 3) continue;
+var sy = parseInt(sp[0], 10), sm = parseInt(sp[1], 10), sd = parseInt(sp[2], 10);
+if (isNaN(sy) || isNaN(sm) || isNaN(sd)) continue;
+var sdt = new Date(sy, sm - 1, sd);
+if (sdt.getFullYear() !== sy || sdt.getMonth() !== sm - 1 || sdt.getDate() !== sd) continue;
+smTotal++;
+var sk = sy * 10000 + sm * 100 + sd;
+if (smNew === null || sk > smNewK) { smNewK = sk; smNew = { y: sy, m: sm, d: sd }; }
+if (smOld === null || sk < smOldK) { smOldK = sk; smOld = { y: sy, m: sm, d: sd }; }
+}
+if (smTotal && smNew && smOld) {
+var smShowYear = (smNew.y !== smOld.y) || (smNew.y !== now.getFullYear());
+var smFmt = function (o) { return (smShowYear ? o.y + '年' : '') + o.m + '月' + o.d + '日'; };
+el('visitSummary').textContent = '🎫 来店：全' + smTotal + '日 ・ 最新 ' + smFmt(smNew) + ' ・ 最古 ' + smFmt(smOld);
+} else {
+el('visitSummary').textContent = '';
+}
 var firstDay = new Date(y, mo, 1).getDay();
 var daysInMonth = new Date(y, mo + 1, 0).getDate();
 var wds = ['日', '月', '火', '水', '木', '金', '土'];

@@ -150,6 +150,7 @@
   </table>
   <div id="tempBars"></div>
   <div class="hoursum" id="hourSummary"></div>
+  <div class="hoursum" id="rainPeakSummary"></div>
 </div>
 
 <div class="card">
@@ -295,7 +296,7 @@ function render(data) {
     hHtml += "<tr><td>" + hourOf(ht[i]) + "</td>"
       + "<td class=\"r\">" + Math.round(data.hourly.temperature_2m[i]) + "℃</td>"
       + "<td class=\"r\">降水確率 " + probTxt + "</td></tr>";
-    barPts.push({ h: hourOf(ht[i]), t: data.hourly.temperature_2m[i] });
+    barPts.push({ h: hourOf(ht[i]), t: data.hourly.temperature_2m[i], p: prob });
     count++;
   }
   if (!hHtml) hHtml = "<tr><td>データがありませんでした</td></tr>";
@@ -336,6 +337,20 @@ function render(data) {
     }
   }
   document.getElementById("hourSummary").innerHTML = sumHtml;
+
+  /* 24時間の降水確率ピーク（上の表・バーと同じ12点だけから計算。追加リクエストはしない。
+     null は除外し、同値の場合は先に現れた時刻を採用する） */
+  var peakHtml = "";
+  var peakP = null, peakH = "";
+  for (i = 0; i < barPts.length; i++) {
+    var bp = barPts[i].p;
+    if (bp === null || bp === undefined) continue;
+    if (peakP === null || bp > peakP) { peakP = bp; peakH = barPts[i].h; }
+  }
+  if (peakP !== null) {
+    peakHtml = "この先24時間の降水確率：最大 " + Math.round(peakP) + "%（" + peakH + "）";
+  }
+  document.getElementById("rainPeakSummary").innerHTML = peakHtml;
 
   /* 週間7日 */
   var dy = data.daily;

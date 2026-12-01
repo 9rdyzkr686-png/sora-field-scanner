@@ -369,6 +369,12 @@
     margin: 0 0 6px 0;
     line-height: 1.6;
   }
+  .rec-summary {
+    font-size: 13px;
+    color: #7e93a8;
+    margin: 0 0 6px 0;
+    line-height: 1.6;
+  }
   .rec-sort {
     display: inline-block;
     min-height: 48px;
@@ -495,6 +501,7 @@
   <div class="rec-yearly" id="recYearly"></div>
   <div class="rec-weekday" id="recWeekday"></div>
   <div class="rec-chars" id="recChars"></div>
+  <div class="rec-summary" id="recSummary"></div>
   <button class="rec-sort" id="recSortBtn" type="button">並び替え：新しい順</button>
   <div id="recList"></div>
   <button class="rec-clear" id="recCopyBtn" type="button" style="display:none;">録画を全文コピー</button>
@@ -1224,6 +1231,44 @@ function renderRecChars(list) {
   el("recChars").textContent = "文字数：全" + list.length + "件 合計" + total + "文字 ・ 最長「" + maxTitle + "」" + maxLen + "文字 ・ 最短「" + minTitle + "」" + minLen + "文字";
 }
 
+function renderRecSummary(list) {
+  if (!list.length) {
+    el("recSummary").textContent = "";
+    return;
+  }
+  var maxKey = -1;
+  var minKey = -1;
+  var maxY = 0, maxM = 0, maxD = 0;
+  var minY = 0, minM = 0, minD = 0;
+  var i, d, seg, y, m, day, dt, key;
+  for (i = 0; i < list.length; i++) {
+    d = (list[i] && list[i].date) ? String(list[i].date) : "";
+    seg = d.split("/");
+    y = seg.length >= 3 ? parseInt(seg[0], 10) : NaN;
+    m = seg.length >= 3 ? parseInt(seg[1], 10) : NaN;
+    day = seg.length >= 3 ? parseInt(seg[2], 10) : NaN;
+    if (isNaN(y) || isNaN(m) || isNaN(day) || y < 1000 || m < 1 || m > 12 || day < 1 || day > 31) {
+      continue;
+    }
+    dt = new Date(y, m - 1, day);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) {
+      continue;
+    }
+    key = y * 10000 + m * 100 + day;
+    if (maxKey < 0 || key > maxKey) { maxKey = key; maxY = y; maxM = m; maxD = day; }
+    if (minKey < 0 || key < minKey) { minKey = key; minY = y; minM = m; minD = day; }
+  }
+  if (maxKey < 0) {
+    el("recSummary").textContent = "録画：全" + list.length + "件";
+    return;
+  }
+  var curYear = new Date().getFullYear();
+  var withYear = (maxY !== minY) || (maxY !== curYear);
+  var maxLabel = withYear ? (maxY + "年" + maxM + "月" + maxD + "日") : (maxM + "月" + maxD + "日");
+  var minLabel = withYear ? (minY + "年" + minM + "月" + minD + "日") : (minM + "月" + minD + "日");
+  el("recSummary").textContent = "録画：全" + list.length + "件 ・ 最新 " + maxLabel + " ・ 最古 " + minLabel;
+}
+
 function renderRecs() {
   var list = loadRecs();
   var box = el("recList");
@@ -1240,6 +1285,7 @@ function renderRecs() {
     el("recYearly").textContent = "";
     el("recWeekday").textContent = "";
     el("recChars").textContent = "";
+    el("recSummary").textContent = "";
     recSortLabel();
     el("recSearchClearBtn").style.display = recQuery ? "inline-block" : "none";
     recFilter = 0;
@@ -1268,6 +1314,7 @@ function renderRecs() {
   renderRecYearly(list);
   renderRecWeekday(list);
   renderRecChars(list);
+  renderRecSummary(list);
   for (i = 0; i < order.length; i++) {
     (function (idx, item) {
       var wrap = document.createElement("div");

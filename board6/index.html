@@ -169,6 +169,7 @@ font-family: inherit; display: none;
 <div class="sitesum" id="monthSummary" style="display:none;"></div>
 <div class="sitesum" id="yearSummary" style="display:none;"></div>
 <div class="sitesum" id="weekdaySummary" style="display:none;"></div>
+<div class="sitesum" id="rangeSummary" style="display:none;"></div>
 <div class="searchrow"><input type="text" id="searchInput" placeholder="要望を検索（ことば・サイト名）"><button type="button" id="searchClear">検索を消す</button></div>
 <div class="searchhit" id="searchHit"></div>
 <div id="listBox"></div>
@@ -205,6 +206,12 @@ return d.getFullYear() + "/" + pad2(d.getMonth() + 1) + "/" + pad2(d.getDate()) 
 function fmtDay(ts) {
 var d = new Date(ts);
 return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+}
+
+function fmtRangeDay(d, withYear) {
+var s = (d.getMonth() + 1) + "月" + d.getDate() + "日";
+if (withYear) s = d.getFullYear() + "年" + s;
+return s;
 }
 
 function siteOf(e) {
@@ -388,6 +395,32 @@ weekdayBox.style.display = "";
 } else {
 weekdayBox.innerHTML = "";
 weekdayBox.style.display = "none";
+}
+
+var rangeBox = el("rangeSummary");
+if (entries.length > 0) {
+var newestTs = null;
+var oldestTs = null;
+for (i = 0; i < entries.length; i++) {
+var rts = entries[i].ts;
+if (typeof rts === "number" && isFinite(rts) && rts > 0) {
+if (newestTs === null || rts > newestTs) newestTs = rts;
+if (oldestTs === null || rts < oldestTs) oldestTs = rts;
+}
+}
+var rangeText = "要望：全" + entries.length + "件（未" + undone + "件・済" + doneCount + "件）";
+if (newestTs !== null && oldestTs !== null) {
+var nDate = new Date(newestTs);
+var oDate = new Date(oldestTs);
+var nowYear = new Date().getFullYear();
+var withYear = (nDate.getFullYear() !== oDate.getFullYear()) || (nDate.getFullYear() !== nowYear);
+rangeText += " ・ 最新 " + fmtRangeDay(nDate, withYear) + " ・ 最古 " + fmtRangeDay(oDate, withYear);
+}
+rangeBox.innerHTML = rangeText;
+rangeBox.style.display = "";
+} else {
+rangeBox.innerHTML = "";
+rangeBox.style.display = "none";
 }
 
 if (entries.length === 0) {

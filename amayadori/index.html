@@ -155,6 +155,7 @@
     <p class="small" id="visitMonthly"></p>
     <p class="small" id="visitYearly"></p>
     <p class="small" id="visitWeekday"></p>
+    <p class="small" id="visitSummary"></p>
   </div>
 
   <footer>AMAYADORI-6 雨宿り<br>雨の日も、雨じゃない日も、どうぞごゆっくり。</footer>
@@ -567,6 +568,7 @@ var visitLine = document.getElementById('visitLine');
 var visitMonthly = document.getElementById('visitMonthly');
 var visitYearly = document.getElementById('visitYearly');
 var visitWeekday = document.getElementById('visitWeekday');
+var visitSummary = document.getElementById('visitSummary');
 function visitAllDigits(str) {
   if (!str) { return false; }
   for (var i = 0; i < str.length; i++) {
@@ -599,6 +601,28 @@ function visitWeekdayOf(s) {
   var dt = new Date(yn, mn - 1, dn);
   if (dt.getFullYear() !== yn || dt.getMonth() !== mn - 1 || dt.getDate() !== dn) { return -1; }
   return dt.getDay();
+}
+function visitKeyOf(s) {
+  if (typeof s !== 'string' || s.length !== 10) { return -1; }
+  if (s.charAt(4) !== '-' || s.charAt(7) !== '-') { return -1; }
+  var y = s.substring(0, 4);
+  var mo = s.substring(5, 7);
+  var dy = s.substring(8, 10);
+  if (!visitAllDigits(y) || !visitAllDigits(mo) || !visitAllDigits(dy)) { return -1; }
+  var yn = parseInt(y, 10);
+  var mn = parseInt(mo, 10);
+  var dn = parseInt(dy, 10);
+  if (mn < 1 || mn > 12 || dn < 1 || dn > 31) { return -1; }
+  var dt = new Date(yn, mn - 1, dn);
+  if (dt.getFullYear() !== yn || dt.getMonth() !== mn - 1 || dt.getDate() !== dn) { return -1; }
+  return yn * 10000 + mn * 100 + dn;
+}
+function visitDateLabel(key, withYear) {
+  var y = Math.floor(key / 10000);
+  var m = Math.floor(key / 100) % 100;
+  var d = key % 100;
+  if (withYear) { return y + '年' + m + '月' + d + '日'; }
+  return m + '月' + d + '日';
 }
 function renderVisits() {
   var arr = loadVisits();
@@ -679,6 +703,30 @@ function renderVisits() {
     }
     visitWeekday.innerHTML = '曜日別：' + wParts.join(' ・ ');
     visitWeekday.style.display = '';
+  }
+  if (arr.length === 0) {
+    visitSummary.innerHTML = '';
+    visitSummary.style.display = 'none';
+  } else {
+    var newestKey = -1;
+    var oldestKey = -1;
+    for (var s = 0; s < arr.length; s++) {
+      var sKey = visitKeyOf(arr[s]);
+      if (sKey >= 0) {
+        if (newestKey < 0 || sKey > newestKey) { newestKey = sKey; }
+        if (oldestKey < 0 || sKey < oldestKey) { oldestKey = sKey; }
+      }
+    }
+    if (newestKey < 0) {
+      visitSummary.innerHTML = '雨やどり記録：全' + arr.length + '日';
+    } else {
+      var curYear = new Date().getFullYear();
+      var newYear = Math.floor(newestKey / 10000);
+      var oldYear = Math.floor(oldestKey / 10000);
+      var showYear = (newYear !== oldYear) || (newYear !== curYear);
+      visitSummary.innerHTML = '雨やどり記録：全' + arr.length + '日 ・ 最新 ' + visitDateLabel(newestKey, showYear) + ' ・ 最古 ' + visitDateLabel(oldestKey, showYear);
+    }
+    visitSummary.style.display = '';
   }
   if (stamped) {
     visitBtn.innerHTML = '☂ 今日は記録済みです';
