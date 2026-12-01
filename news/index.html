@@ -64,6 +64,7 @@ ul.headlines a { display: block; padding: 12px 2px; min-height: 48px; }
 <div class="section" id="favSection">
   <h2>保存した見出し<span class="en">SAVED</span></h2>
   <div class="status" id="favMsg">見出しの「保存」ボタンで、気になる記事をここに残せます（この端末の中だけに保存されます）。</div>
+  <div class="status" id="favMonthly" style="display:none"></div>
   <ul class="headlines" id="favList"></ul>
   <button class="fav-copy" id="favCopyBtn">保存した見出しをコピー</button>
 </div>
@@ -288,10 +289,47 @@ function saveFav(sec, title, url, btn) {
   setFavMsg("「" + title + "」を保存しました。「保存した見出し」にあります。");
 }
 
+function renderFavMonthly(a) {
+  var el = document.getElementById("favMonthly");
+  if (!el) return;
+  if (!a || a.length === 0) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
+  }
+  var counts = {};
+  var keys = [];
+  var unknown = 0;
+  for (var i = 0; i < a.length; i++) {
+    var d = a[i] && a[i].date ? String(a[i].date) : "";
+    var p = d.split("/");
+    var y = p.length >= 2 ? parseInt(p[0], 10) : NaN;
+    var m = p.length >= 2 ? parseInt(p[1], 10) : NaN;
+    if (isNaN(y) || isNaN(m) || y < 1000 || m < 1 || m > 12) {
+      unknown++;
+    } else {
+      var k = y * 100 + m;
+      if (!counts[k]) { counts[k] = 0; keys.push(k); }
+      counts[k]++;
+    }
+  }
+  keys.sort(function (x, y2) { return y2 - x; });
+  var parts = [];
+  for (var j = 0; j < keys.length; j++) {
+    var yy = Math.floor(keys[j] / 100);
+    var mm = keys[j] - yy * 100;
+    parts.push(yy + "年" + mm + "月 " + counts[keys[j]] + "件");
+  }
+  if (unknown > 0) parts.push("日付不明 " + unknown + "件");
+  el.textContent = "月別：" + parts.join(" ・ ");
+  el.style.display = "";
+}
+
 function renderFavs() {
   var list = document.getElementById("favList");
   if (!list) return;
   var a = loadFavs();
+  renderFavMonthly(a);
   if (a.length === 0) {
     list.innerHTML = '<li class="empty-note">まだ保存した見出しはありません。</li>';
     return;

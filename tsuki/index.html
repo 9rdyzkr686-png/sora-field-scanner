@@ -68,6 +68,11 @@ footer { text-align:center; color:#7986cb; font-size:13px; padding:8px 12px 28px
 </div>
 
 <div class="card">
+<h2>次の満月・新月</h2>
+<div id="nextSummary" style="font-size:18px;">計算中…</div>
+</div>
+
+<div class="card">
 <h2>今夜の月</h2>
 <div class="moonStage">
 <div class="moonDisc" id="moonDisc">
@@ -174,6 +179,37 @@ function tradMoonFor(age) {
 function fmtDays(x) {
   if (x < 0.5) return "今日";
   return "あと約 " + Math.ceil(x) + " 日";
+}
+
+function renderNextSummary() {
+  var now = new Date();
+  var half = SYNODIC / 2;
+  var baseY = now.getFullYear();
+  var baseM = now.getMonth();
+  var baseD = now.getDate();
+  var fullDay = -1, newDay = -1;
+  var fullDate = null, newDate = null;
+  var i, d, startAge, endAge;
+  for (i = 0; i < 40 && (fullDay < 0 || newDay < 0); i++) {
+    d = new Date(baseY, baseM, baseD + i);
+    startAge = moonAge(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0));
+    endAge = startAge + 1;
+    if (fullDay < 0 && startAge <= half && endAge >= half) { fullDay = i; fullDate = d; }
+    if (newDay < 0 && endAge >= SYNODIC) { newDay = i; newDate = d; }
+  }
+  var html = "";
+  if (fullDate) {
+    var noonAge = moonAge(new Date(fullDate.getFullYear(), fullDate.getMonth(), fullDate.getDate(), 12, 0, 0));
+    var trad = tradMoonFor(noonAge);
+    html += "次の満月：" + (fullDate.getMonth() + 1) + "月" + fullDate.getDate() + "日（" + trad.name + "）" +
+      (fullDay === 0 ? "今日" : "あと" + fullDay + "日");
+  }
+  if (newDate) {
+    if (html) html += " ・ ";
+    html += "次の新月：" + (newDate.getMonth() + 1) + "月" + newDate.getDate() + "日 " +
+      (newDay === 0 ? "今日" : "あと" + newDay + "日");
+  }
+  document.getElementById("nextSummary").innerHTML = html;
 }
 
 function renderTonight() {
@@ -410,6 +446,7 @@ function renderYearList() {
   document.getElementById("yearList").innerHTML = html;
 }
 
+renderNextSummary();
 renderTonight();
 renderCalendar();
 renderAgeCalendar();

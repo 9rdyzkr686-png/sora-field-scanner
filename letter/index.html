@@ -84,6 +84,8 @@
     background: #fff8ea; border: 2px solid #b98d5f; border-radius: 9px; overflow: hidden;
   }
   .ratefill { height: 100%; width: 0%; background: #7d9b4e; }
+  .monthlyline { text-align: center; font-size: 14px; color: #6d4423; margin: 6px 0 2px; }
+  .monthnote { text-align: center; font-size: 12px; color: #a08b6d; margin: 0 0 6px; }
 
   /* ===== ボタン ===== */
   .bigbtn {
@@ -199,6 +201,8 @@
 
   <p class="rateline" id="readRateText">読んだ手紙 0/12通</p>
   <div class="ratebar"><div class="ratefill" id="readRateFill"></div></div>
+  <p class="monthlyline" id="readMonthly" style="display:none"></p>
+  <p class="monthnote" id="readMonthlyNote" style="display:none">内蔵手紙を初めて読んだ日の月別集計です</p>
 
   <button class="bigbtn" id="takeBtn" type="button">木から手紙を取る</button>
   <button class="bigbtn sub" id="aiBtn" type="button">新しい便りを待つ（AI）</button>
@@ -314,6 +318,42 @@ function renderReadRate() {
   }
   el("readRateText").textContent = "読んだ手紙 " + n + "/" + LETTERS.length + "通";
   el("readRateFill").style.width = Math.round(n * 100 / LETTERS.length) + "%";
+  renderReadMonthly();
+}
+
+function renderReadMonthly() {
+  var counts = {};
+  var total = 0;
+  var i, d, ym;
+  for (i = 0; i < LETTERS.length; i++) {
+    d = readDates["b" + i];
+    if (!d || d.length < 7 || d.charAt(4) !== "-") { continue; }
+    ym = d.substring(0, 7);
+    counts[ym] = (counts[ym] || 0) + 1;
+    total++;
+  }
+  var line = el("readMonthly");
+  var note = el("readMonthlyNote");
+  if (total === 0) {
+    line.textContent = "";
+    line.style.display = "none";
+    note.style.display = "none";
+    return;
+  }
+  var keys = [];
+  var k;
+  for (k in counts) { keys.push(k); }
+  keys.sort();
+  keys.reverse();
+  var parts = [];
+  var j, p;
+  for (j = 0; j < keys.length; j++) {
+    p = keys[j].split("-");
+    parts.push(p[0] + "年" + parseInt(p[1], 10) + "月 " + counts[keys[j]] + "通");
+  }
+  line.textContent = "読了の月別：" + parts.join(" ・ ");
+  line.style.display = "block";
+  note.style.display = "block";
 }
 
 function renderFruits() {

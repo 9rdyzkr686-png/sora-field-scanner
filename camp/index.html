@@ -164,6 +164,26 @@
     color: #77694f;
     margin-top: 6px;
   }
+  /* ===== 保存した語り ===== */
+  .saved-row { margin: 8px 0; overflow: hidden; }
+  .saved-open {
+    float: left;
+    width: 74%;
+    text-align: left;
+    font-size: 16px;
+    padding: 10px 12px;
+  }
+  .saved-del {
+    float: right;
+    width: 23%;
+    font-size: 15px;
+    padding: 10px 6px;
+  }
+  .saved-empty {
+    font-size: 15px;
+    color: #9a8d76;
+    margin: 8px 0;
+  }
   /* ===== 冬キャンプ装備チェック ===== */
   .gear-box {
     max-width: 560px;
@@ -321,6 +341,21 @@
   <div class="story-status" id="storyStatus"></div>
   <div class="story-text" id="storyText">まだ語りはありません。「語りを聞く」を押してみてください。</div>
   <div class="detail" id="storyDetail"></div>
+  <div class="btn-row">
+    <button class="btn-sub" id="storySaveBtn">この語りを保存</button>
+  </div>
+  <div class="story-status" id="storySaveMsg"></div>
+</div>
+
+<div class="story-box">
+  <h2>📖 保存した語り</h2>
+  <div style="font-size:14px;color:#9a8d76;">気に入った語りはこの端末に残ります。一覧をタップすると全文が読めます。</div>
+  <div id="savedStoryList"></div>
+  <div class="story-text" id="savedStoryView">一覧から選ぶと、ここに全文が表示されます。</div>
+  <div class="btn-row">
+    <button class="btn-sub" id="savedStoryCopyBtn">保存した語りを全部コピー</button>
+  </div>
+  <div class="story-status" id="savedStoryCopyMsg"></div>
 </div>
 
 <div class="gear-box">
@@ -517,6 +552,7 @@ document.getElementById('soundBtn').onclick = function() {
 
 /* ============ 静かな語り（AI） ============ */
 var storyBusy = false;
+var currentStory = '';
 
 function aiErrorMessage(status, bodyText) {
   if (status === 402 || (bodyText && bodyText.indexOf('Free limit') >= 0)) {
@@ -534,6 +570,7 @@ document.getElementById('storyBtn').onclick = function() {
   var detailEl = document.getElementById('storyDetail');
   btn.disabled = true;
   detailEl.innerHTML = '';
+  currentStory = '';
   var start = new Date().getTime();
   var retrying = false;
   statusEl.innerHTML = '考え中… 0秒';
@@ -585,6 +622,7 @@ document.getElementById('storyBtn').onclick = function() {
         }
         statusEl.innerHTML = '焚き火のそばで、どうぞ。';
         textEl.innerHTML = reply.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        currentStory = reply;
         speak(reply);
       } else {
         statusEl.innerHTML = '';
@@ -625,6 +663,128 @@ document.getElementById('storyBtn').onclick = function() {
   }
   sendReq();
 };
+
+/* ============ 保存した語り ============ */
+var STORIES_KEY = 'camp6_stories_v1';
+var savedStories = [];
+var savedViewIdx = -1;
+
+function storyDateStr() {
+  var d = new Date();
+  var m = d.getMonth() + 1;
+  var day = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' + m : '' + m) + '-' + (day < 10 ? '0' + day : '' + day);
+}
+
+function savedStoriesLoad() {
+  savedStories = [];
+  try {
+    var raw = localStorage.getItem(STORIES_KEY);
+    if (raw) {
+      var arr = JSON.parse(raw);
+      if (arr && typeof arr.length === 'number') {
+        for (var i = 0; i < arr.length; i++) {
+          if (arr[i] && typeof arr[i].text === 'string' && arr[i].text) {
+            savedStories.push({ text: arr[i].text, date: (typeof arr[i].date === 'string' ? arr[i].date : '') });
+          }
+        }
+      }
+    }
+  } catch (e) {}
+  if (savedStories.length > 20) { savedStories.length = 20; }
+}
+
+function savedStoriesSave() {
+  try { localStorage.setItem(STORIES_KEY, JSON.stringify(savedStories)); } catch (e) {}
+}
+
+function savedStoriesRender() {
+  var list = document.getElementById('savedStoryList');
+  list.innerHTML = '';
+  if (savedStories.length === 0) {
+    var empty = document.createElement('div');
+    empty.className = 'saved-empty';
+    empty.textContent = 'まだ保存した語りはありません。';
+    list.appendChild(empty);
+    return;
+  }
+  for (var i = 0; i < savedStories.length; i++) {
+    (function(idx) {
+      var entry = savedStories[idx];
+      var row = document.createElement('div');
+      row.className = 'saved-row';
+      var open = document.createElement('button');
+      open.className = 'saved-open';
+      var head = entry.text.replace(/\s+/g, ' ');
+      if (head.length > 26) { head = head.substring(0, 26) + '…'; }
+      open.textContent = (entry.date ? entry.date + '｜' : '') + head;
+      open.onclick = function() {
+        savedViewIdx = idx;
+        document.getElementById('savedStoryView').textContent = savedStories[idx].text;
+        document.getElementById('savedStoryCopyMsg').textContent = '';
+      };
+      var del = document.createElement('button');
+      del.className = 'saved-del';
+      del.textContent = '削除';
+      del.onclick = function() {
+        savedStories.splice(idx, 1);
+        savedStoriesSave();
+        if (savedViewIdx === idx) {
+          savedViewIdx = -1;
+          document.getElementById('savedStoryView').textContent = '一覧から選ぶと、ここに全文が表示されます。';
+        } else if (savedViewIdx > idx) {
+          savedViewIdx--;
+        }
+        savedStoriesRender();
+      };
+      row.appendChild(open);
+      row.appendChild(del);
+      list.appendChild(row);
+    })(i);
+  }
+}
+
+document.getElementById('storySaveBtn').onclick = function() {
+  var msg = document.getElementById('storySaveMsg');
+  if (!currentStory) {
+    msg.textContent = 'まだ語りがありません。先に「語りを聞く」を押してください。';
+    return;
+  }
+  savedStories.unshift({ text: currentStory, date: storyDateStr() });
+  while (savedStories.length > 20) { savedStories.pop(); }
+  savedStoriesSave();
+  savedStoriesRender();
+  msg.textContent = '語りを保存しました（保存した語りは下の一覧から読めます）。';
+};
+
+document.getElementById('savedStoryCopyBtn').onclick = function() {
+  var msg = document.getElementById('savedStoryCopyMsg');
+  if (savedStories.length === 0) {
+    msg.textContent = 'まだ保存した語りがありません。';
+    return;
+  }
+  var lines = ['【CAMP-6 保存した語り】全' + savedStories.length + '件'];
+  for (var i = 0; i < savedStories.length; i++) {
+    lines.push('');
+    lines.push((savedStories[i].date ? savedStories[i].date + '｜' : '') + '語り ' + (i + 1));
+    lines.push(savedStories[i].text);
+  }
+  var ta = document.createElement('textarea');
+  ta.value = lines.join('\n');
+  ta.style.position = 'fixed';
+  ta.style.top = '0';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  msg.textContent = ok ? '保存した語りを全部コピーしました（' + savedStories.length + '件）。' : 'コピーできませんでした。';
+};
+
+savedStoriesLoad();
+savedStoriesRender();
 
 /* ============ 冬キャンプ装備チェック ============ */
 var GEAR_ITEMS = [

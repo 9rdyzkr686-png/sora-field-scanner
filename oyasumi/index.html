@@ -187,6 +187,19 @@
     -webkit-tap-highlight-color: transparent;
   }
   .dreamEmpty { color: #66738f; font-size: 15px; margin-bottom: 12px; }
+  .dreamSearch {
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    border-radius: 12px;
+    border: 1px solid #2a3554;
+    background: #0a0e1c;
+    color: #d5ddef;
+    font-size: 17px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-family: inherit;
+  }
   .dreamMonthly { margin: 4px 0 12px; }
   .dreamMonthlyHead { color: #8fa3cc; font-size: 15px; margin-bottom: 6px; }
   .dreamMonthlyRow { color: #d5ddef; font-size: 16px; line-height: 1.7; }
@@ -260,6 +273,9 @@
   </select>
   <button class="bigbtn" id="dreamSaveBtn">夢を記録する</button>
   <div class="status" id="dreamStatus"></div>
+  <input type="text" class="dreamSearch" id="dreamSearchInput" placeholder="夢日記を検索（言葉や気分で探せます）">
+  <button class="ghostbtn" id="dreamSearchClearBtn">検索を消す</button>
+  <div class="status" id="dreamSearchInfo"></div>
   <div id="dreamList"></div>
   <div class="dreamMonthly" id="dreamMonthly"></div>
   <button class="ghostbtn" id="dreamCopyBtn">夢日記を全文コピー</button>
@@ -625,19 +641,34 @@ function renderDreamMonthly(arr) {
   }
 }
 
+var dreamSearchQuery = "";
+
+function dreamMatches(entry, q) {
+  if (!q) { return true; }
+  var text = entry.text || "";
+  var mood = entry.mood || "";
+  return text.indexOf(q) !== -1 || mood.indexOf(q) !== -1;
+}
+
 function renderDreams() {
   var arr = dreamLoad();
   renderDreamMonthly(arr);
   var box = document.getElementById("dreamList");
   box.innerHTML = "";
+  var info = document.getElementById("dreamSearchInfo");
+  var q = dreamSearchQuery;
   if (arr.length === 0) {
+    if (info) { info.innerHTML = ""; }
     var emp = document.createElement("div");
     emp.className = "dreamEmpty";
     emp.appendChild(document.createTextNode("まだ夢の記録がありません。"));
     box.appendChild(emp);
     return;
   }
+  var shown = 0;
   for (var i = 0; i < arr.length; i++) {
+    if (!dreamMatches(arr[i], q)) { continue; }
+    shown++;
     (function (entry, idx) {
       var div = document.createElement("div");
       div.className = "dreamEntry";
@@ -670,7 +701,30 @@ function renderDreams() {
       box.appendChild(div);
     })(arr[i], i);
   }
+  if (info) {
+    info.innerHTML = "";
+    if (q) {
+      info.appendChild(document.createTextNode("『" + q + "』の検索：" + shown + "件（全" + arr.length + "件中）"));
+    }
+  }
+  if (shown === 0) {
+    var none = document.createElement("div");
+    none.className = "dreamEmpty";
+    none.appendChild(document.createTextNode("『" + q + "』に合う夢の記録はありません。"));
+    box.appendChild(none);
+  }
 }
+
+document.getElementById("dreamSearchInput").oninput = function () {
+  dreamSearchQuery = this.value.replace(/^\s+|\s+$/g, "");
+  renderDreams();
+};
+
+document.getElementById("dreamSearchClearBtn").onclick = function () {
+  document.getElementById("dreamSearchInput").value = "";
+  dreamSearchQuery = "";
+  renderDreams();
+};
 
 document.getElementById("dreamSaveBtn").onclick = function () {
   var text = document.getElementById("dreamText").value.replace(/^\s+|\s+$/g, "");

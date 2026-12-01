@@ -96,6 +96,7 @@
   #visitMsg { text-align: center; font-size: 15px; color: #5a3410; min-height: 22px; margin-top: 8px; line-height: 1.5; }
   #visitCounts { text-align: center; font-size: 16px; font-weight: bold; color: #6b3d14; margin: 10px 0 6px; }
   #visitMonthly { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
+  #visitYearly { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
   .strip { font-size: 0; text-align: center; margin-top: 4px; }
   .vcell { display: inline-block; width: 7%; text-align: center; vertical-align: top; padding: 2px 0; }
   .vcell.today { background: #fff6df; border: 1px solid #b3854a; border-radius: 6px; }
@@ -151,6 +152,7 @@
     <div id="visitCounts">通算 0 回 ・ 今月 0 回</div>
     <div class="strip" id="visitStrip"></div>
     <div id="visitMonthly"></div>
+    <div id="visitYearly"></div>
   </div>
 
   <div class="foot">
@@ -436,6 +438,7 @@ var visitMsg = document.getElementById('visitMsg');
 var visitCounts = document.getElementById('visitCounts');
 var visitStrip = document.getElementById('visitStrip');
 var visitMonthly = document.getElementById('visitMonthly');
+var visitYearly = document.getElementById('visitYearly');
 
 function kamiDateStr(d) {
   var m = d.getMonth() + 1;
@@ -495,6 +498,32 @@ function renderVisits(msg) {
     parts.push(y + '年' + mo + '月 ' + monthMap[monthKeys[i]] + ' 回');
   }
   visitMonthly.textContent = parts.length ? '月別まとめ：' + parts.join(' ・ ') : '';
+  var yearMap = {};
+  var yearKeys = [];
+  var yearTotal = 0;
+  for (i = 0; i < visits.length; i++) {
+    var vs = String(visits[i]);
+    var yk = vs.substring(0, 4);
+    var yOk = (yk.length === 4 && vs.charAt(4) === '-');
+    if (yOk) {
+      for (var c = 0; c < 4; c++) {
+        var ch = yk.charAt(c);
+        if (ch < '0' || ch > '9') { yOk = false; break; }
+      }
+    }
+    if (yOk) {
+      if (typeof yearMap[yk] === 'undefined') { yearMap[yk] = 0; yearKeys.push(yk); }
+      yearMap[yk]++;
+      yearTotal++;
+    }
+  }
+  yearKeys.sort();
+  yearKeys.reverse();
+  var yparts = [];
+  for (i = 0; i < yearKeys.length; i++) {
+    yparts.push(parseInt(yearKeys[i], 10) + '年 ' + yearMap[yearKeys[i]] + ' 日');
+  }
+  visitYearly.textContent = yparts.length ? '年間まとめ：' + yparts.join(' ・ ') + '（通算' + yearTotal + '日）' : '';
   visitStrip.innerHTML = '';
   for (i = 13; i >= 0; i--) {
     var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);

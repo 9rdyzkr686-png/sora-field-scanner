@@ -157,6 +157,7 @@ margin-top: 10px;
 }
 .goodEmpty { color: #8fa5d8; font-size: 15px; margin: 8px 0;}
 .goodMonthly { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
+.goodSearchInfo { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6; min-height: 20px;}
 .foot { color: #5f74a8; font-size: 12px; margin-top: 24px; text-align: center;}
 </style>
 </head>
@@ -207,6 +208,9 @@ margin-top: 10px;
 <input class="goodInput" id="good3" type="text" placeholder="よかったこと 3">
 <button class="bigBtn" id="btnGoodSave">保存する</button>
 <div id="goodStatus"></div>
+<input class="goodInput" id="goodSearch" type="text" placeholder="記録をさがす（言葉を入力）">
+<button class="goodDel" id="btnGoodSearchClear">検索を消す</button>
+<div class="goodSearchInfo" id="goodSearchInfo"></div>
 <div id="goodList"></div>
 <div id="goodMonthly"></div>
 <button class="ghostBtn" id="btnGoodCopy">全文コピー</button>
@@ -626,19 +630,42 @@ parts.push(parseInt(p[0], 10) + '年' + parseInt(p[1], 10) + '月 ' + counts[ord
 return '📅 月別まとめ：' + goodEsc(parts.join(' ・ '));
 }
 
+var goodQuery = '';
+
+function goodEntryMatches(e, q) {
+if (!q) { return true;}
+var lines = e.lines || [];
+for (var i = 0; i < lines.length; i++) {
+if (String(lines[i]).toLowerCase().indexOf(q) >= 0) { return true;}
+}
+return false;
+}
+
 function renderGood() {
 var arr = goodLoad();
 var box = el('goodList');
+var info = el('goodSearchInfo');
 if (arr.length === 0) {
 box.innerHTML = '<div class="goodEmpty">まだ記録がありません。</div>';
 el('goodMonthly').innerHTML = '';
+info.textContent = '';
 return;
 }
 el('goodMonthly').innerHTML = goodMonthlyHtml(arr);
+var qRaw = goodQuery.replace(/^\s+|\s+$/g, '');
+var q = qRaw.toLowerCase();
+var disp = [];
+for (var d = 0; d < arr.length; d++) {
+if (goodEntryMatches(arr[d], q)) { disp.push(arr[d]);}
+}
+info.textContent = q ? ('『' + qRaw + '』の検索：' + disp.length + '件（全' + arr.length + '件中）') : '';
 var html = '<div class="secTitle">これまでの記録</div>';
-var n = Math.min(arr.length, 14);
+if (disp.length === 0) {
+html += '<div class="goodEmpty">『' + goodEsc(qRaw) + '』に合う記録はありません。</div>';
+}
+var n = Math.min(disp.length, 14);
 for (var i = 0; i < n; i++) {
-var e = arr[i];
+var e = disp[i];
 html += '<div class="goodEntry"><div class="goodDate">' + goodEsc(goodDateLabel(e.date)) + '</div>';
 for (var j = 0; j < e.lines.length; j++) {
 html += '<div class="goodLine">・' + goodEsc(e.lines[j]) + '</div>';
@@ -717,6 +744,15 @@ el('goodStatus').textContent = ok ? '全文をコピーしました。' : 'コ�
 
 el('btnGoodSave').onclick = saveGood;
 el('btnGoodCopy').onclick = copyGood;
+el('goodSearch').oninput = function () {
+goodQuery = this.value;
+renderGood();
+};
+el('btnGoodSearchClear').onclick = function () {
+goodQuery = '';
+el('goodSearch').value = '';
+renderGood();
+};
 renderGood();
 </script>
 </body>

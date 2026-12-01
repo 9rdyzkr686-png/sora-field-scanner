@@ -71,6 +71,11 @@
     background: #101418; color: #e8ecef;
     border: 1px solid #3a4652; border-radius: 8px;
   }
+  input[type="text"] {
+    width: 58%; min-height: 48px; padding: 10px; font-size: 17px;
+    background: #101418; color: #e8ecef;
+    border: 1px solid #3a4652; border-radius: 8px;
+  }
   .felt { border-top: 1px solid #2c3641; padding: 8px 0; font-size: 16px; }
   .felt:first-of-type { border-top: none; }
   .feltMonthly { margin-top: 10px; border-top: 1px solid #2c3641; padding-top: 8px; }
@@ -114,6 +119,11 @@
     </select>
     <button id="feltBtn" type="button">揺れた気がした</button><span class="saved" id="feltMsg"></span>
   </div>
+  <div style="margin-top:12px;">
+    <input type="text" id="feltSearchInput" placeholder="体感メモを検索（例：強い、12月）">
+    <button id="feltSearchClear" type="button">消去</button>
+  </div>
+  <div class="status" id="feltSearchInfo"></div>
   <div id="feltList" style="margin-top:10px;"></div>
   <div id="feltMonthly" class="feltMonthly" style="display:none;"></div>
   <div class="note">体感メモは個人の記録です。実際の地震情報は上の公式データで確認してください。</div>
@@ -308,19 +318,41 @@ function renderFeltMonthly(a) {
 
 function renderFelt() {
   var list = document.getElementById("feltList");
+  var info = document.getElementById("feltSearchInfo");
+  var input = document.getElementById("feltSearchInput");
+  var q = input ? input.value : "";
   var a = loadFelt();
+  renderFeltMonthly(a);
   if (!a.length) {
     list.innerHTML = '<div class="note">まだ体感メモはありません。</div>';
-    renderFeltMonthly(a);
+    if (info) { info.innerHTML = ""; }
     return;
   }
   var html = "";
+  var hits = 0;
   for (var i = 0; i < a.length; i++) {
     var e = a[i] || {};
-    html += '<div class="felt">' + esc(e.t || "") + "／強さ：" + esc(e.lv || "") + "</div>";
+    var t = e.t || "";
+    var lv = e.lv || "";
+    if (q !== "" && t.indexOf(q) === -1 && lv.indexOf(q) === -1) { continue; }
+    hits++;
+    html += '<div class="felt">' + esc(t) + "／強さ：" + esc(lv) + "</div>";
+  }
+  if (q !== "") {
+    if (info) { info.innerHTML = "『" + esc(q) + "』の検索：" + hits + "件（全" + a.length + "件中）"; }
+    if (hits === 0) {
+      html = '<div class="note">『' + esc(q) + "』に合う体感メモはありません。</div>";
+    }
+  } else {
+    if (info) { info.innerHTML = ""; }
   }
   list.innerHTML = html;
-  renderFeltMonthly(a);
+}
+
+function clearFeltSearch() {
+  var input = document.getElementById("feltSearchInput");
+  if (input) { input.value = ""; }
+  renderFelt();
 }
 
 function addFelt() {
@@ -338,6 +370,8 @@ function addFelt() {
 document.getElementById("reloadBtn").addEventListener("click", fetchQuakes, false);
 document.getElementById("saveBtn").addEventListener("click", saveMemo, false);
 document.getElementById("feltBtn").addEventListener("click", addFelt, false);
+document.getElementById("feltSearchInput").addEventListener("input", renderFelt, false);
+document.getElementById("feltSearchClear").addEventListener("click", clearFeltSearch, false);
 
 loadMemo();
 renderFelt();

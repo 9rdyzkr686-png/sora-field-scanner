@@ -101,6 +101,12 @@
     display: none;
   }
   .note { font-size: 12px; color: #5b87a3; text-align: center; line-height: 1.6; padding: 4px 0 14px 0; }
+  .tbarCap { font-size: 13px; color: #5b87a3; margin: 12px 0 4px 0; }
+  .tbarRow { margin: 5px 0; white-space: nowrap; }
+  .tbarHour { display: inline-block; width: 42px; font-size: 14px; color: #5b87a3; vertical-align: middle; }
+  .tbarTrack { display: inline-block; width: 52%; background: #dff2ff; border-radius: 6px; height: 16px; vertical-align: middle; }
+  .tbarFill { display: block; background: #1a6fb5; height: 16px; border-radius: 6px; }
+  .tbarTemp { display: inline-block; margin-left: 6px; font-size: 15px; font-weight: bold; color: #0d4f7c; vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -140,6 +146,7 @@
   <table class="list" id="hourlyTable">
     <tr><td>取得待ち…</td></tr>
   </table>
+  <div id="tempBars"></div>
 </div>
 
 <div class="card">
@@ -271,16 +278,37 @@ function render(data) {
   }
   var hHtml = "";
   var count = 0;
+  var barPts = [];
   for (i = start; i < ht.length && count < 12; i += 2) {
     var prob = data.hourly.precipitation_probability[i];
     var probTxt = (prob === null || prob === undefined) ? "―" : Math.round(prob) + "%";
     hHtml += "<tr><td>" + hourOf(ht[i]) + "</td>"
       + "<td class=\"r\">" + Math.round(data.hourly.temperature_2m[i]) + "℃</td>"
       + "<td class=\"r\">降水確率 " + probTxt + "</td></tr>";
+    barPts.push({ h: hourOf(ht[i]), t: data.hourly.temperature_2m[i] });
     count++;
   }
   if (!hHtml) hHtml = "<tr><td>データがありませんでした</td></tr>";
   document.getElementById("hourlyTable").innerHTML = hHtml;
+
+  /* 気温バー：上の表と同じ12点（取得済み hourly）を再利用し、最高気温を100%として相対表示 */
+  var bHtml = "";
+  if (barPts.length > 0) {
+    var maxT = barPts[0].t;
+    for (i = 1; i < barPts.length; i++) {
+      if (barPts[i].t > maxT) maxT = barPts[i].t;
+    }
+    bHtml = "<div class=\"tbarCap\">気温バー（この先24時間でいちばん高い時を100%）</div>";
+    for (i = 0; i < barPts.length; i++) {
+      var pct = (maxT > 0) ? Math.round(barPts[i].t / maxT * 100) : 100;
+      if (pct < 2) pct = 2;
+      if (pct > 100) pct = 100;
+      bHtml += "<div class=\"tbarRow\"><span class=\"tbarHour\">" + barPts[i].h + "</span>"
+        + "<span class=\"tbarTrack\"><span class=\"tbarFill\" style=\"width:" + pct + "%\"></span></span>"
+        + "<span class=\"tbarTemp\">" + Math.round(barPts[i].t) + "℃</span></div>";
+    }
+  }
+  document.getElementById("tempBars").innerHTML = bHtml;
 
   /* 週間7日 */
   var dy = data.daily;

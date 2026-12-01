@@ -89,6 +89,7 @@ textarea {
 #kanpaiStats { font-size: 15px; color: #c9a06a; }
 #kanpaiMonth { font-size: 15px; color: #c9a06a; margin-top: 4px; }
 #kanpaiMonthly { font-size: 15px; color: #c9a06a; margin-top: 4px; line-height: 1.6; }
+#kanpaiYearly { font-size: 15px; color: #c9a06a; margin-top: 4px; line-height: 1.6; }
 </style>
 </head>
 <body>
@@ -111,6 +112,7 @@ textarea {
   <div id="kanpaiStats">今日0回 ・ 通算0回</div>
   <div id="kanpaiMonth">今月 0回 ・ 自己ベスト 0回</div>
   <div id="kanpaiMonthly"></div>
+  <div id="kanpaiYearly"></div>
 </div>
 
 <div class="sectionTitle">■ お品書き（話題）</div>
@@ -395,6 +397,8 @@ function renderKanpai() {
   var best = 0;
   var bestKey = "";
   var monthTotals = {};
+  var yearTotals = {};
+  var yearDays = {};
   for (var k in o) {
     if (o.hasOwnProperty(k)) {
       var v = o[k] || 0;
@@ -402,6 +406,18 @@ function renderKanpai() {
       if (k.substring(0, 7) === monthPrefix) { monthTotal += v; }
       var mk = k.substring(0, 7);
       monthTotals[mk] = (monthTotals[mk] || 0) + v;
+      var yk = k.substring(0, 4);
+      var yOk = yk.length === 4 && k.charAt(4) === "-";
+      if (yOk) {
+        for (var ci = 0; ci < 4; ci++) {
+          var ch = yk.charAt(ci);
+          if (ch < "0" || ch > "9") { yOk = false; break; }
+        }
+      }
+      if (yOk) {
+        yearTotals[yk] = (yearTotals[yk] || 0) + v;
+        if (v > 0) { yearDays[yk] = (yearDays[yk] || 0) + 1; }
+      }
       if (v > best) { best = v; bestKey = k; }
     }
   }
@@ -433,6 +449,24 @@ function renderKanpai() {
       monthlyEl.innerHTML = lines.join("<br>");
     } else {
       monthlyEl.innerHTML = "";
+    }
+  }
+  var yearlyEl = $("kanpaiYearly");
+  if (yearlyEl) {
+    var yKeys = [];
+    for (var yk2 in yearTotals) {
+      if (yearTotals.hasOwnProperty(yk2)) { yKeys.push(yk2); }
+    }
+    yKeys.sort();
+    yKeys.reverse();
+    if (yKeys.length) {
+      var yParts = [];
+      for (var yi = 0; yi < yKeys.length; yi++) {
+        yParts.push(parseInt(yKeys[yi], 10) + "年 " + yearTotals[yKeys[yi]] + "回（" + (yearDays[yKeys[yi]] || 0) + "日）");
+      }
+      yearlyEl.innerHTML = "年間：" + yParts.join(" ・ ");
+    } else {
+      yearlyEl.innerHTML = "";
     }
   }
 }

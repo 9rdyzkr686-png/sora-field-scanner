@@ -86,6 +86,11 @@ border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4
 .favItem .fd { font-size: 13px; color: #97835e; margin-top: 2px;}
 .favBtns { margin-top: 8px;}
 .favBtns button { font-size: 15px; padding: 10px 14px; min-height: 44px; border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4a1f; cursor: pointer; margin-right: 8px;}
+.favSearchRow { margin-bottom: 8px;}
+.favSearchRow input { width: 68%; font-size: 17px; padding: 12px; min-height: 48px; border-radius: 10px; border: 2px solid #b39b63; background: #fffdf6; color: #3a2f23;}
+.favSearchRow button { font-size: 15px; padding: 12px 14px; min-height: 48px; border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4a1f; cursor: pointer; margin-left: 6px;}
+.favSearchInfo { font-size: 14px; color: #97835e; min-height: 20px; margin-bottom: 6px;}
+.favNone { font-size: 15px; color: #97835e; padding: 8px 2px;}
 </style>
 </head>
 <body>
@@ -131,6 +136,8 @@ border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4
 
 <div class="sec" id="favSec" style="display:none;">
 <h2>⭐ 保存したしおり</h2>
+<div class="favSearchRow"><input type="text" id="favSearchBox" placeholder="行き先や本文で検索" oninput="renderFavs()"><button type="button" id="favSearchClearBtn" onclick="clearFavSearch()">消去</button></div>
+<div class="favSearchInfo" id="favSearchInfo"></div>
 <div id="favList"></div>
 <button class="copyBtn" id="favCopyBtn" onclick="copyFavs()">📋 保存したしおりを全部コピー</button>
 </div>
@@ -198,17 +205,44 @@ storeFavs(arr);
 renderFavs();
 document.getElementById("favMsg").innerHTML = "⭐ お気に入りに保存しました（下の「保存したしおり」から見られます）";
 }
+function favSearchQuery() {
+var box = document.getElementById("favSearchBox");
+if (!box) { return "";}
+return (box.value || "").replace(/^\s+|\s+$/g, "");
+}
+function favMatches(f, q) {
+if (!q) { return true;}
+if (f.dest && f.dest.indexOf(q) >= 0) { return true;}
+if (f.body && f.body.indexOf(q) >= 0) { return true;}
+return false;
+}
+function clearFavSearch() {
+var box = document.getElementById("favSearchBox");
+if (box) { box.value = "";}
+renderFavs();
+}
 function renderFavs() {
 var arr = loadFavs();
 var sec = document.getElementById("favSec");
 if (!arr.length) { sec.style.display = "none"; return;}
 sec.style.display = "block";
+var q = favSearchQuery();
+var info = document.getElementById("favSearchInfo");
 var html = "";
+var hits = 0;
 for (var i = 0; i < arr.length; i++) {
+if (!favMatches(arr[i], q)) { continue;}
+hits++;
 html += '<div class="favItem"><div class="ft">🧳 ' + arr[i].dest + 'の旅</div>';
 html += '<div class="fd">' + arr[i].date + '／' + arr[i].days + '／' + arr[i].pace + 'ペース</div>';
 html += '<div class="favBtns"><button onclick="viewFav(' + i + ')">見る</button>';
 html += '<button onclick="delFav(' + i + ')">削除</button></div></div>';
+}
+if (q) {
+info.textContent = "『" + q + "』の検索：" + hits + "件（全" + arr.length + "件中）";
+if (!hits) { html = '<div class="favNone">合うしおりはありません</div>';}
+} else {
+info.textContent = "";
 }
 document.getElementById("favList").innerHTML = html;
 }
