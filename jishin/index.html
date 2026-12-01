@@ -649,6 +649,40 @@ function feltSummaryText(a) {
   return line;
 }
 
+/* (984) コピー文末尾の曜日別集計：画面の曜日別まとめと同じ数え方で
+   プレーンテキストの1行を返す。年の推定も画面と完全に同一の方式
+   （新しい順の配列をたどり、月が増えたら年を1つ戻す）を使う。 */
+function feltWeekdayText(a) {
+  var now = new Date();
+  var year = now.getFullYear();
+  var prevMonth = 0;
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  for (var i = 0; i < a.length; i++) {
+    var e = a[i] || {};
+    var m = /^(\d+)月/.exec(e.t || "");
+    if (!m) { continue; }
+    var mon = parseInt(m[1], 10);
+    if (i === 0) {
+      if (mon > now.getMonth() + 1) { year--; }
+    } else if (mon > prevMonth) {
+      year--;
+    }
+    prevMonth = mon;
+    var dm = /^(\d+)月(\d+)日/.exec(e.t || "");
+    if (!dm) { continue; }
+    var day = parseInt(dm[2], 10);
+    var dt = new Date(year, mon - 1, day);
+    if (dt.getFullYear() !== year || dt.getMonth() !== mon - 1 || dt.getDate() !== day) { continue; }
+    counts[dt.getDay()]++;
+  }
+  var parts = [];
+  for (var j = 0; j < 7; j++) {
+    parts.push(names[j] + " " + counts[j] + "件");
+  }
+  return "曜日別：" + parts.join(" ・ ");
+}
+
 function buildFeltCopyText(a) {
   var lines = ["JISHIN-6 体感メモ（全" + a.length + "件）"];
   for (var i = 0; i < a.length; i++) {
@@ -660,6 +694,7 @@ function buildFeltCopyText(a) {
   lines.push(feltMonthlyText(a));
   lines.push(feltYearlyText(a));
   lines.push(feltSummaryText(a));
+  lines.push(feltWeekdayText(a));
   return lines.join("\n");
 }
 

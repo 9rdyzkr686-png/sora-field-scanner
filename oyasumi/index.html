@@ -257,6 +257,7 @@
   <div id="storyFavList"></div>
   <div class="dreamMonthly" id="storyFavMonthly"></div>
   <div class="dreamMonthly" id="storyFavYearly"></div>
+  <button class="ghostbtn" id="storyFavCopyBtn">お気に入りを全文コピー</button>
 
   <h2>雨音</h2>
   <button class="togglebtn" id="rainBtn">☔ 雨音をながす</button>
@@ -1090,6 +1091,57 @@ function renderFavStories() {
     })(arr[i], i);
   }
 }
+
+function favMonthlyText(arr) {
+  if (!arr || arr.length === 0) { return ""; }
+  var counts = {};
+  var order = [];
+  var unknown = 0;
+  for (var i = 0; i < arr.length; i++) {
+    var key = favMonthKeyOf(arr[i]);
+    if (!key) { unknown = unknown + 1; continue; }
+    if (!counts[key]) { counts[key] = 0; order.push(key); }
+    counts[key] = counts[key] + 1;
+  }
+  order.sort();
+  order.reverse();
+  var parts = [];
+  for (var j = 0; j < order.length; j++) {
+    var kp = order[j].split("-");
+    parts.push(kp[0] + "年" + parseInt(kp[1], 10) + "月 " + counts[order[j]] + "編");
+  }
+  if (unknown > 0) { parts.push("日付不明 " + unknown + "編"); }
+  return "月別：" + parts.join(" ・ ") + "（通算" + arr.length + "編）";
+}
+
+document.getElementById("storyFavCopyBtn").onclick = function () {
+  var arr = favLoad();
+  if (arr.length === 0) {
+    favSetStatus("まだお気に入りの物語がありません。");
+    return;
+  }
+  var out = ["OYASUMI-6 物語のお気に入り（全" + arr.length + "編）", ""];
+  for (var i = 0; i < arr.length; i++) {
+    out.push(dreamDateLabel(arr[i].date) + " " + favLabel(arr[i]));
+  }
+  var monthly = favMonthlyText(arr);
+  if (monthly) {
+    out.push("");
+    out.push(monthly);
+  }
+  var ta = document.createElement("textarea");
+  ta.value = out.join("\n");
+  ta.style.position = "fixed";
+  ta.style.top = "0";
+  ta.style.opacity = "0.01";
+  document.body.appendChild(ta);
+  ta.select();
+  try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+  favSetStatus(ok ? "全文をコピーしました。" : "コピーできませんでした。");
+};
 
 document.getElementById("storyFavBtn").onclick = function () {
   if (!currentStoryText) {

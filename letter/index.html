@@ -362,7 +362,7 @@ function renderReadChars() {
   line.style.display = "block";
 }
 
-function renderReadSummary() {
+function readSummaryLineText() {
   var n = 0;
   var i, d, p, y, m, day, dt;
   var minD = null, maxD = null;
@@ -381,12 +381,7 @@ function renderReadSummary() {
     if (minD === null || dt.getTime() < minD.getTime()) { minD = dt; }
     if (maxD === null || dt.getTime() > maxD.getTime()) { maxD = dt; }
   }
-  var line = el("readSummary");
-  if (n === 0) {
-    line.textContent = "";
-    line.style.display = "none";
-    return;
-  }
+  if (n === 0) { return ""; }
   var text = "読んだ手紙：" + n + "通／全" + LETTERS.length + "通";
   if (minD !== null && maxD !== null) {
     var nowY = new Date().getFullYear();
@@ -398,6 +393,17 @@ function renderReadSummary() {
       return s;
     };
     text += " ・ 最新 " + fmtD(maxD) + " ・ 最古 " + fmtD(minD);
+  }
+  return text;
+}
+
+function renderReadSummary() {
+  var line = el("readSummary");
+  var text = readSummaryLineText();
+  if (!text) {
+    line.textContent = "";
+    line.style.display = "none";
+    return;
   }
   line.textContent = text;
   line.style.display = "block";
@@ -583,6 +589,11 @@ function buildReadCopyText() {
   if (ct) {
     lines.push("【文字数まとめ】");
     lines.push(ct);
+  }
+  var st = readSummaryLineText();
+  if (st) {
+    lines.push("【サマリー】");
+    lines.push(st);
   }
   return lines.join("\n");
 }

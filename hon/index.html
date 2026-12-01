@@ -618,6 +618,10 @@ function copyBook() {
     text += "\n第" + (i + 1) + "章\n" + chapters[i] + "\n";
   }
   text += "\n【本の情報】\n" + bookInfoText() + "\n";
+  text += "\n【章ごとの文字数】\n";
+  for (var n = 0; n < chapters.length; n++) {
+    text += "第" + (n + 1) + "章：" + chapters[n].length + "文字\n";
+  }
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.style.position = "fixed";

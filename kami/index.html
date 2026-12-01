@@ -107,6 +107,25 @@
   }
   #visitCopyMsg { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 6px; line-height: 1.5; min-height: 20px; }
   #visitCopyArea { width: 100%; box-sizing: border-box; font-size: 16px; margin-top: 6px; }
+  .calHead { font-size: 16px; font-weight: bold; color: #6b3d14; margin-top: 16px; text-align: center; }
+  .calNav { font-size: 0; text-align: center; margin-top: 8px; }
+  .calNavBtn {
+    display: inline-block; min-height: 44px; font-size: 15px; font-weight: bold;
+    border-radius: 10px; border: 2px solid #6b3d14; background: #e8a33d; color: #3a2415;
+    margin: 0 1%; box-sizing: border-box; vertical-align: middle;
+  }
+  #calPrevBtn { width: 27%; }
+  #calTodayBtn { width: 40%; background: #f3d9a4; }
+  #calNextBtn { width: 27%; }
+  #calLabel { text-align: center; font-size: 16px; font-weight: bold; color: #6b3d14; margin-top: 10px; }
+  #calGrid { margin-top: 6px; }
+  .calTable { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .calTable th { font-size: 12px; color: #8a5a28; padding: 3px 0; }
+  .calTable td { text-align: center; padding: 3px 0 4px; border: 1px solid #e3cfa3; background: #fffdf6; vertical-align: top; }
+  .calTable td.calToday { background: #fff6df; border: 2px solid #b3854a; }
+  .calDay { font-size: 13px; color: #5a3410; line-height: 1.2; }
+  .calMark { font-size: 14px; line-height: 1.2; min-height: 17px; }
+  #calCount { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
   .strip { font-size: 0; text-align: center; margin-top: 4px; }
   .vcell { display: inline-block; width: 7%; text-align: center; vertical-align: top; padding: 2px 0; }
   .vcell.today { background: #fff6df; border: 1px solid #b3854a; border-radius: 6px; }
@@ -166,6 +185,13 @@
     <div id="visitWeekday"></div>
     <div id="visitStreak"></div>
     <div id="visitSummary"></div>
+    <div class="calHead">🗓️ 参拝カレンダー</div>
+    <div class="calNav">
+      <button class="calNavBtn" id="calPrevBtn" type="button">← 前月</button><button class="calNavBtn" id="calTodayBtn" type="button">今月に戻る</button><button class="calNavBtn" id="calNextBtn" type="button">翌月 →</button>
+    </div>
+    <div id="calLabel"></div>
+    <div id="calGrid"></div>
+    <div id="calCount"></div>
     <button id="visitCopyBtn" type="button">参拝記録をコピー</button>
     <div id="visitCopyMsg"></div>
     <textarea id="visitCopyArea" readonly style="display:none"></textarea>
@@ -461,6 +487,13 @@ var visitSummary = document.getElementById('visitSummary');
 var visitCopyBtn = document.getElementById('visitCopyBtn');
 var visitCopyMsg = document.getElementById('visitCopyMsg');
 var visitCopyArea = document.getElementById('visitCopyArea');
+var calLabel = document.getElementById('calLabel');
+var calGrid = document.getElementById('calGrid');
+var calCount = document.getElementById('calCount');
+var calPrevBtn = document.getElementById('calPrevBtn');
+var calTodayBtn = document.getElementById('calTodayBtn');
+var calNextBtn = document.getElementById('calNextBtn');
+var calView = null; /* {y: 年, m: 月(0-11)}。nullなら今月 */
 
 function kamiDateStr(d) {
   var m = d.getMonth() + 1;
@@ -666,7 +699,59 @@ function renderVisits(msg) {
   }
   visitBtn.textContent = hasVisit(visits, todayStr) ? '今日は参拝ずみです' : '⛩️ 参拝した';
   if (typeof msg === 'string') visitMsg.textContent = msg;
+  renderVisitCalendar(visits);
 }
+function renderVisitCalendar(visits) {
+  var now = new Date();
+  var vy = now.getFullYear();
+  var vm = now.getMonth();
+  if (calView !== null) { vy = calView.y; vm = calView.m; }
+  calLabel.textContent = vy + '年' + (vm + 1) + '月';
+  var firstDow = new Date(vy, vm, 1).getDay();
+  var daysInMonth = new Date(vy, vm + 1, 0).getDate();
+  var todayStr = kamiDateStr(now);
+  var wdNames = ['日', '月', '火', '水', '木', '金', '土'];
+  var html = '<table class="calTable"><tr>';
+  var i;
+  for (i = 0; i < 7; i++) html += '<th>' + wdNames[i] + '</th>';
+  html += '</tr>';
+  var dayCount = 0;
+  var cellCount = firstDow + daysInMonth;
+  var rows = Math.ceil(cellCount / 7);
+  var r, c, dayNum, ds, isToday, visited;
+  for (r = 0; r < rows; r++) {
+    html += '<tr>';
+    for (c = 0; c < 7; c++) {
+      dayNum = r * 7 + c - firstDow + 1;
+      if (dayNum < 1 || dayNum > daysInMonth) {
+        html += '<td></td>';
+      } else {
+        ds = kamiDateStr(new Date(vy, vm, dayNum));
+        isToday = (ds === todayStr);
+        visited = hasVisit(visits, ds);
+        if (visited) dayCount++;
+        html += '<td' + (isToday ? ' class="calToday"' : '') + '><div class="calDay">' + dayNum + '</div><div class="calMark">' + (visited ? '⛩️' : '') + '</div></td>';
+      }
+    }
+    html += '</tr>';
+  }
+  html += '</table>';
+  calGrid.innerHTML = html;
+  calCount.textContent = vy + '年' + (vm + 1) + '月の参拝：' + dayCount + '日';
+}
+function moveCalMonth(delta) {
+  var now = new Date();
+  var y = (calView !== null) ? calView.y : now.getFullYear();
+  var m = (calView !== null) ? calView.m : now.getMonth();
+  m += delta;
+  while (m < 0) { m += 12; y--; }
+  while (m > 11) { m -= 12; y++; }
+  calView = { y: y, m: m };
+  renderVisits();
+}
+calPrevBtn.onclick = function () { moveCalMonth(-1); };
+calNextBtn.onclick = function () { moveCalMonth(1); };
+calTodayBtn.onclick = function () { calView = null; renderVisits(); };
 visitBtn.onclick = function () {
   var visits = loadVisits();
   var todayStr = kamiDateStr(new Date());

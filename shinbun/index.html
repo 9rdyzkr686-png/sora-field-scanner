@@ -1019,10 +1019,8 @@ if (withYear) return y + "年" + m + "月" + d + "日";
 return m + "月" + d + "日";
 }
 
-function renderArchiveSummary(a) {
-var sc = el("archiveSummary");
-if (!sc) return;
-if (!a || a.length === 0) { sc.textContent = ""; return; }
+function archiveSummaryText(a) {
+if (!a || a.length === 0) return "";
 var minK = -1, maxK = -1;
 var i, k;
 for (i = 0; i < a.length; i++) {
@@ -1037,7 +1035,13 @@ var curY = new Date().getFullYear();
 var withYear = (Math.floor(minK / 10000) !== Math.floor(maxK / 10000)) || (Math.floor(maxK / 10000) !== curY) || (Math.floor(minK / 10000) !== curY);
 text += " ・ 最新 " + archiveDayLabel(maxK, withYear) + " ・ 最古 " + archiveDayLabel(minK, withYear);
 }
-sc.textContent = text;
+return text;
+}
+
+function renderArchiveSummary(a) {
+var sc = el("archiveSummary");
+if (!sc) return;
+sc.textContent = archiveSummaryText(a);
 }
 
 function renderArchiveCharSummary(a) {
@@ -1227,6 +1231,8 @@ var yearLine = archiveYearCountText(a);
 if (yearLine) lines.push(yearLine);
 var weekdayLine = archiveWeekdayCountText(a);
 if (weekdayLine) lines.push(weekdayLine);
+var summaryLine = archiveSummaryText(a);
+if (summaryLine) lines.push(summaryLine);
 var text = lines.join("\n");
 var ta = document.createElement("textarea");
 ta.value = text;

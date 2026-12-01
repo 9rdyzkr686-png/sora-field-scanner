@@ -399,9 +399,11 @@ function render(data) {
      雨の日は天気名に「雨」を含む日を数える（雪は数えない） */
   var wMax = null, wMin = null, wMaxD = "", wMinD = "", rainDays = 0;
   var rainProbMax = null, rainProbD = "";
+  var wMaxArr = [];
   for (i = 0; i < dy.time.length && i < 7; i++) {
     var wmx = dy.temperature_2m_max[i];
     var wmn = dy.temperature_2m_min[i];
+    if (wmx !== null && wmx !== undefined) wMaxArr.push(wmx);
     if (wmx !== null && wmx !== undefined && (wMax === null || wmx > wMax)) {
       wMax = wmx; wMaxD = dy.time[i];
     }
@@ -414,11 +416,26 @@ function render(data) {
       rainProbMax = wpp; rainProbD = dy.time[i];
     }
   }
+  /* 最高気温の中央値（同じ取得済み daily だけから計算。追加リクエストはしない。
+     null の日は分母から外す。偶数個のとき真ん中2つの平均、小数1位まで表示する） */
+  var wMid = null;
+  if (wMaxArr.length > 0) {
+    var sortedW = wMaxArr.slice(0);
+    sortedW.sort(function (a, b) { return a - b; });
+    if (sortedW.length % 2 === 1) {
+      wMid = sortedW[(sortedW.length - 1) / 2];
+    } else {
+      wMid = (sortedW[sortedW.length / 2 - 1] + sortedW[sortedW.length / 2]) / 2;
+    }
+  }
   var wHtml = "";
   if (wMax !== null && wMin !== null) {
     wHtml = "今週の最高 <span class=\"tmax\">" + Math.round(wMax) + "℃</span>（" + mdLabel(wMaxD) + "）"
       + " ・ 最低 <span class=\"tmin\">" + Math.round(wMin) + "℃</span>（" + mdLabel(wMinD) + "）"
       + " ・ 雨の日 " + rainDays + "日";
+    if (wMid !== null) {
+      wHtml += " ・ 最高気温の中央値 " + (Math.round(wMid * 10) / 10) + "℃";
+    }
   }
   document.getElementById("weekSummary").innerHTML = wHtml;
 

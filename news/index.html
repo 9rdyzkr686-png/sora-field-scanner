@@ -383,14 +383,8 @@ function renderFavYearly(a) {
   el.style.display = "";
 }
 
-function renderFavWeekday(a) {
-  var el = document.getElementById("favWeekday");
-  if (!el) return;
-  if (!a || a.length === 0) {
-    el.style.display = "none";
-    el.textContent = "";
-    return;
-  }
+function favWeekdayText(a) {
+  if (!a || a.length === 0) return "";
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var valid = 0;
   for (var i = 0; i < a.length; i++) {
@@ -406,17 +400,25 @@ function renderFavWeekday(a) {
     counts[dt.getDay()]++;
     valid++;
   }
-  if (valid === 0) {
-    el.style.display = "none";
-    el.textContent = "";
-    return;
-  }
+  if (valid === 0) return "";
   var names = ["日", "月", "火", "水", "木", "金", "土"];
   var parts = [];
   for (var j = 0; j < 7; j++) {
     parts.push(names[j] + " " + counts[j] + "件");
   }
-  el.textContent = "曜日別：" + parts.join(" ・ ");
+  return "曜日別：" + parts.join(" ・ ");
+}
+
+function renderFavWeekday(a) {
+  var el = document.getElementById("favWeekday");
+  if (!el) return;
+  var text = favWeekdayText(a);
+  if (!text) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
+  }
+  el.textContent = text;
   el.style.display = "";
 }
 
@@ -581,6 +583,8 @@ function copyFavs() {
   if (yearly) lines.push(yearly);
   var summary = favSummaryText(a);
   if (summary) lines.push(summary);
+  var weekday = favWeekdayText(a);
+  if (weekday) lines.push(weekday);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";

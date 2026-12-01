@@ -792,7 +792,7 @@ if (t === '') { return '';}
 return goodEsc(t);
 }
 
-function goodCharsHtml(arr) {
+function goodCharsText(arr) {
 var seen = {};
 var totalDays = 0;
 var totalChars = 0;
@@ -827,7 +827,13 @@ var text = '文字数：全' + totalDays + '日 合計' + totalChars + '文字';
 if (longest !== null && shortest !== null) {
 text += ' ・ 最長 ' + longest.label + ' ' + longest.chars + '文字 ・ 最短 ' + shortest.label + ' ' + shortest.chars + '文字';
 }
-return goodEsc(text);
+return text;
+}
+
+function goodCharsHtml(arr) {
+var t = goodCharsText(arr);
+if (t === '') { return '';}
+return goodEsc(t);
 }
 
 var goodQuery = '';
@@ -946,6 +952,8 @@ var weekday = goodWeekdayText(arr);
 if (weekday) { out.push(weekday);}
 var summary = goodSummaryText(arr);
 if (summary) { out.push(summary);}
+var chars = goodCharsText(arr);
+if (chars) { out.push(chars);}
 var ta = document.createElement('textarea');
 ta.value = out.join(NL + NL);
 ta.style.position = 'fixed';

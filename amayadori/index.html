@@ -156,6 +156,7 @@
     <p class="small" id="visitYearly"></p>
     <p class="small" id="visitWeekday"></p>
     <p class="small" id="visitSummary"></p>
+    <p class="small" id="visitStreak"></p>
     <button type="button" id="visitCopyBtn">記録を全文コピー</button>
     <p class="status" id="visitCopyStatus"></p>
     <textarea id="visitCopyArea" readonly style="position:absolute;left:-9999px;top:0;"></textarea>
@@ -572,6 +573,7 @@ var visitMonthly = document.getElementById('visitMonthly');
 var visitYearly = document.getElementById('visitYearly');
 var visitWeekday = document.getElementById('visitWeekday');
 var visitSummary = document.getElementById('visitSummary');
+var visitStreak = document.getElementById('visitStreak');
 function visitAllDigits(str) {
   if (!str) { return false; }
   for (var i = 0; i < str.length; i++) {
@@ -730,6 +732,62 @@ function renderVisits() {
       visitSummary.innerHTML = '雨やどり記録：全' + arr.length + '日 ・ 最新 ' + visitDateLabel(newestKey, showYear) + ' ・ 最古 ' + visitDateLabel(oldestKey, showYear);
     }
     visitSummary.style.display = '';
+  }
+  var daySet = {};
+  var dayList = [];
+  for (var t = 0; t < arr.length; t++) {
+    var tKey = visitKeyOf(arr[t]);
+    if (tKey >= 0) {
+      var tY = Math.floor(tKey / 10000);
+      var tM = Math.floor(tKey / 100) % 100;
+      var tD = tKey % 100;
+      var tSerial = Math.floor(Date.UTC(tY, tM - 1, tD) / 86400000);
+      if (!daySet[tSerial]) {
+        daySet[tSerial] = true;
+        dayList.push(tSerial);
+      }
+    }
+  }
+  if (dayList.length === 0) {
+    visitStreak.innerHTML = '';
+    visitStreak.style.display = 'none';
+  } else {
+    dayList.sort(function (a, b) { return a - b; });
+    var longest = 1;
+    var run = 1;
+    for (var r = 1; r < dayList.length; r++) {
+      if (dayList[r] === dayList[r - 1] + 1) {
+        run = run + 1;
+        if (run > longest) { longest = run; }
+      } else {
+        run = 1;
+      }
+    }
+    var nowD = new Date();
+    var todaySerial = Math.floor(Date.UTC(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()) / 86400000);
+    var cur = 0;
+    var curFrom = -1;
+    if (daySet[todaySerial]) {
+      curFrom = todaySerial;
+    } else if (daySet[todaySerial - 1]) {
+      curFrom = todaySerial - 1;
+    }
+    if (curFrom >= 0) {
+      cur = 1;
+      var back = curFrom - 1;
+      while (daySet[back]) {
+        cur = cur + 1;
+        back = back - 1;
+      }
+    }
+    if (curFrom === todaySerial) {
+      visitStreak.innerHTML = '🔥 連続記録：' + cur + '日（最長 ' + longest + '日）';
+    } else if (curFrom >= 0) {
+      visitStreak.innerHTML = '🔥 連続記録：昨日まで' + cur + '日連続（最長 ' + longest + '日）';
+    } else {
+      visitStreak.innerHTML = '🔥 連続記録：0日（最長 ' + longest + '日）';
+    }
+    visitStreak.style.display = '';
   }
   if (stamped) {
     visitBtn.innerHTML = '☂ 今日は記録済みです';
