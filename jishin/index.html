@@ -73,6 +73,8 @@
   }
   .felt { border-top: 1px solid #2c3641; padding: 8px 0; font-size: 16px; }
   .felt:first-of-type { border-top: none; }
+  .feltMonthly { margin-top: 10px; border-top: 1px solid #2c3641; padding-top: 8px; }
+  .feltMonth { font-size: 15px; padding: 2px 0; color: #c8d2da; }
   .note { color: #9aa7b1; font-size: 14px; margin-top: 8px; }
   .saved { color: #7fd08c; font-size: 15px; margin-left: 10px; }
   .err { color: #f0a13c; font-size: 15px; }
@@ -113,6 +115,7 @@
     <button id="feltBtn" type="button">揺れた気がした</button><span class="saved" id="feltMsg"></span>
   </div>
   <div id="feltList" style="margin-top:10px;"></div>
+  <div id="feltMonthly" class="feltMonthly" style="display:none;"></div>
   <div class="note">体感メモは個人の記録です。実際の地震情報は上の公式データで確認してください。</div>
 </div>
 
@@ -265,11 +268,50 @@ function fmtFeltTime(d) {
   return (d.getMonth() + 1) + "月" + d.getDate() + "日 " + p(d.getHours()) + "時" + p(d.getMinutes()) + "分";
 }
 
+function renderFeltMonthly(a) {
+  var box = document.getElementById("feltMonthly");
+  if (!box) { return; }
+  if (!a.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+  var now = new Date();
+  var year = now.getFullYear();
+  var prevMonth = 0;
+  var counts = {};
+  var order = [];
+  var unknown = 0;
+  for (var i = 0; i < a.length; i++) {
+    var e = a[i] || {};
+    var m = /^(\d+)月/.exec(e.t || "");
+    if (!m) { unknown++; continue; }
+    var mon = parseInt(m[1], 10);
+    if (i === 0) {
+      if (mon > now.getMonth() + 1) { year--; }
+    } else if (mon > prevMonth) {
+      year--;
+    }
+    prevMonth = mon;
+    var key = year + "-" + (mon < 10 ? "0" : "") + mon;
+    if (!counts[key]) { counts[key] = 0; order.push({ y: year, m: mon }); }
+    counts[key]++;
+  }
+  var html = '<div class="feltMonth">月別まとめ</div>';
+  for (var j = 0; j < order.length; j++) {
+    var o = order[j];
+    var k = o.y + "-" + (o.m < 10 ? "0" : "") + o.m;
+    html += '<div class="feltMonth">' + o.y + "年" + o.m + "月：" + counts[k] + "件</div>";
+  }
+  if (unknown > 0) {
+    html += '<div class="feltMonth">日付不明：' + unknown + "件</div>";
+  }
+  box.innerHTML = html;
+  box.style.display = "";
+}
+
 function renderFelt() {
   var list = document.getElementById("feltList");
   var a = loadFelt();
   if (!a.length) {
     list.innerHTML = '<div class="note">まだ体感メモはありません。</div>';
+    renderFeltMonthly(a);
     return;
   }
   var html = "";
@@ -278,6 +320,7 @@ function renderFelt() {
     html += '<div class="felt">' + esc(e.t || "") + "／強さ：" + esc(e.lv || "") + "</div>";
   }
   list.innerHTML = html;
+  renderFeltMonthly(a);
 }
 
 function addFelt() {

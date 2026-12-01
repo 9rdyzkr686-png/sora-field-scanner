@@ -187,6 +187,9 @@
     -webkit-tap-highlight-color: transparent;
   }
   .dreamEmpty { color: #66738f; font-size: 15px; margin-bottom: 12px; }
+  .dreamMonthly { margin: 4px 0 12px; }
+  .dreamMonthlyHead { color: #8fa3cc; font-size: 15px; margin-bottom: 6px; }
+  .dreamMonthlyRow { color: #d5ddef; font-size: 16px; line-height: 1.7; }
   #dimmer {
     position: fixed;
     left: 0; top: 0; right: 0; bottom: 0;
@@ -258,6 +261,7 @@
   <button class="bigbtn" id="dreamSaveBtn">夢を記録する</button>
   <div class="status" id="dreamStatus"></div>
   <div id="dreamList"></div>
+  <div class="dreamMonthly" id="dreamMonthly"></div>
   <button class="ghostbtn" id="dreamCopyBtn">夢日記を全文コピー</button>
 </div>
 
@@ -591,8 +595,39 @@ function dreamSetStatus(msg) {
   document.getElementById("dreamStatus").innerHTML = msg;
 }
 
+function renderDreamMonthly(arr) {
+  var box = document.getElementById("dreamMonthly");
+  if (!box) { return; }
+  box.innerHTML = "";
+  if (!arr || arr.length === 0) { return; }
+  var counts = {};
+  var order = [];
+  for (var i = 0; i < arr.length; i++) {
+    var p = String(arr[i].date || "").split("-");
+    if (p.length !== 3) { continue; }
+    var key = p[0] + "-" + p[1];
+    if (!counts[key]) { counts[key] = 0; order.push(key); }
+    counts[key] = counts[key] + 1;
+  }
+  if (order.length === 0) { return; }
+  order.sort();
+  order.reverse();
+  var head = document.createElement("div");
+  head.className = "dreamMonthlyHead";
+  head.appendChild(document.createTextNode("月別まとめ"));
+  box.appendChild(head);
+  for (var j = 0; j < order.length; j++) {
+    var kp = order[j].split("-");
+    var row = document.createElement("div");
+    row.className = "dreamMonthlyRow";
+    row.appendChild(document.createTextNode(kp[0] + "年" + parseInt(kp[1], 10) + "月：" + counts[order[j]] + "件"));
+    box.appendChild(row);
+  }
+}
+
 function renderDreams() {
   var arr = dreamLoad();
+  renderDreamMonthly(arr);
   var box = document.getElementById("dreamList");
   box.innerHTML = "";
   if (arr.length === 0) {

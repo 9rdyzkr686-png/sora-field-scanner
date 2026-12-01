@@ -156,6 +156,7 @@ min-height: 48px;
 margin-top: 10px;
 }
 .goodEmpty { color: #8fa5d8; font-size: 15px; margin: 8px 0;}
+.goodMonthly { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
 .foot { color: #5f74a8; font-size: 12px; margin-top: 24px; text-align: center;}
 </style>
 </head>
@@ -207,6 +208,7 @@ margin-top: 10px;
 <button class="bigBtn" id="btnGoodSave">保存する</button>
 <div id="goodStatus"></div>
 <div id="goodList"></div>
+<div id="goodMonthly"></div>
 <button class="ghostBtn" id="btnGoodCopy">全文コピー</button>
 </div>
 
@@ -603,13 +605,36 @@ function goodEsc(s) {
 return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+function goodMonthlyHtml(arr) {
+var order = [];
+var counts = {};
+var seen = {};
+for (var i = 0; i < arr.length; i++) {
+var d = String(arr[i].date);
+if (seen[d]) { continue;}
+seen[d] = true;
+var ym = d.substring(0, 7);
+if (!counts[ym]) { counts[ym] = 0; order.push(ym);}
+counts[ym]++;
+}
+if (order.length === 0) { return '';}
+var parts = [];
+for (var j = 0; j < order.length; j++) {
+var p = order[j].split('-');
+parts.push(parseInt(p[0], 10) + '年' + parseInt(p[1], 10) + '月 ' + counts[order[j]] + '日');
+}
+return '📅 月別まとめ：' + goodEsc(parts.join(' ・ '));
+}
+
 function renderGood() {
 var arr = goodLoad();
 var box = el('goodList');
 if (arr.length === 0) {
 box.innerHTML = '<div class="goodEmpty">まだ記録がありません。</div>';
+el('goodMonthly').innerHTML = '';
 return;
 }
+el('goodMonthly').innerHTML = goodMonthlyHtml(arr);
 var html = '<div class="secTitle">これまでの記録</div>';
 var n = Math.min(arr.length, 14);
 for (var i = 0; i < n; i++) {

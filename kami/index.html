@@ -95,6 +95,7 @@
   }
   #visitMsg { text-align: center; font-size: 15px; color: #5a3410; min-height: 22px; margin-top: 8px; line-height: 1.5; }
   #visitCounts { text-align: center; font-size: 16px; font-weight: bold; color: #6b3d14; margin: 10px 0 6px; }
+  #visitMonthly { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
   .strip { font-size: 0; text-align: center; margin-top: 4px; }
   .vcell { display: inline-block; width: 7%; text-align: center; vertical-align: top; padding: 2px 0; }
   .vcell.today { background: #fff6df; border: 1px solid #b3854a; border-radius: 6px; }
@@ -149,6 +150,7 @@
     <div id="visitMsg">今日の参拝を記録しましょう。</div>
     <div id="visitCounts">通算 0 回 ・ 今月 0 回</div>
     <div class="strip" id="visitStrip"></div>
+    <div id="visitMonthly"></div>
   </div>
 
   <div class="foot">
@@ -433,6 +435,7 @@ var visitBtn = document.getElementById('visitBtn');
 var visitMsg = document.getElementById('visitMsg');
 var visitCounts = document.getElementById('visitCounts');
 var visitStrip = document.getElementById('visitStrip');
+var visitMonthly = document.getElementById('visitMonthly');
 
 function kamiDateStr(d) {
   var m = d.getMonth() + 1;
@@ -474,6 +477,24 @@ function renderVisits(msg) {
     if (String(visits[i]).substring(0, 7) === monthPrefix) monthCount++;
   }
   visitCounts.textContent = '通算 ' + visits.length + ' 回 ・ 今月 ' + monthCount + ' 回';
+  var monthMap = {};
+  var monthKeys = [];
+  for (i = 0; i < visits.length; i++) {
+    var mk = String(visits[i]).substring(0, 7);
+    if (mk.length === 7 && mk.charAt(4) === '-') {
+      if (typeof monthMap[mk] === 'undefined') { monthMap[mk] = 0; monthKeys.push(mk); }
+      monthMap[mk]++;
+    }
+  }
+  monthKeys.sort();
+  monthKeys.reverse();
+  var parts = [];
+  for (i = 0; i < monthKeys.length; i++) {
+    var y = parseInt(monthKeys[i].substring(0, 4), 10);
+    var mo = parseInt(monthKeys[i].substring(5, 7), 10);
+    parts.push(y + '年' + mo + '月 ' + monthMap[monthKeys[i]] + ' 回');
+  }
+  visitMonthly.textContent = parts.length ? '月別まとめ：' + parts.join(' ・ ') : '';
   visitStrip.innerHTML = '';
   for (i = 13; i >= 0; i--) {
     var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);

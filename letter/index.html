@@ -77,6 +77,14 @@
   }
   .tree-note { text-align: center; font-size: 13px; color: #8a6a45; margin: 2px 0 10px; }
 
+  /* ===== 読了率 ===== */
+  .rateline { text-align: center; font-size: 15px; color: #6d4423; margin: 10px 0 4px; }
+  .ratebar {
+    height: 16px; max-width: 420px; margin: 0 auto 6px;
+    background: #fff8ea; border: 2px solid #b98d5f; border-radius: 9px; overflow: hidden;
+  }
+  .ratefill { height: 100%; width: 0%; background: #7d9b4e; }
+
   /* ===== ボタン ===== */
   .bigbtn {
     display: block; width: 100%; min-height: 56px; margin: 8px 0;
@@ -189,6 +197,9 @@
   <p class="tree-note" id="treeNote"></p>
   <p class="tree-note">赤い点のついた実は未読、色あせた実は読んだ手紙です</p>
 
+  <p class="rateline" id="readRateText">読んだ手紙 0/12通</p>
+  <div class="ratebar"><div class="ratefill" id="readRateFill"></div></div>
+
   <button class="bigbtn" id="takeBtn" type="button">木から手紙を取る</button>
   <button class="bigbtn sub" id="aiBtn" type="button">新しい便りを待つ（AI）</button>
   <p class="status" id="status"></p>
@@ -296,6 +307,15 @@ function markRead(entry) {
   return isNew;
 }
 
+function renderReadRate() {
+  var n = 0, i;
+  for (i = 0; i < LETTERS.length; i++) {
+    if (readDates["b" + i]) { n++; }
+  }
+  el("readRateText").textContent = "読んだ手紙 " + n + "/" + LETTERS.length + "通";
+  el("readRateFill").style.width = Math.round(n * 100 / LETTERS.length) + "%";
+}
+
 function renderFruits() {
   var box = el("fruits");
   box.innerHTML = "";
@@ -349,7 +369,7 @@ function renderReadList() {
 }
 
 function showLetter(entry) {
-  if (markRead(entry)) { renderReadList(); }
+  if (markRead(entry)) { renderReadList(); renderReadRate(); }
   currentText = entry.text;
   var f = el("letterFrom");
   f.innerHTML = "";
@@ -556,6 +576,7 @@ function init() {
   for (i = 0; i < LETTERS.length; i++) { readFlags[i] = !!readDates["b" + i]; }
   renderFruits();
   renderReadList();
+  renderReadRate();
   el("takeBtn").onclick = takeLetter;
   el("aiBtn").onclick = callAI;
   el("readBtn").onclick = speakCurrent;

@@ -126,6 +126,7 @@
   <div class="label">■ 最近聴いた番組（タップで再生）</div>
   <div class="note" id="histCount"></div>
   <div class="list" id="histBox"></div>
+  <div class="note" id="histChSum"></div>
   <button type="button" class="toggle" id="histClearBtn">🗑 再生履歴を消す</button>
 
   <div class="footer">
@@ -687,6 +688,30 @@ function renderHistory() {
   var arr = loadHistory();
   var cnt = el("histCount");
   if (cnt) cnt.textContent = "履歴 " + arr.length + "件（新しい順・最大30件まで保存）";
+  var sum = el("histChSum");
+  if (sum) {
+    if (!arr.length) {
+      sum.textContent = "";
+    } else {
+      var order = [], counts = {};
+      for (var k = 0; k < arr.length; k++) {
+        var nm = arr[k].name || CH_LABEL[arr[k].ch] || "不明";
+        if (!counts[nm]) { counts[nm] = 0; order.push(nm); }
+        counts[nm]++;
+      }
+      var parts = [], used = {};
+      for (var a = 0; a < order.length; a++) {
+        var best = null;
+        for (var b = 0; b < order.length; b++) {
+          if (used[order[b]]) continue;
+          if (best === null || counts[order[b]] > counts[best]) best = order[b];
+        }
+        used[best] = 1;
+        parts.push(best + " " + counts[best] + "回");
+      }
+      sum.textContent = "チャンネル別まとめ：" + parts.join(" ・ ");
+    }
+  }
   var cb = el("histClearBtn");
   if (cb) cb.style.display = arr.length ? "" : "none";
   box.innerHTML = "";

@@ -154,6 +154,14 @@ h1 {
   border-bottom: 1px solid #0d3319;
   word-break: break-all;
 }
+.hsum {
+  font-size: 14px;
+  color: #99ffbb;
+  padding: 7px 0;
+  border-bottom: 1px solid #0d3319;
+  word-break: break-all;
+}
+.hsum .hsumtitle { color: #ffcc33; }
 .hok { color: #33ff66; font-weight: bold; }
 .hng { color: #ff4444; font-weight: bold; }
 </style>
@@ -243,6 +251,7 @@ h1 {
     <span><button id="histCopy" type="button">履歴をコピー</button> <button id="histClear" type="button">消去</button></span>
   </div>
   <div id="histCopyMsg"></div>
+  <div id="histSummary"></div>
   <div id="histList"></div>
 </div>
 
@@ -331,13 +340,35 @@ function histCompareLine(a) {
   }
   return "前回と比べて：改善 " + imp + "件 ・ 悪化 " + wors + "件 ・ 変化なし " + same + "件";
 }
+/* (495) 項目別まとめ：履歴に残っている分だけ、項目名ごとに成功/全回数を数える */
+function histItemSummary(a) {
+  var order = [], stats = {}, i, e, name;
+  for (i = 0; i < a.length; i++) {
+    e = a[i];
+    name = e.name || "";
+    if (!stats[name]) { stats[name] = { ok: 0, total: 0 }; order.push(name); }
+    stats[name].total++;
+    if (e.ok) { stats[name].ok++; }
+  }
+  var lines = [];
+  for (i = 0; i < order.length; i++) {
+    name = order[i];
+    lines.push(escHist(name) + "：成功 " + stats[name].ok + " / 全 " + stats[name].total + "回");
+  }
+  return lines.join("<br>");
+}
 function renderHist() {
   var box = $("histList");
   if (!box) { return; }
+  var sumEl = $("histSummary");
   var a = histLoad();
   if (!a.length) {
+    if (sumEl) { sumEl.innerHTML = ""; }
     box.innerHTML = '<div class="hitem">まだ履歴がありません。診断するとここに残ります。</div>';
     return;
+  }
+  if (sumEl) {
+    sumEl.innerHTML = '<div class="hsum"><span class="hsumtitle">項目別まとめ</span><br>' + histItemSummary(a) + "</div>";
   }
   var html = "", i;
   var cmp = histCompareLine(a);

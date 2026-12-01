@@ -31,6 +31,12 @@ ul.headlines a { display: block; padding: 12px 2px; min-height: 48px; }
 .retry-btn { display: none; width: 100%; min-height: 48px; font-size: 15px; font-weight: bold; background: #fff; color: #8c1d18; border: 2px solid #8c1d18; border-radius: 4px; cursor: pointer; margin: 4px 0 8px; }
 .retry-btn:active { background: #f6e3e1; }
 .empty-note { font-size: 14px; color: #888; padding: 10px 2px; }
+.save-btn { display: inline-block; min-height: 44px; padding: 6px 16px; margin: 0 0 8px 2px; font-size: 14px; font-weight: bold; background: #fff; color: #8c1d18; border: 2px solid #8c1d18; border-radius: 4px; cursor: pointer; }
+.save-btn:active { background: #f6e3e1; }
+.fav-meta { display: block; font-size: 12px; color: #777; padding: 0 2px 2px; }
+.fav-del { display: inline-block; min-height: 44px; padding: 6px 16px; margin: 0 0 8px 2px; font-size: 14px; font-weight: bold; background: #fff; color: #555; border: 1px solid #999; border-radius: 4px; cursor: pointer; }
+.fav-copy { display: block; width: 100%; min-height: 48px; font-size: 15px; font-weight: bold; background: #1a1a1a; color: #f4f1ea; border: none; border-radius: 4px; cursor: pointer; margin: 6px 0 8px; }
+.fav-copy:active { background: #444; }
 .footer { text-align: center; font-size: 12px; color: #777; margin-top: 18px; line-height: 1.7; }
 </style>
 </head>
@@ -54,6 +60,13 @@ ul.headlines a { display: block; padding: 12px 2px; min-height: 48px; }
 <button class="reload-all" id="reloadAllBtn">↻ まとめて更新</button>
 
 <div id="sectionsRoot"></div>
+
+<div class="section" id="favSection">
+  <h2>保存した見出し<span class="en">SAVED</span></h2>
+  <div class="status" id="favMsg">見出しの「保存」ボタンで、気になる記事をここに残せます（この端末の中だけに保存されます）。</div>
+  <ul class="headlines" id="favList"></ul>
+  <button class="fav-copy" id="favCopyBtn">保存した見出しをコピー</button>
+</div>
 
 <div class="footer">
   NEWS-6 ニュース専門端末<br>
@@ -190,6 +203,7 @@ function renderSection(sec, items) {
   var list = document.getElementById("list-" + sec.key);
   var seen = {};
   var html = "";
+  var shown = [];
   var count = 0;
   for (var i = 0; i < items.length && count < 4; i++) {
     var it = items[i];
@@ -202,12 +216,129 @@ function renderSection(sec, items) {
       + (dateStr ? '<span class="h-date">' + escHtml(dateStr) + '</span>' : '')
       + '<span class="h-title">' + escHtml(title) + '</span>'
       + '</a></li>';
+    shown.push({ title: title, link: String(it.link) });
     count++;
   }
   if (count === 0) {
     html = '<li class="empty-note">いま表示できる見出しがありません。</li>';
   }
   list.innerHTML = html;
+  if (count > 0) {
+    var lis = list.getElementsByTagName("li");
+    for (var k = 0; k < shown.length && k < lis.length; k++) {
+      (function (li, item) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "save-btn";
+        btn.textContent = isFav(item.link, item.title) ? "保存済み" : "保存";
+        btn.onclick = function () { saveFav(sec, item.title, item.link, btn); };
+        li.appendChild(btn);
+      })(lis[k], shown[k]);
+    }
+  }
+}
+
+/* 見出しの保存（この端末の中だけ・news6_favs_v1、上限30件・古いものから消える） */
+var FAV_KEY = "news6_favs_v1";
+var FAV_MAX = 30;
+
+function loadFavs() {
+  try {
+    var s = localStorage.getItem(FAV_KEY);
+    if (s) { var a = JSON.parse(s); if (a && typeof a.length === "number") return a; }
+  } catch (e) { }
+  return [];
+}
+
+function storeFavs(a) {
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(a)); } catch (e) { }
+}
+
+function favDateStr() {
+  var d = new Date();
+  return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate();
+}
+
+function isFav(url, title) {
+  var a = loadFavs();
+  for (var i = 0; i < a.length; i++) {
+    if (a[i].url === url && a[i].title === title) return true;
+  }
+  return false;
+}
+
+function setFavMsg(text) {
+  document.getElementById("favMsg").textContent = text;
+}
+
+function saveFav(sec, title, url, btn) {
+  var a = loadFavs();
+  for (var i = 0; i < a.length; i++) {
+    if (a[i].url === url && a[i].title === title) {
+      if (btn) btn.textContent = "保存済み";
+      setFavMsg("その見出しはすでに保存されています。");
+      return;
+    }
+  }
+  a.unshift({ title: title, section: sec.name, url: url, date: favDateStr() });
+  while (a.length > FAV_MAX) a.pop();
+  storeFavs(a);
+  renderFavs();
+  if (btn) btn.textContent = "保存しました";
+  setFavMsg("「" + title + "」を保存しました。「保存した見出し」にあります。");
+}
+
+function renderFavs() {
+  var list = document.getElementById("favList");
+  if (!list) return;
+  var a = loadFavs();
+  if (a.length === 0) {
+    list.innerHTML = '<li class="empty-note">まだ保存した見出しはありません。</li>';
+    return;
+  }
+  var html = "";
+  for (var i = 0; i < a.length; i++) {
+    var it = a[i];
+    html += '<li><a href="' + escHtml(it.url) + '" target="_blank" rel="noopener">'
+      + '<span class="h-title">' + escHtml(it.title) + '</span></a>'
+      + '<span class="fav-meta">' + escHtml(it.section || "") + " ／ 保存日：" + escHtml(it.date || "") + '</span>'
+      + '<button class="fav-del" data-i="' + i + '">削除</button></li>';
+  }
+  list.innerHTML = html;
+  var dels = list.getElementsByClassName("fav-del");
+  for (var j = 0; j < dels.length; j++) {
+    dels[j].onclick = function () {
+      var idx = parseInt(this.getAttribute("data-i"), 10);
+      var arr = loadFavs();
+      arr.splice(idx, 1);
+      storeFavs(arr);
+      renderFavs();
+      setFavMsg("削除しました。");
+    };
+  }
+}
+
+function copyFavs() {
+  var a = loadFavs();
+  if (a.length === 0) {
+    setFavMsg("コピーできる見出しがまだありません。");
+    return;
+  }
+  var lines = ["NEWS-6 保存した見出し（" + a.length + "件）"];
+  for (var i = 0; i < a.length; i++) {
+    lines.push("・" + a[i].title + "（" + (a[i].section || "") + " / " + (a[i].date || "") + "）");
+    lines.push(a[i].url);
+  }
+  var ta = document.createElement("textarea");
+  ta.value = lines.join("\n");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { }
+  document.body.removeChild(ta);
+  setFavMsg(ok ? "保存した見出しをコピーしました。" : "コピーできませんでした。");
 }
 
 function fetchAll() {
@@ -223,6 +354,8 @@ function init() {
     now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日（" + days[now.getDay()] + "）";
   buildSections();
   document.getElementById("reloadAllBtn").onclick = fetchAll;
+  document.getElementById("favCopyBtn").onclick = copyFavs;
+  renderFavs();
   fetchAll();
 }
 

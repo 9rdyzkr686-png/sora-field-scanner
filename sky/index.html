@@ -103,6 +103,12 @@
     <div id="ssTime2"></div>
     <div id="ssNote2"></div>
   </div>
+  <div class="ssSub">
+    <h2>🌇 明後日の夕焼け指数</h2>
+    <div id="ssMain3">取得中…</div>
+    <div id="ssTime3"></div>
+    <div id="ssNote3"></div>
+  </div>
 </div>
 
 <div class="card">
@@ -228,6 +234,9 @@ function sunsetFail() {
   el("ssMain2").textContent = "夕焼け指数は分かりませんでした";
   el("ssTime2").textContent = "";
   el("ssNote2").textContent = "";
+  el("ssMain3").textContent = "夕焼け指数は分かりませんでした";
+  el("ssTime3").textContent = "";
+  el("ssNote3").textContent = "";
 }
 
 /* 指定した日（daily.sunset[dayIdx]）の夕焼け指数を計算する。取れなければ null */
@@ -300,11 +309,22 @@ function renderSunset(data) {
     el("ssMain2").textContent = "夕焼け指数は分かりませんでした";
     el("ssTime2").textContent = "";
     el("ssNote2").textContent = "";
+  } else {
+    el("ssMain2").textContent = tmr.score + "点（" + tmr.label + "）";
+    el("ssTime2").textContent = sunsetDateLabel(tmr.sunset) + "　日の入り " + tmr.sunset.substring(11, 16) + " ごろ";
+    el("ssNote2").textContent = "低い雲 " + Math.round(tmr.low) + "%・中くらいの雲 " + Math.round(tmr.mid)
+      + "% から計算した目安です。実際の色づきは当日の空しだいです（Open-Meteo）";
+  }
+  var day3 = sunsetCompute(data, 2);
+  if (!day3) {
+    el("ssMain3").textContent = "夕焼け指数は分かりませんでした";
+    el("ssTime3").textContent = "";
+    el("ssNote3").textContent = "";
     return;
   }
-  el("ssMain2").textContent = tmr.score + "点（" + tmr.label + "）";
-  el("ssTime2").textContent = sunsetDateLabel(tmr.sunset) + "　日の入り " + tmr.sunset.substring(11, 16) + " ごろ";
-  el("ssNote2").textContent = "低い雲 " + Math.round(tmr.low) + "%・中くらいの雲 " + Math.round(tmr.mid)
+  el("ssMain3").textContent = day3.score + "点（" + day3.label + "）";
+  el("ssTime3").textContent = sunsetDateLabel(day3.sunset) + "　日の入り " + day3.sunset.substring(11, 16) + " ごろ";
+  el("ssNote3").textContent = "低い雲 " + Math.round(day3.low) + "%・中くらいの雲 " + Math.round(day3.mid)
     + "% から計算した目安です。実際の色づきは当日の空しだいです（Open-Meteo）";
 }
 
@@ -314,7 +334,7 @@ function loadWeather() {
   var url = "https://api.open-meteo.com/v1/forecast?latitude=35.8795&longitude=139.5197"
     + "&current=temperature_2m,weather_code,wind_speed_10m"
     + "&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid"
-    + "&daily=sunset&forecast_days=2&timezone=Asia%2FTokyo";
+    + "&daily=sunset&forecast_days=3&timezone=Asia%2FTokyo";
   var xhr = new XMLHttpRequest();
   xhr.open("GET", url, true);
   xhr.timeout = 20000;

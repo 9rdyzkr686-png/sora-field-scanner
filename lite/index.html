@@ -40,6 +40,12 @@ body.fs-l{font-size:20px}body.fs-l h1{font-size:26px}body.fs-l h2{font-size:21px
 </div>
 
 <div class="box">
+<h2>週間天気（ふじみ野）</h2>
+<div id="wk">（未取得）</div>
+<div class="st" id="wkst">取得中…</div>
+</div>
+
+<div class="box">
 <h2>最新の地震（3件）</h2>
 <div id="qk">（未取得）</div>
 <div class="st" id="qkst">取得中…</div>
@@ -66,12 +72,17 @@ function nowT(){var d=new Date();return p2(d.getHours())+":"+p2(d.getMinutes());
 function clock(){var d=new Date();$("clock").innerHTML=p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds());$("date").innerHTML=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日";}
 function get(u,ok,ng){var x=new XMLHttpRequest();x.open("GET",u,true);x.timeout=20000;x.onload=function(){if(x.status>=200&&x.status<300){try{ok(JSON.parse(x.responseText));}catch(e){ng();}}else{ng();}};x.onerror=function(){ng();};x.ontimeout=function(){ng();};x.send();}
 var WC={0:"晴れ",1:"晴れ",2:"曇りがち",3:"曇り",45:"霧",48:"霧",51:"小雨",53:"雨",55:"雨",56:"雨",57:"雨",61:"雨",63:"雨",65:"大雨",66:"雨",67:"雨",71:"雪",73:"雪",75:"大雪",77:"雪",80:"にわか雨",81:"にわか雨",82:"激しい雨",85:"雪",86:"雪",95:"雷雨",96:"雷雨",99:"雷雨"};
-function wx(){ $("wxst").innerHTML="取得中…";
- get("https://api.open-meteo.com/v1/forecast?latitude=35.8795&longitude=139.5197&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo",
+function wx(){ $("wxst").innerHTML="取得中…";$("wkst").innerHTML="取得中…";
+ get("https://api.open-meteo.com/v1/forecast?latitude=35.8795&longitude=139.5197&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Asia%2FTokyo",
  function(j){var c=j.current,d=j.daily;var w=WC[c.weather_code];if(!w)w="不明";
   $("wx").innerHTML="<span class='big'>"+c.temperature_2m+"℃</span> "+w+"<br>今日：最高 "+d.temperature_2m_max[0]+"℃ / 最低 "+d.temperature_2m_min[0]+"℃";
-  $("wxst").innerHTML=nowT()+" 取得";},
- function(){$("wx").innerHTML="天気を取得できませんでした。";$("wxst").innerHTML="取得失敗";});
+  $("wxst").innerHTML=nowT()+" 取得";
+  var WD=["日","月","火","水","木","金","土"],wk="",i,dt,ww;
+  if(d.time){for(i=0;i<d.time.length&&i<7;i++){dt=d.time[i].split("-");ww=WC[d.weather_code?d.weather_code[i]:-1];if(!ww)ww="不明";
+   wk+=(i?"<br>":"")+(+dt[1])+"月"+(+dt[2])+"日（"+WD[new Date(+dt[0],+dt[1]-1,+dt[2]).getDay()]+"） "+ww+" 最高 "+d.temperature_2m_max[i]+"℃ / 最低 "+d.temperature_2m_min[i]+"℃";}}
+  $("wk").innerHTML=wk||"週間天気はありません。";
+  $("wkst").innerHTML=nowT()+" 取得";},
+ function(){$("wx").innerHTML="天気を取得できませんでした。";$("wxst").innerHTML="取得失敗";$("wk").innerHTML="週間天気を取得できませんでした。";$("wkst").innerHTML="取得失敗";});
 }
 var SC={"10":"1","20":"2","30":"3","40":"4","45":"5弱","50":"5強","55":"6弱","60":"6強","70":"7"};
 function qk(){ $("qkst").innerHTML="取得中…";
