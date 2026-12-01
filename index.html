@@ -109,6 +109,7 @@ body.tod-night #termHead { color: var(--crt-cyan); }
 #personX { float: right; padding: 0 9px; margin: 0; line-height: 1.5; }
 @media (min-width: 700px) { body { background: radial-gradient(ellipse at center, #12260f 0%, #060d05 78%) !important; } body.tod-night { background: radial-gradient(ellipse at center, #0a1408 0%, #030603 78%) !important; } }
 @media (prefers-reduced-motion: reduce) { #scanlines, #clockDot, .typewriter, #digestChips > *, .focusIn, #bootScan .bsFill, #sigMeter.sigflash, #personOverlay.show #personPanel { animation: none !important; } }
+.photoBox{display:inline-block;margin:4px 8px 4px 0;border:1px solid #2e5d33;padding:3px;background:#08130a;vertical-align:top}.photoCv{display:block}
 </style>
 </head>
 <body>
@@ -275,6 +276,8 @@ body.tod-night #termHead { color: var(--crt-cyan); }
     <div>思い出：<span id="keepLine"></span></div>
     <div id="genLine" class="small"></div>
     <div id="glyphShelf" class="small"></div>
+    <div id="firstsLine" class="small"></div>
+    <div id="campPhotos"></div>
     <div class="small">メモ：この端末は、もとは観測端末「KUU FIELD SCANNER」だった。子クーは今、自分の意思で旅をしている。私たちはそれを見守る観察者。――この端末には、同じ形式の系列機がある。</div>
     <button class="ghost" onclick="sibToggle()">▶ 系列端末（-6 シリーズ）</button>
     <div id="sibList" class="small dim hidden">PORTAL-6（玄関）／ KUU-01（子クー）／ AI-6 ／ BOARD-6（情報ボード）／ OSHI-6 ／ RADIO-6 ／ HIMA-6 ／ DENSETSU-6 ／ ORBIT-6 ／ RDR-6 ― みな、同じ空の下で動いている。</div>
@@ -726,7 +729,7 @@ function baseState() {
     expansions: 0, lastExpandDay: 0, skyCt: 0, landNames: {}, songs: [], fads: [], wishes: [], wishesDone: [], trinkets: [], desk: [], fad: null, recentExp: null,
     eclipse: null, eclipseToday: 0, climateEv: null, micro: null, sleepTalk: "", sleepTalkUntil: 0, traces: null, traceProp: null, diary: [], scraps: [],
     memos: { p: {}, r: {} }, wordMem: [], snackShareDay: 0, obsFilter: 0, diaryFxUntil: 0,
-    glyphsDone: 0, hugeMoonUntil: 0, thanksPend: [], carrier: null, homecomingGen: 0, genStartDay: 0, lastGiftDay: -9, lastFullMoon: -9, guideSeen: 0, starGlowUntil: 0, dilemmaDay: 0, errands: [], meteorNoteFor: -1, windRumorDay: 0, briskUntil: 0, moveStreak: 0, wakeDay: 0 };
+    glyphsDone: 0, hugeMoonUntil: 0, thanksPend: [], carrier: null, homecomingGen: 0, genStartDay: 0, lastGiftDay: -9, lastFullMoon: -9, guideSeen: 0, starGlowUntil: 0, dilemmaDay: 0, errands: [], meteorNoteFor: -1, windRumorDay: 0, briskUntil: 0, moveStreak: 0, wakeDay: 0, photos: [], firsts: {}, paths: {}, trends: {}, constSeen: {}, gtree: {}, well: {}, photoMetUntil: -1, ferryDay: 0 };
 }
 function freshState() {
   var old = readOldSave();
@@ -985,8 +988,7 @@ function killFriend(f, cause, disType) {
   if (S._digest) S._digest.death++;
 }
 function kuuAge() { return dayOf() - S.kuuBorn; }
-function kuuDie(cause) {
-  var prevGen = S.gen;
+function kuuDie(cause) {   var prevGen = S.gen;   snapPhoto("succession", "クー" + prevGen + "世の旅立ち");
   if (S.exped) S.exped.withKuu = 0;
   S.lineage.push({ gen: prevGen, key: S.kuuKey, baseKey: S.kuuBaseKey, bornDay: S.kuuBorn, diedDay: dayOf(), cause: cause, lv: S.lv, skill: S.kuuSkill });
   if (S.kuuPid) { var pp = personByUid(S.kuuPid); if (pp && !pp.diedDay) { pp.diedDay = dayOf(); pp.cause = cause; pp.hist.push({ d: dayOf(), t: "クー" + prevGen + "世として星になった（" + CAUSES[cause] + "）" }); } }
@@ -1130,7 +1132,7 @@ function arrive(loc) {
     jlog(locName(loc) + " に初めて着いた！★スタンプ", 1, "▶");
     S.visited[loc] = 1;
   }
-  v8Arrive(loc, isNew);
+  v8Arrive(loc, isNew);   v9Arrive(loc);
   var rate = exploreRate();
   if (rate >= 0.5 && !S.popFlags.expl50) { S.popFlags.expl50 = 1; chron("惑星の半分が見えてきた"); jlog("世界の半分が見えてきた！", 1, "◉"); }
   if (rate >= 0.9 && !S.popFlags.expl90) { S.popFlags.expl90 = 1; chron("惑星の果てが見えてきた"); jlog("惑星の果てが見えてきた！", 1, "◉"); }
@@ -1530,6 +1532,7 @@ function dayTick() {
   annivDay();
   v6Day();
   v8Day();
+  v9Day();
 }
 var GLYPH_MARKS = ["✶", "♥", "▲", "●", "✧"];
 var DILEMMAS = [
@@ -1867,7 +1870,7 @@ function civDay() {
   civCheck();
 }
 function startFestival(region, why) {
-  S.festivalFx = { region: region, until: S.steps + DAY_STEPS * 2 };
+  S.festivalFx = { region: region, until: S.steps + DAY_STEPS * 2 };   if (region === S.loc && Math.random() < 0.5) snapPhoto("festival", "祭りのひととき");
   var st = settlementAt(region);
   var fname = st ? cultureOf(st).fest : why;
   if (st && (st.faith || 0) >= 50 && Math.random() < 0.4) fname = "空祭り";
@@ -1967,7 +1970,7 @@ function cultureOf(st) {
   return st.culture;
 }
 function histNote(st, t) { if (st && st.hist) { st.hist.entries.push({ d: dayOf(), t: t }); while (st.hist.entries.length > 40) st.hist.entries.shift(); } }
-function setCeremony(region, kind) { S.ceremony = { region: region, kind: kind, until: S.steps + DAY_STEPS * 2 }; }
+function setCeremony(region, kind) { S.ceremony = { region: region, kind: kind, until: S.steps + DAY_STEPS * 2 }; if (kind === "wedding" && region === S.loc) snapPhoto("wedding", "結婚式の集い"); }
 function pushGrave(p) {
   if (!S.graves) S.graves = {};
   var list = S.graves[p.settle] || (S.graves[p.settle] = []);
@@ -2278,7 +2281,7 @@ function eclipseDay6() {
   if (S.eclipse && dayOf() === S.eclipse.day && !S.eclipseToday) {
     S.eclipseToday = 1;
     chron(S.eclipse.kind === "sun" ? "日食 ― 昼の空が欠けて、世界が薄暗くなった" : "月食 ― 夜の月が赤く欠けた");
-    jlog(S.eclipse.kind === "sun" ? "日食だ…！空が欠けていく" : "月食の夜…月が赤い", 1, "◉");
+    jlog(S.eclipse.kind === "sun" ? "日食だ…！空が欠けていく" : "月食の夜…月が赤い", 1, "◉");     snapPhoto("eclipse", S.eclipse.kind === "sun" ? "日食の空" : "月食の空");
   }
 }
 function climateEventDay() {
@@ -2381,7 +2384,7 @@ function contactFciv(fc) {
   composeDiary("contact");
   chron("異文明との接触 ― 「" + fc.name + "」（" + fc.contName + "）と初めて出会った。言葉はまだ通じない");
   jlog("異文明「" + fc.name + "」と出会った！言葉はまだ通じない…", 1, "☆");
-  if (S._digest) S._digest.contact = (S._digest.contact || 0) + 1;
+  if (S._digest) S._digest.contact = (S._digest.contact || 0) + 1;   snapPhoto("contact", "異文明との初接触");
   var a = -1, i;
   for (i = 0; i < S.settlements.length; i++) if (isCoastal(S.settlements[i].region) && (a < 0 || S.settlements[i].stage > settlementAt(a).stage)) a = S.settlements[i].region;
   if (a < 0 && S.settlements.length) a = S.settlements[0].region;
@@ -3602,8 +3605,8 @@ function drawMapStatic(c, sc) {
     var ta2 = regionInfo(ra).terr, tb2 = regionInfo(rb).terr;
     if (ta2 === "湖" || ta2 === "湖畔" || tb2 === "湖" || tb2 === "湖畔") { var mx = (pa[0] + pb[0]) / 2 + 40, my = (pa[1] + pb[1]) / 2 + 40; R2(c, mx - 9, my - 3, 18, 6, "#a5713d"); R2(c, mx - 9, my - 5, 18, 2, "#6d4c41"); }
   }
-  if (S.seaRoutes) {
-    for (var sri = 0; sri < S.seaRoutes.length; sri++) {
+  drawV9Paths(c);
+  if (S.seaRoutes) {     for (var sri = 0; sri < S.seaRoutes.length; sri++) {
       var sr = S.seaRoutes[sri], pa2 = cellPx(sr.a), pb2 = cellPx(sr.b);
       var steps2 = 16, dti;
       c.fillStyle = "#fdf6d8";
@@ -4269,9 +4272,8 @@ function drawPlaceBg(c, L) {
     var fi, fx2 = [160, 200, 240, 280, 320];
     for (fi = 0; fi < fx2.length; fi++) { c.fillStyle = ["#c33c28", "#f8b800", "#3f9fd8"][fi % 3]; c.beginPath(); c.moveTo(fx2[fi], 105); c.lineTo(fx2[fi] + 12, 105); c.lineTo(fx2[fi] + 6, 114); c.closePath(); c.fill(); }
   }
-  c.setTransform(1, 0, 0, 1, 0, 0);
-}
-function placeActorSig(region) {
+  drawV9Place(c, L);   c.setTransform(1, 0, 0, 1, 0, 0);
+} function placeActorSig(region) {
   var np = 0, nf = 0, i;
   for (i = 0; i < S.people.length; i++) if (!S.people[i].diedDay && S.people[i].role !== "kuu" && S.people[i].loc === region) np++;
   for (i = 0; i < S.friends.length; i++) if (S.friends[i].status === "home" && S.friends[i].homeLoc === region) nf++;
@@ -4852,7 +4854,7 @@ var si2;
 for (si2 = 0; si2 < 3; si2++) { var sb2 = el("spd" + si2); if (sb2) sb2.className = (S.speed === si2)? "ghost on": "ghost"; }
 var gs8 = el("glyphShelf");
 if (gs8) { var gm8 = "", gi8; for (gi8 = 0; gi8 < GLYPH_LORE.length; gi8++) gm8 += (gi8 < (S.glyph || 0) ? '<span style="color:#7CFC9A">' + GLYPH_MARKS[gi8] + "</span>" : '<span class="off">◆</span>') + " "; gs8.innerHTML = "解読できた古代文字：" + gm8 + (S.glyphsDone ? "（五つの文字は、ひとつになった）" : ""); }
-el("aiToggleBtn").innerHTML = "AI回線：" + (S.aiOn? "ON": "OFF");
+renderV9Camp(); el("aiToggleBtn").innerHTML = "AI回線：" + (S.aiOn? "ON": "OFF");
 el("voiceToggleBtn").innerHTML = "ボイス：" + (S.voiceOn? "ON": "OFF");
 el("giftNote").innerHTML = "今日の残り：" + giftLeft() + " 回";
 el("giftBtn").disabled = giftLeft() <= 0;
@@ -5801,6 +5803,316 @@ function migrateV5(d) {
   for (di = 0; di < days; di++) fcivDay();
   return st;
 }
+/* ===== v9: batch-5 (photos, firsts, worn paths, great tree, well, ferry, trend colors, constellations) ===== */
+var TREND_COLS = ["#e53935", "#1e88e5", "#fdd835", "#8e24aa", "#00acc1", "#fb8c00", "#d81b60"];
+var TREND_NAMES = ["赤", "青", "黄", "紫", "水色", "橙", "桃色"];
+var CONST_NAMES = ["骨の星座", "灯りの星座", "翼の星座", "実りの星座", "波の星座", "鐘の星座", "双子の星座", "帰り道の星座"];
+var FIRSTS = [
+  { k: "water", ic: "〜", label: "はじめての水辺" },
+  { k: "snow", ic: "❄", label: "はじめての雪原" },
+  { k: "summit", ic: "▲", label: "はじめての山" },
+  { k: "cave", ic: "▽", label: "はじめての洞窟" },
+  { k: "forest", ic: "♣", label: "はじめての深い森" },
+  { k: "festival", ic: "✿", label: "はじめての祭り" },
+  { k: "eclipse", ic: "◉", label: "はじめての食" },
+  { k: "contact", ic: "☆", label: "はじめての異文明" },
+  { k: "gtree", ic: "♠", label: "はじめての大樹" },
+  { k: "boat", ic: "⛵", label: "はじめての船" }
+];
+function firstDo(k) {
+  if (!S.firsts) S.firsts = {};
+  var g = S.firsts[S.gen] || (S.firsts[S.gen] = {});
+  if (g[k]) return;
+  g[k] = dayOf();
+  var i; for (i = 0; i < FIRSTS.length; i++) if (FIRSTS[i].k === k) { jlog(FIRSTS[i].label + "（" + S.gen + "世）", 1, "✿"); break; }
+}
+function snapPhoto(kind, cap) {
+  if (!S.photos) S.photos = [];
+  var loc = S.loc;
+  S.photos.push({ k: kind, cap: cap, d: dayOf(), loc: loc, terr: regionInfo(loc).terr, hr: hourOf(), sn: seasonNow(), wth: weatherAt(loc), gen: S.gen, st: settlementAt(loc) ? 1 : 0, nf: travFriends().length });
+  var pin = { contact: 1, eclipse: 1, succession: 1, wedding: 1 };
+  while (S.photos.length > 24) {
+    var ri = -1, i;
+    for (i = 0; i < S.photos.length; i++) if (!pin[S.photos[i].k]) { ri = i; break; }
+    if (ri < 0) ri = 0;
+    S.photos.splice(ri, 1);
+  }
+}
+function drawGreatTree(c, bx, by, stage, season, dead) {
+  var th = [14, 26, 44, 60][stage], tw = [2, 4, 6, 9][stage], cr = [9, 16, 27, 36][stage];
+  c.fillStyle = dead ? "#6a6a62" : "#6d4c41";
+  c.fillRect(bx - tw / 2, by - th, tw, th);
+  if (dead) {
+    c.strokeStyle = "#6a6a62"; c.lineWidth = 2; c.beginPath();
+    c.moveTo(bx, by - th); c.lineTo(bx - cr * 0.7, by - th - 10);
+    c.moveTo(bx, by - th + 4); c.lineTo(bx + cr * 0.6, by - th - 6);
+    c.stroke(); c.lineWidth = 1; return;
+  }
+  var col = season === 3 ? "#eef6fb" : (season === 0 ? "#f2a7c3" : (season === 2 ? "#e8862a" : "#2e7d32"));
+  c.fillStyle = col;
+  c.beginPath(); c.arc(bx, by - th - cr * 0.4, cr, 0, 6.29); c.fill();
+  c.beginPath(); c.arc(bx - cr * 0.55, by - th - cr * 0.15, cr * 0.62, 0, 6.29); c.fill();
+  c.beginPath(); c.arc(bx + cr * 0.55, by - th - cr * 0.15, cr * 0.62, 0, 6.29); c.fill();
+  c.fillStyle = "rgba(255,255,255,.16)";
+  c.beginPath(); c.arc(bx - cr * 0.3, by - th - cr * 0.55, cr * 0.4, 0, 6.29); c.fill();
+}
+function drawPhoto(cv, p) {
+  var c = cv.getContext("2d"), W = 264, H = 148;
+  var night = p.hr >= 19 || p.hr < 5, dusk = p.hr >= 16 && p.hr < 19, i;
+  c.fillStyle = night ? "#0a1a2f" : (dusk ? "#e8a56b" : "#a8c8e8");
+  c.fillRect(0, 0, W, 92);
+  if (night) {
+    var sr = RNG(hashStr("ph:" + p.d + ":" + p.loc));
+    c.fillStyle = "#fdf6d8";
+    for (i = 0; i < 40; i++) c.fillRect(Math.floor(sr() * W), Math.floor(sr() * 80), 1.6, 1.6);
+    c.beginPath(); c.arc(226, 26, 11, 0, 6.29); c.fillStyle = "#f5eeda"; c.fill();
+  } else {
+    c.beginPath(); c.arc(226, 26, 13, 0, 6.29); c.fillStyle = "#ffd54f"; c.fill();
+  }
+  if (p.k === "eclipse") {
+    c.beginPath(); c.arc(226, 26, 12, 0, 6.29); c.fillStyle = night ? "#0a1a2f" : "#20242a"; c.fill();
+    c.strokeStyle = "rgba(255,240,200,.7)"; c.beginPath(); c.arc(226, 26, 14, 0, 6.29); c.stroke();
+  }
+  if (p.k === "meteor") {
+    c.strokeStyle = "rgba(255,255,230,.85)";
+    for (i = 0; i < 4; i++) { var mx = 30 + i * 55, my = 14 + (i % 2) * 22; c.beginPath(); c.moveTo(mx, my); c.lineTo(mx + 26, my + 12); c.stroke(); }
+  }
+  var gc = p.terr === "雪原" ? "#e8f0e4" : (p.terr === "洞窟" ? "#4a4a55" : "#6da554");
+  c.fillStyle = gc; c.fillRect(0, 92, W, 56);
+  if (p.terr === "湖" || p.terr === "湖畔") {
+    c.fillStyle = "#3f9fd8"; c.fillRect(0, 104, W, 44);
+    c.fillStyle = "rgba(255,255,255,.5)";
+    for (i = 0; i < 6; i++) c.fillRect(14 + i * 42, 112 + (i % 3) * 10, 16, 2);
+  }
+  if (p.st) {
+    for (i = 0; i < 3; i++) {
+      var hx2 = 18 + i * 34, hy2 = 78 - (i % 2) * 6;
+      c.fillStyle = "#8d6e63"; c.fillRect(hx2, hy2, 24, 16);
+      c.fillStyle = "#6d4c41"; c.beginPath(); c.moveTo(hx2 - 3, hy2); c.lineTo(hx2 + 12, hy2 - 10); c.lineTo(hx2 + 27, hy2); c.closePath(); c.fill();
+    }
+  }
+  if (p.k === "contact") {
+    c.fillStyle = "#8d6e63"; c.fillRect(196, 96, 44, 6);
+    c.fillStyle = "#6d4c41"; c.fillRect(216, 78, 3, 18);
+    c.fillStyle = "#fdf6d8"; c.beginPath(); c.moveTo(219, 78); c.lineTo(219, 94); c.lineTo(232, 94); c.closePath(); c.fill();
+  }
+  if (p.k === "gtree") drawGreatTree(c, 200, 100, 3, p.sn, 1);
+  var ka = { sp: kuuSp(), x: 118, y: 108, tx: 118, ty: 108, seed: 3, act: "idle", ageSt: 1, kind: "kuu" };
+  try { drawTopSprite(c, ka); } catch (e) { c.fillStyle = "#5d4037"; c.fillRect(112, 104, 26, 10); }
+  for (i = 0; i < Math.min(p.nf || 0, 2); i++) {
+    var fa = { sp: spFromSeed(hashStr("phf:" + p.d + ":" + i)), x: 84 - i * 26, y: 112, tx: 84 - i * 26, ty: 112, seed: i + 1, act: "idle", ageSt: 1, kind: "npc" };
+    try { drawTopSprite(c, fa); } catch (e2) {}
+  }
+  c.strokeStyle = "#2e5d33"; c.strokeRect(0.5, 0.5, W - 1, H - 1);
+}
+function treeStageOf(region) {
+  var t = S.gtree ? S.gtree[region] : null;
+  if (!t) return -1;
+  if (t.dead) return 4;
+  var age = dayOf() - t.p;
+  return age < 120 ? 0 : (age < 600 ? 1 : (age < 2400 ? 2 : 3));
+}
+function constNameOf(region) { return CONST_NAMES[hashStr("cn:" + region + ":" + _wseed) % CONST_NAMES.length]; }
+function v9Arrive(loc) {
+  if (!S.paths) S.paths = {};
+  var pl = S.trail.length >= 2 ? S.trail[S.trail.length - 2].loc : -1;
+  if (pl >= 0 && pl !== loc) {
+    var pk = "_" + Math.min(pl, loc) + "_" + Math.max(pl, loc);
+    S.paths[pk] = Math.min(99, (S.paths[pk] || 0) + 1);
+  }
+  var terr = regionInfo(loc).terr;
+  if (terr === "湖" || terr === "湖畔") {
+    firstDo("water");
+    if (S.ferryDay !== dayOf() && Math.random() < 0.5) { S.ferryDay = dayOf(); jlog("渡し船が、対岸とのあいだを行ったり来たりしている", 0, "⛵"); }
+  }
+  if (terr === "雪原") firstDo("snow");
+  if (terr === "山") firstDo("summit");
+  if (terr === "洞窟") firstDo("cave");
+  if (terr === "森") firstDo("forest");
+  if (isSea(loc)) firstDo("boat");
+  if (S.exped && S.exped.withKuu) firstDo("boat");
+  if (treeStageOf(loc) >= 2) firstDo("gtree");
+  var cn9 = continentOf(loc);
+  if (cn9 > 0) { var fc9 = fcivByCont(cn9); if (fc9 && fc9.contact) firstDo("contact"); }
+  if (S.festivalFx && S.festivalFx.region === loc) firstDo("festival");
+  var stl = settlementAt(loc);
+  if (stl && !S.constSeen[loc] && ((knowOf(stl).star || 0) >= 2 || (stl.buildings && stl.buildings.indexOf("星見の塔") >= 0))) {
+    S.constSeen[loc] = 1;
+    jlog("この土地の星座「" + constNameOf(loc) + "」を教わった", 1, "☆");
+  }
+}
+function v9Day() {
+  var i, st, region;
+  if (!S.gtree) S.gtree = {};
+  if (!S.well) S.well = {};
+  if (!S.trends) S.trends = {};
+  if (!S.paths) S.paths = {};
+  if (!S.constSeen) S.constSeen = {};
+  for (i = 0; i < S.settlements.length; i++) {
+    st = S.settlements[i]; region = st.region;
+    if (!S.gtree[region]) S.gtree[region] = { p: Math.max(1, dayOf() - (hashStr("gt:" + region + ":" + _wseed) % 900)), dead: 0, ng: 1 };
+    var gt = S.gtree[region];
+    if (gt.dead && dayOf() - gt.dead > 45 && Math.random() < 0.05) {
+      gt.dead = 0; gt.p = dayOf(); gt.ng = (gt.ng || 1) + 1;
+      chron(st.name + "に、新しい大樹の苗が植えられた");
+      if (S.loc === region) jlog("大樹の苗が植えられた。いつかまた、大きな木になる", 1, "♠");
+    }
+    if (!gt.dead && S.disFx && S.disFx.region === region && gt.stormD !== dayOf()) {
+      gt.stormD = dayOf();
+      if (Math.random() < 0.5) {
+        gt.dead = dayOf();
+        chron(st.name + "の大樹が、嵐で倒れた");
+        if (S.loc === region) { jlog("大樹が倒れた…", 1, "♠"); snapPhoto("gtree", "倒れた大樹"); }
+      }
+    }
+    if (st.stage >= 2 && typeof S.well[region] === "undefined") {
+      if (Math.random() < 0.012) { S.well[region] = -dayOf(); if (S.loc === region) jlog(st.name + "で井戸掘りが始まった", 0, "・"); }
+    } else if (typeof S.well[region] === "number" && S.well[region] < 0 && dayOf() >= -S.well[region] + 3) {
+      S.well[region] = dayOf();
+      try { histNote(st, "井戸が完成した"); } catch (e) {}
+      if (S.loc === region) jlog("井戸が完成した！水場に人が集まるようになった", 1, "●");
+    }
+    var tr = S.trends[region];
+    if (tr && dayOf() > tr.until) { delete S.trends[region]; tr = null; }
+    if (!tr && st.stage >= 2 && Math.random() < 0.008) {
+      var tix = hashStr("tr:" + region + ":" + dayOf()) % TREND_COLS.length;
+      S.trends[region] = { col: TREND_COLS[tix], nm: TREND_NAMES[tix], until: dayOf() + 80 + rnd(40), from: dayOf() };
+      if (S.loc === region) jlog(st.name + "で色の流行が始まった（" + TREND_NAMES[tix] + "）", 0, "✿");
+      try { histNote(st, TREND_NAMES[tix] + "の流行が始まった"); } catch (e2) {}
+    }
+  }
+  var rk;
+  for (rk in S.roads) {
+    if (!S.roads.hasOwnProperty(rk)) continue;
+    var rp = rk.substring(1).split("_"), ra = parseInt(rp[0], 10), rb = parseInt(rp[1], 10);
+    var ta = S.trends[ra], tb = S.trends[rb];
+    if (ta && !tb && dayOf() - ta.from > 20 && Math.random() < 0.05) S.trends[rb] = { col: ta.col, nm: ta.nm, until: ta.until, from: dayOf() };
+    else if (tb && !ta && dayOf() - tb.from > 20 && Math.random() < 0.05) S.trends[ra] = { col: tb.col, nm: tb.nm, until: tb.until, from: dayOf() };
+  }
+  var pk2, pdel = [];
+  for (pk2 in S.paths) {
+    if (!S.paths.hasOwnProperty(pk2)) continue;
+    if (Math.random() < 0.01) { S.paths[pk2]--; if (S.paths[pk2] <= 0) pdel.push(pk2); }
+  }
+  for (i = 0; i < pdel.length; i++) delete S.paths[pdel[i]];
+  if (S.climateEv && S.climateEv.kind === "meteor" && S.photoMetUntil !== S.climateEv.until) {
+    S.photoMetUntil = S.climateEv.until;
+    snapPhoto("meteor", "流星群の夜");
+  }
+  if (S.eclipseToday) firstDo("eclipse");
+}
+function drawV9Paths(c) {
+  if (!S.paths) return;
+  var key;
+  for (key in S.paths) {
+    if (!S.paths.hasOwnProperty(key)) continue;
+    var n = S.paths[key];
+    if (n < 8) continue;
+    if (S.roads && S.roads[key]) continue;
+    var parts = key.substring(1).split("_"), ra = parseInt(parts[0], 10), rb = parseInt(parts[1], 10);
+    var pa = cellPx(ra), pb = cellPx(rb);
+    if (pa[0] < -CELL || pa[0] > 640 || pa[1] < -CELL || pa[1] > 480) continue;
+    var al = Math.min(0.55, 0.15 + n * 0.005).toFixed(2), dt;
+    c.fillStyle = "rgba(214,186,128," + al + ")";
+    for (dt = 0; dt <= 6; dt++) {
+      var dx = pa[0] + 40 + (pb[0] - pa[0]) * dt / 6, dy = pa[1] + 40 + (pb[1] - pa[1]) * dt / 6;
+      c.fillRect(dx - 1.5, dy - 1.5, 3, 3);
+    }
+  }
+}
+function drawV9Place(c, L) {
+  var region = L.region, st = settlementAt(region), i;
+  if (S.paths) {
+    var tot = 0, pk;
+    for (pk in S.paths) {
+      if (!S.paths.hasOwnProperty(pk)) continue;
+      var pp = pk.substring(1).split("_");
+      if (parseInt(pp[0], 10) === region || parseInt(pp[1], 10) === region) tot += S.paths[pk];
+    }
+    if (tot >= 12) { c.fillStyle = "rgba(196,164,110,.30)"; c.fillRect(0, 6 * PT + 6, 480, 12); }
+  }
+  var ts = treeStageOf(region);
+  if (st && ts >= 0) drawGreatTree(c, 398, 158, ts >= 3 ? 3 : ts, L.season, ts === 4);
+  var wv = S.well ? S.well[region] : undefined;
+  if (st && typeof wv === "number") {
+    var wx = 4 * PT + 12, wy = 8 * PT + 20;
+    if (wv < 0) {
+      c.fillStyle = "#9aa5a1"; c.fillRect(wx - 10, wy - 4, 20, 6);
+      c.fillStyle = "#6d4c41"; c.fillRect(wx - 12, wy - 22, 3, 20); c.fillRect(wx + 9, wy - 22, 3, 20);
+      c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(wx - 12, wy - 24, 27, 2);
+    } else {
+      c.fillStyle = "#8d9aa5"; c.fillRect(wx - 11, wy - 6, 22, 8);
+      c.fillStyle = "#5f7180"; c.fillRect(wx - 8, wy - 4, 16, 3);
+      c.fillStyle = "#6d4c41"; c.fillRect(wx - 13, wy - 26, 3, 22); c.fillRect(wx + 10, wy - 26, 3, 22);
+      c.fillStyle = "#8d4b2f"; c.beginPath(); c.moveTo(wx - 16, wy - 26); c.lineTo(wx, wy - 36); c.lineTo(wx + 16, wy - 26); c.closePath(); c.fill();
+      c.fillStyle = "#3f9fd8"; c.fillRect(wx - 3, wy - 20, 6, 5);
+      if (L.season === 1 && weatherAt(region) === "晴れ" && hourOf() >= 6 && hourOf() <= 10) {
+        for (i = 0; i < 3; i++) {
+          var qx = wx + 20 + i * 15, qy = wy + 2;
+          c.fillStyle = "#4a3728"; c.fillRect(qx - 2, qy - 12, 4, 4);
+          c.fillStyle = ["#c96f4b", "#7ba05b", "#5b84ae"][i]; c.fillRect(qx - 3, qy - 8, 6, 8);
+          c.fillStyle = "#78909c"; c.fillRect(qx + 4, qy - 4, 5, 5);
+        }
+      }
+    }
+  }
+  if ((L.terr === "湖" || L.terr === "湖畔") && !L.winter) {
+    var wrow = L.terr === "湖" ? 9 : 10;
+    var ph = (frameN % 600) / 600;
+    var bx = ph < 0.5 ? 30 + ph * 2 * 400 : 30 + (1 - ph) * 2 * 400;
+    var by = wrow * PT + 14 + Math.sin(frameN * 0.05) * 1.2;
+    c.fillStyle = "#8d6e63"; c.fillRect(bx - 13, by, 26, 5);
+    c.fillStyle = "#6d4c41"; c.fillRect(bx - 13, by - 3, 26, 3);
+    c.fillStyle = "#4a3728"; c.fillRect(bx - 2, by - 10, 4, 4);
+    c.fillStyle = "#c33c28"; c.fillRect(bx - 3, by - 6, 6, 4);
+    c.fillStyle = "rgba(255,255,255,.55)"; c.fillRect(bx - 20, by + 6, 7, 1.6); c.fillRect(bx + 14, by + 6, 6, 1.4);
+  }
+  var tr9 = S.trends ? S.trends[region] : null;
+  if (tr9) {
+    c.strokeStyle = "rgba(40,30,20,.5)"; c.beginPath(); c.moveTo(8, 6); c.lineTo(472, 6); c.stroke();
+    c.fillStyle = tr9.col;
+    for (i = 0; i < 10; i++) {
+      var bx9 = 14 + i * 46;
+      c.beginPath(); c.moveTo(bx9, 6); c.lineTo(bx9 + 14, 6); c.lineTo(bx9 + 7, 15); c.closePath(); c.fill();
+    }
+  }
+  if (L.night && S.constSeen && S.constSeen[region] && weatherAt(region) === "晴れ") {
+    var cr2 = RNG(hashStr("cs:" + region + ":" + _wseed)), pts = [];
+    for (i = 0; i < 6; i++) pts.push([30 + cr2() * 420, 12 + cr2() * 44]);
+    c.strokeStyle = "rgba(180,220,255,.4)"; c.lineWidth = 1; c.beginPath();
+    for (i = 0; i < pts.length; i++) { if (i === 0) c.moveTo(pts[i][0], pts[i][1]); else c.lineTo(pts[i][0], pts[i][1]); }
+    c.stroke();
+    c.fillStyle = "#eaf6ff";
+    for (i = 0; i < pts.length; i++) c.fillRect(pts[i][0] - 1.2, pts[i][1] - 1.2, 2.4, 2.4);
+    c.fillStyle = "rgba(200,230,255,.75)"; c.font = "9px monospace";
+    c.fillText(constNameOf(region), pts[0][0] + 6, pts[0][1] + 3);
+  }
+}
+function renderV9Camp() {
+  var fl = el("firstsLine");
+  if (fl) {
+    var g = (S.firsts && S.firsts[S.gen]) || {}, fh = "", fi;
+    for (fi = 0; fi < FIRSTS.length; fi++) if (g[FIRSTS[fi].k]) fh += (fh ? " ／ " : "") + FIRSTS[fi].ic + " " + FIRSTS[fi].label + "（" + g[FIRSTS[fi].k] + "日目）";
+    fl.innerHTML = "いまのクー（" + S.gen + "世）のはじめて：" + (fh || "まだ白紙");
+  }
+  var pa = el("campPhotos");
+  if (pa) {
+    if (!S.photos || !S.photos.length) {
+      pa.innerHTML = '<div class="small dim">観測写真：まだない（大きな出来事の瞬間を、端末が自動で切り取ります）</div>';
+    } else {
+      var ph2 = '<div class="small">観測写真（端末が切り取った瞬間）</div>', pi;
+      for (pi = S.photos.length - 1; pi >= Math.max(0, S.photos.length - 12); pi--) {
+        ph2 += '<span class="photoBox"><canvas class="photoCv" width="264" height="148"></canvas><div class="small">' + esc(S.photos[pi].cap) + " ― " + S.photos[pi].d + "日目</div></span>";
+      }
+      pa.innerHTML = ph2;
+      var cvs = pa.getElementsByTagName("canvas"), ci2;
+      for (ci2 = 0; ci2 < cvs.length; ci2++) {
+        try { drawPhoto(cvs[ci2], S.photos[S.photos.length - 1 - ci2]); } catch (e) {}
+      }
+    }
+  }
+}
+
 function fillDefaultsV3() {
   var d = baseState(), k;
   for (k in d) { if (d.hasOwnProperty(k) && typeof S[k] === "undefined") S[k] = d[k]; }
