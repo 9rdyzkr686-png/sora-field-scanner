@@ -624,6 +624,8 @@ lines.push((e.pri? "★": "") + "【" + siteOf(e) + "】" + text + "（" + fmtDa
 }
 var dmoLine = doneMonthText();
 if (dmoLine) { lines.push(""); lines.push(dmoLine); }
+var dstLine = doneSiteText();
+if (dstLine) { lines.push(dstLine); }
 return lines.join("\n");
 }
 
@@ -654,6 +656,32 @@ parts.push(mk.substring(0, 4) + "年" + Number(mk.substring(5, 7)) + "月 " + co
 }
 if (unknown > 0) parts.push("日付不明 " + unknown + "件");
 return "月別（対応済み分）：" + parts.join(" ・ ");
+}
+
+function doneSiteText() {
+var counts = {};
+var order = [];
+var total = 0;
+var i;
+for (i = 0; i < entries.length; i++) {
+if (!entries[i].done) continue;
+total++;
+var sName = siteOf(entries[i]);
+if (counts[sName] === undefined) { counts[sName] = 0; order.push(sName); }
+counts[sName]++;
+}
+if (total === 0) return "";
+var list = [];
+for (i = 0; i < order.length; i++) list.push({ name: order[i], n: counts[order[i]] });
+list.sort(function (a, b) {
+if (b.n !== a.n) return b.n - a.n;
+if (a.name < b.name) return -1;
+if (a.name > b.name) return 1;
+return 0;
+});
+var parts = [];
+for (i = 0; i < list.length; i++) parts.push(list[i].name + " " + list[i].n + "件");
+return "サイト別：" + parts.join(" ・ ");
 }
 
 function countDone() {

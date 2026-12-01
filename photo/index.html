@@ -412,7 +412,8 @@ function nextSeasonInfo() {
       }
     }
   }
-  return { season: bestSeason, month: bestDate.getMonth() + 1, day: bestDate.getDate() };
+  var days = Math.round((bestDate.getTime() - today.getTime()) / 86400000);
+  return { season: bestSeason, month: bestDate.getMonth() + 1, day: bestDate.getDate(), days: days };
 }
 
 function updateNextFrameNote() {
@@ -421,10 +422,11 @@ function updateNextFrameNote() {
   var info = nextSeasonInfo();
   var name = FRAME_NAME[info.season] || info.season;
   var when = info.month + "月" + info.day + "日から";
+  var left = "（あと" + info.days + "日）";
   if (frameMode === "auto") {
-    note.textContent = "次の季節フレーム：" + name + "（" + when + "）";
+    note.textContent = "次の季節フレーム：" + name + "（" + when + "）" + left;
   } else {
-    note.textContent = "自動モードの予告：次の季節フレームは" + name + "（" + when + "）";
+    note.textContent = "自動モードの予告：次の季節フレームは" + name + "（" + when + "）" + left;
   }
 }
 

@@ -674,6 +674,26 @@ function histYearlySummaryText(a) {
   return lines;
 }
 
+/* (1108) 最頻項目のプレーンテキスト版：項目別まとめ（793 histItemSummaryText）と
+   同じ集計（項目名ごとの全回数・初出順）で、いちばん多い項目を1行で返す。
+   同数の場合は項目別まとめの並び順で先のものを選ぶ */
+function histTopItemText(a) {
+  var order = [], stats = {}, i, e, name;
+  for (i = 0; i < a.length; i++) {
+    e = a[i];
+    name = e.name || "";
+    if (!stats[name]) { stats[name] = 0; order.push(name); }
+    stats[name]++;
+  }
+  var best = "", bestN = 0;
+  for (i = 0; i < order.length; i++) {
+    name = order[i];
+    if (stats[name] > bestN) { bestN = stats[name]; best = name; }
+  }
+  if (!order.length) { return ""; }
+  return "いちばん診断した項目：" + best + " " + bestN + "回";
+}
+
 /* (402) 診断履歴を全文コピー（チャットでクーに貼る用） */
 function histCopyAll() {
   var a = histLoad();
@@ -712,6 +732,9 @@ function histCopyAll() {
   lines.push("");
   lines.push("【サマリー】");
   lines.push(histRangeSummary(a));
+  /* (1108) サマリーの後に最頻項目（793と同じ数字）を追加する */
+  var topLine = histTopItemText(a);
+  if (topLine) { lines.push(topLine); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

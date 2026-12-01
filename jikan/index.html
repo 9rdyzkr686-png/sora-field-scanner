@@ -1155,6 +1155,20 @@ function copyQuizLog() {
   }
   sline += " ・ 最高 " + best + "/" + QUIZ.length;
   text += sline + "\n";
+  /* (1102) サマリー行の後に、最頻スコア行を追加。同数の場合は高いスコアを選ぶ */
+  var scounts = [];
+  for (i = 0; i <= QUIZ.length; i++) { scounts.push(0); }
+  for (i = 0; i < list.length; i++) {
+    var sv = parseInt(list[i].score, 10);
+    if (sv >= 0 && sv <= QUIZ.length) { scounts[sv]++; }
+  }
+  var stopScore = -1;
+  for (i = 0; i < scounts.length; i++) {
+    if (scounts[i] > 0 && (stopScore < 0 || scounts[i] >= scounts[stopScore])) { stopScore = i; }
+  }
+  if (stopScore >= 0) {
+    text += "いちばん多いスコア：" + stopScore + "点 " + scounts[stopScore] + "回\n";
+  }
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.setAttribute("readonly", "readonly");

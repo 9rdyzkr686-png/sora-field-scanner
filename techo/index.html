@@ -1157,6 +1157,17 @@ function tbCopyThanks(){
   lines.push("");
   lines.push(tbThanksRangeText(new Date().getFullYear()));
   lines.push(tbThanksCharsText());
+  var topMk = null, topMc = 0, tmk;
+  for (tmk in mcounts){
+    if (mcounts.hasOwnProperty(tmk)){
+      if (mcounts[tmk] > topMc || (topMk !== null && mcounts[tmk] === topMc && tmk > topMk)){
+        topMk = tmk; topMc = mcounts[tmk];
+      }
+    }
+  }
+  if (topMk !== null){
+    lines.push("いちばん多い月：" + Number(topMk.substring(0, 4)) + "年" + Number(topMk.substring(5, 7)) + "月 " + topMc + "件");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.setAttribute("readonly", "readonly");

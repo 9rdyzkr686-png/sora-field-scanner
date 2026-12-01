@@ -990,6 +990,12 @@ function buildHistoryCopyText() {
     if (topCh === null || counts[order[ti]] > counts[topCh]) topCh = order[ti];
   }
   if (topCh !== null) lines.push("いちばん聞いたチャンネル：" + topCh + " " + counts[topCh] + "回");
+  var topWd = -1, wTotal = 0;
+  for (var wdi = 0; wdi < 7; wdi++) {
+    wTotal += wcounts[wdi];
+    if (topWd < 0 || wcounts[wdi] > wcounts[topWd]) topWd = wdi;
+  }
+  if (topWd >= 0 && wTotal > 0) lines.push("いちばん聞いた曜日：" + wnames[topWd] + "曜 " + wcounts[topWd] + "回");
   return lines.join("\n");
 }
 function copyRadioHistory() {

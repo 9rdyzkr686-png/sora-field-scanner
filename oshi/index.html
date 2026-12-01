@@ -1224,6 +1224,9 @@ function copyAllLives() {
   }
   lines.push("");
   lines.push(sline);
+  if (vpairs.length) {
+    lines.push("いちばん行った会場：" + vpairs[0][0] + " " + vpairs[0][1] + "回");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

@@ -803,6 +803,21 @@ function histTopNumberText(list) {
   return "いちばんかけた番号：" + label + " " + counts[best] + "回";
 }
 
+function histTopWeekdayText(list) {
+  if (!list || !list.length) { return ""; }
+  var counts = [0, 0, 0, 0, 0, 0, 0], names = ["日", "月", "火", "水", "木", "金", "土"], i, wv, total = 0;
+  for (i = 0; i < list.length; i++) {
+    wv = histWeekdayOf(list[i].date);
+    if (wv >= 0) { counts[wv] = counts[wv] + 1; total = total + 1; }
+  }
+  if (!total) { return ""; }
+  var best = 0;
+  for (i = 1; i < 7; i++) {
+    if (counts[i] > counts[best]) { best = i; }
+  }
+  return "いちばんかけた曜日：" + names[best] + "曜 " + counts[best] + "回";
+}
+
 function copyHistory() {
   var msg = el("histCopyMsg");
   var list = loadHistory();
@@ -829,6 +844,8 @@ function copyHistory() {
   if (smLine) { lines.push(smLine); }
   var topLine = histTopNumberText(list);
   if (topLine) { lines.push(topLine); }
+  var topWdLine = histTopWeekdayText(list);
+  if (topWdLine) { lines.push(topWdLine); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

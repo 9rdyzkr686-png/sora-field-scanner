@@ -1387,6 +1387,17 @@ function copyStamps() {
       streakLine = "連続スタンプ：0日（最長 " + kBest + "日）";
     }
   }
+  /* (1104) 最頻月行：月別集計（856）と同じ mCounts/mOrder を再利用する。mOrder は新しい月順なので、厳密に大きい場合だけ更新すれば同数では新しい月が残る */
+  var topMonthLine = "";
+  if (mOrder.length > 0) {
+    var tmBest = mOrder[0];
+    var tmi2;
+    for (tmi2 = 1; tmi2 < mOrder.length; tmi2++) {
+      if (mCounts[mOrder[tmi2]] > mCounts[tmBest]) { tmBest = mOrder[tmi2]; }
+    }
+    var tmParts = tmBest.split("-");
+    topMonthLine = "いちばん押した月：" + parseInt(tmParts[0], 10) + "年" + parseInt(tmParts[1], 10) + "月 " + mCounts[tmBest] + "日";
+  }
   var text = "EKIMA-6 スタンプ（全" + lines.length + "日）\n" + lines.join("\n");
   if (mLines.length > 0) {
     text += "\n\n月別まとめ\n" + mLines.join("\n");
@@ -1402,6 +1413,9 @@ function copyStamps() {
   }
   if (streakLine !== "") {
     text += "\n\n" + streakLine;
+  }
+  if (topMonthLine !== "") {
+    text += "\n\n" + topMonthLine;
   }
   var ta = document.createElement("textarea");
   ta.value = text;
