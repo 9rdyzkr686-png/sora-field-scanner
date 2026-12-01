@@ -55,6 +55,8 @@ h2 { font-size:19px; color:#bfeaff; margin:16px 0 8px; border-left:6px solid #2e
 #memoText { width:100%; min-height:76px; background:#06283f; border:2px solid #2e7cb6; border-radius:12px; color:#dff3ff; font-size:17px; line-height:1.6; padding:12px; font-family:inherit; }
 #memoBtn { background:#2e7cb6; color:#fff; }
 #memoBtn:active { background:#1d5a86; }
+#memoCopyBtn { background:#2e7cb6; color:#fff; }
+#memoCopyBtn:active { background:#1d5a86; }
 #memoStatus { font-size:15px; color:#ffd9a0; min-height:20px; margin:4px 0; text-align:center; }
 .memoItem { background:#0a3a5c; border:2px solid #2e7cb6; border-radius:10px; padding:10px 12px; margin:0 0 8px; font-size:16px; line-height:1.6; overflow:hidden; white-space:pre-wrap; word-break:break-word; }
 .memoDate { font-size:14px; color:#9fd8ff; margin-bottom:4px; }
@@ -106,6 +108,7 @@ h2 { font-size:19px; color:#bfeaff; margin:16px 0 8px; border-left:6px solid #2e
 <textarea id="memoText" placeholder="今日の水槽の様子を書いておけます"></textarea>
 <button class="btn" id="memoBtn" type="button">メモを保存</button>
 <div id="memoStatus"></div>
+<button class="btn" id="memoCopyBtn" type="button">観察メモをコピー</button>
 <div id="memoList"></div>
 
 <h2>📖 生き物コレクション</h2>
@@ -529,6 +532,36 @@ el("memoBtn").onclick = function () {
   el("memoText").value = "";
   el("memoStatus").innerHTML = "メモを保存しました。";
   renderMemos();
+};
+el("memoCopyBtn").onclick = function () {
+  var arr = loadMemos();
+  if (arr.length === 0) {
+    el("memoStatus").innerHTML = "コピーできるメモがまだありません。";
+    return;
+  }
+  var lines = ["【AQUA-6 観察メモ】"];
+  var i;
+  for (i = 0; i < arr.length; i++) {
+    lines.push(arr[i].date + " " + arr[i].text);
+  }
+  var text = lines.join("\n");
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try { ta.setSelectionRange(0, text.length); } catch (e) {}
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+  if (ok) {
+    el("memoStatus").innerHTML = "観察メモをコピーしました（" + arr.length + "件）。";
+  } else {
+    el("memoStatus").innerHTML = "コピーできませんでした。";
+  }
 };
 renderMemos();
 </script>

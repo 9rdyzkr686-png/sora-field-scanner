@@ -160,7 +160,7 @@ function fetchWave() {
   var retry = document.getElementById('waveRetry');
   retry.style.display = 'none';
   body.innerHTML = '<div class="note">波の情報を取得しています…</div>';
-  var url = 'https://marine-api.open-meteo.com/v1/marine?latitude=35.6&longitude=139.8&current=wave_height,wave_period&timezone=Asia%2FTokyo';
+  var url = 'https://marine-api.open-meteo.com/v1/marine?latitude=35.6&longitude=139.8&current=wave_height,wave_period&daily=wave_height_max&forecast_days=2&timezone=Asia%2FTokyo';
   var xhr = new XMLHttpRequest();
   xhr.open('GET', url, true);
   xhr.timeout = 20000;
@@ -183,6 +183,19 @@ function fetchWave() {
     var html = '<div class="wavebig">波の高さ ' + h.toFixed(1) + ' m';
     if (p !== null) { html += ' ／ 周期 ' + p.toFixed(0) + ' 秒'; }
     html += '</div><div class="wavetime">' + label + '</div>';
+    if (d.daily && d.daily.time && d.daily.wave_height_max) {
+      var nowD = new Date();
+      var tmD = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate() + 1);
+      var tmStr = tmD.getFullYear() + '-' + pad2(tmD.getMonth() + 1) + '-' + pad2(tmD.getDate());
+      var di = -1;
+      for (var i = 0; i < d.daily.time.length; i++) {
+        if (d.daily.time[i] === tmStr) { di = i; break; }
+      }
+      if (di < 0 && d.daily.time.length > 1) { di = 1; }
+      if (di >= 0 && typeof d.daily.wave_height_max[di] === 'number') {
+        html += '<div class="wavetime" style="margin-top:8px;">明日（' + (tmD.getMonth() + 1) + '月' + tmD.getDate() + '日）の波の高さ（最大） ' + d.daily.wave_height_max[di].toFixed(1) + ' m</div>';
+      }
+    }
     body.innerHTML = html;
   };
   xhr.onerror = function () { waveFail(); };

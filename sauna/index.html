@@ -46,6 +46,7 @@ input[type="date"], input[type="text"] { width:100%; min-height:50px; font-size:
 .warn { color:#ffcf9e; font-weight:bold; }
 #totoStats { font-size:17px; color:#ffd9a8; margin:10px 0 4px 0; text-align:center; }
 #totoDays { font-size:16px; color:#ffd9a8; margin:2px 0 4px 0; text-align:center; }
+#totoYear { font-size:16px; color:#ffd9a8; margin:2px 0 4px 0; text-align:center; }
 .totoStrip { text-align:center; margin:10px 0 4px 0; }
 .totoDay { display:inline-block; width:12.8%; min-width:38px; margin:2px 0.4%; padding:6px 0; background:#241408; border:1px solid #6b4423; border-radius:8px; font-size:14px; line-height:1.35; color:#a98d6d; vertical-align:top; }
 .totoDay .mark { display:block; font-size:19px; color:#6b5540; }
@@ -84,6 +85,7 @@ footer { text-align:center; font-size:13px; color:#a98d6d; margin-top:20px; padd
 <button class="btn" id="totoBtn" onclick="quickTotonoi()">今日ととのった</button>
 <div id="totoStats">今月0回 ・ 通算0回 ・ 連続0日</div>
 <div id="totoDays">今月のととのい：0日（通算0日）</div>
+<div id="totoYear"></div>
 <div class="totoStrip" id="totoStrip"></div>
 <div id="totoWord"></div>
 </div>
@@ -379,6 +381,27 @@ function renderTotonoi() {
     }
   }
   document.getElementById("totoDays").innerHTML = "今月のととのい：" + monthDays + "日（通算" + totalDays + "日）";
+  var yearPrefix = today.substring(0, 4);
+  var lastYearPrefix = "" + (now.getFullYear() - 1);
+  var yearDays = 0;
+  var lastYearDays = 0;
+  for (dk in set) {
+    if (Object.prototype.hasOwnProperty.call(set, dk)) {
+      if (dk.indexOf(yearPrefix) === 0) { yearDays++; }
+      else if (dk.indexOf(lastYearPrefix) === 0) { lastYearDays++; }
+    }
+  }
+  var yearSets = 0;
+  var sv;
+  for (i = 0; i < arr.length; i++) {
+    if (arr[i].date && arr[i].date.indexOf(yearPrefix) === 0) {
+      sv = parseInt(arr[i].sets, 10);
+      if (!isNaN(sv)) { yearSets += sv; }
+    }
+  }
+  var yearLine = "今年のととのい：" + yearDays + "日 ・ 合計" + yearSets + "セット";
+  if (lastYearDays > 0) { yearLine += "（昨年は" + lastYearDays + "日）"; }
+  document.getElementById("totoYear").innerHTML = yearLine;
   var html = "";
   for (i = 13; i >= 0; i--) {
     d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);

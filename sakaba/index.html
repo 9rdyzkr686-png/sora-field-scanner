@@ -88,6 +88,7 @@ textarea {
 #kanpaiLine { font-size: 19px; color: #ffd9a0; min-height: 30px; margin: 12px 0 6px; line-height: 1.5; }
 #kanpaiStats { font-size: 15px; color: #c9a06a; }
 #kanpaiMonth { font-size: 15px; color: #c9a06a; margin-top: 4px; }
+#kanpaiMonthly { font-size: 15px; color: #c9a06a; margin-top: 4px; line-height: 1.6; }
 </style>
 </head>
 <body>
@@ -109,6 +110,7 @@ textarea {
   <div id="kanpaiLine">ボタンで乾杯の練習ができます</div>
   <div id="kanpaiStats">今日0回 ・ 通算0回</div>
   <div id="kanpaiMonth">今月 0回 ・ 自己ベスト 0回</div>
+  <div id="kanpaiMonthly"></div>
 </div>
 
 <div class="sectionTitle">■ お品書き（話題）</div>
@@ -392,11 +394,14 @@ function renderKanpai() {
   var monthTotal = 0;
   var best = 0;
   var bestKey = "";
+  var monthTotals = {};
   for (var k in o) {
     if (o.hasOwnProperty(k)) {
       var v = o[k] || 0;
       total += v;
       if (k.substring(0, 7) === monthPrefix) { monthTotal += v; }
+      var mk = k.substring(0, 7);
+      monthTotals[mk] = (monthTotals[mk] || 0) + v;
       if (v > best) { best = v; bestKey = k; }
     }
   }
@@ -409,6 +414,25 @@ function renderKanpai() {
       monthEl.innerHTML = "今月 " + monthTotal + "回 ・ 自己ベスト " + bestLabel;
     } else {
       monthEl.innerHTML = "今月 " + monthTotal + "回 ・ 自己ベスト 0回";
+    }
+  }
+  var monthlyEl = $("kanpaiMonthly");
+  if (monthlyEl) {
+    var mKeys = [];
+    for (var mk2 in monthTotals) {
+      if (monthTotals.hasOwnProperty(mk2)) { mKeys.push(mk2); }
+    }
+    mKeys.sort();
+    mKeys.reverse();
+    if (mKeys.length) {
+      var lines = ["月別まとめ"];
+      for (var i = 0; i < mKeys.length; i++) {
+        var mp = mKeys[i].split("-");
+        lines.push(parseInt(mp[0], 10) + "年" + parseInt(mp[1], 10) + "月 " + monthTotals[mKeys[i]] + "回");
+      }
+      monthlyEl.innerHTML = lines.join("<br>");
+    } else {
+      monthlyEl.innerHTML = "";
     }
   }
 }

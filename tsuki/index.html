@@ -113,6 +113,12 @@ footer { text-align:center; color:#7986cb; font-size:13px; padding:8px 12px 28px
 <div style="font-size:14px; color:#9fa8da; margin-top:10px;">数字は各日正午の月齢です。🌑は新月、🌕は満月の近い日（正午の月齢が新月0・満月約14.8から±0.6日以内の日）です。</div>
 </div>
 
+<div class="card">
+<h2>満月・新月の年間一覧</h2>
+<div id="yearList"></div>
+<div style="font-size:14px; color:#9fa8da; margin-top:10px;">今日から12ヶ月先までの満月と新月です（月カレンダーと同じく、各日の月齢で判定しています）。</div>
+</div>
+
 </div>
 <footer>TSUKI-6 月の観測所 ／ 月齢計算：新月基準 2000-01-06 18:14 UTC・朔望月 29.530588853日</footer>
 
@@ -376,9 +382,38 @@ function ageCalToday() {
   renderAgeCalendar();
 }
 
+function renderYearList() {
+  var now = new Date();
+  var half = SYNODIC / 2;
+  var week = ["日", "月", "火", "水", "木", "金", "土"];
+  var start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var end = new Date(now.getFullYear() + 1, now.getMonth(), now.getDate());
+  var html = "";
+  var d, startAge, endAge, kind, noonAge, trad, cls, mark, diffDays;
+  for (d = new Date(start.getTime()); d < end; d.setDate(d.getDate() + 1)) {
+    startAge = moonAge(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0));
+    endAge = startAge + 1;
+    kind = "";
+    if (startAge <= half && endAge >= half) kind = "🌕 満月";
+    if (endAge >= SYNODIC) kind = "🌑 新月";
+    if (!kind) continue;
+    noonAge = moonAge(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0));
+    trad = tradMoonFor(noonAge);
+    diffDays = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - start.getTime()) / 86400000);
+    cls = (diffDays === 0) ? "dayRow today" : "dayRow";
+    mark = (diffDays >= 0 && diffDays <= 7) ? "今週" : "";
+    html += '<div class="' + cls + '"><span class="d">' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + '（' + week[d.getDay()] + '）</span>' +
+      '<span class="a">' + kind + '</span>' +
+      '<span class="p">' + trad.name + '</span>' +
+      '<span class="mark">' + mark + '</span></div>';
+  }
+  document.getElementById("yearList").innerHTML = html;
+}
+
 renderTonight();
 renderCalendar();
 renderAgeCalendar();
+renderYearList();
 </script>
 </body>
 </html>

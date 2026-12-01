@@ -120,6 +120,9 @@ footer { text-align:center; font-size:12px; color:#a3805a; margin-top:16px; line
   <h2>🏆 品目ごとの最安値</h2>
   <div id="pfBest"></div>
   <h2>📋 記録の一覧</h2>
+  <input class="pfInput" id="pfSearch" type="text" placeholder="品目名・店名で検索">
+  <button class="pfSubBtn" id="pfSearchClear" type="button">検索をクリア</button>
+  <div class="pfStatus" id="pfSearchInfo"></div>
   <div id="pfList"></div>
   <button class="pfSubBtn" id="pfCopy" type="button">価格メモを全文コピー</button>
 </div>
@@ -554,6 +557,7 @@ el("voiceBtn").onclick = function () {
 };
 
 var PRICE_KEY = "market6_prices_v1";
+var pfQuery = "";
 
 function loadPrices() {
   try {
@@ -597,6 +601,8 @@ function renderPrices() {
   var best = el("pfBest");
   var box = el("pfList");
   var shopBox = el("pfShopSummary");
+  var info = el("pfSearchInfo");
+  if (info) { info.textContent = ""; }
   best.innerHTML = "";
   box.innerHTML = "";
   shopBox.innerHTML = "";
@@ -665,7 +671,15 @@ function renderPrices() {
     if (b.store) { row.appendChild(document.createTextNode("（" + b.store + "）")); }
     best.appendChild(row);
   }
+  var q = trimStr(pfQuery);
+  var shown = 0;
   for (i = 0; i < list.length; i++) {
+    if (q) {
+      var qn = list[i].name || "";
+      var qs = list[i].store || "";
+      if (qn.indexOf(q) === -1 && qs.indexOf(q) === -1) { continue; }
+    }
+    shown++;
     (function (idx) {
       var e = list[idx];
       var d = document.createElement("div");
@@ -692,6 +706,15 @@ function renderPrices() {
       box.appendChild(d);
     })(i);
   }
+  if (q) {
+    if (info) { info.textContent = "「" + q + "」の検索：" + shown + "件（全" + list.length + "件）"; }
+    if (shown === 0) {
+      var e3 = document.createElement("p");
+      e3.className = "empty";
+      e3.textContent = "「" + q + "」に合う記録はありません";
+      box.appendChild(e3);
+    }
+  }
 }
 
 function copyPrices() {
@@ -716,6 +739,12 @@ function copyPrices() {
 
 el("pfAdd").onclick = addPrice;
 el("pfCopy").onclick = copyPrices;
+el("pfSearch").oninput = function () { pfQuery = el("pfSearch").value; renderPrices(); };
+el("pfSearchClear").onclick = function () {
+  pfQuery = "";
+  el("pfSearch").value = "";
+  renderPrices();
+};
 renderPrices();
 
 buildStalls();

@@ -252,6 +252,13 @@
     min-height: 24px;
     margin-top: 6px;
   }
+  .sky-days {
+    font-size: 15px;
+    color: #ffe1a8;
+    line-height: 1.7;
+    min-height: 24px;
+    margin-top: 6px;
+  }
   .sky-status {
     font-size: 14px;
     color: #b09a76;
@@ -329,10 +336,11 @@
 
 <div class="sky-box">
   <h2>🌌 今夜の星空指数</h2>
-  <div style="font-size:14px;color:#9a8d76;">今夜20時〜24時の雲の量から、星の見えやすさを予想します（ふじみ野）。</div>
+  <div style="font-size:14px;color:#9a8d76;">今夜20時〜24時の雲の量から、星の見えやすさを予想します（ふじみ野）。明後日までの3日間予報も出ます。</div>
   <div class="sky-score" id="skyScore"></div>
   <div class="sky-comment" id="skyComment"></div>
   <div class="sky-moon" id="skyMoon"></div>
+  <div class="sky-days" id="skyDays"></div>
   <div class="sky-status" id="skyStatus">読み込み中…</div>
   <div class="btn-row" id="skyRetryRow" style="display:none;">
     <button class="btn-sub" id="skyRetryBtn">もう一度取得する</button>
@@ -756,6 +764,7 @@ renderMoonLine();
 function skyLoad() {
   var scoreEl = document.getElementById('skyScore');
   var commentEl = document.getElementById('skyComment');
+  var daysEl = document.getElementById('skyDays');
   var statusEl = document.getElementById('skyStatus');
   var noteEl = document.getElementById('skyNote');
   var retryRow = document.getElementById('skyRetryRow');
@@ -768,12 +777,13 @@ function skyLoad() {
     settled = true;
     scoreEl.innerHTML = '';
     commentEl.innerHTML = '';
+    daysEl.innerHTML = '';
     statusEl.innerHTML = '取得できませんでした';
     noteEl.innerHTML = '※雲量からの目安です';
     retryRow.style.display = 'block';
   }
 
-  var url = 'https://api.open-meteo.com/v1/forecast?latitude=35.8795&longitude=139.5197&hourly=cloud_cover&timezone=Asia%2FTokyo&forecast_days=2';
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=35.8795&longitude=139.5197&hourly=cloud_cover&timezone=Asia%2FTokyo&forecast_days=3';
   var xhr = new XMLHttpRequest();
   xhr.open('GET', url, true);
   xhr.timeout = 20000;
@@ -813,6 +823,38 @@ function skyLoad() {
     } else {
       commentEl.innerHTML = '雲が多そうです。今夜は焚き火を楽しみましょう。';
     }
+    function datePrefix(offset) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+      return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + 'T';
+    }
+    function idxFor(p) {
+      var s = 0;
+      var c = 0;
+      var j;
+      for (j = 0; j < data.hourly.time.length; j++) {
+        var tt = data.hourly.time[j];
+        if (tt.indexOf(p) === 0) {
+          var h2 = parseInt(tt.substring(11, 13), 10);
+          if (h2 >= 20 && h2 <= 23) {
+            var v = data.hourly.cloud_cover[j];
+            if (typeof v === 'number') { s += v; c++; }
+          }
+        }
+      }
+      if (c === 0) return -1;
+      var r = Math.round(100 - (s / c));
+      if (r < 0) r = 0;
+      if (r > 100) r = 100;
+      return r;
+    }
+    var dayLabels = ['今日', '明日', '明後日'];
+    var dayParts = [];
+    var k;
+    for (k = 0; k < 3; k++) {
+      var dv = (k === 0) ? idx : idxFor(datePrefix(k));
+      dayParts.push(dayLabels[k] + ' ' + (dv >= 0 ? dv : '―'));
+    }
+    daysEl.innerHTML = '3日間の星空指数（目安）：' + dayParts.join(' ／ ');
     var ft = new Date();
     statusEl.innerHTML = '今夜20時〜24時の平均雲量：約' + Math.round(avg) + '%';
     noteEl.innerHTML = '※雲量からの目安です（' + ft.getHours() + '時' + ('0' + ft.getMinutes()).slice(-2) + '分 取得）';

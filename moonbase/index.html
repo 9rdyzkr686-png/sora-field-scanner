@@ -67,6 +67,8 @@
   .evaInput { display:none; }
   #evaStatus { color:#b9b4a6; min-height:24px; margin:6px 0; }
   .evaCount { color:#f5f2e9; font-size:17px; margin:8px 0; }
+  .evaMonthly { color:#b9b4a6; font-size:14px; margin:4px 0 8px; line-height:1.8; }
+  .evaMonthly .mHead { color:#f0b64a; font-weight:bold; }
   .evaEntry .when { font-family:"Courier New",monospace; }
   .evaDel {
     display:inline-block; width:auto; min-height:48px; min-width:76px;
@@ -133,6 +135,7 @@
   <button type="button" id="evaCopyBtn">📋 ログをコピー</button>
   <div id="evaStatus"></div>
   <div class="evaCount" id="evaCount"></div>
+  <div class="evaMonthly" id="evaMonthly"></div>
   <div id="evaList"></div>
 </div>
 
@@ -394,8 +397,43 @@ function evaNow() {
     " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
 }
 
+function evaMonthOf(t) {
+  var parts = String(t).split(" ");
+  var d = parts[0].split("/");
+  if (d.length !== 3) return null;
+  var y = parseInt(d[0], 10);
+  var m = parseInt(d[1], 10);
+  if (isNaN(y) || isNaN(m) || m < 1 || m > 12) return null;
+  return { key: y + "-" + (m < 10 ? "0" + m : "" + m), label: y + "年" + m + "月" };
+}
+
+function evaMonthlyRender() {
+  var box = el("evaMonthly");
+  if (evaEntries.length === 0) { box.innerHTML = ""; return; }
+  var counts = {};
+  var labels = {};
+  var keys = [];
+  var unknown = 0;
+  var i, mo;
+  for (i = 0; i < evaEntries.length; i++) {
+    mo = evaMonthOf(evaEntries[i].t);
+    if (!mo) { unknown++; continue; }
+    if (!counts[mo.key]) { counts[mo.key] = 0; labels[mo.key] = mo.label; keys.push(mo.key); }
+    counts[mo.key]++;
+  }
+  keys.sort();
+  keys.reverse();
+  var html = '<span class="mHead">月別まとめ</span>';
+  for (i = 0; i < keys.length; i++) {
+    html += "<br>" + esc(labels[keys[i]]) + "：" + counts[keys[i]] + "回";
+  }
+  if (unknown > 0) html += "<br>日付不明：" + unknown + "回";
+  box.innerHTML = html;
+}
+
 function evaRender() {
   el("evaCount").innerHTML = "船外活動 " + evaEntries.length + " 回";
+  evaMonthlyRender();
   if (evaEntries.length === 0) {
     el("evaList").innerHTML = '<div class="note">まだ記録がありません。</div>';
     return;

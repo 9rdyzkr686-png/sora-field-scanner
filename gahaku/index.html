@@ -236,6 +236,29 @@
     color: #6e5c33;
     margin-top: 4px;
   }
+  .gal-copy-btn {
+    display: block;
+    width: 100%;
+    font-family: inherit;
+    font-size: 16px;
+    letter-spacing: 1px;
+    font-weight: bold;
+    color: #e8dcc3;
+    background: #2e2620;
+    border: 2px solid #6e5c33;
+    border-radius: 8px;
+    min-height: 48px;
+    padding: 10px;
+    margin-top: 10px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gal-copy-msg {
+    font-size: 13px;
+    color: #8d7c58;
+    margin-top: 6px;
+    min-height: 18px;
+  }
 </style>
 </head>
 <body>
@@ -302,6 +325,8 @@
 <div class="section" style="margin-top:26px;">
   <div class="section-label">画廊（保存した作品）</div>
   <div class="gallery" id="gallery"></div>
+  <button type="button" class="gal-copy-btn" id="galCopyBtn">画廊の一覧をコピー</button>
+  <div class="gal-copy-msg" id="galCopyMsg"></div>
   <div class="gal-note">絵は外部サービス（Pollinations）で表示しています。絵をタップすると、上の額縁に大きく表示します</div>
 </div>
 
@@ -480,6 +505,34 @@ function deleteWork(i) {
   saveGallery();
   renderGallery();
 }
+
+var galCopyBtn = document.getElementById("galCopyBtn");
+var galCopyMsg = document.getElementById("galCopyMsg");
+galCopyBtn.onclick = function () {
+  var i, lines = [];
+  if (galleryItems.length === 0) {
+    galCopyMsg.innerHTML = "まだ保存した作品がありません";
+    return;
+  }
+  lines.push("GAHAKU-6 画廊の作品一覧（" + galleryItems.length + "点）");
+  for (i = 0; i < galleryItems.length; i++) {
+    lines.push("・" + galleryItems[i].title + "（" + galleryItems[i].date + "）");
+  }
+  var text = lines.join("\n");
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.top = "0";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try { ta.setSelectionRange(0, text.length); } catch (e) {}
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  galCopyMsg.innerHTML = ok ? "一覧をコピーしました" : "コピーできませんでした";
+};
 
 renderGallery();
 </script>
