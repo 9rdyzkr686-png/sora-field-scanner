@@ -633,6 +633,41 @@ function copyLogs() {
     }
     lines.push("通算 " + ytotal + "件");
   }
+  /* 曜日別集計（renderLogWeekday と同じ集計：曜日ごとの日数とセット合計） */
+  var wnames = ["日", "月", "火", "水", "木", "金", "土"];
+  var wdays = [[], [], [], [], [], [], []];
+  var wseen = [{}, {}, {}, {}, {}, {}, {}];
+  var wsets = [0, 0, 0, 0, 0, 0, 0];
+  var wvalid = 0;
+  var wy, wmo, wd, wdt, wwd;
+  for (i = 0; i < arr.length; i++) {
+    it = arr[i];
+    if (!it.date || typeof it.date !== "string") { continue; }
+    if (it.date.length !== 10 || it.date.charAt(4) !== "-" || it.date.charAt(7) !== "-") { continue; }
+    wy = parseInt(it.date.substring(0, 4), 10);
+    wmo = parseInt(it.date.substring(5, 7), 10);
+    wd = parseInt(it.date.substring(8, 10), 10);
+    if (isNaN(wy) || isNaN(wmo) || isNaN(wd)) { continue; }
+    wdt = new Date(wy, wmo - 1, wd);
+    if (wdt.getFullYear() !== wy || wdt.getMonth() !== wmo - 1 || wdt.getDate() !== wd) { continue; }
+    wwd = wdt.getDay();
+    wvalid++;
+    if (!wseen[wwd][it.date]) {
+      wseen[wwd][it.date] = true;
+      wdays[wwd].push(it.date);
+    }
+    sv = parseInt(it.sets, 10);
+    if (!isNaN(sv)) { wsets[wwd] += sv; }
+  }
+  if (wvalid > 0) {
+    var wparts = [];
+    for (i = 0; i < 7; i++) {
+      wparts.push(wnames[i] + " " + wdays[i].length + "日（" + wsets[i] + "セット）");
+    }
+    lines.push("");
+    lines.push("【曜日別まとめ】");
+    lines.push("曜日別：" + wparts.join(" ・ "));
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

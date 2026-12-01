@@ -801,6 +801,32 @@ out.push(yr + '年：' + parts.join(' ・ ') + '（全' + r2.total + '回）');
 return out;
 }
 
+/* ---- おみくじ履歴コピー用の曜日別集計（画面の曜日別まとめと同じ数え方） ---- */
+function fortuneHistoryWeekdayLines(log) {
+var counts = [0, 0, 0, 0, 0, 0, 0];
+var valid = 0;
+for (var i = 0; i < log.length; i++) {
+if (!log[i] || typeof log[i].date !== 'string') { continue;}
+var parts = log[i].date.split('/');
+if (parts.length < 3) { continue;}
+var y = parseInt(parts[0], 10);
+var m = parseInt(parts[1], 10);
+var d = parseInt(parts[2], 10);
+if (isNaN(y) || isNaN(m) || isNaN(d)) { continue;}
+var dt = new Date(y, m - 1, d);
+if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue;}
+counts[dt.getDay()]++;
+valid++;
+}
+if (!valid) { return [];}
+var names = ['日', '月', '火', '水', '木', '金', '土'];
+var out = [];
+for (var j = 0; j < 7; j++) {
+out.push(names[j] + ' ' + counts[j] + '件');
+}
+return ['曜日別：' + out.join(' ・ ')];
+}
+
 /* ---- おみくじ履歴の全文コピー（検索で絞り込んでも常に全件） ---- */
 function copyFortuneHistory() {
 var st = document.getElementById('historyCopyStatus');
@@ -823,6 +849,10 @@ lines.push(monthLines[mi]);
 var yearLines = fortuneHistoryYearlyLines(log);
 for (var yi = 0; yi < yearLines.length; yi++) {
 lines.push(yearLines[yi]);
+}
+var weekdayLines = fortuneHistoryWeekdayLines(log);
+for (var wi = 0; wi < weekdayLines.length; wi++) {
+lines.push(weekdayLines[wi]);
 }
 var text = lines.join('\n');
 var ta = document.createElement('textarea');

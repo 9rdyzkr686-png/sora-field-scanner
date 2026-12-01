@@ -690,11 +690,8 @@ function renderWeekdaySummary(a) {
 /* (718) サマリー行：履歴全体の件数と、解釈できる日付の中での最新・最古の購入日を表示する純表示処理。
    日付の検証は曜日別まとめと同じ流儀（split で数値化し、new Date(年, 月-1, 日) で構築した日付と照合）。
    解釈できないエントリは最新・最古の判定から除外する（件数には含める）。年がまたぐ場合は両方に年を付ける。 */
-function renderRangeSummary(a) {
-  var box = el('histRange');
-  if (!box) { return; }
-  box.innerHTML = '';
-  if (a.length === 0) { return; }
+function rangeSummaryText(a) {
+  if (a.length === 0) { return ''; }
   var minV = -1, maxV = -1, i;
   for (i = 0; i < a.length; i++) {
     if (!a[i].date) { continue; }
@@ -717,6 +714,14 @@ function renderRangeSummary(a) {
     var minLabel = (cross ? minY + '年' : '') + minM + '月' + minD + '日';
     text += ' ・ 最新 ' + maxLabel + ' ・ 最古 ' + minLabel;
   }
+  return text;
+}
+function renderRangeSummary(a) {
+  var box = el('histRange');
+  if (!box) { return; }
+  box.innerHTML = '';
+  var text = rangeSummaryText(a);
+  if (!text) { return; }
   var row = document.createElement('div');
   row.appendChild(document.createTextNode(text));
   box.appendChild(row);
@@ -845,6 +850,9 @@ function copyHistory() {
     for (i = 0; i < 7; i++) { wParts.push(wLabels[i] + ' ' + wData.counts[i] + '件'); }
     lines.push('曜日別：' + wParts.join(' ・ '));
   }
+  /* (909) コピー末尾にサマリー行を追加：画面のサマリー行（#histRange）と同じ共通計算（全件ベース）を使う */
+  var rText = rangeSummaryText(a);
+  if (rText) { lines.push(rText); }
   var ta = document.createElement('textarea');
   ta.value = lines.join('\n');
   ta.style.position = 'absolute';

@@ -1418,6 +1418,29 @@ text += yy + "年" + mm + "月" + dd + "日\n";
 text += ds + "\n";
 }
 }
+var mcounts = {};
+for (var j = 0; j < dates.length; j++) {
+var mds = dates[j];
+if (typeof mds === "string" && mds.length >= 7 && mds.charAt(4) === "-") {
+var mkey = mds.substring(0, 7);
+mcounts[mkey] = (mcounts[mkey] || 0) + 1;
+}
+}
+var mkeys = [];
+for (var mk in mcounts) {
+if (mcounts.hasOwnProperty(mk)) { mkeys.push(mk); }
+}
+mkeys.sort();
+mkeys.reverse();
+if (mkeys.length > 0) {
+var mparts = [];
+for (var q = 0; q < mkeys.length; q++) {
+var myy = mkeys[q].substring(0, 4);
+var mmm = parseInt(mkeys[q].substring(5, 7), 10);
+mparts.push(myy + "年" + mmm + "月 " + mcounts[mkeys[q]] + "日");
+}
+text += "\n月別：" + mparts.join(" ・ ");
+}
 var ta = document.createElement("textarea");
 ta.value = text;
 ta.style.position = "absolute";

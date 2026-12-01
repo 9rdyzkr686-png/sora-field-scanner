@@ -726,8 +726,8 @@ function storyWeekdayOf(dstr) {
   if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { return -1; }
   return dt.getDay();
 }
-function renderStoryWeekday(list) {
-  var box = el("storyWeekday");
+function storyWeekdayText(list) {
+  if (!list.length) { return ""; }
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var total = 0;
   var i, w;
@@ -735,17 +735,23 @@ function renderStoryWeekday(list) {
     w = storyWeekdayOf(list[i].date);
     if (w >= 0) { counts[w]++; total++; }
   }
-  if (!list.length || total === 0) {
-    box.style.display = "none";
-    box.textContent = "";
-    return;
-  }
+  if (total === 0) { return ""; }
   var out = [];
   for (i = 0; i < 7; i++) {
     out.push(WEEKDAY_NAMES[i] + " " + counts[i] + "編");
   }
+  return "曜日別：" + out.join(" ・ ");
+}
+function renderStoryWeekday(list) {
+  var box = el("storyWeekday");
+  var text = storyWeekdayText(list);
+  if (!text) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
   box.style.display = "block";
-  box.textContent = "曜日別：" + out.join(" ・ ");
+  box.textContent = text;
 }
 function renderStoryChars(list) {
   var box = el("storyChars");
@@ -960,6 +966,8 @@ function copyStoryText(entry) {
   if (monthly) { full += "\n\n" + monthly; }
   var yearly = storyYearlyText(allStories);
   if (yearly) { full += "\n\n" + yearly; }
+  var weekday = storyWeekdayText(allStories);
+  if (weekday) { full += "\n\n" + weekday; }
   var ta = document.createElement("textarea");
   ta.value = full;
   ta.style.position = "fixed";

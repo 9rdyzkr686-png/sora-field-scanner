@@ -553,13 +553,11 @@ function bfRenderYearly(list) {
   if (r.segs.length === 0) { return; }
   box.appendChild(document.createTextNode("年間：" + r.segs.join(" ・ ") + "（通算" + r.total + "回）"));
 }
-function bfRenderWeekday(list) {
-  var box = $("bfWeekday");
-  box.innerHTML = "";
-  if (!list || list.length === 0) { return; }
+function bfWeekdaySegs(list) {
   var names = ["日", "月", "火", "水", "木", "金", "土"];
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var valid = 0;
+  if (!list) { return []; }
   for (var i = 0; i < list.length; i++) {
     var ent = list[i];
     if (!ent || typeof ent.date !== "string") { continue; }
@@ -577,11 +575,19 @@ function bfRenderWeekday(list) {
     counts[dt.getDay()]++;
     valid++;
   }
-  if (valid === 0) { return; }
+  if (valid === 0) { return []; }
   var segs = [];
   for (var k = 0; k < 7; k++) {
     segs.push(names[k] + " " + counts[k] + "回");
   }
+  return segs;
+}
+function bfRenderWeekday(list) {
+  var box = $("bfWeekday");
+  box.innerHTML = "";
+  if (!list || list.length === 0) { return; }
+  var segs = bfWeekdaySegs(list);
+  if (segs.length === 0) { return; }
   box.appendChild(document.createTextNode("曜日別：" + segs.join(" ・ ")));
 }
 function bfDateKeyOf(ent) {
@@ -646,6 +652,10 @@ function bfCopyHistory() {
   var yres = bfYearlySegs(list);
   if (yres.segs.length > 0) {
     lines.push("年間：" + yres.segs.join(" ・ ") + "（通算" + yres.total + "回）");
+  }
+  var wsegs = bfWeekdaySegs(list);
+  if (wsegs.length > 0) {
+    lines.push("曜日別：" + wsegs.join(" ・ "));
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

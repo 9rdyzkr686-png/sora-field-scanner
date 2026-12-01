@@ -954,6 +954,32 @@ function copyPrices() {
   }
   if (yUnknown > 0) { yTexts.push("日付不明 " + yUnknown + "件"); }
   if (yTexts.length > 0) { lines.push("年間：" + yTexts.join(" ・ ") + "（通算" + list.length + "件）"); }
+  var wNames = ["日", "月", "火", "水", "木", "金", "土"];
+  var wCounts = [0, 0, 0, 0, 0, 0, 0];
+  var wValid = 0;
+  var wi, wParts, wY, wMo, wD, wDate;
+  for (wi = 0; wi < list.length; wi++) {
+    wParts = (list[wi].date || "").split("/");
+    if (wParts.length >= 3) {
+      wY = parseInt(wParts[0], 10);
+      wMo = parseInt(wParts[1], 10);
+      wD = parseInt(wParts[2], 10);
+      if (!isNaN(wY) && !isNaN(wMo) && !isNaN(wD) && wY > 0 && wMo >= 1 && wMo <= 12 && wD >= 1 && wD <= 31) {
+        wDate = new Date(wY, wMo - 1, wD);
+        if (wDate.getFullYear() === wY && wDate.getMonth() === wMo - 1 && wDate.getDate() === wD) {
+          wCounts[wDate.getDay()]++;
+          wValid++;
+        }
+      }
+    }
+  }
+  if (wValid > 0) {
+    var wTexts = [];
+    for (wi = 0; wi < 7; wi++) {
+      wTexts.push(wNames[wi] + " " + wCounts[wi] + "件");
+    }
+    lines.push("曜日別：" + wTexts.join(" ・ "));
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

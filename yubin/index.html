@@ -736,6 +736,30 @@ function buildLettersCopyText() {
   if (yUnknown > 0) { yParts.push('日付不明 ' + yUnknown + '通'); }
   lines.push('');
   lines.push('年間（開封済み）：' + (yParts.length ? yParts.join(' ・ ') : '―') + '（通算' + opened.length + '通）');
+  // 曜日別集計も開封済みの手紙だけを数える（未開封・未到着は件数にも含めない）。
+  var wCounts = [0, 0, 0, 0, 0, 0, 0];
+  var wValid = 0;
+  for (var s = 0; s < opened.length; s++) {
+    var wp = String(opened[s].openDate).split('/');
+    if (wp.length < 3) { continue; }
+    var wy = parseInt(wp[0], 10);
+    var wm = parseInt(wp[1], 10);
+    var wd = parseInt(wp[2], 10);
+    if (isNaN(wy) || isNaN(wm) || isNaN(wd)) { continue; }
+    var wdt = new Date(wy, wm - 1, wd);
+    if (wdt.getFullYear() !== wy || wdt.getMonth() !== wm - 1 || wdt.getDate() !== wd) { continue; }
+    wCounts[wdt.getDay()]++;
+    wValid++;
+  }
+  if (wValid > 0) {
+    var wNames = ['日', '月', '火', '水', '木', '金', '土'];
+    var wParts = [];
+    for (var t = 0; t < 7; t++) {
+      wParts.push(wNames[t] + ' ' + wCounts[t] + '通');
+    }
+    lines.push('');
+    lines.push('曜日別（開封済み）：' + wParts.join(' ・ '));
+  }
   return lines.join('\n');
 }
 function copyOpenedLetters() {

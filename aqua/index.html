@@ -606,14 +606,8 @@ function memoWeekdayOf(dateStr) {
   if (dt.getFullYear() !== y || dt.getMonth() !== mi - 1 || dt.getDate() !== d) return null;
   return dt.getDay();
 }
-function renderMemoWeekday(arr) {
-  var box = el("memoWeekday");
-  if (!box) return;
-  if (!arr || arr.length === 0) {
-    box.innerHTML = "";
-    box.style.display = "none";
-    return;
-  }
+function memoWeekdayText(arr) {
+  if (!arr || arr.length === 0) return "";
   var WD = ["日", "月", "火", "水", "木", "金", "土"];
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var valid = 0;
@@ -625,16 +619,23 @@ function renderMemoWeekday(arr) {
       valid++;
     }
   }
-  if (valid === 0) {
-    box.innerHTML = "";
-    box.style.display = "none";
-    return;
-  }
+  if (valid === 0) return "";
   var parts = [];
   for (i = 0; i < 7; i++) {
     parts.push(WD[i] + " " + counts[i] + "件");
   }
-  box.innerHTML = esc("曜日別：" + parts.join(" ・ "));
+  return "曜日別：" + parts.join(" ・ ");
+}
+function renderMemoWeekday(arr) {
+  var box = el("memoWeekday");
+  if (!box) return;
+  var text = memoWeekdayText(arr);
+  if (!text) {
+    box.innerHTML = "";
+    box.style.display = "none";
+    return;
+  }
+  box.innerHTML = esc(text);
   box.style.display = "";
 }
 function memoDateKeyOf(dateStr) {
@@ -790,6 +791,11 @@ el("memoCopyBtn").onclick = function () {
   if (ytext) {
     if (!mtext) lines.push("");
     lines.push(ytext);
+  }
+  var wtext = memoWeekdayText(arr);
+  if (wtext) {
+    if (!mtext && !ytext) lines.push("");
+    lines.push(wtext);
   }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");

@@ -318,7 +318,7 @@ function copyAll() {
     lines.push(SPOTS[i].name + "（" + labels[st] + "）");
     counts[st]++;
   }
-  var text = "MEISHO-6 スポット一覧（全" + SPOTS.length + "件）\n" + lines.join("\n") + "\n行った " + counts[2] + "件 ・ 行きたい " + counts[1] + "件 ・ まだ " + counts[0] + "件";
+  var text = "MEISHO-6 スポット一覧（全" + SPOTS.length + "件）\n" + lines.join("\n") + "\n行った " + counts[2] + "件 ・ 行きたい " + counts[1] + "件 ・ まだ " + counts[0] + "件" + "\n行った率：" + Math.round(counts[2] * 100 / SPOTS.length) + "%";
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.style.position = "fixed";
