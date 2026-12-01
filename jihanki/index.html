@@ -112,6 +112,7 @@
   .hist-date { color:#8fa8d8; font-size:13px; }
   #histMonthly { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
   #histProducts { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
+  #histYearly { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
   .hist-month-title { font-size:14px; color:#8fa8d8; letter-spacing:1px; margin-top:4px; }
   #histClearBtn {
     display:block; width:100%; min-height:48px; margin-top:10px; padding:8px 12px;
@@ -217,6 +218,7 @@
     <div id="histSummary">まだ何も出ていません。</div>
     <div id="histMonthly"></div>
     <div id="histProducts"></div>
+    <div id="histYearly"></div>
     <div class="hist-search-row">
       <input id="histSearchInput" type="text" placeholder="商品名で検索">
       <button id="histSearchClear" type="button">消す</button>
@@ -602,6 +604,30 @@ function renderProductSummary(a) {
     box.appendChild(row);
   }
 }
+/* (576) 年間まとめ：履歴の日付（YYYY/MM/DD HH:MM）の先頭4文字を年として再計算する純表示処理。
+   月別集計と同じく、日付が解釈できないエントリは年別には数えない（通算は履歴全体の件数）。 */
+function renderYearlySummary(a) {
+  var box = el('histYearly');
+  if (!box) { return; }
+  box.innerHTML = '';
+  if (a.length === 0) { return; }
+  var years = {}, order = [], i, key;
+  for (i = 0; i < a.length; i++) {
+    if (!a[i].date || a[i].date.length < 4) { continue; }
+    key = a[i].date.substring(0, 4);
+    if (!/^[0-9][0-9][0-9][0-9]$/.test(key)) { continue; }
+    if (!years[key]) { years[key] = 0; order.push(key); }
+    years[key]++;
+  }
+  if (order.length === 0) { return; }
+  order.sort();
+  order.reverse();
+  var parts = [];
+  for (i = 0; i < order.length; i++) { parts.push(order[i] + '年 ' + years[order[i]] + '本'); }
+  var row = document.createElement('div');
+  row.appendChild(document.createTextNode('年間：' + parts.join(' ・ ') + '（通算' + a.length + '本）'));
+  box.appendChild(row);
+}
 function renderHistory() {
   var sum = el('histSummary'), list = el('histList');
   if (!sum || !list) { return; }
@@ -614,6 +640,7 @@ function renderHistory() {
     sum.appendChild(document.createTextNode('まだ何も出ていません。'));
     renderMonthlySummary(a);
     renderProductSummary(a);
+    renderYearlySummary(a);
     updateUsualBtn();
     return;
   }
@@ -630,6 +657,7 @@ function renderHistory() {
   sum.appendChild(document.createTextNode('一番人気：' + bestName + '（' + bestCount + '回）'));
   renderMonthlySummary(a);
     renderProductSummary(a);
+  renderYearlySummary(a);
   var filtered = [];
   for (i = 0; i < a.length; i++) {
     if (!histQuery || (a[i].name && a[i].name.indexOf(histQuery) >= 0)) { filtered.push(a[i]); }

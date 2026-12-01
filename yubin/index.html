@@ -399,6 +399,11 @@
   <h2>📊 月別まとめ</h2>
   <div id="monthWrap"></div>
 
+  <div id="yearSection" style="display:none;">
+  <h2>📊 年間まとめ</h2>
+  <div id="yearWrap"></div>
+  </div>
+
   <div class="notes">
     <div class="nh">ご利用の前に</div>
     ・手紙はこの端末の中だけに保管されます。サーバーへ送信されることはありません。<br>
@@ -768,6 +773,7 @@ function renderMonthly() {
   if (!wrap) { return; }
   if (!letters.length) {
     wrap.innerHTML = '<div class="empty">まだ月別の記録がありません。</div>';
+    renderYearly();
     return;
   }
   var counts = {};
@@ -793,6 +799,37 @@ function renderMonthly() {
     html += '</div>';
   }
   wrap.innerHTML = html;
+  renderYearly();
+}
+function renderYearly() {
+  var wrap = document.getElementById('yearWrap');
+  var sec = document.getElementById('yearSection');
+  if (!wrap) { return; }
+  if (!letters.length) {
+    wrap.innerHTML = '';
+    if (sec) { sec.style.display = 'none'; }
+    return;
+  }
+  if (sec) { sec.style.display = ''; }
+  var counts = {};
+  var years = [];
+  var unknown = 0;
+  for (var i = 0; i < letters.length; i++) {
+    var p = String(letters[i].openDate).split('/');
+    var y = parseInt(p[0], 10);
+    if (isNaN(y)) { unknown++; continue; }
+    if (!counts[y]) { counts[y] = 0; years.push(y); }
+    counts[y]++;
+  }
+  years.sort(function (a, b) { return b - a; });
+  var parts = [];
+  for (var j = 0; j < years.length; j++) {
+    parts.push(years[j] + '年 ' + counts[years[j]] + '通');
+  }
+  if (unknown > 0) { parts.push('日付不明 ' + unknown + '通'); }
+  var line = '年間：' + (parts.length ? parts.join(' ・ ') : '―');
+  line += '（通算' + letters.length + '通）';
+  wrap.innerHTML = '<div class="sched"><span class="sdate">' + esc(line) + '</span></div>';
 }
 function init() {
   loadLetters();

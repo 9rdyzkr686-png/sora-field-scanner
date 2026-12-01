@@ -75,6 +75,7 @@ letter-spacing: 1px;
 #ippinText { font-size: 16px; line-height: 1.6; margin-top: 6px;}
 #ippinMaster { font-size: 17px; line-height: 1.7; margin-top: 10px; color: #ffcf87;}
 #ippinHistory { font-size: 15px; line-height: 1.7; margin-top: 12px; color: #ffcf87;}
+#ippinMonthly { font-size: 15px; line-height: 1.7; margin-top: 8px; color: #ffcf87;}
 #ippinCopyMsg { font-size: 15px; line-height: 1.6; margin-top: 8px; color: #ffcf87;}
 .menuitem {
 border-bottom: 1px solid #4a2d16;
@@ -343,6 +344,7 @@ body.noren-kinari .portallink { color: #ecd9a8;}
 <p id="ippinText">考え中…</p>
 <p id="ippinMaster"></p>
 <div id="ippinHistory"></div>
+<div id="ippinMonthly"></div>
 <button type="button" class="orderbtn" id="ippinCopyBtn">一品の履歴をコピー</button>
 <p id="ippinCopyMsg"></p>
 </div>
@@ -629,6 +631,44 @@ var parts = a[i].date.split("-");
 html += (i === 0 && a[i].date === today ? "今日" : parts[1] + "/" + parts[2]) + "：" + a[i].name + "<br>";
 }
 el("ippinHistory").innerHTML = "【最近の一品】<br>" + html;
+renderIppinMonthly(a);
+}
+
+function renderIppinMonthly(a) {
+var box = el("ippinMonthly");
+if (!a.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+var counts = {};
+var order = [];
+var unknown = 0;
+for (var i = 0; i < a.length; i++) {
+var d = (a[i] && a[i].date) ? "" + a[i].date : "";
+var ok = false;
+if (d.length >= 7 && d.charAt(4) === "-") {
+var y = d.substring(0, 4);
+var mo = d.substring(5, 7);
+if (/^[0-9]+$/.test(y) && /^[0-9]+$/.test(mo)) {
+var mn = parseInt(mo, 10);
+if (mn >= 1 && mn <= 12) {
+var key = y + "-" + mo;
+if (!counts[key]) { counts[key] = 0; order.push(key); }
+counts[key]++;
+ok = true;
+}
+}
+}
+if (!ok) unknown++;
+}
+order.sort();
+order.reverse();
+var parts = [];
+for (var j = 0; j < order.length; j++) {
+var k = order[j];
+parts.push(k.substring(0, 4) + "年" + parseInt(k.substring(5, 7), 10) + "月 " + counts[k] + "品");
+}
+if (unknown > 0) parts.push("日付不明 " + unknown + "品");
+if (!parts.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+box.style.display = "";
+box.innerHTML = "月別：" + parts.join(" ・ ");
 }
 
 function loadIppinHistory() {

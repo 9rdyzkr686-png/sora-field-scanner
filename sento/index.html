@@ -270,6 +270,7 @@
     <div class="status" id="thanksReply"></div>
     <div class="status" id="thanksMonth"></div>
     <div class="status" id="thanksMonthly"></div>
+    <div class="status" id="thanksYearly"></div>
   </div>
 
   <!-- 今日の湯 -->
@@ -1173,7 +1174,7 @@ function renderThanksMonthly() {
     }
   }
   var box = el("thanksMonthly");
-  if (!keys.length) { box.textContent = ""; return; }
+  if (!keys.length) { box.textContent = ""; renderThanksYearly(); return; }
   keys.sort();
   keys.reverse();
   var parts = [];
@@ -1182,6 +1183,38 @@ function renderThanksMonthly() {
     parts.push(k.substring(0, 4) + "年" + parseInt(k.substring(5, 7), 10) + "月 " + counts[k] + "回");
   }
   box.textContent = "月別まとめ：" + parts.join(" ・ ") + "（月別は日付つきの記録分だけです。通算は上の回数を見てね）";
+  renderThanksYearly();
+}
+function thanksYearOf(dateStr) {
+  if (!dateStr || dateStr.length < 4) return "";
+  for (var i = 0; i < 4; i++) {
+    var c = dateStr.charAt(i);
+    if (c < "0" || c > "9") return "";
+  }
+  return dateStr.substring(0, 4);
+}
+function renderThanksYearly() {
+  var a = loadThanksLog();
+  var counts = {};
+  var keys = [];
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] && a[i].date) {
+      var y = thanksYearOf(a[i].date);
+      if (y) {
+        if (!counts[y]) { counts[y] = 0; keys.push(y); }
+        counts[y]++;
+      }
+    }
+  }
+  var box = el("thanksYearly");
+  if (!keys.length) { box.textContent = ""; return; }
+  keys.sort();
+  keys.reverse();
+  var parts = [];
+  for (var j = 0; j < keys.length; j++) {
+    parts.push(keys[j] + "年 " + counts[keys[j]] + "回");
+  }
+  box.textContent = "年間まとめ：" + parts.join(" ・ ") + "（年間は日付つきの記録分だけです。通算は上の回数を見てね）";
 }
 el("thanksBtn").onclick = function () {
   thanksTotal++;

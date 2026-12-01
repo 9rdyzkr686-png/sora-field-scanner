@@ -140,6 +140,12 @@ h1 {
   color: #7a6a45;
   margin-bottom: 10px;
 }
+#readTime {
+  text-align: center;
+  font-size: 14px;
+  color: #7a6a45;
+  margin: -6px 0 10px 0;
+}
 .chapter {
   border-top: 1px solid #d8cba3;
   padding-top: 12px;
@@ -294,6 +300,7 @@ h1 {
 <div class="book" id="bookArea">
   <p id="bookTitle"></p>
   <div id="bookGenre"></div>
+  <div id="readTime"></div>
   <div class="chBars" id="chBars"></div>
   <div id="chapters"></div>
   <div id="finLine"></div>
@@ -368,6 +375,7 @@ function render() {
   if (chapters.length === 0) {
     el("bookTitle").innerHTML = "";
     el("bookGenre").innerHTML = "";
+    el("readTime").innerHTML = "";
     el("chBars").innerHTML = "";
     wrap.innerHTML = '<p class="emptyNote">まだ物語はありません。<br>ジャンルを選んで「新しい物語をはじめる」を押してください。</p>';
     el("finLine").innerHTML = "";
@@ -377,6 +385,12 @@ function render() {
     var totalChars = 0;
     for (var c = 0; c < chapters.length; c++) { totalChars += chapters[c].length; }
     el("bookGenre").innerHTML = "ジャンル：" + esc(genre) + " ／ 全" + chapters.length + "章 ・ 合計" + totalChars + "文字";
+    if (totalChars > 0) {
+      var readMin = Math.ceil(totalChars / 400);
+      el("readTime").innerHTML = (readMin <= 1) ? "読了目安：約1分未満（400字／分で計算）" : ("読了目安：約" + readMin + "分（400字／分で計算）");
+    } else {
+      el("readTime").innerHTML = "";
+    }
     var maxChars = 0;
     for (var m = 0; m < chapters.length; m++) {
       if (chapters[m].length > maxChars) { maxChars = chapters[m].length; }

@@ -210,6 +210,7 @@
 </div>
 <p class="storySearchInfo" id="storySearchInfo"></p>
 <p class="storyMonthly" id="storyMonthly"></p>
+<p class="storyMonthly" id="storyYearly"></p>
 <div id="storyList"></div>
 <p class="storyEmpty" id="storyEmpty">まだ保存した物語はありません。「乗車する」で物語を作ってから保存できます。</p>
 
@@ -665,11 +666,46 @@ function renderStoryMonthly(list) {
   box.style.display = "block";
   box.textContent = "月別まとめ：" + out.join(" ・ ");
 }
+function renderStoryYearly(list) {
+  var box = el("storyYearly");
+  if (!list.length) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
+  var counts = {};
+  var years = [];
+  var unknown = 0;
+  var i, dstr, parts, y;
+  for (i = 0; i < list.length; i++) {
+    dstr = list[i].date || "";
+    parts = dstr.split(" ")[0].split("/");
+    y = 0;
+    if (parts.length >= 1) {
+      y = parseInt(parts[0], 10);
+    }
+    if (y > 0) {
+      if (!counts[y]) { counts[y] = 0; years.push(y); }
+      counts[y]++;
+    } else {
+      unknown++;
+    }
+  }
+  years.sort(function(a, b) { return b - a; });
+  var out = [];
+  for (i = 0; i < years.length; i++) {
+    out.push(years[i] + "年 " + counts[years[i]] + "作");
+  }
+  if (unknown > 0) { out.push("日付不明 " + unknown + "作"); }
+  box.style.display = "block";
+  box.textContent = "年間：" + out.join(" ・ ") + "（通算" + list.length + "作）";
+}
 function renderStories() {
   var list = loadStories();
   var box = el("storyList");
   box.innerHTML = "";
   renderStoryMonthly(list);
+  renderStoryYearly(list);
   el("storyEmpty").style.display = list.length ? "none" : "block";
   el("storySearchWrap").style.display = list.length ? "block" : "none";
   var q = storyQuery.replace(/^\s+|\s+$/g, "").toLowerCase();

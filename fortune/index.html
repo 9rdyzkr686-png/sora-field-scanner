@@ -117,6 +117,8 @@ footer { text-align:center; color:#9a86b8; font-size:13px; margin-top:26px;}
 <div class="hsearchrow"><input type="text" id="historySearchInput" placeholder="履歴を検索（ランク・コメント）" oninput="onHistorySearch()"><button class="hsearchclear" id="historySearchClearBtn" onclick="clearHistorySearch()">消去</button></div>
 <div id="historySearchCount"></div>
 <div id="historyList"></div>
+<button class="histclear" id="historyCopyBtn" onclick="copyFortuneHistory()">おみくじ履歴をコピー</button>
+<div class="status" id="historyCopyStatus"></div>
 <button class="histclear" id="historyClearBtn" onclick="clearHistory()">履歴を消す</button>
 </div>
 
@@ -553,6 +555,7 @@ renderHistory();
 function renderHistory() {
 var el = document.getElementById('historyList');
 var btn = document.getElementById('historyClearBtn');
+var copyBtn = document.getElementById('historyCopyBtn');
 var countEl = document.getElementById('historySearchCount');
 if (!el) { return;}
 var log = loadFortuneLog();
@@ -561,10 +564,12 @@ renderFortuneYearSummary(log);
 if (!log.length) {
 el.innerHTML = '<div class="hempty">まだ履歴がありません。おみくじを引くと、ここに残ります。</div>';
 if (btn) { btn.style.display = 'none';}
+if (copyBtn) { copyBtn.style.display = 'none';}
 if (countEl) { countEl.innerHTML = '';}
 return;
 }
 if (btn) { btn.style.display = 'block';}
+if (copyBtn) { copyBtn.style.display = 'block';}
 var q = historySearchQuery;
 var html = '';
 var shown = 0;
@@ -590,6 +595,34 @@ el.innerHTML = '<div class="hempty">『' + escapeHtml(q) + '』に合う履歴�
 return;
 }
 el.innerHTML = html;
+}
+
+/* ---- おみくじ履歴の全文コピー（検索で絞り込んでも常に全件） ---- */
+function copyFortuneHistory() {
+var st = document.getElementById('historyCopyStatus');
+var log = loadFortuneLog();
+if (!log.length) {
+if (st) { st.innerHTML = 'まだ履歴がありません。';}
+return;
+}
+var lines = [];
+lines.push('FORTUNE-6 おみくじ履歴（' + log.length + '件）');
+for (var i = 0; i < log.length; i++) {
+var date = (log[i] && typeof log[i].date === 'string') ? log[i].date : '';
+var summary = (log[i] && typeof log[i].summary === 'string') ? log[i].summary : '';
+lines.push(date + ' ' + summary);
+}
+var text = lines.join('\n');
+var ta = document.createElement('textarea');
+ta.value = text;
+ta.style.position = 'absolute';
+ta.style.left = '-9999px';
+document.body.appendChild(ta);
+ta.select();
+var ok = false;
+try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+document.body.removeChild(ta);
+if (st) { st.innerHTML = ok ? 'おみくじ履歴をコピーしました（' + log.length + '件）。' : 'コピーできませんでした。';}
 }
 
 var histClearArmed = false;

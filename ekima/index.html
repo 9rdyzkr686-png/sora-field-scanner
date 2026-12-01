@@ -483,6 +483,8 @@
   <div class="msg" id="melodyMsg"></div>
   <div class="tt-dir">お気に入りの駅</div>
   <div id="favChips"></div>
+  <button class="btn btn-sub" id="btnCopyFavSt" type="button">お気に入り駅をコピー</button>
+  <div class="msg" id="favCopyMsg"></div>
 </div>
 
 <div class="tt-section">
@@ -1284,6 +1286,39 @@ function renderFavAll(){ renderFavStars(); renderFavChips(); }
 document.getElementById("btnFavStn1").addEventListener("click", function(){ favToggle(1, stnIdx); });
 document.getElementById("btnFavStn2").addEventListener("click", function(){ favToggle(2, stn2Idx); });
 renderFavAll();
+
+/* ==== (573) お気に入り駅のコピー ==== */
+function copyFavStations(){
+  var msgEl = document.getElementById("favCopyMsg");
+  var lines = [];
+  var i;
+  for (i = 0; i < STATIONS.length; i++){
+    if (favHas(favId(1, i)) && STATIONS[i].name) lines.push(STATIONS[i].name);
+  }
+  for (i = 0; i < STATIONS2.length; i++){
+    if (favHas(favId(2, i)) && STATIONS2[i].name) lines.push(STATIONS2[i].name);
+  }
+  if (lines.length === 0){
+    msgEl.textContent = "お気に入りの駅がまだありません";
+    return;
+  }
+  var text = "EKIMA-6 お気に入り駅（" + lines.length + "件）\n" + lines.join("\n");
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { ta.setSelectionRange(0, text.length); } catch(e){}
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch(e){}
+  document.body.removeChild(ta);
+  msgEl.textContent = ok
+    ? "お気に入り駅 " + lines.length + "件をコピーしました"
+    : "コピーできませんでした";
+}
+document.getElementById("btnCopyFavSt").addEventListener("click", copyFavStations);
 </script>
 </body>
 </html>
