@@ -723,6 +723,24 @@ function histMonthlyText(list) {
   return "月別まとめ：" + parts.join(" ／ ");
 }
 
+function histYearlyText(list) {
+  var counts = {}, order = [], unknown = 0, i, yk;
+  for (i = 0; i < list.length; i++) {
+    yk = histYearKey(list[i].date);
+    if (yk === null) { unknown = unknown + 1; continue; }
+    if (counts[yk] === undefined) { counts[yk] = 0; order.push(yk); }
+    counts[yk] = counts[yk] + 1;
+  }
+  if (!order.length && !unknown) { return ""; }
+  order.sort(function (a, b) { return b - a; });
+  var parts = [];
+  for (i = 0; i < order.length; i++) {
+    parts.push(order[i] + "年 " + counts[order[i]] + "件");
+  }
+  if (unknown) { parts.push("日付不明 " + unknown + "件"); }
+  return "年間まとめ：" + parts.join(" ・ ") + "（通算" + list.length + "件）";
+}
+
 function copyHistory() {
   var msg = el("histCopyMsg");
   var list = loadHistory();
@@ -741,6 +759,8 @@ function copyHistory() {
   if (bnLine) { lines.push(bnLine); }
   var monLine = histMonthlyText(list);
   if (monLine) { lines.push(monLine); }
+  var yrLine = histYearlyText(list);
+  if (yrLine) { lines.push(yrLine); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

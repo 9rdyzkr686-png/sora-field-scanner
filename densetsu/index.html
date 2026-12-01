@@ -1519,6 +1519,20 @@ function copyUnreadList() {
     cuFearParts.push("★" + cuFearLevels[cuJ] + " " + cuFearCounts[cuFearLevels[cuJ]] + "話");
   }
   lines.push("怖さ別（未読）：" + cuFearParts.join(" ・ "));
+  /* (898) カテゴリ別の集計行：未読の話だけを対象に、お気に入りコピーの内訳（804）と同じ集計（カテゴリは初出順） */
+  var cuCatNames = [];
+  var cuCatCounts = {};
+  for (i = 0; i < LEGENDS.length; i++) {
+    if (marksData.read.indexOf(i) >= 0) { continue; }
+    L = LEGENDS[i];
+    if (!cuCatCounts[L.cat]) { cuCatCounts[L.cat] = 0; cuCatNames.push(L.cat); }
+    cuCatCounts[L.cat]++;
+  }
+  var cuCatParts = [];
+  for (cuJ = 0; cuJ < cuCatNames.length; cuJ++) {
+    cuCatParts.push(cuCatNames[cuJ] + " " + cuCatCounts[cuCatNames[cuJ]] + "話");
+  }
+  lines.push("カテゴリ別（未読）：" + cuCatParts.join(" ・ "));
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

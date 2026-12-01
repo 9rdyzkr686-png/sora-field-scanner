@@ -1121,6 +1121,22 @@ function tbCopyThanks(){
       lines.push(ykeys[j] + "年：" + ycounts[ykeys[j]] + "件");
     }
   }
+  var wcounts = [0, 0, 0, 0, 0, 0, 0], wv, wany = false;
+  for (j = 0; j < tbThanks.length; j++){
+    wv = tbThanksDateKey(tbThanks[j].date);
+    if (wv){
+      wany = true;
+      wcounts[new Date(wv.y, wv.m - 1, wv.d).getDay()]++;
+    }
+  }
+  if (wany){
+    var wnames = ["日", "月", "火", "水", "木", "金", "土"], wparts = [];
+    for (j = 0; j < 7; j++){
+      wparts.push(wnames[j] + " " + wcounts[j] + "件");
+    }
+    lines.push("");
+    lines.push("曜日別：" + wparts.join(" ・ "));
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.setAttribute("readonly", "readonly");

@@ -1418,6 +1418,20 @@ function copyThanksAll() {
   for (var j = 0; j < items.length; j++) {
     lines.push(items[j].y + "年" + items[j].m + "月" + items[j].d + "日");
   }
+  var mcounts = {};
+  var mkeys = [];
+  for (var k = 0; k < items.length; k++) {
+    var ym = items[k].y + "-" + (items[k].m < 10 ? "0" + items[k].m : "" + items[k].m);
+    if (!mcounts[ym]) { mcounts[ym] = 0; mkeys.push(ym); }
+    mcounts[ym]++;
+  }
+  mkeys.sort();
+  mkeys.reverse();
+  var mparts = [];
+  for (var n = 0; n < mkeys.length; n++) {
+    mparts.push(mkeys[n].substring(0, 4) + "年" + parseInt(mkeys[n].substring(5, 7), 10) + "月 " + mcounts[mkeys[n]] + "回");
+  }
+  if (mparts.length) lines.push("月別まとめ（日付つき記録分）：" + mparts.join(" ・ "));
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

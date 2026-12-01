@@ -1264,9 +1264,35 @@ function copyStamps() {
     parts = mOrder[mi].split("-");
     mLines.push(parseInt(parts[0], 10) + "年" + parseInt(parts[1], 10) + "月：" + mCounts[mOrder[mi]] + "日");
   }
+  /* (903) 年間集計：日付文字列（YYYY-MM-DD）の年部分で集計し、新しい年順に並べる。検証は月別集計と同じ流儀 */
+  var yCounts = {};
+  var yOrder = [];
+  var yi2, yy, ym2, yd2, ydate;
+  for (yi2 = 0; yi2 < stamps.length; yi2++) {
+    parts = String(stamps[yi2]).split("-");
+    if (parts.length !== 3) { continue; }
+    yy = parseInt(parts[0], 10);
+    ym2 = parseInt(parts[1], 10);
+    yd2 = parseInt(parts[2], 10);
+    if (isNaN(yy) || isNaN(ym2) || isNaN(yd2)) { continue; }
+    ydate = new Date(yy, ym2 - 1, yd2);
+    if (ydate.getFullYear() !== yy || ydate.getMonth() !== ym2 - 1 || ydate.getDate() !== yd2) { continue; }
+    if (!yCounts[yy]) { yCounts[yy] = 0; yOrder.push(yy); }
+    yCounts[yy]++;
+  }
+  yOrder.sort(function (a, b) { return b - a; });
+  var yParts = [];
+  var yTotal = 0;
+  for (yi2 = 0; yi2 < yOrder.length; yi2++) {
+    yParts.push(yOrder[yi2] + "年 " + yCounts[yOrder[yi2]] + "日");
+    yTotal += yCounts[yOrder[yi2]];
+  }
   var text = "EKIMA-6 スタンプ（全" + lines.length + "日）\n" + lines.join("\n");
   if (mLines.length > 0) {
     text += "\n\n月別まとめ\n" + mLines.join("\n");
+  }
+  if (yParts.length > 0) {
+    text += "\n\n年間：" + yParts.join(" ・ ") + "（通算" + yTotal + "日）";
   }
   var ta = document.createElement("textarea");
   ta.value = text;

@@ -1197,11 +1197,8 @@ function renderMyTickets() {
   }
 }
 
-/* (570) マイ切符の月別まとめ：発行日（「YYYY年M月D日」形式の文字列）の年月ごとに枚数を数え、新しい月から表示 */
-function renderCtMonthly(list) {
-  var box = el("ctMonthly");
-  if (!box) { return; }
-  if (!list.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+/* (901) マイ切符の月別集計の共通処理：画面表示（570）とコピー文（901）で同じ数字になるよう、集計だけを切り出した共通処理 */
+function ctMonthlyParts(list) {
   var months = {};
   var order = [];
   var unknown = 0;
@@ -1223,7 +1220,15 @@ function renderCtMonthly(list) {
     parts.push(months[order[i]].label + " " + months[order[i]].count + "枚");
   }
   if (unknown > 0) { parts.push("日付不明 " + unknown + "枚"); }
-  box.innerHTML = "月別：" + parts.join(" ・ ");
+  return parts;
+}
+
+/* (570) マイ切符の月別まとめ：発行日（「YYYY年M月D日」形式の文字列）の年月ごとに枚数を数え、新しい月から表示 */
+function renderCtMonthly(list) {
+  var box = el("ctMonthly");
+  if (!box) { return; }
+  if (!list.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+  box.innerHTML = "月別：" + ctMonthlyParts(list).join(" ・ ");
   box.style.display = "block";
 }
 
@@ -1298,6 +1303,9 @@ function copyMyTicket(idx) {
   var text = "【時間旅行の切符】\n" +
     "出発：" + t.from + " → 行き先：" + t.to + "\n" +
     "年代：" + t.era + " ／ 発行日：" + t.date + " ／ 番号：" + t.no;
+  /* (901) コピー文の末尾に、月別まとめ（570）と同じ数字の集計行を追加（全マイ切符が対象） */
+  var mparts = ctMonthlyParts(list);
+  if (mparts.length) { text += "\n月別：" + mparts.join(" ・ "); }
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.setAttribute("readonly", "readonly");

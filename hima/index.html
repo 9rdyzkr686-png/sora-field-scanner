@@ -429,6 +429,7 @@
 <div class="card">
   <h2>■ 保存した川柳</h2>
   <div class="stat" id="srFavMonthly" style="display:none"></div>
+  <div class="stat" id="srFavYearly" style="display:none"></div>
   <div id="srFavList"></div>
   <button id="srFavCopyBtn" type="button">お気に入りをコピー</button>
   <div class="stat" id="srFavCopyStatus"></div>
@@ -2278,11 +2279,35 @@ function renderSrFavMonthly(list) {
   box.innerHTML = '月別：' + parts.join(' ・ ') + '（通算' + list.length + '句）';
   box.style.display = '';
 }
+/* (897) 川柳お気に入りの年間まとめ */
+function renderSrFavYearly(list) {
+  var box = el('srFavYearly');
+  if (!box) { return; }
+  if (!list || list.length === 0) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  var counts = {}, keys = [], unknown = 0, i, p, y, m;
+  for (i = 0; i < list.length; i++) {
+    p = String((list[i] && list[i].date) || '').split('/');
+    y = parseInt(p[0], 10); m = parseInt(p[1], 10);
+    if (p.length >= 2 && !isNaN(y) && !isNaN(m) && m >= 1 && m <= 12) {
+      if (!counts[y]) { counts[y] = 0; keys.push(y); }
+      counts[y]++;
+    } else { unknown++; }
+  }
+  keys.sort(function (x, y2) { return y2 - x; });
+  var parts = [];
+  for (i = 0; i < keys.length; i++) {
+    parts.push(keys[i] + '年 ' + counts[keys[i]] + '句');
+  }
+  if (unknown > 0) { parts.push('日付不明 ' + unknown + '句'); }
+  box.innerHTML = '年間：' + parts.join(' ・ ') + '（通算' + list.length + '句）';
+  box.style.display = '';
+}
 function srFavRender() {
   var box = el('srFavList');
   box.innerHTML = '';
   var list = srFavLoad();
   renderSrFavMonthly(list);
+  renderSrFavYearly(list);
   if (!list.length) {
     var d = document.createElement('div');
     d.className = 'stat';

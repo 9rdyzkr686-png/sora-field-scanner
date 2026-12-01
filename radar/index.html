@@ -1268,6 +1268,34 @@ function copyObsLog() {
     }
     lines.push("月別まとめ：" + mparts.join("　"));
   }
+  /* (896) コピー末尾に年間まとめを追加。数え方・並び・書式は画面の
+     renderObsYearly と同じ（年キーの降順、「○年 ○件」を「 ・ 」で連結し
+     「（通算○件）」を付ける。年の取れないエントリは通算にも含めない）。
+     検索で絞っても全件ベース。年が1つも取れない場合は行を付けない。 */
+  var years = [], yk, yfound, ytotal = 0;
+  for (j = 0; j < obsLog.length; j++) {
+    yk = (obsLog[j].date || "").substring(0, 4);
+    if (!/^[0-9][0-9][0-9][0-9]$/.test(yk)) continue;
+    ytotal++;
+    yfound = -1;
+    for (k = 0; k < years.length; k++) {
+      if (years[k].key === yk) { yfound = k; break; }
+    }
+    if (yfound >= 0) { years[yfound].count++; }
+    else { years.push({ key: yk, count: 1 }); }
+  }
+  if (years.length > 0) {
+    years.sort(function (a, b) {
+      if (a.key < b.key) return 1;
+      if (a.key > b.key) return -1;
+      return 0;
+    });
+    var yparts = [];
+    for (j = 0; j < years.length; j++) {
+      yparts.push(years[j].key + "年 " + years[j].count + "件");
+    }
+    lines.push("年間：" + yparts.join(" ・ ") + "（通算" + ytotal + "件）");
+  }
   var txt = lines.join("\n");
   var ok = false;
   try {
