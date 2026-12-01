@@ -1025,6 +1025,21 @@ function copyPrices() {
     var kAvg = Math.round(kTotal / kCount);
     lines.push("金額：合計 " + kTotal + "円 ・ 平均 " + kAvg + "円 ・ 最安「" + kMin.name + "」" + kMin.price + "円 ・ 最高「" + kMax.name + "」" + kMax.price + "円");
   }
+  var tOrder = [];
+  var tMap = {};
+  var ti2, tName;
+  for (ti2 = 0; ti2 < list.length; ti2++) {
+    tName = list[ti2].store ? list[ti2].store : "店名なし";
+    if (!tMap[tName]) { tMap[tName] = 0; tOrder.push(tName); }
+    tMap[tName]++;
+  }
+  var tBest = null;
+  for (ti2 = 0; ti2 < tOrder.length; ti2++) {
+    if (tBest === null || tMap[tOrder[ti2]] > tMap[tBest]) { tBest = tOrder[ti2]; }
+  }
+  if (tBest !== null) {
+    lines.push("いちばん記録した店：" + tBest + " " + tMap[tBest] + "件");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

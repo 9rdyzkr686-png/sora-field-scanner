@@ -506,6 +506,28 @@ function favSectionText(a) {
   return "セクション別：" + parts.join(" ・ ");
 }
 
+function favTopSectionText(a) {
+  if (!a || a.length === 0) return "";
+  var counts = {};
+  var order = [];
+  for (var i = 0; i < a.length; i++) {
+    var s = a[i] && a[i].section ? String(a[i].section) : "";
+    if (s === "") s = "不明";
+    if (!counts[s]) { counts[s] = 0; order.push(s); }
+    counts[s]++;
+  }
+  var items = [];
+  for (var j = 0; j < order.length; j++) {
+    items.push({ name: order[j], count: counts[order[j]], idx: j });
+  }
+  items.sort(function (x, y) {
+    if (y.count !== x.count) return y.count - x.count;
+    return x.idx - y.idx;
+  });
+  if (items.length === 0) return "";
+  return "いちばん多いセクション：" + items[0].name + " " + items[0].count + "件";
+}
+
 function renderFavSectionSum(a) {
   var el = document.getElementById("favSectionSum");
   if (!el) return;
@@ -602,6 +624,8 @@ function copyFavs() {
   if (weekday) lines.push(weekday);
   var chars = favCharsText(a);
   if (chars) lines.push(chars);
+  var topSection = favTopSectionText(a);
+  if (topSection) lines.push(topSection);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";

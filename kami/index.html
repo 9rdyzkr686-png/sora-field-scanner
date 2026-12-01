@@ -930,6 +930,13 @@ function buildVisitsCopyText() {
       lines.push('連続参拝：' + stCur + '日（最長 ' + stLongest + '日）');
     }
   }
+  if (wdTotal > 0) {
+    var topWd = 0;
+    for (i = 1; i < 7; i++) {
+      if (wdCounts[i] > wdCounts[topWd]) topWd = i;
+    }
+    lines.push('いちばん参拝した曜日：' + wdNames[topWd] + '曜 ' + wdCounts[topWd] + '日');
+  }
   return lines.join('\n');
 }
 visitCopyBtn.onclick = function () {

@@ -798,6 +798,24 @@ function dreamSummaryText(arr) {
   return text;
 }
 
+function dreamTopMoodText(arr) {
+  if (!arr || arr.length === 0) { return ""; }
+  var counts = {};
+  var order = [];
+  for (var i = 0; i < arr.length; i++) {
+    var mood = arr[i].mood || "";
+    if (!mood) { continue; }
+    if (!counts[mood]) { counts[mood] = 0; order.push(mood); }
+    counts[mood] = counts[mood] + 1;
+  }
+  if (order.length === 0) { return ""; }
+  var best = order[0];
+  for (var j = 1; j < order.length; j++) {
+    if (counts[order[j]] > counts[best]) { best = order[j]; }
+  }
+  return "いちばん多い気分：" + best + " " + counts[best] + "件";
+}
+
 var dreamSearchQuery = "";
 
 function dreamMatches(entry, q) {
@@ -956,6 +974,10 @@ document.getElementById("dreamCopyBtn").onclick = function () {
   var summary = dreamSummaryText(arr);
   if (summary) {
     out.push(summary);
+  }
+  var topMood = dreamTopMoodText(arr);
+  if (topMood) {
+    out.push(topMood);
   }
   var ta = document.createElement("textarea");
   ta.value = out.join("\n\n");

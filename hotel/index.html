@@ -631,6 +631,26 @@ function bfRenderSummary(list) {
   if (!list || list.length === 0) { return; }
   box.appendChild(document.createTextNode(bfSummaryText(list)));
 }
+function bfTopItemText(list) {
+  if (!list || list.length === 0) { return ""; }
+  var counts = {};
+  var order = [];
+  for (var i = 0; i < list.length; i++) {
+    var items = list[i].items || [];
+    for (var j = 0; j < items.length; j++) {
+      if (!items[j]) { continue; }
+      if (!counts[items[j]]) { counts[items[j]] = 0; order.push(items[j]); }
+      counts[items[j]] = counts[items[j]] + 1;
+    }
+  }
+  var bestName = "";
+  var bestCount = 0;
+  for (var k = 0; k < order.length; k++) {
+    if (counts[order[k]] > bestCount) { bestCount = counts[order[k]]; bestName = order[k]; }
+  }
+  if (!bestName) { return ""; }
+  return "いちばん出た一品：" + bestName + " " + bestCount + "回";
+}
 function bfCopyHistory() {
   var list = bfLoad();
   if (list.length === 0) {
@@ -668,6 +688,10 @@ function bfCopyHistory() {
   var cparts = bfCatParts(list);
   if (cparts.length > 0) {
     lines.push("カテゴリ別・よく出た一品：" + cparts.join(" ・ "));
+  }
+  var topLine = bfTopItemText(list);
+  if (topLine) {
+    lines.push(topLine);
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

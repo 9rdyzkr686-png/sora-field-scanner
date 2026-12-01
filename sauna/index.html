@@ -524,6 +524,33 @@ function renderLogChars(arr) {
   box.innerHTML = logCharsText(arr);
 }
 
+function logTopSetsText(arr) {
+  if (!arr || arr.length === 0) { return ""; }
+  var counts = {};
+  var i, it, sv;
+  for (i = 0; i < arr.length; i++) {
+    it = arr[i];
+    sv = parseInt(it.sets, 10);
+    if (isNaN(sv)) { continue; }
+    if (!counts[sv]) { counts[sv] = 0; }
+    counts[sv]++;
+  }
+  var bestSets = -1;
+  var bestCount = 0;
+  var key;
+  for (key in counts) {
+    if (Object.prototype.hasOwnProperty.call(counts, key)) {
+      sv = parseInt(key, 10);
+      if (counts[key] > bestCount || (counts[key] === bestCount && (bestSets === -1 || sv < bestSets))) {
+        bestCount = counts[key];
+        bestSets = sv;
+      }
+    }
+  }
+  if (bestSets === -1) { return ""; }
+  return "いちばん多いセット数：" + bestSets + "セット " + bestCount + "回";
+}
+
 function renderLogs() {
   var arr = loadLogs();
   document.getElementById("totalLine").innerHTML = "通算" + arr.length + "回";
@@ -689,6 +716,13 @@ function copyLogs() {
     lines.push("");
     lines.push("【文字数】");
     lines.push(charsText);
+  }
+  /* 最頻セット数 */
+  var topSetsText = logTopSetsText(arr);
+  if (topSetsText !== "") {
+    lines.push("");
+    lines.push("【セット数】");
+    lines.push(topSetsText);
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

@@ -676,7 +676,7 @@ function renderSummary() {
   el.style.display = "block";
 }
 
-function subjectSegs() {
+function subjectItems() {
   var counts = {};
   var order = [];
   var i, t, pos, subj;
@@ -696,11 +696,23 @@ function subjectSegs() {
     if (b.n !== a.n) { return b.n - a.n; }
     return a.idx - b.idx;
   });
+  return items;
+}
+
+function subjectSegs() {
+  var items = subjectItems();
   var out = [];
+  var i;
   for (i = 0; i < items.length; i++) {
     out.push(items[i].name + " " + items[i].n + "点");
   }
   return out;
+}
+
+function topSubjectText() {
+  var items = subjectItems();
+  if (items.length === 0) { return ""; }
+  return "いちばん多い題材：" + items[0].name + " " + items[0].n + "点";
 }
 
 function renderSubject() {
@@ -814,6 +826,8 @@ galCopyBtn.onclick = function () {
   }
   lines.push(galSummaryText());
   lines.push("題材別：" + subjectSegs().join(" ・ "));
+  var topSubj = topSubjectText();
+  if (topSubj) { lines.push(topSubj); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

@@ -710,6 +710,34 @@ if (t === '') { return '';}
 return goodEsc(t);
 }
 
+function goodTopWeekdayText(arr) {
+var counts = [0, 0, 0, 0, 0, 0, 0];
+var seen = {};
+var total = 0;
+for (var i = 0; i < arr.length; i++) {
+var d = String(arr[i].date);
+if (seen[d]) { continue;}
+var p = d.split('-');
+if (p.length !== 3) { continue;}
+var y = parseInt(p[0], 10);
+var m = parseInt(p[1], 10);
+var day = parseInt(p[2], 10);
+if (isNaN(y) || isNaN(m) || isNaN(day)) { continue;}
+var dt = new Date(y, m - 1, day);
+if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) { continue;}
+seen[d] = true;
+counts[dt.getDay()]++;
+total++;
+}
+if (total === 0) { return '';}
+var names = ['日', '月', '火', '水', '木', '金', '土'];
+var best = 0;
+for (var j = 1; j < 7; j++) {
+if (counts[j] > counts[best]) { best = j;}
+}
+return 'いちばん記録した曜日：' + names[best] + '曜 ' + counts[best] + '日';
+}
+
 function goodStreakText(arr) {
 var seen = {};
 var days = [];
@@ -962,6 +990,8 @@ var chars = goodCharsText(arr);
 if (chars) { out.push(chars);}
 var streak = goodStreakText(arr);
 if (streak) { out.push(streak);}
+var topWeekday = goodTopWeekdayText(arr);
+if (topWeekday) { out.push(topWeekday);}
 var ta = document.createElement('textarea');
 ta.value = out.join(NL + NL);
 ta.style.position = 'fixed';
