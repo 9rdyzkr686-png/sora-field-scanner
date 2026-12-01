@@ -278,6 +278,7 @@
   <div class="status" id="dreamSearchInfo"></div>
   <div id="dreamList"></div>
   <div class="dreamMonthly" id="dreamMonthly"></div>
+  <div class="dreamMonthly" id="dreamYearly"></div>
   <button class="ghostbtn" id="dreamCopyBtn">夢日記を全文コピー</button>
 </div>
 
@@ -641,6 +642,36 @@ function renderDreamMonthly(arr) {
   }
 }
 
+function renderDreamYearly(arr) {
+  var box = document.getElementById("dreamYearly");
+  if (!box) { return; }
+  box.innerHTML = "";
+  if (!arr || arr.length === 0) { return; }
+  var counts = {};
+  var order = [];
+  var total = 0;
+  for (var i = 0; i < arr.length; i++) {
+    var p = String(arr[i].date || "").split("-");
+    if (p.length !== 3) { continue; }
+    if (!/^\d{4}$/.test(p[0])) { continue; }
+    var key = p[0];
+    if (!counts[key]) { counts[key] = 0; order.push(key); }
+    counts[key] = counts[key] + 1;
+    total = total + 1;
+  }
+  if (order.length === 0) { return; }
+  order.sort();
+  order.reverse();
+  var parts = [];
+  for (var j = 0; j < order.length; j++) {
+    parts.push(order[j] + "年 " + counts[order[j]] + "件");
+  }
+  var row = document.createElement("div");
+  row.className = "dreamMonthlyRow";
+  row.appendChild(document.createTextNode("年間：" + parts.join(" ・ ") + "（通算" + total + "件）"));
+  box.appendChild(row);
+}
+
 var dreamSearchQuery = "";
 
 function dreamMatches(entry, q) {
@@ -653,6 +684,7 @@ function dreamMatches(entry, q) {
 function renderDreams() {
   var arr = dreamLoad();
   renderDreamMonthly(arr);
+  renderDreamYearly(arr);
   var box = document.getElementById("dreamList");
   box.innerHTML = "";
   var info = document.getElementById("dreamSearchInfo");

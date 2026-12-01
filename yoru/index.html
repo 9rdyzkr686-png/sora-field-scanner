@@ -157,6 +157,7 @@ margin-top: 10px;
 }
 .goodEmpty { color: #8fa5d8; font-size: 15px; margin: 8px 0;}
 .goodMonthly { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
+.goodYearly { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
 .goodSearchInfo { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6; min-height: 20px;}
 .foot { color: #5f74a8; font-size: 12px; margin-top: 24px; text-align: center;}
 </style>
@@ -213,6 +214,7 @@ margin-top: 10px;
 <div class="goodSearchInfo" id="goodSearchInfo"></div>
 <div id="goodList"></div>
 <div id="goodMonthly"></div>
+<div id="goodYearly"></div>
 <button class="ghostBtn" id="btnGoodCopy">全文コピー</button>
 </div>
 
@@ -630,6 +632,30 @@ parts.push(parseInt(p[0], 10) + '年' + parseInt(p[1], 10) + '月 ' + counts[ord
 return '📅 月別まとめ：' + goodEsc(parts.join(' ・ '));
 }
 
+function goodYearlyHtml(arr) {
+var counts = {};
+var total = 0;
+for (var i = 0; i < arr.length; i++) {
+var d = String(arr[i].date);
+var y = d.substring(0, 4);
+if (!/^[0-9]{4}$/.test(y)) { continue;}
+if (!counts[y]) { counts[y] = 0;}
+counts[y]++;
+total++;
+}
+var years = [];
+for (var key in counts) {
+if (counts.hasOwnProperty(key)) { years.push(key);}
+}
+if (years.length === 0) { return '';}
+years.sort(function (a, b) { return parseInt(b, 10) - parseInt(a, 10);});
+var parts = [];
+for (var j = 0; j < years.length; j++) {
+parts.push(parseInt(years[j], 10) + '年 ' + counts[years[j]] + '日');
+}
+return '📅 年間まとめ：' + goodEsc(parts.join(' ・ ')) + '（通算' + total + '日）';
+}
+
 var goodQuery = '';
 
 function goodEntryMatches(e, q) {
@@ -648,10 +674,12 @@ var info = el('goodSearchInfo');
 if (arr.length === 0) {
 box.innerHTML = '<div class="goodEmpty">まだ記録がありません。</div>';
 el('goodMonthly').innerHTML = '';
+el('goodYearly').innerHTML = '';
 info.textContent = '';
 return;
 }
 el('goodMonthly').innerHTML = goodMonthlyHtml(arr);
+el('goodYearly').innerHTML = goodYearlyHtml(arr);
 var qRaw = goodQuery.replace(/^\s+|\s+$/g, '');
 var q = qRaw.toLowerCase();
 var disp = [];

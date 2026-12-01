@@ -37,6 +37,10 @@ ul.headlines a { display: block; padding: 12px 2px; min-height: 48px; }
 .fav-del { display: inline-block; min-height: 44px; padding: 6px 16px; margin: 0 0 8px 2px; font-size: 14px; font-weight: bold; background: #fff; color: #555; border: 1px solid #999; border-radius: 4px; cursor: pointer; }
 .fav-copy { display: block; width: 100%; min-height: 48px; font-size: 15px; font-weight: bold; background: #1a1a1a; color: #f4f1ea; border: none; border-radius: 4px; cursor: pointer; margin: 6px 0 8px; }
 .fav-copy:active { background: #444; }
+.fav-search { overflow: hidden; margin: 6px 0 4px; }
+.fav-search input { float: left; width: 72%; min-height: 48px; font-size: 17px; padding: 8px 10px; border: 1px solid #999; border-radius: 4px; background: #fff; color: #1a1a1a; }
+.fav-search button { float: right; width: 25%; min-height: 48px; font-size: 15px; font-weight: bold; background: #fff; color: #555; border: 1px solid #999; border-radius: 4px; cursor: pointer; }
+.fav-search button:active { background: #eee; }
 .footer { text-align: center; font-size: 12px; color: #777; margin-top: 18px; line-height: 1.7; }
 </style>
 </head>
@@ -65,6 +69,11 @@ ul.headlines a { display: block; padding: 12px 2px; min-height: 48px; }
   <h2>保存した見出し<span class="en">SAVED</span></h2>
   <div class="status" id="favMsg">見出しの「保存」ボタンで、気になる記事をここに残せます（この端末の中だけに保存されます）。</div>
   <div class="status" id="favMonthly" style="display:none"></div>
+  <div class="fav-search">
+    <input type="text" id="favSearchInput" placeholder="保存した見出しを検索">
+    <button id="favSearchClearBtn" type="button">消去</button>
+  </div>
+  <div class="status" id="favSearchInfo" style="display:none"></div>
   <ul class="headlines" id="favList"></ul>
   <button class="fav-copy" id="favCopyBtn">保存した見出しをコピー</button>
 </div>
@@ -325,22 +334,47 @@ function renderFavMonthly(a) {
   el.style.display = "";
 }
 
+var favQuery = "";
+
+function favMatches(it) {
+  if (!favQuery) return true;
+  var hay = ((it && it.title) ? String(it.title) : "") + "\n" + ((it && it.section) ? String(it.section) : "");
+  return hay.toLowerCase().indexOf(favQuery.toLowerCase()) >= 0;
+}
+
 function renderFavs() {
   var list = document.getElementById("favList");
   if (!list) return;
   var a = loadFavs();
   renderFavMonthly(a);
+  var info = document.getElementById("favSearchInfo");
   if (a.length === 0) {
+    if (info) { info.style.display = "none"; info.textContent = ""; }
     list.innerHTML = '<li class="empty-note">まだ保存した見出しはありません。</li>';
     return;
   }
+  var shown = 0;
   var html = "";
   for (var i = 0; i < a.length; i++) {
     var it = a[i];
+    if (!favMatches(it)) continue;
+    shown++;
     html += '<li><a href="' + escHtml(it.url) + '" target="_blank" rel="noopener">'
       + '<span class="h-title">' + escHtml(it.title) + '</span></a>'
       + '<span class="fav-meta">' + escHtml(it.section || "") + " ／ 保存日：" + escHtml(it.date || "") + '</span>'
       + '<button class="fav-del" data-i="' + i + '">削除</button></li>';
+  }
+  if (info) {
+    if (favQuery) {
+      info.textContent = "『" + favQuery + "』の検索：" + shown + "件（全" + a.length + "件中）";
+      info.style.display = "";
+    } else {
+      info.textContent = "";
+      info.style.display = "none";
+    }
+  }
+  if (shown === 0) {
+    html = '<li class="empty-note">『' + escHtml(favQuery) + '』に合う見出しはありませんでした。</li>';
   }
   list.innerHTML = html;
   var dels = list.getElementsByClassName("fav-del");
@@ -393,6 +427,21 @@ function init() {
   buildSections();
   document.getElementById("reloadAllBtn").onclick = fetchAll;
   document.getElementById("favCopyBtn").onclick = copyFavs;
+  var favSearchInput = document.getElementById("favSearchInput");
+  if (favSearchInput) {
+    favSearchInput.oninput = function () {
+      favQuery = String(favSearchInput.value).replace(/^\s+|\s+$/g, "");
+      renderFavs();
+    };
+  }
+  var favSearchClearBtn = document.getElementById("favSearchClearBtn");
+  if (favSearchClearBtn) {
+    favSearchClearBtn.onclick = function () {
+      if (favSearchInput) favSearchInput.value = "";
+      favQuery = "";
+      renderFavs();
+    };
+  }
   renderFavs();
   fetchAll();
 }

@@ -34,6 +34,10 @@ h1 { font-size:23px; color:#33603f; letter-spacing:1px; }
 .stateBtn.want { background:#fff3c4; border-color:#d9a441; color:#a8741a; }
 .stateBtn.went { background:#4a7c59; border-color:#33603f; color:#fff; }
 .noCard { text-align:center; color:#6b7a5e; padding:18px 0; }
+#searchRow { overflow:hidden; margin-top:4px; }
+#spotSearch { float:left; width:72%; min-height:48px; font-size:17px; padding:0 10px; border:2px solid #b9cfa8; border-radius:10px; font-family:inherit; background:#fff; color:#2f3a2a; }
+#spotSearchClear { float:right; width:25%; min-height:48px; font-size:16px; font-weight:bold; color:#33603f; background:#eef5e4; border:2px solid #4a7c59; border-radius:10px; cursor:pointer; font-family:inherit; }
+#searchInfo { font-size:14px; color:#6b7a5e; margin-top:6px; min-height:1.2em; }
 #copyWentBtn, #copyWantBtn { display:block; width:100%; min-height:48px; margin-top:10px; font-size:16px; font-weight:bold; border-radius:10px; border:2px solid #4a7c59; background:#eef5e4; color:#33603f; cursor:pointer; font-family:inherit; }
 #copyMsg, #copyWantMsg { font-size:14px; color:#6b7a5e; margin-top:6px; min-height:1.2em; }
 footer { margin-top:18px; font-size:14px; color:#6b7a5e; text-align:center; line-height:1.7; }
@@ -62,6 +66,11 @@ footer { margin-top:18px; font-size:14px; color:#6b7a5e; text-align:center; line
 <button type="button" class="fchip" id="f-want" onclick="setFilter('want')">行きたい</button>
 <button type="button" class="fchip" id="f-yet" onclick="setFilter('yet')">まだ</button>
 </div>
+<div id="searchRow">
+<input type="text" id="spotSearch" placeholder="スポット名で検索" oninput="onSearchInput()">
+<button type="button" id="spotSearchClear" onclick="clearSearch()" style="display:none">消去</button>
+</div>
+<div id="searchInfo"></div>
 <button type="button" id="copyWentBtn" onclick="copyWent()">📋 行った場所をコピー</button>
 <div id="copyMsg"></div>
 <button type="button" id="copyWantBtn" onclick="copyWant()">📋 行きたい場所をコピー</button>
@@ -112,6 +121,19 @@ function saveState() {
 }
 
 var curFilter = "all";
+var searchQuery = "";
+
+function onSearchInput() {
+  var v = document.getElementById("spotSearch").value;
+  searchQuery = v.replace(/^\s+|\s+$/g, "");
+  render();
+}
+
+function clearSearch() {
+  document.getElementById("spotSearch").value = "";
+  searchQuery = "";
+  render();
+}
 
 function stateOf(i) {
   var v = placeState[i];
@@ -146,6 +168,7 @@ function render() {
     if (curFilter === "went" && st !== 2) { continue; }
     if (curFilter === "want" && st !== 1) { continue; }
     if (curFilter === "yet" && st !== 0) { continue; }
+    if (searchQuery && s.name.indexOf(searchQuery) < 0) { continue; }
     shown++;
     html += '<div class="card' + (i === recoIdx ? ' reco' : '') + '">';
     html += '<div class="row"><h2>' + s.name + '<span class="recoBadge">今日のおすすめ</span></h2>';
@@ -165,6 +188,13 @@ function render() {
     html = '<div class="noCard">この条件の名所はまだありません</div>';
   }
   document.getElementById("cards").innerHTML = html;
+  var sInfo = document.getElementById("searchInfo");
+  if (searchQuery) {
+    sInfo.textContent = "「" + searchQuery + "」の検索：" + shown + "件ヒット（全" + SPOTS.length + "件中）";
+  } else {
+    sInfo.textContent = "";
+  }
+  document.getElementById("spotSearchClear").style.display = searchQuery ? "block" : "none";
   document.getElementById("stateSummary").innerHTML = "行った " + went + "件 ・ 行きたい " + want + "件 ・ 全 " + SPOTS.length + "件";
   document.getElementById("progressLine").innerHTML = "行った " + went + "/" + SPOTS.length + " ・ 行きたい " + want + "件";
   var fids = ["all", "went", "want", "yet"];

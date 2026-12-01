@@ -142,6 +142,7 @@
   <div id="evaStatus"></div>
   <div class="evaCount" id="evaCount"></div>
   <div class="evaMonthly" id="evaMonthly"></div>
+  <div class="evaMonthly" id="evaYearly"></div>
   <input type="text" class="evaSearch" id="evaSearchInput" placeholder="活動内容で検索">
   <button type="button" class="toggleBtn" id="evaSearchClear">検索を消す</button>
   <div class="evaSearchInfo" id="evaSearchInfo"></div>
@@ -440,6 +441,40 @@ function evaMonthlyRender() {
   box.innerHTML = html;
 }
 
+function evaYearOf(t) {
+  var parts = String(t).split(" ");
+  var d = parts[0].split("/");
+  if (d.length !== 3) return null;
+  var y = parseInt(d[0], 10);
+  var m = parseInt(d[1], 10);
+  if (isNaN(y) || isNaN(m) || m < 1 || m > 12) return null;
+  return { key: "" + y, label: y + "年" };
+}
+
+function evaYearlyRender() {
+  var box = el("evaYearly");
+  if (evaEntries.length === 0) { box.innerHTML = ""; return; }
+  var counts = {};
+  var labels = {};
+  var keys = [];
+  var unknown = 0;
+  var i, yo;
+  for (i = 0; i < evaEntries.length; i++) {
+    yo = evaYearOf(evaEntries[i].t);
+    if (!yo) { unknown++; continue; }
+    if (!counts[yo.key]) { counts[yo.key] = 0; labels[yo.key] = yo.label; keys.push(yo.key); }
+    counts[yo.key]++;
+  }
+  keys.sort(function (a, b) { return parseInt(b, 10) - parseInt(a, 10); });
+  var html = '<span class="mHead">年間まとめ</span>';
+  for (i = 0; i < keys.length; i++) {
+    html += "<br>" + esc(labels[keys[i]]) + "：" + counts[keys[i]] + "回";
+  }
+  if (unknown > 0) html += "<br>日付不明：" + unknown + "回";
+  html += "<br>通算：" + evaEntries.length + "回";
+  box.innerHTML = html;
+}
+
 var evaSearchQuery = "";
 
 function evaSearchMatches(en, q) {
@@ -450,6 +485,7 @@ function evaSearchMatches(en, q) {
 function evaRender() {
   el("evaCount").innerHTML = "船外活動 " + evaEntries.length + " 回";
   evaMonthlyRender();
+  evaYearlyRender();
   var info = el("evaSearchInfo");
   if (evaEntries.length === 0) {
     info.innerHTML = "";

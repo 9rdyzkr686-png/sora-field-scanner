@@ -53,6 +53,11 @@ button:active { background: #2c3a63; }
 .bfSavedDate { color: #d4af37; font-size: 13px; margin-bottom: 3px; }
 .bfCatLine { font-size: 15px; line-height: 1.8; background: #0a1128; border: 1px solid #2c3a63; border-radius: 6px; padding: 9px 11px; margin-top: 8px; }
 #bfMonthly { font-size: 15px; line-height: 1.8; margin-top: 8px; color: #e8e2d0; }
+#bfSearchRow { margin-top: 10px; }
+#bfSearchInput { width: 68%; font-size: 17px; padding: 9px 10px; box-sizing: border-box; background: #0a1128; color: #e8e2d0; border: 1px solid #2c3a63; border-radius: 6px; }
+#bfSearchClear { width: 29%; margin-left: 2%; }
+#bfSearchInfo { font-size: 15px; color: #ffd97a; min-height: 20px; margin-top: 6px; }
+.bfNoMatch { color: #9aa7c7; font-size: 15px; margin-top: 8px; }
 .bfDelBtn { margin-top: 7px; }
 .footer { text-align: center; color: #9aa7c7; font-size: 13px; margin: 14px 0 6px 0; letter-spacing: 2px; }
 .clearfix:after { content: ""; display: block; clear: both; }
@@ -102,6 +107,10 @@ button:active { background: #2c3a63; }
   <button id="bfDrawBtn" type="button">🍳 朝食を引く</button>
   <button id="bfSaveBtn" type="button">この朝食を保存</button>
   <div id="bfStatus"></div>
+  <div id="bfSearchRow">
+    <input id="bfSearchInput" type="text" placeholder="品名で検索（例：味噌汁）"><button id="bfSearchClear" type="button">消去</button>
+    <div id="bfSearchInfo"></div>
+  </div>
   <div id="bfSavedList"></div>
   <button id="bfCopyBtn" type="button">朝食の履歴をコピー</button>
   <div id="bfCatStats"></div>
@@ -372,18 +381,35 @@ function saveBreakfast() {
   bfRenderSaved();
   bfSetStatus("この朝食を保存しました。");
 }
+var bfSearchQuery = "";
+function bfEntryMatches(ent, q) {
+  if (!q) { return true; }
+  var items = (ent && ent.items) || [];
+  for (var j = 0; j < items.length; j++) {
+    if (String(items[j]).indexOf(q) >= 0) { return true; }
+  }
+  return false;
+}
 function bfRenderSaved() {
   var box = $("bfSavedList");
   box.innerHTML = "";
   $("bfCatStats").innerHTML = "";
   $("bfMonthly").innerHTML = "";
   var list = bfLoad();
-  if (list.length === 0) { return; }
+  var q = bfSearchQuery.replace(/^\s+|\s+$/g, "");
+  $("bfSearchRow").style.display = (list.length === 0) ? "none" : "block";
+  if (list.length === 0) {
+    $("bfSearchInfo").innerHTML = "";
+    return;
+  }
   var head = document.createElement("div");
   head.className = "bfSavedHead";
   head.appendChild(document.createTextNode("保存した朝食（" + list.length + "件）"));
   box.appendChild(head);
+  var shown = 0;
   for (var i = 0; i < list.length; i++) {
+    if (!bfEntryMatches(list[i], q)) { continue; }
+    shown++;
     (function (idx) {
       var ent = list[idx];
       var d = document.createElement("div");
@@ -412,6 +438,18 @@ function bfRenderSaved() {
       d.appendChild(del);
       box.appendChild(d);
     })(i);
+  }
+  if (q) {
+    $("bfSearchInfo").innerHTML = "";
+    $("bfSearchInfo").appendChild(document.createTextNode("『" + q + "』の検索：" + shown + "件（全" + list.length + "件中）"));
+    if (shown === 0) {
+      var nm = document.createElement("div");
+      nm.className = "bfNoMatch";
+      nm.appendChild(document.createTextNode("『" + q + "』に合う朝食はありませんでした。"));
+      box.appendChild(nm);
+    }
+  } else {
+    $("bfSearchInfo").innerHTML = "";
   }
   bfRenderCatStats(list);
   bfRenderMonthly(list);
@@ -533,6 +571,15 @@ function init() {
   $("bfDrawBtn").onclick = drawBreakfast;
   $("bfSaveBtn").onclick = saveBreakfast;
   $("bfCopyBtn").onclick = bfCopyHistory;
+  $("bfSearchInput").oninput = function () {
+    bfSearchQuery = $("bfSearchInput").value;
+    bfRenderSaved();
+  };
+  $("bfSearchClear").onclick = function () {
+    bfSearchQuery = "";
+    $("bfSearchInput").value = "";
+    bfRenderSaved();
+  };
   bfRenderTray();
   bfRenderSaved();
   $("voiceBtn").onclick = function () {

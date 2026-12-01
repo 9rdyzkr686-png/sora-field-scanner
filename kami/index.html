@@ -97,6 +97,7 @@
   #visitCounts { text-align: center; font-size: 16px; font-weight: bold; color: #6b3d14; margin: 10px 0 6px; }
   #visitMonthly { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
   #visitYearly { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
+  #visitWeekday { text-align: center; font-size: 14px; color: #6b3d14; margin-top: 8px; line-height: 1.6; }
   .strip { font-size: 0; text-align: center; margin-top: 4px; }
   .vcell { display: inline-block; width: 7%; text-align: center; vertical-align: top; padding: 2px 0; }
   .vcell.today { background: #fff6df; border: 1px solid #b3854a; border-radius: 6px; }
@@ -153,6 +154,7 @@
     <div class="strip" id="visitStrip"></div>
     <div id="visitMonthly"></div>
     <div id="visitYearly"></div>
+    <div id="visitWeekday"></div>
   </div>
 
   <div class="foot">
@@ -439,6 +441,7 @@ var visitCounts = document.getElementById('visitCounts');
 var visitStrip = document.getElementById('visitStrip');
 var visitMonthly = document.getElementById('visitMonthly');
 var visitYearly = document.getElementById('visitYearly');
+var visitWeekday = document.getElementById('visitWeekday');
 
 function kamiDateStr(d) {
   var m = d.getMonth() + 1;
@@ -524,6 +527,31 @@ function renderVisits(msg) {
     yparts.push(parseInt(yearKeys[i], 10) + '年 ' + yearMap[yearKeys[i]] + ' 日');
   }
   visitYearly.textContent = yparts.length ? '年間まとめ：' + yparts.join(' ・ ') + '（通算' + yearTotal + '日）' : '';
+  var wdNames = ['日', '月', '火', '水', '木', '金', '土'];
+  var wdCounts = [0, 0, 0, 0, 0, 0, 0];
+  var wdTotal = 0;
+  for (i = 0; i < visits.length; i++) {
+    var wp = String(visits[i]).split('-');
+    if (wp.length === 3) {
+      var wy = parseInt(wp[0], 10);
+      var wm = parseInt(wp[1], 10);
+      var wd = parseInt(wp[2], 10);
+      if (!isNaN(wy) && !isNaN(wm) && !isNaN(wd) && wy > 0 && wm >= 1 && wm <= 12 && wd >= 1 && wd <= 31) {
+        var wdate = new Date(wy, wm - 1, wd);
+        if (wdate.getFullYear() === wy && wdate.getMonth() === wm - 1 && wdate.getDate() === wd) {
+          wdCounts[wdate.getDay()]++;
+          wdTotal++;
+        }
+      }
+    }
+  }
+  var wdParts = [];
+  if (wdTotal > 0) {
+    for (i = 0; i < 7; i++) {
+      wdParts.push(wdNames[i] + ' ' + wdCounts[i] + '日');
+    }
+  }
+  visitWeekday.textContent = wdParts.length ? '曜日別：' + wdParts.join(' ・ ') : '';
   visitStrip.innerHTML = '';
   for (i = 13; i >= 0; i--) {
     var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);

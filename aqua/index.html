@@ -59,6 +59,7 @@ h2 { font-size:19px; color:#bfeaff; margin:16px 0 8px; border-left:6px solid #2e
 #memoCopyBtn { background:#2e7cb6; color:#fff; }
 #memoCopyBtn:active { background:#1d5a86; }
 #memoStatus { font-size:15px; color:#ffd9a0; min-height:20px; margin:4px 0; text-align:center; }
+#memoMonthly { font-size:15px; color:#9fd8ff; line-height:1.7; margin:6px 0 10px; text-align:center; }
 .memoItem { background:#0a3a5c; border:2px solid #2e7cb6; border-radius:10px; padding:10px 12px; margin:0 0 8px; font-size:16px; line-height:1.6; overflow:hidden; white-space:pre-wrap; word-break:break-word; }
 .memoDate { font-size:14px; color:#9fd8ff; margin-bottom:4px; }
 .memoDel { float:right; min-height:48px; min-width:64px; font-size:15px; background:#0a3a5c; color:#ffb3b3; border:2px solid #b6524d; border-radius:10px; padding:8px 10px; margin-left:8px; cursor:pointer; }
@@ -110,6 +111,7 @@ h2 { font-size:19px; color:#bfeaff; margin:16px 0 8px; border-left:6px solid #2e
 <button class="btn" id="memoBtn" type="button">メモを保存</button>
 <div id="memoStatus"></div>
 <button class="btn" id="memoCopyBtn" type="button">観察メモをコピー</button>
+<div id="memoMonthly"></div>
 <div id="memoList"></div>
 
 <h2>📖 生き物コレクション</h2>
@@ -498,8 +500,54 @@ function loadMemos() {
 function saveMemos(arr) {
   try { localStorage.setItem("aqua6_memo_v1", JSON.stringify(arr)); } catch (e) {}
 }
+function memoMonthOf(dateStr) {
+  if (typeof dateStr !== "string") return null;
+  var p = dateStr.split("/");
+  if (p.length < 2) return null;
+  var y = p[0];
+  var mi = parseInt(p[1], 10);
+  if (y.length !== 4 || isNaN(parseInt(y, 10))) return null;
+  if (isNaN(mi) || mi < 1 || mi > 12) return null;
+  return { key: parseInt(y, 10) * 100 + mi, label: y + "年" + mi + "月" };
+}
+function renderMemoMonthly(arr) {
+  var box = el("memoMonthly");
+  if (!box) return;
+  if (!arr || arr.length === 0) {
+    box.innerHTML = "";
+    box.style.display = "none";
+    return;
+  }
+  var counts = {};
+  var keys = [];
+  var unknown = 0;
+  var i, mk;
+  for (i = 0; i < arr.length; i++) {
+    mk = memoMonthOf(arr[i] ? arr[i].date : null);
+    if (mk) {
+      if (!counts[mk.key]) { counts[mk.key] = { label: mk.label, n: 0 }; keys.push(mk.key); }
+      counts[mk.key].n++;
+    } else {
+      unknown++;
+    }
+  }
+  keys.sort(function (a, b) { return b - a; });
+  var parts = [];
+  for (i = 0; i < keys.length; i++) {
+    parts.push(counts[keys[i]].label + " " + counts[keys[i]].n + "件");
+  }
+  if (unknown > 0) parts.push("日付不明 " + unknown + "件");
+  if (parts.length === 0) {
+    box.innerHTML = "";
+    box.style.display = "none";
+    return;
+  }
+  box.innerHTML = esc("月別：" + parts.join(" ・ "));
+  box.style.display = "";
+}
 function renderMemos() {
   var arr = loadMemos();
+  renderMemoMonthly(arr);
   var box = el("memoList");
   box.innerHTML = "";
   if (arr.length === 0) {

@@ -265,6 +265,41 @@
     margin-top: 6px;
     min-height: 18px;
   }
+  .gal-search-row { font-size: 0; margin-bottom: 6px; }
+  .gal-search-input {
+    display: inline-block;
+    width: 74%;
+    font-family: inherit;
+    font-size: 17px;
+    color: #e8dcc3;
+    background: #241d16;
+    border: 2px solid #6e5c33;
+    border-radius: 8px;
+    min-height: 48px;
+    padding: 10px 12px;
+    margin-right: 2%;
+    vertical-align: top;
+  }
+  .gal-search-clear {
+    display: inline-block;
+    width: 24%;
+    font-family: inherit;
+    font-size: 15px;
+    color: #e8dcc3;
+    background: #2e2620;
+    border: 2px solid #6e5c33;
+    border-radius: 8px;
+    min-height: 48px;
+    cursor: pointer;
+    vertical-align: top;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gal-search-info {
+    font-size: 14px;
+    color: #a08c5f;
+    line-height: 1.6;
+    margin: 2px 0 8px;
+  }
 </style>
 </head>
 <body>
@@ -330,6 +365,11 @@
 
 <div class="section" style="margin-top:26px;">
   <div class="section-label">画廊（保存した作品）</div>
+  <div class="gal-search-row">
+    <input type="text" class="gal-search-input" id="galSearchInput" placeholder="題名で検索">
+    <button type="button" class="gal-search-clear" id="galSearchClear">消去</button>
+  </div>
+  <div class="gal-search-info" id="galSearchInfo"></div>
   <div class="gallery" id="gallery"></div>
   <div class="gal-monthly" id="galMonthly"></div>
   <button type="button" class="gal-copy-btn" id="galCopyBtn">画廊の一覧をコピー</button>
@@ -508,22 +548,45 @@ function renderMonthly() {
   el.style.display = "block";
 }
 
+var galSearchQuery = "";
+
+function galMatches(item) {
+  if (!galSearchQuery) { return true; }
+  var t = (item && item.title) ? String(item.title) : "";
+  return t.toLowerCase().indexOf(galSearchQuery.toLowerCase()) >= 0;
+}
+
 function renderGallery() {
   renderMonthly();
   var box = document.getElementById("gallery");
+  var info = document.getElementById("galSearchInfo");
   var html = "";
-  var i, it;
+  var i, it, shown = 0;
   if (galleryItems.length === 0) {
+    if (info) { info.textContent = ""; }
     box.innerHTML = '<div class="gal-empty">まだ保存した作品はありません。<br>「描く」で描いた絵が、ここに残ります。</div>';
     return;
   }
   for (i = 0; i < galleryItems.length; i++) {
+    if (!galMatches(galleryItems[i])) { continue; }
+    shown++;
     it = galleryItems[i];
     html += '<div class="gal-item">';
     html += '<img src="' + it.url + '" alt="" onclick="viewWork(' + i + ')">';
     html += '<div class="gal-cap">' + it.title + '<br>' + it.date + '</div>';
     html += '<button type="button" class="gal-del" onclick="deleteWork(' + i + ')">削除</button>';
     html += '</div>';
+  }
+  if (info) {
+    if (galSearchQuery) {
+      info.textContent = "『" + galSearchQuery + "』の検索：" + shown + "件（全" + galleryItems.length + "件中）";
+    } else {
+      info.textContent = "";
+    }
+  }
+  if (shown === 0) {
+    box.innerHTML = '<div class="gal-empty">条件に合う作品はありません。<br>検索を消すと、すべての作品が表示されます。</div>';
+    return;
   }
   box.innerHTML = html;
 }
@@ -547,6 +610,18 @@ function deleteWork(i) {
   saveGallery();
   renderGallery();
 }
+
+var galSearchInput = document.getElementById("galSearchInput");
+var galSearchClear = document.getElementById("galSearchClear");
+galSearchInput.oninput = function () {
+  galSearchQuery = galSearchInput.value.replace(/^\s+|\s+$/g, "");
+  renderGallery();
+};
+galSearchClear.onclick = function () {
+  galSearchInput.value = "";
+  galSearchQuery = "";
+  renderGallery();
+};
 
 var galCopyBtn = document.getElementById("galCopyBtn");
 var galCopyMsg = document.getElementById("galCopyMsg");
