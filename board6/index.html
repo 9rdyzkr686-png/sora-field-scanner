@@ -526,7 +526,27 @@ var text = e.body.replace(/\s*\n\s*/g, " ");
 if (e.title) text = e.title + "：" + text;
 lines.push((e.pri? "★": "") + "【" + siteOf(e) + "】" + text + "（" + fmtDay(e.ts) + "）");
 }
+var catLine = undoneCatText();
+if (catLine) { lines.push(""); lines.push(catLine); }
 return lines.join("\n");
+}
+
+function undoneCatText() {
+var counts = {};
+var order = [];
+var i;
+for (i = 0; i < entries.length; i++) {
+if (entries[i].done) continue;
+var cName = entries[i].cat? entries[i].cat: "未分類";
+if (counts[cName] === undefined) { counts[cName] = 0; order.push(cName); }
+counts[cName]++;
+}
+if (order.length === 0) return "";
+var parts = [];
+for (i = 0; i < order.length; i++) {
+parts.push(order[i] + " " + counts[order[i]] + "件");
+}
+return "カテゴリ別（未済み分）：" + parts.join(" ・ ");
 }
 
 function countUndone() {

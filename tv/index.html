@@ -1134,7 +1134,7 @@ function renderRecChCounts(list) {
   el("recChCount").textContent = recChCountsText(list);
 }
 
-function renderRecMonthly(list) {
+function recMonthlyText(list) {
   var counts = {};
   var keys = [];
   var unknown = 0;
@@ -1160,7 +1160,11 @@ function renderRecMonthly(list) {
     out.push(y + "年" + m + "月 " + counts[keys[i]] + "件");
   }
   if (unknown > 0) { out.push("日付不明 " + unknown + "件"); }
-  el("recMonthly").textContent = out.length ? ("月別：" + out.join(" ・ ")) : "";
+  return out.length ? ("月別：" + out.join(" ・ ")) : "";
+}
+
+function renderRecMonthly(list) {
+  el("recMonthly").textContent = recMonthlyText(list);
 }
 
 function renderRecYearly(list) {
@@ -1397,6 +1401,10 @@ function copyRecs() {
   var chLine = recChCountsText(list);
   if (chLine) {
     lines.push(chLine);
+  }
+  var moLine = recMonthlyText(list);
+  if (moLine) {
+    lines.push(moLine);
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

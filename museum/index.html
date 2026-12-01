@@ -575,11 +575,13 @@ function copyAllMemos() {
     }
   } catch (e) {}
   var blocks = [];
+  var totalLen = 0;
   var i;
   for (i = 0; i < SPECIALS.length; i++) {
     var memo = obj["sp" + i];
     if (memo && memo.replace(/^\s+|\s+$/g, "") !== "") {
       blocks.push("【" + SPECIALS[i].title + "】\n" + memo);
+      totalLen += memo.replace(/^\s+|\s+$/g, "").length;
     }
   }
   if (blocks.length === 0) {
@@ -587,7 +589,7 @@ function copyAllMemos() {
     return;
   }
   var ta = document.createElement("textarea");
-  ta.value = "HAKUBUTSU-6 感想メモ（" + blocks.length + "件の企画展）\n\n" + blocks.join("\n\n");
+  ta.value = "HAKUBUTSU-6 感想メモ（" + blocks.length + "件の企画展）\n\n" + blocks.join("\n\n") + "\n\n合計 " + totalLen + "字";
   ta.readOnly = true;
   ta.style.position = "fixed";
   ta.style.left = "-9999px";

@@ -286,6 +286,18 @@ a { color: #ffd54f; }
 .genre-sum { margin-top: 10px; }
 .genre-sum h3 { margin: 0 0 4px 0; font-size: 15px; color: #e1bee7; }
 .hist-monthly { margin-top: 10px; font-size: 15px; color: #e1bee7; }
+.hist-copy-btn {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  background: #4a148c;
+  border: 2px solid #ce93d8;
+  border-radius: 10px;
+  color: #f3e5f5;
+  font-size: 16px;
+}
+.hist-copy-msg { margin-top: 6px; font-size: 14px; color: #a5d6a7; min-height: 18px; }
 .fav-del.on {
   background: #ffb300;
   color: #3e2723;
@@ -384,6 +396,8 @@ a { color: #ffd54f; }
     <div class="hist-monthly" id="historyYearly"></div>
     <div class="hist-monthly" id="historyWeekday"></div>
     <div class="hist-monthly" id="historySummary"></div>
+    <button class="hist-copy-btn" id="histCopyBtn" type="button">再生履歴を全文コピー</button>
+    <div class="hist-copy-msg" id="histCopyMsg"></div>
   </div>
 </div>
 
@@ -845,6 +859,8 @@ var historyMonthly = document.getElementById("historyMonthly");
 var historyYearly = document.getElementById("historyYearly");
 var historyWeekday = document.getElementById("historyWeekday");
 var historySummary = document.getElementById("historySummary");
+var histCopyBtn = document.getElementById("histCopyBtn");
+var histCopyMsg = document.getElementById("histCopyMsg");
 
 function pad2j(n) {
   return (n < 10 ? "0" : "") + n;
@@ -1149,14 +1165,7 @@ function renderHistorySummary() {
   historySummary.style.display = "block";
 }
 
-function renderGenreSummary() {
-  if (!genreSummary) {
-    return;
-  }
-  if (!playHist.length) {
-    genreSummary.innerHTML = "";
-    return;
-  }
+function genreSummaryItems() {
   var counts = {};
   var order = [];
   var i;
@@ -1169,7 +1178,7 @@ function renderGenreSummary() {
     }
     counts[g]++;
   }
-  var html = "<h3>ジャンル別まとめ（全" + playHist.length + "件）</h3><ul>";
+  var items = [];
   var used = {};
   var remaining = order.length;
   var best;
@@ -1186,10 +1195,84 @@ function renderGenreSummary() {
     }
     used[best] = 1;
     remaining--;
-    html += "<li>" + escapeHtml(best) + "：" + counts[best] + "回</li>";
+    items.push({ genre: best, count: counts[best] });
+  }
+  return items;
+}
+
+function renderGenreSummary() {
+  if (!genreSummary) {
+    return;
+  }
+  if (!playHist.length) {
+    genreSummary.innerHTML = "";
+    return;
+  }
+  var items = genreSummaryItems();
+  var html = "<h3>ジャンル別まとめ（全" + playHist.length + "件）</h3><ul>";
+  var i;
+  for (i = 0; i < items.length; i++) {
+    html += "<li>" + escapeHtml(items[i].genre) + "：" + items[i].count + "回</li>";
   }
   html += "</ul>";
   genreSummary.innerHTML = html;
+}
+
+function histGenreText() {
+  var items = genreSummaryItems();
+  var parts = [];
+  var i;
+  for (i = 0; i < items.length; i++) {
+    parts.push(items[i].genre + " " + items[i].count + "回");
+  }
+  return "ジャンル別：" + parts.join(" ・ ");
+}
+
+function buildPlayHistoryCopyText() {
+  var lines = [];
+  lines.push("JUKE-6 再生履歴（全" + playHist.length + "件）");
+  var i;
+  var s;
+  for (i = 0; i < playHist.length; i++) {
+    s = playHist[i];
+    lines.push((s.date || "") + " ♪ " + (s.title || "") + " / " +
+      (s.artist || "") + "（" + (s.genre || "不明") + "）");
+  }
+  lines.push("");
+  lines.push(histGenreText());
+  return lines.join("\n");
+}
+
+function copyPlayHistory() {
+  if (!playHist.length) {
+    if (histCopyMsg) {
+      histCopyMsg.textContent = "まだ履歴がありません。";
+    }
+    return;
+  }
+  var text = buildPlayHistoryCopyText();
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  var ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch (e) {}
+  document.body.removeChild(ta);
+  if (histCopyMsg) {
+    histCopyMsg.textContent = ok ?
+      "コピーしました（全" + playHist.length + "件）。" :
+      "コピーできませんでした。";
+  }
+}
+
+if (histCopyBtn) {
+  histCopyBtn.onclick = copyPlayHistory;
 }
 
 recentList.onclick = function (e) {

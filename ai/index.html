@@ -1762,6 +1762,31 @@ document.getElementById("favCopyBtn").onclick = function () {
     lines.push(favs[i].t);
     lines.push("");
   }
+  /* モード別集計（全件ベース。フィルタ・検索に左右されない。件数の多い順、同数は初出順） */
+  var modeCounts = [];
+  var mj, mk;
+  for (mj = 0; mj < favs.length; mj++) {
+    var mm = favs[mj].m || "";
+    if (!mm) continue;
+    var foundIdx = -1;
+    for (mk = 0; mk < modeCounts.length; mk++) {
+      if (modeCounts[mk].name === mm) { foundIdx = mk; break; }
+    }
+    if (foundIdx < 0) modeCounts.push({ name: mm, n: 1, ord: modeCounts.length });
+    else modeCounts[foundIdx].n++;
+  }
+  modeCounts.sort(function (a, b) {
+    if (b.n !== a.n) return b.n - a.n;
+    return a.ord - b.ord;
+  });
+  if (modeCounts.length > 0) {
+    var modeParts = [];
+    var mp;
+    for (mp = 0; mp < modeCounts.length; mp++) {
+      modeParts.push(modeCounts[mp].name + " " + modeCounts[mp].n + "件");
+    }
+    lines.push("モード別：" + modeParts.join(" ・ "));
+  }
   var txt = "AI-6 お気に入り回答（" + favs.length + "件）\n\n" + lines.join("\n");
   var ok = false;
   try {

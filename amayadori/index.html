@@ -765,6 +765,26 @@ function buildVisitCopyText(arr) {
       lines.push('' + arr[i]);
     }
   }
+  var mCounts = {};
+  var mKeys = [];
+  for (var j = 0; j < arr.length; j++) {
+    var mKey = visitYmOf(arr[j]);
+    if (mKey) {
+      if (!mCounts[mKey]) { mCounts[mKey] = 0; mKeys.push(mKey); }
+      mCounts[mKey] = mCounts[mKey] + 1;
+    }
+  }
+  mKeys.sort();
+  mKeys.reverse();
+  if (mKeys.length > 0) {
+    var mParts = [];
+    for (var k = 0; k < mKeys.length; k++) {
+      var kk = mKeys[k];
+      mParts.push(kk.substring(0, 4) + '年' + parseInt(kk.substring(5, 7), 10) + '月 ' + mCounts[kk] + '日');
+    }
+    lines.push('');
+    lines.push('月別：' + mParts.join(' ・ '));
+  }
   return lines.join('\n');
 }
 visitCopyBtn.onclick = function () {

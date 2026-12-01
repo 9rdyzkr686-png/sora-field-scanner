@@ -214,6 +214,8 @@ margin: 0 4px 6px 0; border: 2px dashed #555580; border-radius: 50%; color: #667
 <div class="visitMonthly" id="visitWeekday"></div>
 <div class="visitMonthly" id="visitSummary"></div>
 <div class="visitMonthly" id="visitAvg"></div>
+<div class="visitCalNav"><button type="button" id="visitCopyBtn">📋 来店記録をコピー</button></div>
+<div class="visitMonthly" id="visitCopyMsg"></div>
 </div>
 <button type="button" class="machine m-pink" data-p="p1">1. うらないマシン<small>今日の運勢をAIが占います</small></button>
 <button type="button" class="machine m-cyan" data-p="p2">2. AI店長<small>店長と雑談できます</small></button>
@@ -842,6 +844,41 @@ html += '</tr>';
 }
 el('visitCal').innerHTML = html;
 }
+el('visitCopyBtn').onclick = function () {
+var stamps = loadStamps();
+var seen = {};
+var days = [];
+for (var i = 0; i < stamps.length; i++) {
+if (seen[stamps[i]]) continue;
+seen[stamps[i]] = true;
+var p = String(stamps[i]).split('-');
+if (p.length !== 3) continue;
+var yy = parseInt(p[0], 10), mm = parseInt(p[1], 10), dd = parseInt(p[2], 10);
+if (isNaN(yy) || isNaN(mm) || isNaN(dd)) continue;
+var dt = new Date(yy, mm - 1, dd);
+if (dt.getFullYear() !== yy || dt.getMonth() !== mm - 1 || dt.getDate() !== dd) continue;
+days.push({ y: yy, m: mm, d: dd, k: yy * 10000 + mm * 100 + dd });
+}
+if (days.length === 0) {
+el('visitCopyMsg').textContent = 'まだ来店記録がありません。';
+return;
+}
+days.sort(function (a, b) { return b.k - a.k; });
+var lines = ['GEESEN-6 来店記録（全' + days.length + '日）'];
+for (var j = 0; j < days.length; j++) {
+lines.push(days[j].y + '年' + days[j].m + '月' + days[j].d + '日');
+}
+var ta = document.createElement('textarea');
+ta.value = lines.join('\n');
+ta.style.position = 'fixed';
+ta.style.opacity = '0';
+document.body.appendChild(ta);
+ta.select();
+var ok = false;
+try { ok = document.execCommand('copy');} catch (e) {}
+document.body.removeChild(ta);
+el('visitCopyMsg').textContent = ok? 'コピーしました。メモなどに貼り付けられます。': 'コピーできませんでした。';
+};
 function calMove(dm) {
 var now = new Date();
 var y = calView ? calView.y : now.getFullYear();

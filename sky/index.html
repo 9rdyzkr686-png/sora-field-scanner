@@ -49,6 +49,7 @@
   #ssWeekBest { font-size: 18px; font-weight: bold; color: #ffb27a; padding: 2px 0 6px; }
   #ssWeekAvg { font-size: 17px; padding: 2px 0 6px; }
   #ssWeekWorst { font-size: 17px; padding: 2px 0 6px; }
+  #ssWeekRange { font-size: 17px; padding: 2px 0 6px; }
   #ssWeekNote { color: #a9c6da; font-size: 14px; margin-top: 4px; }
   .ssSub { border-top: 1px solid #2c4a68; margin-top: 14px; padding-top: 12px; }
   .cloud { border-top: 1px solid #2c4a68; padding: 10px 0 2px; }
@@ -122,6 +123,7 @@
     <div id="ssWeekBest"></div>
     <div id="ssWeekAvg"></div>
     <div id="ssWeekWorst"></div>
+    <div id="ssWeekRange"></div>
     <div id="ssWeek"></div>
     <div id="ssWeekNote"></div>
   </div>
@@ -260,6 +262,7 @@ function sunsetFail() {
   el("ssWeekBest").textContent = "";
   el("ssWeekAvg").textContent = "";
   el("ssWeekWorst").textContent = "";
+  el("ssWeekRange").textContent = "";
   el("ssWeek").innerHTML = "";
   el("ssWeekNote").textContent = "";
 }
@@ -333,10 +336,12 @@ function renderSunsetWeek(data) {
   var bestBox = el("ssWeekBest");
   var avgBox = el("ssWeekAvg");
   var worstBox = el("ssWeekWorst");
+  var rangeBox = el("ssWeekRange");
   box.innerHTML = "";
   bestBox.textContent = "";
   avgBox.textContent = "";
   worstBox.textContent = "";
+  rangeBox.textContent = "";
   var dayIdx, r;
   /* 取得済みの7日分だけから指数最大の日を選ぶ（同点は早い日。追加リクエストなし）。
      あわせて、計算できた日だけの平均も出す */
@@ -377,6 +382,10 @@ function renderSunsetWeek(data) {
      または全日同点でベストと同じ日になるときは出さない） */
   if (worstR && worstIdx !== bestIdx) {
     worstBox.textContent = "ワースト：" + sunsetDateLabel(worstR.sunset) + "　指数 " + worstR.score + "点";
+  }
+  /* 今週の幅は、計算できた日が2日以上あり、ベストとワーストが別の日のときだけ出す */
+  if (cntScore >= 2 && worstR && worstIdx !== bestIdx) {
+    rangeBox.textContent = "今週の幅：" + (bestScore - worstScore) + "点（最高 " + bestScore + "点 ・ 最低 " + worstScore + "点）";
   }
   el("ssWeekNote").textContent = "雲量から計算した目安です。先の日の予報ほど変わりやすいので、参考程度にどうぞ（Open-Meteo）";
   wrap.style.display = "block";

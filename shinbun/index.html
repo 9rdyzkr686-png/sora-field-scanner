@@ -837,10 +837,8 @@ var hay = (item.date || "") + " " + (item.kind || "") + " " + (item.text || "");
 return hay.toLowerCase().indexOf(q) >= 0;
 }
 
-function renderArchiveKindCount(a) {
-var kc = el("archiveKindCount");
-if (!kc) return;
-if (!a || a.length === 0) { kc.textContent = ""; return; }
+function archiveKindCountText(a) {
+if (!a || a.length === 0) return "";
 var order = ["通常", "夕刊", "号外"];
 var counts = {};
 var i, k;
@@ -853,7 +851,13 @@ var parts = [];
 for (i = 0; i < order.length; i++) {
 if (counts[order[i]]) parts.push(order[i] + " " + counts[order[i]] + "件");
 }
-kc.textContent = "種別：" + parts.join("・");
+return "種別：" + parts.join("・");
+}
+
+function renderArchiveKindCount(a) {
+var kc = el("archiveKindCount");
+if (!kc) return;
+kc.textContent = archiveKindCountText(a);
 }
 
 function archiveMonthKey(dateStr) {
@@ -1203,6 +1207,8 @@ lines.push((a[i].date || "") + " ・ " + (a[i].kind || ""));
 lines.push(a[i].text || "");
 lines.push("");
 }
+var kindLine = archiveKindCountText(a);
+if (kindLine) lines.push(kindLine);
 var text = lines.join("\n");
 var ta = document.createElement("textarea");
 ta.value = text;

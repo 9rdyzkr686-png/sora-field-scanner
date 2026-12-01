@@ -602,6 +602,39 @@ function histItemSummaryText(a) {
   return lines;
 }
 
+/* (840) 月別まとめのプレーンテキスト版：画面表示（549 histMonthlySummary）と
+   同じ集計・同じ書式（YYYY年M月：X回（成功Y回））を、コピー文用にHTMLなしで返す */
+function histMonthlySummaryText(a) {
+  var stats = {}, keys = [], unk = { ok: 0, total: 0 }, i, e, t, y, m, key;
+  for (i = 0; i < a.length; i++) {
+    e = a[i];
+    t = String(e.t == null ? "" : e.t);
+    var datePart = t.split(" ")[0];
+    var parts = datePart.split("/");
+    y = parseInt(parts[0], 10);
+    m = parseInt(parts[1], 10);
+    if (parts.length >= 2 && !isNaN(y) && !isNaN(m) && y > 0 && m >= 1 && m <= 12) {
+      key = y * 100 + m;
+      if (!stats[key]) { stats[key] = { y: y, m: m, ok: 0, total: 0 }; keys.push(key); }
+      stats[key].total++;
+      if (e.ok) { stats[key].ok++; }
+    } else {
+      unk.total++;
+      if (e.ok) { unk.ok++; }
+    }
+  }
+  keys.sort(function (x, y2) { return y2 - x; });
+  var lines = [];
+  for (i = 0; i < keys.length; i++) {
+    var s = stats[keys[i]];
+    lines.push(s.y + "年" + s.m + "月：" + s.total + "回（成功" + s.ok + "回）");
+  }
+  if (unk.total > 0) {
+    lines.push("日付不明：" + unk.total + "回（成功" + unk.ok + "回）");
+  }
+  return lines;
+}
+
 /* (402) 診断履歴を全文コピー（チャットでクーに貼る用） */
 function histCopyAll() {
   var a = histLoad();
@@ -621,6 +654,11 @@ function histCopyAll() {
   lines.push("【項目別まとめ】");
   var itemLines = histItemSummaryText(a);
   for (i = 0; i < itemLines.length; i++) { lines.push(itemLines[i]); }
+  /* (840) 項目別まとめの後に月別まとめ（549と同じ数字）を追加する */
+  lines.push("");
+  lines.push("【月別まとめ】");
+  var monLines = histMonthlySummaryText(a);
+  for (i = 0; i < monLines.length; i++) { lines.push(monLines[i]); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;
