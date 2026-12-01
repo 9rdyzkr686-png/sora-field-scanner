@@ -683,6 +683,26 @@ el("evaCopyBtn").onclick = function() {
     en = evaEntries[i];
     lines.push("EVA-" + pad3(en.n) + " " + evaDateLabel(en.t) + " " + en.a);
   }
+  var logCount = lines.length;
+  var counts = {};
+  var labels = {};
+  var keys = [];
+  var unknown = 0;
+  var mo;
+  for (i = 0; i < evaEntries.length; i++) {
+    mo = evaMonthOf(evaEntries[i].t);
+    if (!mo) { unknown++; continue; }
+    if (!counts[mo.key]) { counts[mo.key] = 0; labels[mo.key] = mo.label; keys.push(mo.key); }
+    counts[mo.key]++;
+  }
+  keys.sort();
+  keys.reverse();
+  lines.push("");
+  lines.push("月別まとめ");
+  for (i = 0; i < keys.length; i++) {
+    lines.push(labels[keys[i]] + "：" + counts[keys[i]] + "回");
+  }
+  if (unknown > 0) lines.push("日付不明：" + unknown + "回");
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";
@@ -694,7 +714,7 @@ el("evaCopyBtn").onclick = function() {
   try { ok = document.execCommand("copy"); } catch (e) {}
   document.body.removeChild(ta);
   el("evaStatus").innerHTML = ok ?
-    "ログをコピーしました（" + lines.length + "件）。" :
+    "ログをコピーしました（" + logCount + "件）。" :
     "コピーできませんでした。";
 };
 

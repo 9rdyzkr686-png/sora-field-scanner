@@ -53,6 +53,7 @@ input[type="date"], input[type="text"] { width:100%; min-height:50px; font-size:
 #logWeekday { font-size:15px; color:#e8d3b5; margin:4px 0 8px 0; line-height:1.6; }
 #logSummary { font-size:15px; color:#e8d3b5; margin:4px 0 8px 0; line-height:1.6; }
 #logChars { font-size:15px; color:#e8d3b5; margin:4px 0 8px 0; line-height:1.6; }
+#logCopyInfo { font-size:14px; color:#a98d6d; margin:6px 0 0 0; line-height:1.5; }
 .totoStrip { text-align:center; margin:10px 0 4px 0; }
 .totoDay { display:inline-block; width:12.8%; min-width:38px; margin:2px 0.4%; padding:6px 0; background:#241408; border:1px solid #6b4423; border-radius:8px; font-size:14px; line-height:1.35; color:#a98d6d; vertical-align:top; }
 .totoDay .mark { display:block; font-size:19px; color:#6b5540; }
@@ -122,6 +123,8 @@ footer { text-align:center; font-size:13px; color:#a98d6d; margin-top:20px; padd
 <button class="subbtn" id="logSearchClear" onclick="clearLogSearch()">検索を消す</button>
 <div id="logSearchInfo"></div>
 <div id="logList"></div>
+<button class="subbtn" onclick="copyLogs()">記録を全文コピー</button>
+<div id="logCopyInfo"></div>
 </div>
 
 <div class="panel">
@@ -550,6 +553,71 @@ function renderLogs() {
   }
   document.getElementById("logList").innerHTML = html;
   renderTotonoi();
+}
+
+function copyLogs() {
+  var info = document.getElementById("logCopyInfo");
+  var arr = loadLogs();
+  if (!arr || arr.length === 0) {
+    info.innerHTML = "コピーできる記録がまだありません。";
+    return;
+  }
+  var lines = [];
+  lines.push("SAUNA-6 ととのう記録（全" + arr.length + "件）");
+  var i, it;
+  for (i = 0; i < arr.length; i++) {
+    it = arr[i];
+    var line = (it.date || "") + " ／ " + it.sets + "セット";
+    if (it.memo) { line += " ／ " + it.memo; }
+    lines.push(line);
+  }
+  /* 月別集計（renderLogMonthly と同じ集計：月ごとの日数とセット合計） */
+  var days = {};
+  var sets = {};
+  var keys = [];
+  var ym, y, m, sv;
+  for (i = 0; i < arr.length; i++) {
+    it = arr[i];
+    if (!it.date || typeof it.date !== "string") { continue; }
+    ym = it.date.substring(0, 7);
+    if (ym.length !== 7 || ym.charAt(4) !== "-") { continue; }
+    y = parseInt(ym.substring(0, 4), 10);
+    m = parseInt(ym.substring(5, 7), 10);
+    if (isNaN(y) || isNaN(m) || m < 1 || m > 12) { continue; }
+    if (!days[ym]) { days[ym] = {}; sets[ym] = 0; keys.push(ym); }
+    days[ym][it.date] = true;
+    sv = parseInt(it.sets, 10);
+    if (!isNaN(sv)) { sets[ym] += sv; }
+  }
+  if (keys.length > 0) {
+    keys.sort();
+    keys.reverse();
+    lines.push("");
+    lines.push("【月別まとめ】");
+    var dk, dc;
+    for (i = 0; i < keys.length; i++) {
+      ym = keys[i];
+      dc = 0;
+      for (dk in days[ym]) {
+        if (Object.prototype.hasOwnProperty.call(days[ym], dk)) { dc++; }
+      }
+      lines.push(ym.substring(0, 4) + "年" + parseInt(ym.substring(5, 7), 10) + "月 " + dc + "日・計" + sets[ym] + "セット");
+    }
+  }
+  var ta = document.createElement("textarea");
+  ta.value = lines.join("\n");
+  ta.style.position = "absolute";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  if (ok) {
+    info.innerHTML = "記録をコピーしました（全" + arr.length + "件）。";
+  } else {
+    info.innerHTML = "コピーできませんでした。";
+  }
 }
 
 /* ---- ととのいチェック（クイック記録） ---- */

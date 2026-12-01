@@ -693,6 +693,30 @@ function buildLettersCopyText() {
     lines.push(l.to + ' へ ・ 届く日：' + l.openDate);
     lines.push(l.body);
   }
+  // 月別集計も開封済みの手紙だけを数える（未開封・未到着は件数にも含めない）。
+  var mCounts = {};
+  var mKeys = [];
+  for (var k = 0; k < opened.length; k++) {
+    var p = String(opened[k].openDate).split('/');
+    var y = parseInt(p[0], 10);
+    var m = parseInt(p[1], 10);
+    if (isNaN(y) || isNaN(m)) { continue; }
+    var mk = y + '/' + pad2(m);
+    if (!mCounts[mk]) { mCounts[mk] = { y: y, m: m, n: 0 }; mKeys.push(mk); }
+    mCounts[mk].n++;
+  }
+  if (mKeys.length) {
+    mKeys.sort(function (a, b) {
+      return (mCounts[b].y * 100 + mCounts[b].m) - (mCounts[a].y * 100 + mCounts[a].m);
+    });
+    var mParts = [];
+    for (var n = 0; n < mKeys.length; n++) {
+      var mc = mCounts[mKeys[n]];
+      mParts.push(mc.y + '年' + mc.m + '月 ' + mc.n + '通');
+    }
+    lines.push('');
+    lines.push('月別（開封済み）：' + mParts.join(' ・ '));
+  }
   return lines.join('\n');
 }
 function copyOpenedLetters() {

@@ -623,13 +623,8 @@ function renderProductSummary(a) {
     box.appendChild(row);
   }
 }
-/* (576) 年間まとめ：履歴の日付（YYYY/MM/DD HH:MM）の先頭4文字を年として再計算する純表示処理。
-   月別集計と同じく、日付が解釈できないエントリは年別には数えない（通算は履歴全体の件数）。 */
-function renderYearlySummary(a) {
-  var box = el('histYearly');
-  if (!box) { return; }
-  box.innerHTML = '';
-  if (a.length === 0) { return; }
+/* (814) 年間集計の共通計算：画面表示とコピー文で同じ数字になるよう集計だけを切り出した処理 */
+function yearlySummaryData(a) {
   var years = {}, order = [], i, key;
   for (i = 0; i < a.length; i++) {
     if (!a[i].date || a[i].date.length < 4) { continue; }
@@ -638,9 +633,20 @@ function renderYearlySummary(a) {
     if (!years[key]) { years[key] = 0; order.push(key); }
     years[key]++;
   }
-  if (order.length === 0) { return; }
   order.sort();
   order.reverse();
+  return { years: years, order: order };
+}
+/* (576) 年間まとめ：履歴の日付（YYYY/MM/DD HH:MM）の先頭4文字を年として再計算する純表示処理。
+   月別集計と同じく、日付が解釈できないエントリは年別には数えない（通算は履歴全体の件数）。 */
+function renderYearlySummary(a) {
+  var box = el('histYearly');
+  if (!box) { return; }
+  box.innerHTML = '';
+  if (a.length === 0) { return; }
+  var data = yearlySummaryData(a);
+  var years = data.years, order = data.order, i;
+  if (order.length === 0) { return; }
   var parts = [];
   for (i = 0; i < order.length; i++) { parts.push(order[i] + '年 ' + years[order[i]] + '本'); }
   var row = document.createElement('div');
@@ -817,6 +823,13 @@ function copyHistory() {
       mParts.push(mk.substring(0, 4) + '年' + parseInt(mk.substring(5, 7), 10) + '月 ' + mData.months[mk].count + '件');
     }
     lines.push('月別：' + mParts.join(' ・ '));
+  }
+  /* (814) コピー末尾に年間集計を追加：画面の年間まとめと同じ共通計算（全件ベース）を使う */
+  var yData = yearlySummaryData(a);
+  if (yData.order.length > 0) {
+    var yParts = [];
+    for (i = 0; i < yData.order.length; i++) { yParts.push(yData.order[i] + '年 ' + yData.years[yData.order[i]] + '本'); }
+    lines.push('年間：' + yParts.join(' ・ ') + '（通算' + a.length + '本）');
   }
   var ta = document.createElement('textarea');
   ta.value = lines.join('\n');

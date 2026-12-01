@@ -466,10 +466,7 @@ function bfRenderSaved() {
   bfRenderWeekday(list);
   bfRenderSummary(list);
 }
-function bfRenderMonthly(list) {
-  var box = $("bfMonthly");
-  box.innerHTML = "";
-  if (!list || list.length === 0) { return; }
+function bfMonthlySegs(list) {
   var counts = {};
   var keys = [];
   var unknown = 0;
@@ -502,6 +499,13 @@ function bfRenderMonthly(list) {
     segs.push(counts[keys[k]].label + " " + counts[keys[k]].n + "回");
   }
   if (unknown > 0) { segs.push("日付不明 " + unknown + "回"); }
+  return segs;
+}
+function bfRenderMonthly(list) {
+  var box = $("bfMonthly");
+  box.innerHTML = "";
+  if (!list || list.length === 0) { return; }
+  var segs = bfMonthlySegs(list);
   if (segs.length === 0) { return; }
   box.appendChild(document.createTextNode("月別：" + segs.join(" ・ ")));
 }
@@ -629,6 +633,11 @@ function bfCopyHistory() {
     for (var j = 0; j < items.length; j++) {
       lines.push((BF_CATS[j] ? BF_CATS[j] + "：" : "") + items[j]);
     }
+  }
+  var msegs = bfMonthlySegs(list);
+  if (msegs.length > 0) {
+    lines.push("");
+    lines.push("月別：" + msegs.join(" ・ "));
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

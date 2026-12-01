@@ -79,6 +79,7 @@ letter-spacing: 1px;
 #ippinYearly { font-size: 15px; line-height: 1.7; margin-top: 8px; color: #ffcf87;}
 #ippinSummary { font-size: 15px; line-height: 1.7; margin-top: 8px; color: #ffcf87;}
 #ippinCopyMsg { font-size: 15px; line-height: 1.6; margin-top: 8px; color: #ffcf87;}
+#visitCopyMsg { font-size: 15px; line-height: 1.6; margin-top: 8px; color: #ffcf87;}
 .menuitem {
 border-bottom: 1px solid #4a2d16;
 padding: 10px 0;
@@ -417,6 +418,8 @@ body.noren-kinari .portallink { color: #ecd9a8;}
 <p id="visitYearly" style="display:none"></p>
 <p id="visitWeekday" style="display:none"></p>
 <p id="visitMaster"></p>
+<button type="button" class="orderbtn" id="visitCopyBtn">来店記録をコピー</button>
+<p id="visitCopyMsg"></p>
 </div>
 
 <div class="card">
@@ -1383,6 +1386,43 @@ wel.innerHTML = "";
 }
 el("visitMaster").innerHTML = "大将：「" + visitMasterLine(total) + "」";
 }
+
+function copyVisitDates() {
+var dates = loadVisitDates();
+var msg = el("visitCopyMsg");
+if (!dates.length) {
+msg.innerHTML = "まだ来店記録がありません。";
+return;
+}
+var sorted = dates.slice(0);
+sorted.sort();
+sorted.reverse();
+var text = "SHOKUDO-6 来店記録（全" + dates.length + "日）\n";
+for (var i = 0; i < sorted.length; i++) {
+var ds = sorted[i];
+var parts = (typeof ds === "string") ? ds.split("-") : [];
+var yy = parts.length === 3 ? parseInt(parts[0], 10) : NaN;
+var mm = parts.length === 3 ? parseInt(parts[1], 10) : NaN;
+var dd = parts.length === 3 ? parseInt(parts[2], 10) : NaN;
+if (!isNaN(yy) && !isNaN(mm) && !isNaN(dd)) {
+text += yy + "年" + mm + "月" + dd + "日\n";
+} else {
+text += ds + "\n";
+}
+}
+var ta = document.createElement("textarea");
+ta.value = text;
+ta.style.position = "absolute";
+ta.style.left = "-9999px";
+document.body.appendChild(ta);
+ta.select();
+try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+var ok = false;
+try { ok = document.execCommand("copy"); } catch (e) {}
+document.body.removeChild(ta);
+msg.innerHTML = ok ? "来店記録をコピーしました（" + dates.length + "日）" : "コピーできませんでした。";
+}
+el("visitCopyBtn").onclick = function () { copyVisitDates(); };
 
 el("visitStampBtn").onclick = function () {
 var dates = loadVisitDates();

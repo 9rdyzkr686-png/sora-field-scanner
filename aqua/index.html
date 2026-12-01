@@ -518,14 +518,8 @@ function memoMonthOf(dateStr) {
   if (isNaN(mi) || mi < 1 || mi > 12) return null;
   return { key: parseInt(y, 10) * 100 + mi, label: y + "年" + mi + "月" };
 }
-function renderMemoMonthly(arr) {
-  var box = el("memoMonthly");
-  if (!box) return;
-  if (!arr || arr.length === 0) {
-    box.innerHTML = "";
-    box.style.display = "none";
-    return;
-  }
+function memoMonthlyText(arr) {
+  if (!arr || arr.length === 0) return "";
   var counts = {};
   var keys = [];
   var unknown = 0;
@@ -545,12 +539,19 @@ function renderMemoMonthly(arr) {
     parts.push(counts[keys[i]].label + " " + counts[keys[i]].n + "件");
   }
   if (unknown > 0) parts.push("日付不明 " + unknown + "件");
-  if (parts.length === 0) {
+  if (parts.length === 0) return "";
+  return "月別：" + parts.join(" ・ ");
+}
+function renderMemoMonthly(arr) {
+  var box = el("memoMonthly");
+  if (!box) return;
+  var text = memoMonthlyText(arr);
+  if (!text) {
     box.innerHTML = "";
     box.style.display = "none";
     return;
   }
-  box.innerHTML = esc("月別：" + parts.join(" ・ "));
+  box.innerHTML = esc(text);
   box.style.display = "";
 }
 function renderMemoYearly(arr) {
@@ -778,6 +779,11 @@ el("memoCopyBtn").onclick = function () {
   var i;
   for (i = 0; i < arr.length; i++) {
     lines.push(arr[i].date + " " + arr[i].text);
+  }
+  var mtext = memoMonthlyText(arr);
+  if (mtext) {
+    lines.push("");
+    lines.push(mtext);
   }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");

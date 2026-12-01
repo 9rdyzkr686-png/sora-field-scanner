@@ -335,6 +335,8 @@
       <button type="button" class="navbtn" id="bathThisMonth">今月に戻る</button>
     </div>
     <div id="bathGrid"></div>
+    <button type="button" class="subbtn" id="bathCopyBtn" style="margin-top:10px;">入浴記録を全文コピー</button>
+    <div class="stamp" id="bathCopyMsg"></div>
   </div>
 
   <!-- 名湯コラム -->
@@ -1145,6 +1147,50 @@ function renderBathCal() {
     })(d);
   }
 }
+
+/* 入浴日の全文コピー（値が0の日・解釈できないキーは含めない。サマリー行と同じ流儀） */
+function copyBathAll() {
+  var msgEl = el("bathCopyMsg");
+  var data = loadBath();
+  var days = [];
+  for (var k in data) {
+    if (!data[k]) continue;
+    var parts = ("" + k).split("-");
+    if (parts.length !== 3) continue;
+    var yy = parseInt(parts[0], 10);
+    var mm = parseInt(parts[1], 10);
+    var dd = parseInt(parts[2], 10);
+    if (isNaN(yy) || isNaN(mm) || isNaN(dd)) continue;
+    var dt = new Date(yy, mm - 1, dd);
+    if (dt.getFullYear() !== yy || dt.getMonth() !== mm - 1 || dt.getDate() !== dd) continue;
+    days.push({ num: yy * 10000 + mm * 100 + dd, y: yy, m: mm, d: dd });
+  }
+  if (days.length === 0) {
+    msgEl.textContent = "入浴記録がまだありません。";
+    return;
+  }
+  days.sort(function (a, b) { return b.num - a.num; });
+  var lines = ["SENTO-6 入浴記録（全" + days.length + "日）"];
+  for (var i = 0; i < days.length; i++) {
+    lines.push(days[i].y + "年" + days[i].m + "月" + days[i].d + "日");
+  }
+  var text = lines.join("\n");
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { ta.setSelectionRange(0, text.length); } catch (e) {}
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+  msgEl.textContent = ok
+    ? "入浴記録 " + days.length + "日分をコピーしました。"
+    : "コピーできませんでした。";
+}
+el("bathCopyBtn").onclick = function () { copyBathAll(); };
 
 el("bathTodayBtn").onclick = function () { toggleBath(todayStr()); };
 el("bathGoalSel").onchange = function () { saveBathGoal(this.value); renderBathCal(); };

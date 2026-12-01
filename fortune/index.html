@@ -733,6 +733,40 @@ return;
 el.innerHTML = html;
 }
 
+/* ---- おみくじ履歴コピー用の月別集計（画面の月間・年間集計と同じ数え方） ---- */
+function fortuneHistoryMonthlyLines(log) {
+var months = [];
+var byMonth = {};
+for (var i = 0; i < log.length; i++) {
+if (!log[i] || typeof log[i].date !== 'string') { continue;}
+var mk = log[i].date.substring(0, 7);
+if (!/^[0-9]{4}\/[0-9]{2}$/.test(mk)) { continue;}
+var summary = (typeof log[i].summary === 'string') ? log[i].summary : '';
+var bar = summary.indexOf('｜');
+var rank = (bar >= 0) ? summary.substring(0, bar) : summary;
+rank = rank.replace(/^\s+|\s+$/g, '');
+if (!rank) { rank = '不明';}
+if (!byMonth[mk]) { byMonth[mk] = { counts: {}, order: [], total: 0 }; months.push(mk);}
+var rec = byMonth[mk];
+if (!rec.counts[rank]) { rec.counts[rank] = 0; rec.order.push(rank);}
+rec.counts[rank]++;
+rec.total++;
+}
+months.sort();
+months.reverse();
+var out = [];
+for (var k = 0; k < months.length; k++) {
+var mk2 = months[k];
+var r2 = byMonth[mk2];
+var parts = [];
+for (var j = 0; j < r2.order.length; j++) {
+parts.push(r2.order[j] + r2.counts[r2.order[j]] + '回');
+}
+out.push(mk2.substring(0, 4) + '年' + parseInt(mk2.substring(5, 7), 10) + '月：' + parts.join(' ・ ') + '（全' + r2.total + '回）');
+}
+return out;
+}
+
 /* ---- おみくじ履歴の全文コピー（検索で絞り込んでも常に全件） ---- */
 function copyFortuneHistory() {
 var st = document.getElementById('historyCopyStatus');
@@ -747,6 +781,10 @@ for (var i = 0; i < log.length; i++) {
 var date = (log[i] && typeof log[i].date === 'string') ? log[i].date : '';
 var summary = (log[i] && typeof log[i].summary === 'string') ? log[i].summary : '';
 lines.push(date + ' ' + summary);
+}
+var monthLines = fortuneHistoryMonthlyLines(log);
+for (var mi = 0; mi < monthLines.length; mi++) {
+lines.push(monthLines[mi]);
 }
 var text = lines.join('\n');
 var ta = document.createElement('textarea');

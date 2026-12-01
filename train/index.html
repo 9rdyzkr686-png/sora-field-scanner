@@ -630,13 +630,8 @@ function storyMatches(entry, q) {
   var b = (entry.text || "").toLowerCase();
   return t.indexOf(q) !== -1 || b.indexOf(q) !== -1;
 }
-function renderStoryMonthly(list) {
-  var box = el("storyMonthly");
-  if (!list.length) {
-    box.style.display = "none";
-    box.textContent = "";
-    return;
-  }
+function storyMonthlyText(list) {
+  if (!list.length) { return ""; }
   var counts = {};
   var keys = [];
   var unknown = 0;
@@ -667,8 +662,18 @@ function renderStoryMonthly(list) {
     out.push(parseInt(kp[0], 10) + "年" + parseInt(kp[1], 10) + "月 " + counts[keys[i]] + "編");
   }
   if (unknown > 0) { out.push("日付不明 " + unknown + "編"); }
+  return "月別まとめ：" + out.join(" ・ ");
+}
+function renderStoryMonthly(list) {
+  var box = el("storyMonthly");
+  var text = storyMonthlyText(list);
+  if (!text) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
   box.style.display = "block";
-  box.textContent = "月別まとめ：" + out.join(" ・ ");
+  box.textContent = text;
 }
 function renderStoryYearly(list) {
   var box = el("storyYearly");
@@ -945,6 +950,8 @@ function copyStoryText(entry) {
   }
   var header = "【" + entry.title + "】（" + mlabel + "・" + (entry.mode === "day" ? "昼" : "夜行") + "）";
   var full = header + "\n\n" + storyBodyText(entry.text);
+  var monthly = storyMonthlyText(loadStories());
+  if (monthly) { full += "\n\n" + monthly; }
   var ta = document.createElement("textarea");
   ta.value = full;
   ta.style.position = "fixed";

@@ -174,6 +174,7 @@ input[type="number"] { width: 100%; min-height: 48px; font-size: 17px; padding: 
   <div class="liverange" id="liveRange"></div>
   <div class="liveevent" id="liveEventSum"></div>
   <button class="subbtn" id="liveYearCopy" type="button">今年のまとめをコピー</button>
+  <button class="subbtn" id="liveAllCopy" type="button">参戦記録を全文コピー</button>
   <div class="status" id="liveCopyStatus"></div>
   <div id="liveList"></div>
   <p class="note" id="liveEmpty">まだ記録がありません。記録はこの端末の中にだけ保存されます。</p>
@@ -1066,6 +1067,50 @@ function copyYearSummary() {
   document.body.removeChild(ta);
   st.innerHTML = ok ? "今年のまとめをコピーしました。" : "コピーできませんでした。";
 }
+function liveDateLabel(s) {
+  var parts = String(s || "").split("-");
+  if (parts.length === 3) {
+    var y = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10);
+    var d = parseInt(parts[2], 10);
+    if (!isNaN(y) && !isNaN(m) && !isNaN(d)) return y + "年" + m + "月" + d + "日";
+  }
+  return String(s || "");
+}
+function copyAllLives() {
+  var st = document.getElementById("liveCopyStatus");
+  if (!lives.length) {
+    st.innerHTML = "参戦記録はまだありません。";
+    return;
+  }
+  var rows = [];
+  var i;
+  for (i = 0; i < lives.length; i++) rows.push(lives[i]);
+  rows.sort(function (a, b) {
+    var ad = String(a.d || "");
+    var bd = String(b.d || "");
+    if (ad < bd) return 1;
+    if (ad > bd) return -1;
+    return 0;
+  });
+  var lines = [];
+  lines.push("OSHI-6 参戦記録（全" + rows.length + "件）");
+  for (i = 0; i < rows.length; i++) {
+    var parts = [liveDateLabel(rows[i].d), rows[i].e || ""];
+    if (rows[i].v) parts.push(rows[i].v);
+    lines.push(parts.join(" ・ "));
+  }
+  var ta = document.createElement("textarea");
+  ta.value = lines.join("\n");
+  ta.style.position = "absolute";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  st.innerHTML = ok ? "参戦記録をコピーしました。" : "コピーできませんでした。";
+}
 
 /* ---------- 12. 参戦持ち物チェックリスト ---------- */
 var PACK_KEY = "oshi6_pack_v1";
@@ -1155,6 +1200,7 @@ document.getElementById("tripAdd").onclick = addTrip;
 document.getElementById("tripClear").onclick = clearTrips;
 document.getElementById("liveAdd").onclick = addLive;
 document.getElementById("liveYearCopy").onclick = copyYearSummary;
+document.getElementById("liveAllCopy").onclick = copyAllLives;
 document.getElementById("packReset").onclick = resetPack;
 document.getElementById("packCopyRest").onclick = copyPackRest;
 (function () {
