@@ -211,6 +211,7 @@
 <p class="storySearchInfo" id="storySearchInfo"></p>
 <p class="storyMonthly" id="storyMonthly"></p>
 <p class="storyMonthly" id="storyYearly"></p>
+<p class="storyMonthly" id="storyWeekday"></p>
 <div id="storyList"></div>
 <p class="storyEmpty" id="storyEmpty">まだ保存した物語はありません。「乗車する」で物語を作ってから保存できます。</p>
 
@@ -700,12 +701,46 @@ function renderStoryYearly(list) {
   box.style.display = "block";
   box.textContent = "年間：" + out.join(" ・ ") + "（通算" + list.length + "作）";
 }
+var WEEKDAY_NAMES = ["日", "月", "火", "水", "木", "金", "土"];
+function storyWeekdayOf(dstr) {
+  var parts = (dstr || "").split(" ")[0].split("/");
+  if (parts.length < 3) { return -1; }
+  var y = parseInt(parts[0], 10);
+  var m = parseInt(parts[1], 10);
+  var d = parseInt(parts[2], 10);
+  if (!(y > 0) || !(m >= 1 && m <= 12) || !(d >= 1 && d <= 31)) { return -1; }
+  var dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { return -1; }
+  return dt.getDay();
+}
+function renderStoryWeekday(list) {
+  var box = el("storyWeekday");
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var total = 0;
+  var i, w;
+  for (i = 0; i < list.length; i++) {
+    w = storyWeekdayOf(list[i].date);
+    if (w >= 0) { counts[w]++; total++; }
+  }
+  if (!list.length || total === 0) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
+  var out = [];
+  for (i = 0; i < 7; i++) {
+    out.push(WEEKDAY_NAMES[i] + " " + counts[i] + "編");
+  }
+  box.style.display = "block";
+  box.textContent = "曜日別：" + out.join(" ・ ");
+}
 function renderStories() {
   var list = loadStories();
   var box = el("storyList");
   box.innerHTML = "";
   renderStoryMonthly(list);
   renderStoryYearly(list);
+  renderStoryWeekday(list);
   el("storyEmpty").style.display = list.length ? "none" : "block";
   el("storySearchWrap").style.display = list.length ? "block" : "none";
   var q = storyQuery.replace(/^\s+|\s+$/g, "").toLowerCase();

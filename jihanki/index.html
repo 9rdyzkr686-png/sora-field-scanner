@@ -113,6 +113,7 @@
   #histMonthly { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
   #histProducts { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
   #histYearly { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
+  #histWeekday { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
   .hist-month-title { font-size:14px; color:#8fa8d8; letter-spacing:1px; margin-top:4px; }
   #histClearBtn {
     display:block; width:100%; min-height:48px; margin-top:10px; padding:8px 12px;
@@ -219,6 +220,7 @@
     <div id="histMonthly"></div>
     <div id="histProducts"></div>
     <div id="histYearly"></div>
+    <div id="histWeekday"></div>
     <div class="hist-search-row">
       <input id="histSearchInput" type="text" placeholder="商品名で検索">
       <button id="histSearchClear" type="button">消す</button>
@@ -628,6 +630,34 @@ function renderYearlySummary(a) {
   row.appendChild(document.createTextNode('年間：' + parts.join(' ・ ') + '（通算' + a.length + '本）'));
   box.appendChild(row);
 }
+/* (624) 曜日別まとめ：履歴の日付（YYYY/MM/DD HH:MM）を split で数値化し、new Date(年, 月-1, 日) で
+   構築した日付と照合して曜日ごとに再計算する純表示処理。存在しない日付・解釈できないエントリは除外する。 */
+function renderWeekdaySummary(a) {
+  var box = el('histWeekday');
+  if (!box) { return; }
+  box.innerHTML = '';
+  if (a.length === 0) { return; }
+  var labels = ['日', '月', '火', '水', '木', '金', '土'];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0, i;
+  for (i = 0; i < a.length; i++) {
+    if (!a[i].date) { continue; }
+    var dp = ('' + a[i].date).split(' ')[0].split('/');
+    if (dp.length !== 3) { continue; }
+    if (!/^[0-9]+$/.test(dp[0]) || !/^[0-9]+$/.test(dp[1]) || !/^[0-9]+$/.test(dp[2])) { continue; }
+    var y = parseInt(dp[0], 10), m = parseInt(dp[1], 10), d = parseInt(dp[2], 10);
+    var dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+    counts[dt.getDay()]++;
+    valid++;
+  }
+  if (valid === 0) { return; }
+  var parts = [];
+  for (i = 0; i < 7; i++) { parts.push(labels[i] + ' ' + counts[i] + '件'); }
+  var row = document.createElement('div');
+  row.appendChild(document.createTextNode('曜日別：' + parts.join(' ・ ')));
+  box.appendChild(row);
+}
 function renderHistory() {
   var sum = el('histSummary'), list = el('histList');
   if (!sum || !list) { return; }
@@ -641,6 +671,7 @@ function renderHistory() {
     renderMonthlySummary(a);
     renderProductSummary(a);
     renderYearlySummary(a);
+    renderWeekdaySummary(a);
     updateUsualBtn();
     return;
   }
@@ -658,6 +689,7 @@ function renderHistory() {
   renderMonthlySummary(a);
     renderProductSummary(a);
   renderYearlySummary(a);
+  renderWeekdaySummary(a);
   var filtered = [];
   for (i = 0; i < a.length; i++) {
     if (!histQuery || (a[i].name && a[i].name.indexOf(histQuery) >= 0)) { filtered.push(a[i]); }

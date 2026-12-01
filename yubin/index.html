@@ -404,6 +404,11 @@
   <div id="yearWrap"></div>
   </div>
 
+  <div id="weekdaySection" style="display:none;">
+  <h2>📊 曜日別まとめ</h2>
+  <div id="weekdayWrap"></div>
+  </div>
+
   <div class="notes">
     <div class="nh">ご利用の前に</div>
     ・手紙はこの端末の中だけに保管されます。サーバーへ送信されることはありません。<br>
@@ -808,6 +813,7 @@ function renderYearly() {
   if (!letters.length) {
     wrap.innerHTML = '';
     if (sec) { sec.style.display = 'none'; }
+    renderWeekday();
     return;
   }
   if (sec) { sec.style.display = ''; }
@@ -829,6 +835,39 @@ function renderYearly() {
   if (unknown > 0) { parts.push('日付不明 ' + unknown + '通'); }
   var line = '年間：' + (parts.length ? parts.join(' ・ ') : '―');
   line += '（通算' + letters.length + '通）';
+  wrap.innerHTML = '<div class="sched"><span class="sdate">' + esc(line) + '</span></div>';
+  renderWeekday();
+}
+function renderWeekday() {
+  var wrap = document.getElementById('weekdayWrap');
+  var sec = document.getElementById('weekdaySection');
+  if (!wrap) { return; }
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  for (var i = 0; i < letters.length; i++) {
+    var p = String(letters[i].openDate).split('/');
+    if (p.length < 3) { continue; }
+    var y = parseInt(p[0], 10);
+    var m = parseInt(p[1], 10);
+    var d = parseInt(p[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d)) { continue; }
+    var dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+    counts[dt.getDay()]++;
+    valid++;
+  }
+  if (!letters.length || valid === 0) {
+    wrap.innerHTML = '';
+    if (sec) { sec.style.display = 'none'; }
+    return;
+  }
+  if (sec) { sec.style.display = ''; }
+  var names = ['日', '月', '火', '水', '木', '金', '土'];
+  var parts = [];
+  for (var j = 0; j < 7; j++) {
+    parts.push(names[j] + ' ' + counts[j] + '通');
+  }
+  var line = '曜日別：' + parts.join(' ・ ');
   wrap.innerHTML = '<div class="sched"><span class="sdate">' + esc(line) + '</span></div>';
 }
 function init() {

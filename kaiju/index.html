@@ -284,6 +284,7 @@
   .reg-status { min-height: 24px; margin: 8px 0 0; color: #ffe45e; font-size: 16px; }
   .namedex-count { margin: 0 0 10px; color: #ffffff; font-weight: bold; }
   .namedex-monthly { margin: 0 0 10px; color: #ffe45e; font-size: 16px; }
+  .namedex-yearly { margin: 0 0 10px; color: #ffe45e; font-size: 16px; }
   .namedex-list { margin: 0; padding: 0; list-style: none; }
   .namedex-list li { padding: 10px 4px; border-bottom: 1px solid #4c431e; }
   .namedex-list li:last-child { border-bottom: 0; }
@@ -449,6 +450,7 @@
       <h2 id="namedexHeading">■ 名づけ図鑑</h2>
       <p class="namedex-count" id="namedexCount">登録0体</p>
       <p class="namedex-monthly" id="namedexMonthly"></p>
+      <p class="namedex-yearly" id="namedexYearly"></p>
       <button type="button" class="namedex-copy-btn" id="namedexCopyBtn">📋 名づけ図鑑をコピー</button>
       <p class="namedex-copy-status" id="namedexCopyStatus" aria-live="polite"></p>
       <div class="namedex-search" id="namedexSearchWrap">
@@ -982,6 +984,33 @@
     return "月別：" + parts2.join(" ・ ");
   }
 
+  function namedexYearlyText(list) {
+    var counts = {};
+    var years = [];
+    var unknown = 0;
+    var i, parts, y, m;
+    for (i = 0; i < list.length; i++) {
+      var d = list[i].date ? String(list[i].date) : "";
+      parts = d.split("/");
+      y = parseInt(parts[0], 10);
+      m = (parts.length > 1) ? parseInt(parts[1], 10) : NaN;
+      if (isNaN(y) || isNaN(m) || m < 1 || m > 12) {
+        unknown++;
+        continue;
+      }
+      if (!counts[y]) { counts[y] = 0; years.push(y); }
+      counts[y]++;
+    }
+    if (!years.length && !unknown) { return ""; }
+    years.sort(function (a, b) { return b - a; });
+    var parts2 = [];
+    for (i = 0; i < years.length; i++) {
+      parts2.push(years[i] + "年 " + counts[years[i]] + "体");
+    }
+    if (unknown) { parts2.push("日付不明 " + unknown + "体"); }
+    return "年間：" + parts2.join(" ・ ") + "（通算" + list.length + "体）";
+  }
+
   function renderNameDex() {
     var list = loadNameDex();
     var ul = document.getElementById("namedexList");
@@ -990,6 +1019,11 @@
     if (monthlyEl) {
       monthlyEl.textContent = namedexMonthlyText(list);
       monthlyEl.style.display = list.length ? "" : "none";
+    }
+    var yearlyEl = document.getElementById("namedexYearly");
+    if (yearlyEl) {
+      yearlyEl.textContent = namedexYearlyText(list);
+      yearlyEl.style.display = list.length ? "" : "none";
     }
     var searchWrap = document.getElementById("namedexSearchWrap");
     if (searchWrap) { searchWrap.style.display = list.length ? "" : "none"; }

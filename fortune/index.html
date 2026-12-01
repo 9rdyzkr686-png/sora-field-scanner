@@ -114,6 +114,7 @@ footer { text-align:center; color:#9a86b8; font-size:13px; margin-top:26px;}
 <h2>📜 占いの履歴</h2>
 <div id="historyMonthSummary"></div>
 <div id="historyYearSummary"></div>
+<div id="historyWeekdaySummary"></div>
 <div class="hsearchrow"><input type="text" id="historySearchInput" placeholder="履歴を検索（ランク・コメント）" oninput="onHistorySearch()"><button class="hsearchclear" id="historySearchClearBtn" onclick="clearHistorySearch()">消去</button></div>
 <div id="historySearchCount"></div>
 <div id="historyList"></div>
@@ -537,6 +538,34 @@ html += '<div class="hmonth">' + yr + '年：' + parts.join(' ・ ') + '（全' 
 el.innerHTML = html;
 }
 
+function renderFortuneWeekdaySummary(log) {
+var el = document.getElementById('historyWeekdaySummary');
+if (!el) { return;}
+if (!log.length) { el.innerHTML = ''; return;}
+var counts = [0, 0, 0, 0, 0, 0, 0];
+var valid = 0;
+for (var i = 0; i < log.length; i++) {
+if (!log[i] || typeof log[i].date !== 'string') { continue;}
+var parts = log[i].date.split('/');
+if (parts.length < 3) { continue;}
+var y = parseInt(parts[0], 10);
+var m = parseInt(parts[1], 10);
+var d = parseInt(parts[2], 10);
+if (isNaN(y) || isNaN(m) || isNaN(d)) { continue;}
+var dt = new Date(y, m - 1, d);
+if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue;}
+counts[dt.getDay()]++;
+valid++;
+}
+if (!valid) { el.innerHTML = ''; return;}
+var names = ['日', '月', '火', '水', '木', '金', '土'];
+var out = [];
+for (var j = 0; j < 7; j++) {
+out.push(names[j] + ' ' + counts[j] + '件');
+}
+el.innerHTML = '<div class="hmonth">曜日別：' + out.join(' ・ ') + '</div>';
+}
+
 var historySearchQuery = '';
 
 function onHistorySearch() {
@@ -561,6 +590,7 @@ if (!el) { return;}
 var log = loadFortuneLog();
 renderFortuneMonthSummary(log);
 renderFortuneYearSummary(log);
+renderFortuneWeekdaySummary(log);
 if (!log.length) {
 el.innerHTML = '<div class="hempty">まだ履歴がありません。おみくじを引くと、ここに残ります。</div>';
 if (btn) { btn.style.display = 'none';}

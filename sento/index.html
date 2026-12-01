@@ -311,6 +311,7 @@
     <button type="button" class="bigbtn" id="bathTodayBtn" style="margin-top:10px;">♨ 今日入った</button>
     <div class="bathsum" id="bathSum"></div>
     <div class="bathsum" id="bathYearSum"></div>
+    <div class="bathsum" id="bathWeekdaySum" style="display:none;"></div>
     <div class="bathgoal">
       <label for="bathGoalSel">🎯 今月の目標</label>
       <select id="bathGoalSel">
@@ -1003,6 +1004,35 @@ function renderBathCal() {
     if (mParts.length > 0) yearText += " ・ 月別：" + mParts.join("・");
   }
   el("bathYearSum").innerHTML = yearText;
+  /* 曜日別まとめ（全期間・日数で数える） */
+  var wdNames = ["日", "月", "火", "水", "木", "金", "土"];
+  var wdCounts = [0, 0, 0, 0, 0, 0, 0];
+  var wdTotal = 0;
+  for (var wk in data) {
+    if (!data[wk]) continue;
+    var wParts = ("" + wk).split("-");
+    if (wParts.length !== 3) continue;
+    var wy = parseInt(wParts[0], 10);
+    var wm = parseInt(wParts[1], 10);
+    var wd = parseInt(wParts[2], 10);
+    if (isNaN(wy) || isNaN(wm) || isNaN(wd)) continue;
+    var wDate = new Date(wy, wm - 1, wd);
+    if (wDate.getFullYear() !== wy || wDate.getMonth() !== wm - 1 || wDate.getDate() !== wd) continue;
+    wdCounts[wDate.getDay()]++;
+    wdTotal++;
+  }
+  var wdEl = el("bathWeekdaySum");
+  if (wdTotal > 0) {
+    var wdParts = [];
+    for (var wi = 0; wi < 7; wi++) {
+      wdParts.push(wdNames[wi] + " " + wdCounts[wi] + "日");
+    }
+    wdEl.innerHTML = "曜日別：" + wdParts.join(" ・ ");
+    wdEl.style.display = "";
+  } else {
+    wdEl.innerHTML = "";
+    wdEl.style.display = "none";
+  }
   var isCurMonth = (y === now.getFullYear() && m === now.getMonth());
   var sumLabel;
   if (isCurMonth) {

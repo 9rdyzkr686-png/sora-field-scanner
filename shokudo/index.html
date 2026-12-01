@@ -410,6 +410,7 @@ body.noren-kinari .portallink { color: #ecd9a8;}
 <p id="visitCalHead">今月の来店：0日</p>
 <table id="visitCal"></table>
 <p id="visitMonthly"></p>
+<p id="visitYearly" style="display:none"></p>
 <p id="visitMaster"></p>
 </div>
 
@@ -1236,6 +1237,35 @@ var mmm = parseInt(mkeys[q].substring(5, 7), 10);
 mhtml += "<br>" + myy + "年" + mmm + "月：" + mcounts[mkeys[q]] + "日";
 }
 el("visitMonthly").innerHTML = mhtml;
+var ycounts = {};
+for (var yj = 0; yj < dates.length; yj++) {
+var yds = dates[yj];
+if (typeof yds === "string" && yds.length >= 7 && yds.charAt(4) === "-") {
+var ykey = yds.substring(0, 4);
+ycounts[ykey] = (ycounts[ykey] || 0) + 1;
+}
+}
+var ykeys = [];
+for (var yk in ycounts) {
+if (ycounts.hasOwnProperty(yk)) { ykeys.push(yk);}
+}
+ykeys.sort();
+ykeys.reverse();
+var ytotal = 0;
+var yhtml = "";
+for (var yq = 0; yq < ykeys.length; yq++) {
+ytotal = ytotal + ycounts[ykeys[yq]];
+if (yq > 0) { yhtml += " ・ ";}
+yhtml += ykeys[yq] + "年 " + ycounts[ykeys[yq]] + "日";
+}
+var yel = el("visitYearly");
+if (ykeys.length > 0) {
+yel.style.display = "";
+yel.innerHTML = "年間：" + yhtml + "（通算" + ytotal + "日）";
+} else {
+yel.style.display = "none";
+yel.innerHTML = "";
+}
 el("visitMaster").innerHTML = "大将：「" + visitMasterLine(total) + "」";
 }
 

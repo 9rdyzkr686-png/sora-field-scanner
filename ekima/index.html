@@ -514,6 +514,7 @@
     <div class="stamp-tier" id="stampTier"></div>
     <div class="stamp-monthly" id="stampMonthly"></div>
     <div class="stamp-monthly" id="stampYearly"></div>
+    <div class="stamp-monthly" id="stampWeekday"></div>
   </div>
   <div class="cal-head" id="stampInfo">通算 0 日</div>
   <div id="stampGrid"></div>
@@ -1070,6 +1071,37 @@ function renderStamps() {
   }
   document.getElementById("stampYearly").textContent =
     "今年 " + thisYearCount + "日分 ・ 昨年 " + lastYearCount + "日分 ・ " + yearCount + "年分"
+  /* (621) スタンプの曜日別まとめ：日付文字列を分解して Date を構築し曜日を求め、日数ベースで集計する */
+  var wdNames = ["日", "月", "火", "水", "木", "金", "土"];
+  var wdCounts = [0, 0, 0, 0, 0, 0, 0];
+  var wdValid = 0;
+  var wi, wparts, wy, wm, wday, wdate;
+  for (wi = 0; wi < stamps.length; wi++) {
+    wparts = String(stamps[wi]).split("-");
+    if (wparts.length !== 3) { continue; }
+    wy = parseInt(wparts[0], 10);
+    wm = parseInt(wparts[1], 10);
+    wday = parseInt(wparts[2], 10);
+    if (isNaN(wy) || isNaN(wm) || isNaN(wday)) { continue; }
+    wdate = new Date(wy, wm - 1, wday);
+    if (wdate.getFullYear() !== wy || wdate.getMonth() !== wm - 1 || wdate.getDate() !== wday) { continue; }
+    wdCounts[wdate.getDay()]++;
+    wdValid++;
+  }
+  var wdEl = document.getElementById("stampWeekday");
+  if (wdValid === 0) {
+    wdEl.textContent = "";
+    wdEl.style.display = "none";
+  } else {
+    var wdText = "曜日別：";
+    var wj;
+    for (wj = 0; wj < 7; wj++) {
+      if (wj > 0) { wdText += " ・ "; }
+      wdText += wdNames[wj] + " " + wdCounts[wj] + "日";
+    }
+    wdEl.textContent = wdText;
+    wdEl.style.display = "";
+  }
   var barEl = document.getElementById("stampBar");
   barEl.style.width = pct + "%";
   barEl.className = "stamp-bar" + (pct >= 100 ? " full" : "");
