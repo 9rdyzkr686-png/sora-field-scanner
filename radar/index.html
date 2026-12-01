@@ -1362,6 +1362,12 @@ function copyObsLog() {
     for (j = 0; j < ulist.length; j++) unames.push(TARGETS[ulist[j]].name);
     lines.push("未観測 " + ulist.length + "件／全" + utotal + "件：" + unames.join("・"));
   }
+  /* (1096) コピー末尾に「いちばん観測したターゲット」の独立した1行を追加。
+     数え方はターゲット別集計（802）と同じ（件数の多い順・同数は初出順）で、
+     その先頭を要約として取り出す。検索で絞っても全件ベース。 */
+  if (counts.length > 0) {
+    lines.push("いちばん観測したターゲット：" + counts[0].name + " " + counts[0].count + "回");
+  }
   var txt = lines.join("\n");
   var ok = false;
   try {

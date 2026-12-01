@@ -908,6 +908,9 @@ if (days.length) lines.push('曜日別：' + wdParts.join(' ・ '));
 var smShowYear = (days[0].y !== days[days.length - 1].y) || (days[0].y !== new Date().getFullYear());
 var smFmt2 = function (o) { return (smShowYear ? o.y + '年' : '') + o.m + '月' + o.d + '日'; };
 lines.push('🎫 来店：全' + days.length + '日 ・ 最新 ' + smFmt2(days[0]) + ' ・ 最古 ' + smFmt2(days[days.length - 1]));
+var wdBest = 0;
+for (var wbj = 1; wbj < 7; wbj++) { if (wdCounts[wbj] > wdCounts[wdBest]) wdBest = wbj; }
+lines.push('いちばん来店した曜日：' + wdNames[wdBest] + '曜 ' + wdCounts[wdBest] + '日');
 var ta = document.createElement('textarea');
 ta.value = lines.join('\n');
 ta.style.position = 'fixed';

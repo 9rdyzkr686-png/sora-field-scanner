@@ -1809,6 +1809,10 @@ document.getElementById("favCopyBtn").onclick = function () {
     if (ccMin < 0 || ccLen < ccMin) ccMin = ccLen;
   }
   lines.push("文字数：全" + favs.length + "件 合計" + ccTotal + "文字 ・ 最長 " + ccMax + "文字 ・ 最短 " + ccMin + "文字");
+  /* いちばん多いモード（モード別集計と同じ並び＝件数の多い順・同数は初出順の先頭） */
+  if (modeCounts.length > 0) {
+    lines.push("いちばん多いモード：" + modeCounts[0].name + " " + modeCounts[0].n + "件");
+  }
   var txt = "AI-6 お気に入り回答（" + favs.length + "件）\n\n" + lines.join("\n");
   var ok = false;
   try {

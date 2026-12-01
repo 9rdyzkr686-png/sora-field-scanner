@@ -1478,6 +1478,11 @@ function copyThanksAll() {
       wparts.push(wnames[t] + " " + wcounts[t] + "回");
     }
     lines.push("曜日別まとめ（日付つき記録分）：" + wparts.join(" ・ "));
+    var wbest = 0;
+    for (var u = 1; u < 7; u++) {
+      if (wcounts[u] > wcounts[wbest]) wbest = u;
+    }
+    lines.push("いちばんお礼した曜日：" + wnames[wbest] + "曜 " + wcounts[wbest] + "件");
   }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");

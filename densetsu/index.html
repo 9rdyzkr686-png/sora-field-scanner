@@ -1478,6 +1478,18 @@ function copyFavList() {
   lines.push("お気に入り率：" + cpFavRate + "%（" + count + "話／全" + LEGENDS.length + "話）");
   /* (998) サマリー行：画面のサマリー行（#favSummary）と同じ内容 */
   lines.push("お気に入り： " + count + "話／全" + LEGENDS.length + "話");
+  /* (1098) いちばん多いカテゴリの行：カテゴリ別内訳（804）と同じ集計（初出順）で最頻を選ぶ（同数は初出順で先のもの） */
+  var cpTopCat = "";
+  var cpTopCatCount = 0;
+  for (cpJ = 0; cpJ < cpCatNames.length; cpJ++) {
+    if (cpCatCounts[cpCatNames[cpJ]] > cpTopCatCount) {
+      cpTopCatCount = cpCatCounts[cpCatNames[cpJ]];
+      cpTopCat = cpCatNames[cpJ];
+    }
+  }
+  if (cpTopCat) {
+    lines.push("いちばん多いカテゴリ：" + cpTopCat + " " + cpTopCatCount + "話");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

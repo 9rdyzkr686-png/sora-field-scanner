@@ -1499,6 +1499,11 @@ for (var wq2 = 0; wq2 < 7; wq2++) {
 wparts3.push(wnames2[wq2] + " " + wcounts2[wq2] + "日");
 }
 text += "\n曜日別：" + wparts3.join(" ・ ");
+var wtop = 0;
+for (var wt = 1; wt < 7; wt++) {
+if (wcounts2[wt] > wcounts2[wtop]) { wtop = wt; }
+}
+text += "\nいちばん来店した曜日：" + wnames2[wtop] + "曜 " + wcounts2[wtop] + "回";
 }
 var ta = document.createElement("textarea");
 ta.value = text;

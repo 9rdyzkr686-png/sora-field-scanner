@@ -863,6 +863,14 @@ function copyHistory() {
     }
     lines.push('いちばん買っていない商品：' + least.name + ' ' + least.count + '本');
   }
+  /* (1091) コピー末尾に最頻月行を追加：月別集計と同じ共通計算（全件ベース）から最も買った月を選ぶ。同数の場合は月別集計の並び順（新しい順）で先の月を選ぶ */
+  if (mData.order.length > 0) {
+    var bestMk = mData.order[0];
+    for (i = 1; i < mData.order.length; i++) {
+      if (mData.months[mData.order[i]].count > mData.months[bestMk].count) { bestMk = mData.order[i]; }
+    }
+    lines.push('いちばん買った月：' + bestMk.substring(0, 4) + '年' + parseInt(bestMk.substring(5, 7), 10) + '月 ' + mData.months[bestMk].count + '本');
+  }
   var ta = document.createElement('textarea');
   ta.value = lines.join('\n');
   ta.style.position = 'absolute';

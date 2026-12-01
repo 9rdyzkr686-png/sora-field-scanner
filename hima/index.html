@@ -1534,6 +1534,25 @@ function markKindText(a) {
   for (i = 0; i < items.length; i++) { parts.push(items[i].name + ' ' + items[i].count + '件'); }
   return '種類別：' + parts.join(' ・ ');
 }
+/* (1097) ブックマークの最頻種類行（種類別集計と同じ流儀で数え、同数は種類別集計の並び順で先のもの） */
+function markTopKindText(a) {
+  if (!a || a.length === 0) { return ''; }
+  var counts = {}, order = [], i, k;
+  for (i = 0; i < a.length; i++) {
+    k = (a[i] && a[i].kind) ? String(a[i].kind) : '';
+    if (k === '') { k = '不明'; }
+    if (!counts[k]) { counts[k] = 0; order.push(k); }
+    counts[k]++;
+  }
+  var items = [];
+  for (i = 0; i < order.length; i++) { items.push({ name: order[i], count: counts[order[i]], idx: i }); }
+  items.sort(function (x, y) {
+    if (y.count !== x.count) { return y.count - x.count; }
+    return x.idx - y.idx;
+  });
+  if (items.length === 0) { return ''; }
+  return 'いちばん多い種類：' + items[0].name + ' ' + items[0].count + '件';
+}
 /* (803) ブックマークの種類別まとめ */
 function renderMarkKind(a) {
   var box = el('markKind');
@@ -1610,6 +1629,12 @@ function copyMarks() {
   if (summaryLine) {
     lines.push('');
     lines.push(summaryLine);
+  }
+  /* (1097) コピー文の末尾に最頻種類行を追加 */
+  var topKindLine = markTopKindText(a);
+  if (topKindLine) {
+    lines.push('');
+    lines.push(topKindLine);
   }
   var ta = document.createElement('textarea');
   ta.value = lines.join('\n');

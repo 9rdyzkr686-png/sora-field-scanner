@@ -1226,6 +1226,35 @@ function renderNewsFavChars(a) {
   box.style.display = "";
 }
 
+function newsFavTopMonthText(a) {
+  if (!a || a.length === 0) return "";
+  var counts = {};
+  for (var i = 0; i < a.length; i++) {
+    var d = (a[i] && a[i].date) ? String(a[i].date) : "";
+    var parts = d.split("/");
+    var y = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10);
+    if (parts.length >= 2 && !isNaN(y) && !isNaN(m) && m >= 1 && m <= 12 && String(y).length === 4) {
+      var key = y * 100 + m;
+      counts[key] = (counts[key] || 0) + 1;
+    }
+  }
+  var bestKey = -1;
+  var bestCount = 0;
+  for (var k in counts) {
+    if (!counts.hasOwnProperty(k)) continue;
+    var kk = parseInt(k, 10);
+    if (counts[k] > bestCount || (counts[k] === bestCount && kk > bestKey)) {
+      bestCount = counts[k];
+      bestKey = kk;
+    }
+  }
+  if (bestKey < 0) return "";
+  var by = Math.floor(bestKey / 100);
+  var bm = bestKey % 100;
+  return "いちばん保存した月：" + by + "年" + bm + "月 " + bestCount + "件";
+}
+
 function renderNewsFavs() {
   var list = el("newsFavList");
   if (!list) return;
@@ -1294,6 +1323,8 @@ function copyNewsFavs() {
   if (summaryText) lines.push(summaryText);
   var charsText = newsFavCharsText(a);
   if (charsText) lines.push(charsText);
+  var topMonthText = newsFavTopMonthText(a);
+  if (topMonthText) lines.push(topMonthText);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";
