@@ -682,11 +682,8 @@ function renderDreamYearly(arr) {
   box.appendChild(row);
 }
 
-function renderDreamWeekday(arr) {
-  var box = document.getElementById("dreamWeekday");
-  if (!box) { return; }
-  box.innerHTML = "";
-  if (!arr || arr.length === 0) { return; }
+function dreamWeekdayText(arr) {
+  if (!arr || arr.length === 0) { return ""; }
   var names = ["日", "月", "火", "水", "木", "金", "土"];
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var valid = 0;
@@ -703,14 +700,23 @@ function renderDreamWeekday(arr) {
     counts[dt.getDay()] = counts[dt.getDay()] + 1;
     valid = valid + 1;
   }
-  if (valid === 0) { return; }
+  if (valid === 0) { return ""; }
   var parts = [];
   for (var j = 0; j < 7; j++) {
     parts.push(names[j] + " " + counts[j] + "件");
   }
+  return "曜日別：" + parts.join(" ・ ");
+}
+
+function renderDreamWeekday(arr) {
+  var box = document.getElementById("dreamWeekday");
+  if (!box) { return; }
+  box.innerHTML = "";
+  var text = dreamWeekdayText(arr);
+  if (!text) { return; }
   var row = document.createElement("div");
   row.className = "dreamMonthlyRow";
-  row.appendChild(document.createTextNode("曜日別：" + parts.join(" ・ ")));
+  row.appendChild(document.createTextNode(text));
   box.appendChild(row);
 }
 
@@ -898,6 +904,10 @@ document.getElementById("dreamCopyBtn").onclick = function () {
   var yearly = dreamYearlyText(arr);
   if (yearly) {
     out.push(yearly);
+  }
+  var weekday = dreamWeekdayText(arr);
+  if (weekday) {
+    out.push(weekday);
   }
   var ta = document.createElement("textarea");
   ta.value = out.join("\n\n");

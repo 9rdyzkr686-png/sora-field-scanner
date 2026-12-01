@@ -773,6 +773,34 @@ function buildVisitsCopyText() {
   if (wdParts.length) {
     lines.push('曜日別：' + wdParts.join(' ・ '));
   }
+  var sumMin = null;
+  var sumMax = null;
+  for (i = 0; i < visits.length; i++) {
+    var spp2 = String(visits[i]).split('-');
+    if (spp2.length === 3) {
+      var sy2 = parseInt(spp2[0], 10);
+      var sm2 = parseInt(spp2[1], 10);
+      var sd2 = parseInt(spp2[2], 10);
+      if (!isNaN(sy2) && !isNaN(sm2) && !isNaN(sd2) && sy2 > 0 && sm2 >= 1 && sm2 <= 12 && sd2 >= 1 && sd2 <= 31) {
+        var sdate2 = new Date(sy2, sm2 - 1, sd2);
+        if (sdate2.getFullYear() === sy2 && sdate2.getMonth() === sm2 - 1 && sdate2.getDate() === sd2) {
+          var st2 = sdate2.getTime();
+          if (sumMin === null || st2 < sumMin) sumMin = st2;
+          if (sumMax === null || st2 > sumMax) sumMax = st2;
+        }
+      }
+    }
+  }
+  if (sumMin !== null) {
+    var maxD2 = new Date(sumMax);
+    var minD2 = new Date(sumMin);
+    var withYear2 = (maxD2.getFullYear() !== minD2.getFullYear());
+    var maxLabel2 = (withYear2 ? maxD2.getFullYear() + '年' : '') + (maxD2.getMonth() + 1) + '月' + maxD2.getDate() + '日';
+    var minLabel2 = (withYear2 ? minD2.getFullYear() + '年' : '') + (minD2.getMonth() + 1) + '月' + minD2.getDate() + '日';
+    lines.push('参拝記録：全' + visits.length + '日 ・ 最新 ' + maxLabel2 + ' ・ 最古 ' + minLabel2);
+  } else {
+    lines.push('参拝記録：全' + visits.length + '日');
+  }
   return lines.join('\n');
 }
 visitCopyBtn.onclick = function () {

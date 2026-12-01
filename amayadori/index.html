@@ -807,6 +807,24 @@ function buildVisitCopyText(arr) {
     if (mKeys.length === 0) { lines.push(''); }
     lines.push('年間：' + yParts.join(' ・ ') + '（通算' + yTotal + '日）');
   }
+  var wNames = ['日', '月', '火', '水', '木', '金', '土'];
+  var wCounts = [0, 0, 0, 0, 0, 0, 0];
+  var wTotal = 0;
+  for (var w = 0; w < arr.length; w++) {
+    var wd = visitWeekdayOf(arr[w]);
+    if (wd >= 0) {
+      wCounts[wd] = wCounts[wd] + 1;
+      wTotal = wTotal + 1;
+    }
+  }
+  if (wTotal > 0) {
+    var wParts = [];
+    for (var wi = 0; wi < 7; wi++) {
+      wParts.push(wNames[wi] + ' ' + wCounts[wi] + '日');
+    }
+    if (yKeys.length === 0 && mKeys.length === 0) { lines.push(''); }
+    lines.push('曜日別：' + wParts.join(' ・ '));
+  }
   return lines.join('\n');
 }
 visitCopyBtn.onclick = function () {

@@ -912,10 +912,8 @@ if (k < 0) return -1;
 return Math.floor(k / 100);
 }
 
-function renderArchiveYearCount(a) {
-var yc = el("archiveYearCount");
-if (!yc) return;
-if (!a || a.length === 0) { yc.textContent = ""; return; }
+function archiveYearCountText(a) {
+if (!a || a.length === 0) return "";
 var counts = {};
 var years = [];
 var unknown = 0;
@@ -932,7 +930,13 @@ for (i = 0; i < years.length; i++) {
 parts.push(years[i] + "年 " + counts[years[i]] + "件");
 }
 if (unknown > 0) parts.push("日付不明 " + unknown + "件");
-yc.textContent = "年間：" + parts.join("・") + "（通算" + a.length + "件）";
+return "年間：" + parts.join("・") + "（通算" + a.length + "件）";
+}
+
+function renderArchiveYearCount(a) {
+var yc = el("archiveYearCount");
+if (!yc) return;
+yc.textContent = archiveYearCountText(a);
 }
 
 function archiveWeekdayOf(dateStr) {
@@ -1215,6 +1219,8 @@ var kindLine = archiveKindCountText(a);
 if (kindLine) lines.push(kindLine);
 var monthLine = archiveMonthCountText(a);
 if (monthLine) lines.push(monthLine);
+var yearLine = archiveYearCountText(a);
+if (yearLine) lines.push(yearLine);
 var text = lines.join("\n");
 var ta = document.createElement("textarea");
 ta.value = text;

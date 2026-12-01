@@ -593,14 +593,7 @@ function renderYearly() {
   el.style.display = "block";
 }
 
-function renderWeekday() {
-  var el = document.getElementById("galWeekday");
-  if (!el) { return; }
-  if (galleryItems.length === 0) {
-    el.style.display = "none";
-    el.innerHTML = "";
-    return;
-  }
+function weekdaySegs() {
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var valid = 0;
   var i, dp, y, m, d, dt;
@@ -616,17 +609,30 @@ function renderWeekday() {
     counts[dt.getDay()]++;
     valid++;
   }
-  if (valid === 0) {
-    el.style.display = "none";
-    el.innerHTML = "";
-    return;
-  }
+  if (valid === 0) { return []; }
   var names = ["日", "月", "火", "水", "木", "金", "土"];
   var out = [];
   for (i = 0; i < 7; i++) {
     out.push(names[i] + " " + counts[i] + "点");
   }
-  el.innerHTML = "曜日別：" + out.join(" ・ ");
+  return out;
+}
+
+function renderWeekday() {
+  var el = document.getElementById("galWeekday");
+  if (!el) { return; }
+  if (galleryItems.length === 0) {
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
+  var segs = weekdaySegs();
+  if (segs.length === 0) {
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = "曜日別：" + segs.join(" ・ ");
   el.style.display = "block";
 }
 
@@ -794,6 +800,10 @@ galCopyBtn.onclick = function () {
   }
   lines.push("月別：" + monthlySegs().join(" ・ "));
   lines.push("年間：" + yearlySegs().join(" ・ ") + "（通算" + galleryItems.length + "点）");
+  var wsegs = weekdaySegs();
+  if (wsegs.length > 0) {
+    lines.push("曜日別：" + wsegs.join(" ・ "));
+  }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

@@ -397,8 +397,7 @@ function renderReadSummary() {
   line.style.display = "block";
 }
 
-function renderReadWeekday() {
-  var names = ["日", "月", "火", "水", "木", "金", "土"];
+function readWeekdayCounts() {
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var total = 0;
   var i, d, p, y, m, day, dt;
@@ -416,18 +415,36 @@ function renderReadWeekday() {
     counts[dt.getDay()]++;
     total++;
   }
+  return { counts: counts, total: total };
+}
+
+function readWeekdayPartsText() {
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var wc = readWeekdayCounts();
+  if (wc.total === 0) { return ""; }
+  var parts = [];
+  var j;
+  for (j = 0; j < 7; j++) {
+    parts.push(names[j] + " " + wc.counts[j] + "通");
+  }
+  return parts.join(" ・ ");
+}
+
+function readWeekdayLineText() {
+  var t = readWeekdayPartsText();
+  if (!t) { return ""; }
+  return "読了の曜日別：" + t;
+}
+
+function renderReadWeekday() {
   var line = el("readWeekday");
-  if (total === 0) {
+  var t = readWeekdayPartsText();
+  if (!t) {
     line.textContent = "";
     line.style.display = "none";
     return;
   }
-  var parts = [];
-  var j;
-  for (j = 0; j < 7; j++) {
-    parts.push(names[j] + " " + counts[j] + "通");
-  }
-  line.textContent = "曜日別：" + parts.join(" ・ ");
+  line.textContent = "曜日別：" + t;
   line.style.display = "block";
 }
 
@@ -550,6 +567,11 @@ function buildReadCopyText() {
   if (yt) {
     lines.push("【年間まとめ】");
     lines.push(yt);
+  }
+  var wt = readWeekdayLineText();
+  if (wt) {
+    lines.push("【曜日別まとめ】");
+    lines.push(wt);
   }
   return lines.join("\n");
 }

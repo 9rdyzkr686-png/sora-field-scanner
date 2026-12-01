@@ -339,20 +339,32 @@ function render(data) {
   }
   document.getElementById("hourSummary").innerHTML = sumHtml;
 
-  /* 24時間の降水確率ピークと平均（上の表・バーと同じ12点だけから計算。追加リクエストはしない。
-     null は除外（平均の分母にも入れない）。ピークの同値の場合は先に現れた時刻を採用する） */
+  /* 24時間の降水確率ピークと平均と中央値（上の表・バーと同じ12点だけから計算。追加リクエストはしない。
+     null は除外（平均の分母にも入れない）。ピークの同値の場合は先に現れた時刻を採用する。
+     中央値は偶数個のとき真ん中2つの平均を四捨五入する） */
   var peakHtml = "";
   var peakP = null, peakH = "";
   var sumP = 0, cntP = 0;
+  var probsP = [];
   for (i = 0; i < barPts.length; i++) {
     var bp = barPts[i].p;
     if (bp === null || bp === undefined) continue;
     if (peakP === null || bp > peakP) { peakP = bp; peakH = barPts[i].h; }
     sumP += bp; cntP++;
+    probsP.push(bp);
   }
   if (peakP !== null) {
+    var sortedP = probsP.slice(0);
+    sortedP.sort(function (a, b) { return a - b; });
+    var midP;
+    if (sortedP.length % 2 === 1) {
+      midP = sortedP[(sortedP.length - 1) / 2];
+    } else {
+      midP = (sortedP[sortedP.length / 2 - 1] + sortedP[sortedP.length / 2]) / 2;
+    }
     peakHtml = "この先24時間の降水確率：最大 " + Math.round(peakP) + "%（" + peakH + "）"
-      + " ・ 平均 " + Math.round(sumP / cntP) + "%";
+      + " ・ 平均 " + Math.round(sumP / cntP) + "%"
+      + " ・ 中央値 " + Math.round(midP) + "%";
   }
   document.getElementById("rainPeakSummary").innerHTML = peakHtml;
 

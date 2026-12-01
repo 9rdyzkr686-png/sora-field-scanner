@@ -572,6 +572,42 @@ function feltMonthlyText(a) {
   return lines.join("\n");
 }
 
+/* (925) コピー文末尾の年間集計：画面の年間まとめと同じ数え方で
+   プレーンテキストを返す。年の推定も画面と完全に同一の方式
+   （新しい順の配列をたどり、月が増えたら年を1つ戻す）を使う。 */
+function feltYearlyText(a) {
+  var now = new Date();
+  var year = now.getFullYear();
+  var prevMonth = 0;
+  var counts = {};
+  var order = [];
+  var unknown = 0;
+  for (var i = 0; i < a.length; i++) {
+    var e = a[i] || {};
+    var m = /^(\d+)月/.exec(e.t || "");
+    if (!m) { unknown++; continue; }
+    var mon = parseInt(m[1], 10);
+    if (i === 0) {
+      if (mon > now.getMonth() + 1) { year--; }
+    } else if (mon > prevMonth) {
+      year--;
+    }
+    prevMonth = mon;
+    if (!counts[year]) { counts[year] = 0; order.push(year); }
+    counts[year]++;
+  }
+  var lines = ["年間まとめ"];
+  for (var j = 0; j < order.length; j++) {
+    var y = order[j];
+    lines.push(y + "年：" + counts[y] + "件");
+  }
+  if (unknown > 0) {
+    lines.push("日付不明：" + unknown + "件");
+  }
+  lines.push("通算：" + a.length + "件");
+  return lines.join("\n");
+}
+
 function buildFeltCopyText(a) {
   var lines = ["JISHIN-6 体感メモ（全" + a.length + "件）"];
   for (var i = 0; i < a.length; i++) {
@@ -581,6 +617,7 @@ function buildFeltCopyText(a) {
   lines.push("");
   lines.push(feltLevelText(a));
   lines.push(feltMonthlyText(a));
+  lines.push(feltYearlyText(a));
   return lines.join("\n");
 }
 

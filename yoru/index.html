@@ -676,7 +676,7 @@ if (t === '') { return '';}
 return goodEsc(t);
 }
 
-function goodWeekdayHtml(arr) {
+function goodWeekdayText(arr) {
 var counts = [0, 0, 0, 0, 0, 0, 0];
 var seen = {};
 var total = 0;
@@ -701,7 +701,13 @@ var parts = [];
 for (var j = 0; j < 7; j++) {
 parts.push(names[j] + ' ' + counts[j] + '日');
 }
-return '📅 曜日別まとめ：' + goodEsc(parts.join(' ・ '));
+return '📅 曜日別まとめ：' + parts.join(' ・ ');
+}
+
+function goodWeekdayHtml(arr) {
+var t = goodWeekdayText(arr);
+if (t === '') { return '';}
+return goodEsc(t);
 }
 
 function goodStreakHtml(arr) {
@@ -930,6 +936,8 @@ var monthly = goodMonthlyText(arr);
 if (monthly) { out.push(monthly);}
 var yearly = goodYearlyText(arr);
 if (yearly) { out.push(yearly);}
+var weekday = goodWeekdayText(arr);
+if (weekday) { out.push(weekday);}
 var ta = document.createElement('textarea');
 ta.value = out.join(NL + NL);
 ta.style.position = 'fixed';

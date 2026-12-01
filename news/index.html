@@ -344,14 +344,8 @@ function renderFavMonthly(a) {
   el.style.display = "";
 }
 
-function renderFavYearly(a) {
-  var el = document.getElementById("favYearly");
-  if (!el) return;
-  if (!a || a.length === 0) {
-    el.style.display = "none";
-    el.textContent = "";
-    return;
-  }
+function favYearlyText(a) {
+  if (!a || a.length === 0) return "";
   var counts = {};
   var keys = [];
   var unknown = 0;
@@ -373,7 +367,19 @@ function renderFavYearly(a) {
     parts.push(keys[j] + "年 " + counts[keys[j]] + "件");
   }
   if (unknown > 0) parts.push("日付不明 " + unknown + "件");
-  el.textContent = "年間：" + parts.join(" ・ ") + "（通算" + a.length + "件）";
+  return "年間：" + parts.join(" ・ ") + "（通算" + a.length + "件）";
+}
+
+function renderFavYearly(a) {
+  var el = document.getElementById("favYearly");
+  if (!el) return;
+  var text = favYearlyText(a);
+  if (!text) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
+  }
+  el.textContent = text;
   el.style.display = "";
 }
 
@@ -565,6 +571,8 @@ function copyFavs() {
   if (monthly) lines.push(monthly);
   var section = favSectionText(a);
   if (section) lines.push(section);
+  var yearly = favYearlyText(a);
+  if (yearly) lines.push(yearly);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";
