@@ -128,6 +128,8 @@ h2 { font-size:19px; color:#bfeaff; margin:16px 0 8px; border-left:6px solid #2e
 <div class="colUnseen" id="collectionUnseen"></div>
 <div class="colCelebr" id="collectionCelebr">🎉 全種コンプリート！おめでとうございます！</div>
 <div id="collectionList"></div>
+<button class="btn" id="collectionCopyBtn" type="button">コレクションをコピー</button>
+<div id="collectionStatus"></div>
 
 <div class="foot">AQUA-6 は小野さん専用の小さな水族館です</div>
 
@@ -493,6 +495,50 @@ el("meetBtn").onclick = function() {
   speak(todayCreature.name + "に会えました");
 };
 renderCollection();
+el("collectionCopyBtn").onclick = function () {
+  var arr = loadCollection();
+  if (arr.length === 0) {
+    el("collectionStatus").innerHTML = "コピーできるコレクションがまだありません。";
+    return;
+  }
+  var lines = ["【AQUA-6 生き物コレクション】"];
+  var met = 0;
+  var ci, cj, found;
+  for (ci = 0; ci < CREATURES.length; ci++) {
+    found = null;
+    for (cj = 0; cj < arr.length; cj++) {
+      if (arr[cj].name === CREATURES[ci].name) found = arr[cj];
+    }
+    if (found) {
+      met++;
+      lines.push(CREATURES[ci].name + "：会えた " + found.count + "回 ・ 最終日 " + found.lastDate);
+    }
+  }
+  var pct = CREATURES.length ? Math.round(met * 100 / CREATURES.length) : 0;
+  lines.push("制覇率：" + met + "種／全" + CREATURES.length + "種（" + pct + "%）");
+  var unseenCount = CREATURES.length - met;
+  if (unseenCount > 0) {
+    lines.push("まだ会っていない：" + unseenCount + "種");
+  }
+  var text = lines.join("\n");
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try { ta.setSelectionRange(0, text.length); } catch (e) {}
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+  if (ok) {
+    el("collectionStatus").innerHTML = "コレクションをコピーしました（" + met + "種）。";
+  } else {
+    el("collectionStatus").innerHTML = "コピーできませんでした。";
+  }
+};
 
 /* ---------- 観察メモ ---------- */
 function loadMemos() {

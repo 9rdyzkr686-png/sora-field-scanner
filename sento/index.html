@@ -1176,6 +1176,24 @@ function copyBathAll() {
   for (var i = 0; i < days.length; i++) {
     lines.push(days[i].y + "年" + days[i].m + "月" + days[i].d + "日");
   }
+  var monthCounts = {};
+  var monthOrder = [];
+  for (var j = 0; j < days.length; j++) {
+    var mk = days[j].y * 100 + days[j].m;
+    if (!monthCounts[mk]) {
+      monthCounts[mk] = { y: days[j].y, m: days[j].m, n: 0 };
+      monthOrder.push(mk);
+    }
+    monthCounts[mk].n++;
+  }
+  var monthParts = [];
+  for (var q = 0; q < monthOrder.length; q++) {
+    var mc = monthCounts[monthOrder[q]];
+    monthParts.push(mc.y + "年" + mc.m + "月 " + mc.n + "日");
+  }
+  if (monthParts.length > 0) {
+    lines.push("月別：" + monthParts.join(" ・ "));
+  }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

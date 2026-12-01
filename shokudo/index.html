@@ -730,9 +730,8 @@ box.style.display = "";
 box.innerHTML = text;
 }
 
-function renderIppinYearly(a) {
-var box = el("ippinYearly");
-if (!a.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+function ippinYearlyText(a) {
+if (!a.length) return "";
 var counts = {};
 var order = [];
 var total = 0;
@@ -751,15 +750,22 @@ total++;
 }
 }
 }
+if (!order.length) return "";
 order.sort();
 order.reverse();
-if (!order.length) { box.innerHTML = ""; box.style.display = "none"; return; }
 var parts = [];
 for (var j = 0; j < order.length; j++) {
 parts.push(order[j] + "年 " + counts[order[j]] + "品");
 }
+return "年間：" + parts.join(" ・ ") + "（通算" + total + "品）";
+}
+
+function renderIppinYearly(a) {
+var box = el("ippinYearly");
+var text = ippinYearlyText(a);
+if (!text) { box.innerHTML = ""; box.style.display = "none"; return; }
 box.style.display = "";
-box.innerHTML = "年間：" + parts.join(" ・ ") + "（通算" + total + "品）";
+box.innerHTML = text;
 }
 
 function loadIppinHistory() {
@@ -784,6 +790,8 @@ text += a[i].date.replace(/-/g, "/") + "：" + a[i].name + "\n";
 }
 var mt = ippinMonthlyText(a);
 if (mt) text += "\n" + mt + "\n";
+var yt = ippinYearlyText(a);
+if (yt) text += yt + "\n";
 var ta = document.createElement("textarea");
 ta.value = text;
 ta.style.position = "absolute";

@@ -1335,6 +1335,58 @@ function copyStamps() {
     var sOldLabel = (sWithYear ? sMinObj.y + "年" : "") + sMinObj.m + "月" + sMinObj.d + "日";
     sLine = "スタンプ：全" + sValid + "日 ・ 最新 " + sNewLabel + " ・ 最古 " + sOldLabel;
   }
+  /* (1052) ストリーク行：画面のストリーク表示（669）と同じ流儀で、日付文字列を分解して Date を構築し連続日数と最長記録を数える（重複日は1日） */
+  var kSet = {};
+  var kList = [];
+  var ki3, kparts3, ky3, km3, kday3, kdate3, kms3;
+  for (ki3 = 0; ki3 < stamps.length; ki3++) {
+    kparts3 = String(stamps[ki3]).split("-");
+    if (kparts3.length !== 3) { continue; }
+    ky3 = parseInt(kparts3[0], 10);
+    km3 = parseInt(kparts3[1], 10);
+    kday3 = parseInt(kparts3[2], 10);
+    if (isNaN(ky3) || isNaN(km3) || isNaN(kday3)) { continue; }
+    kdate3 = new Date(ky3, km3 - 1, kday3);
+    if (kdate3.getFullYear() !== ky3 || kdate3.getMonth() !== km3 - 1 || kdate3.getDate() !== kday3) { continue; }
+    kms3 = kdate3.getTime();
+    if (!kSet[kms3]) { kSet[kms3] = true; kList.push(kms3); }
+  }
+  kList.sort(function (a, b) { return a - b; });
+  var kBest = 0;
+  var kRun = 0;
+  var kPrev = null;
+  var kli;
+  for (kli = 0; kli < kList.length; kli++) {
+    if (kPrev !== null && Math.round((kList[kli] - kPrev) / 86400000) === 1) {
+      kRun++;
+    } else {
+      kRun = 1;
+    }
+    if (kRun > kBest) { kBest = kRun; }
+    kPrev = kList[kli];
+  }
+  var kNow = new Date();
+  var kTodayMs = new Date(kNow.getFullYear(), kNow.getMonth(), kNow.getDate()).getTime();
+  var kAnchor = null;
+  var kAnchorToday = false;
+  if (kSet[kTodayMs]) { kAnchor = kTodayMs; kAnchorToday = true; }
+  else if (kSet[kTodayMs - 86400000]) { kAnchor = kTodayMs - 86400000; }
+  var kCur = 0;
+  if (kAnchor !== null) {
+    kCur = 1;
+    var kBack = kAnchor - 86400000;
+    while (kSet[kBack]) { kCur++; kBack -= 86400000; }
+  }
+  var streakLine = "";
+  if (kList.length > 0) {
+    if (kAnchorToday) {
+      streakLine = "連続スタンプ：" + kCur + "日（最長 " + kBest + "日）";
+    } else if (kAnchor !== null) {
+      streakLine = "連続スタンプ：昨日まで" + kCur + "日連続（最長 " + kBest + "日）";
+    } else {
+      streakLine = "連続スタンプ：0日（最長 " + kBest + "日）";
+    }
+  }
   var text = "EKIMA-6 スタンプ（全" + lines.length + "日）\n" + lines.join("\n");
   if (mLines.length > 0) {
     text += "\n\n月別まとめ\n" + mLines.join("\n");
@@ -1347,6 +1399,9 @@ function copyStamps() {
   }
   if (sLine !== "") {
     text += "\n\n" + sLine;
+  }
+  if (streakLine !== "") {
+    text += "\n\n" + streakLine;
   }
   var ta = document.createElement("textarea");
   ta.value = text;

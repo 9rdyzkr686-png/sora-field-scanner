@@ -868,6 +868,41 @@ parts.push(order[j] + counts[order[j]] + '回');
 return ['ランク別：' + parts.join(' ・ ') + '（全' + total + '回）'];
 }
 
+/* ---- おみくじ履歴コピー用の最頻ランク行（同数は格付け順で格の高い方） ---- */
+function fortuneHistoryTopRankLine(log) {
+var counts = {};
+var order = [];
+var total = 0;
+for (var i = 0; i < log.length; i++) {
+if (!log[i]) { continue;}
+var summary = (typeof log[i].summary === 'string') ? log[i].summary : '';
+var bar = summary.indexOf('｜');
+var rank = (bar >= 0) ? summary.substring(0, bar) : summary;
+rank = rank.replace(/^\s+|\s+$/g, '');
+if (!rank) { rank = '不明';}
+if (!counts[rank]) { counts[rank] = 0; order.push(rank);}
+counts[rank]++;
+total++;
+}
+if (!total) { return [];}
+var best = '';
+var bestCount = 0;
+for (var k = 0; k < OMIKUJI.length; k++) {
+var r = OMIKUJI[k].rank;
+if (counts[r] && counts[r] > bestCount) {
+best = r;
+bestCount = counts[r];
+}
+}
+for (var j = 0; j < order.length; j++) {
+if (counts[order[j]] > bestCount) {
+best = order[j];
+bestCount = counts[order[j]];
+}
+}
+return ['いちばん多いランク：' + best + ' ' + bestCount + '回'];
+}
+
 /* ---- おみくじ履歴の全文コピー（検索で絞り込んでも常に全件） ---- */
 function copyFortuneHistory() {
 var st = document.getElementById('historyCopyStatus');
@@ -902,6 +937,10 @@ lines.push(rankLines[ri]);
 var totalLines = fortuneHistoryTotalLines(log);
 for (var ti = 0; ti < totalLines.length; ti++) {
 lines.push(totalLines[ti]);
+}
+var topLines = fortuneHistoryTopRankLine(log);
+for (var tpi = 0; tpi < topLines.length; tpi++) {
+lines.push(topLines[tpi]);
 }
 var text = lines.join('\n');
 var ta = document.createElement('textarea');

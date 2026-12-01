@@ -1194,6 +1194,36 @@ function copyAllLives() {
     lines.push("");
     lines.push("会場別：" + vparts.join(" ・ "));
   }
+  var sMin = null;
+  var sMax = null;
+  for (i = 0; i < lives.length; i++) {
+    var sp = String(lives[i].d || "").split("-");
+    if (sp.length === 3) {
+      var sy = parseInt(sp[0], 10);
+      var sm = parseInt(sp[1], 10);
+      var sd = parseInt(sp[2], 10);
+      if (!isNaN(sy) && !isNaN(sm) && !isNaN(sd) && sm >= 1 && sm <= 12 && sd >= 1 && sd <= 31) {
+        var sdt = new Date(sy, sm - 1, sd);
+        if (sdt.getFullYear() === sy && sdt.getMonth() === sm - 1 && sdt.getDate() === sd) {
+          var skey = sy * 10000 + sm * 100 + sd;
+          if (sMin === null || skey < sMin.key) sMin = { key: skey, y: sy, m: sm, d: sd };
+          if (sMax === null || skey > sMax.key) sMax = { key: skey, y: sy, m: sm, d: sd };
+        }
+      }
+    }
+  }
+  var sline = "参戦記録：全" + lives.length + "件";
+  if (sMin !== null && sMax !== null) {
+    var scurY = new Date().getFullYear();
+    var swithYear = (sMin.y !== sMax.y) || (sMin.y !== scurY);
+    var fmtS = function (o) {
+      if (swithYear) return o.y + "年" + o.m + "月" + o.d + "日";
+      return o.m + "月" + o.d + "日";
+    };
+    sline += " ・ 最新 " + fmtS(sMax) + " ・ 最古 " + fmtS(sMin);
+  }
+  lines.push("");
+  lines.push(sline);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";
