@@ -145,6 +145,7 @@
   <div class="evaMonthly" id="evaYearly"></div>
   <div class="evaMonthly" id="evaWeekday"></div>
   <div class="evaMonthly" id="evaActivity"></div>
+  <div class="evaMonthly" id="evaActKinds"></div>
   <div class="evaMonthly" id="evaSummary"></div>
   <input type="text" class="evaSearch" id="evaSearchInput" placeholder="活動内容で検索">
   <button type="button" class="toggleBtn" id="evaSearchClear">検索を消す</button>
@@ -542,6 +543,20 @@ function evaActivityRender() {
   box.innerHTML = html;
 }
 
+function evaActKindsRender() {
+  var box = el("evaActKinds");
+  if (evaEntries.length === 0) { box.innerHTML = ""; return; }
+  var seen = {};
+  var kinds = 0;
+  var i, name;
+  for (i = 0; i < evaEntries.length; i++) {
+    name = String(evaEntries[i].a || "").replace(/^\s+|\s+$/g, "");
+    if (!name) name = "記録なし";
+    if (!seen[name]) { seen[name] = 1; kinds++; }
+  }
+  box.innerHTML = "活動：全" + kinds + "種";
+}
+
 function evaDateOf(t) {
   var parts = String(t).split(" ");
   var d = parts[0].split("/");
@@ -595,6 +610,7 @@ function evaRender() {
   evaYearlyRender();
   evaWeekdayRender();
   evaActivityRender();
+  evaActKindsRender();
   evaSummaryRender();
   var info = el("evaSearchInfo");
   if (evaEntries.length === 0) {

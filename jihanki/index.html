@@ -613,6 +613,10 @@ function renderProductSummary(a) {
   title.className = 'hist-month-title';
   title.appendChild(document.createTextNode('🏆 商品別まとめ'));
   box.appendChild(title);
+  /* (766) 商品の種類数：商品別集計と同じ productSummaryItems の件数なので、表示される行数と必ず一致する */
+  var kindRow = document.createElement('div');
+  kindRow.appendChild(document.createTextNode('商品：全' + items.length + '種'));
+  box.appendChild(kindRow);
   for (i = 0; i < items.length; i++) {
     var row = document.createElement('div');
     row.appendChild(document.createTextNode(items[i].name + '：' + items[i].count + '回'));

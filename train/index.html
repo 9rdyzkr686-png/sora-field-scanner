@@ -214,6 +214,7 @@
 <p class="storyMonthly" id="storyWeekday"></p>
 <p class="storyMonthly" id="storyChars"></p>
 <p class="storyMonthly" id="storySummary"></p>
+<p class="storyMonthly" id="storyMode"></p>
 <div id="storyList"></div>
 <p class="storyEmpty" id="storyEmpty">まだ保存した物語はありません。「乗車する」で物語を作ってから保存できます。</p>
 
@@ -797,6 +798,27 @@ function renderStorySummary(list) {
   box.style.display = "block";
   box.textContent = text;
 }
+function renderStoryMode(list) {
+  var box = el("storyMode");
+  if (!list.length) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
+  var day = 0;
+  var night = 0;
+  var other = 0;
+  var i;
+  for (i = 0; i < list.length; i++) {
+    if (list[i].mode === "day") { day++; }
+    else if (list[i].mode === "night") { night++; }
+    else { other++; }
+  }
+  var out = ["昼 " + day + "編", "夜行 " + night + "編"];
+  if (other > 0) { out.push("その他 " + other + "編"); }
+  box.style.display = "block";
+  box.textContent = "モード別：" + out.join(" ・ ");
+}
 function renderStories() {
   var list = loadStories();
   var box = el("storyList");
@@ -806,6 +828,7 @@ function renderStories() {
   renderStoryWeekday(list);
   renderStoryChars(list);
   renderStorySummary(list);
+  renderStoryMode(list);
   el("storyEmpty").style.display = list.length ? "none" : "block";
   el("storySearchWrap").style.display = list.length ? "block" : "none";
   var q = storyQuery.replace(/^\s+|\s+$/g, "").toLowerCase();

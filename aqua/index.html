@@ -63,6 +63,7 @@ h2 { font-size:19px; color:#bfeaff; margin:16px 0 8px; border-left:6px solid #2e
 #memoYearly { font-size:15px; color:#9fd8ff; line-height:1.7; margin:6px 0 10px; text-align:center; }
 #memoWeekday { font-size:15px; color:#9fd8ff; line-height:1.7; margin:6px 0 10px; text-align:center; }
 #memoSummary { font-size:15px; color:#9fd8ff; line-height:1.7; margin:6px 0 10px; text-align:center; }
+#memoChars { font-size:15px; color:#9fd8ff; line-height:1.7; margin:6px 0 10px; text-align:center; }
 .memoItem { background:#0a3a5c; border:2px solid #2e7cb6; border-radius:10px; padding:10px 12px; margin:0 0 8px; font-size:16px; line-height:1.6; overflow:hidden; white-space:pre-wrap; word-break:break-word; }
 .memoDate { font-size:14px; color:#9fd8ff; margin-bottom:4px; }
 .memoDel { float:right; min-height:48px; min-width:64px; font-size:15px; background:#0a3a5c; color:#ffb3b3; border:2px solid #b6524d; border-radius:10px; padding:8px 10px; margin-left:8px; cursor:pointer; }
@@ -118,6 +119,7 @@ h2 { font-size:19px; color:#bfeaff; margin:16px 0 8px; border-left:6px solid #2e
 <div id="memoYearly"></div>
 <div id="memoWeekday"></div>
 <div id="memoSummary"></div>
+<div id="memoChars"></div>
 <div id="memoList"></div>
 
 <h2>📖 生き物コレクション</h2>
@@ -677,12 +679,44 @@ function renderMemoSummary(arr) {
   box.innerHTML = esc(text);
   box.style.display = "";
 }
+function memoDateLabelOf(dateStr) {
+  var dk = memoDateKeyOf(dateStr);
+  if (dk) return dk.m + "月" + dk.d + "日";
+  return dateStr ? String(dateStr) : "";
+}
+function renderMemoChars(arr) {
+  var box = el("memoChars");
+  if (!box) return;
+  if (!arr || arr.length === 0) {
+    box.innerHTML = "";
+    box.style.display = "none";
+    return;
+  }
+  var total = 0;
+  var maxLen = -1;
+  var minLen = -1;
+  var maxDate = "";
+  var minDate = "";
+  var i, len;
+  for (i = 0; i < arr.length; i++) {
+    len = arr[i] && arr[i].text ? String(arr[i].text).length : 0;
+    total += len;
+    if (len >= maxLen) { maxLen = len; maxDate = arr[i] ? arr[i].date : ""; }
+    if (minLen === -1 || len <= minLen) { minLen = len; minDate = arr[i] ? arr[i].date : ""; }
+  }
+  var text = "文字数：全" + arr.length + "件 合計" + total + "文字";
+  text += " ・ 最長 " + memoDateLabelOf(maxDate) + " " + maxLen + "文字";
+  text += " ・ 最短 " + memoDateLabelOf(minDate) + " " + minLen + "文字";
+  box.innerHTML = esc(text);
+  box.style.display = "";
+}
 function renderMemos() {
   var arr = loadMemos();
   renderMemoMonthly(arr);
   renderMemoYearly(arr);
   renderMemoWeekday(arr);
   renderMemoSummary(arr);
+  renderMemoChars(arr);
   var box = el("memoList");
   box.innerHTML = "";
   if (arr.length === 0) {

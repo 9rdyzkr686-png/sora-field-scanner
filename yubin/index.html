@@ -403,6 +403,7 @@
   <div id="letterSearchInfo"></div>
 
   <div id="letterSummary" style="display:none;"></div>
+  <div id="letterCharSummary" style="display:none;"></div>
 
   <div id="listWrap"></div>
 
@@ -731,8 +732,34 @@ function renderSummary() {
   wrap.innerHTML = '<div class="sched"><span class="sdate">' + esc(line) + '</span></div>';
   wrap.style.display = '';
 }
+function renderCharSummary() {
+  var wrap = document.getElementById('letterCharSummary');
+  if (!wrap) { return; }
+  // 文字数を数えるのは開封済みの手紙だけ。未開封・未到着の本文には触れない。
+  var count = 0;
+  var total = 0;
+  var longest = -1;
+  var shortest = -1;
+  for (var i = 0; i < letters.length; i++) {
+    if (!isOpenedLetter(letters[i])) { continue; }
+    var len = String(letters[i].body || '').length;
+    count++;
+    total += len;
+    if (longest < 0 || len > longest) { longest = len; }
+    if (shortest < 0 || len < shortest) { shortest = len; }
+  }
+  if (!count) {
+    wrap.innerHTML = '';
+    wrap.style.display = 'none';
+    return;
+  }
+  var line = '文字数（開封済み）：全' + count + '通 合計' + total + '文字 ・ 最長 ' + longest + '文字 ・ 最短 ' + shortest + '文字';
+  wrap.innerHTML = '<div class="sched"><span class="sdate">' + esc(line) + '</span></div>';
+  wrap.style.display = '';
+}
 function renderList() {
   renderSummary();
+  renderCharSummary();
   var wrap = document.getElementById('listWrap');
   var info = document.getElementById('letterSearchInfo');
   if (!letters.length) {

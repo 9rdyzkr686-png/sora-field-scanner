@@ -77,6 +77,7 @@ letter-spacing: 1px;
 #ippinHistory { font-size: 15px; line-height: 1.7; margin-top: 12px; color: #ffcf87;}
 #ippinMonthly { font-size: 15px; line-height: 1.7; margin-top: 8px; color: #ffcf87;}
 #ippinYearly { font-size: 15px; line-height: 1.7; margin-top: 8px; color: #ffcf87;}
+#ippinSummary { font-size: 15px; line-height: 1.7; margin-top: 8px; color: #ffcf87;}
 #ippinCopyMsg { font-size: 15px; line-height: 1.6; margin-top: 8px; color: #ffcf87;}
 .menuitem {
 border-bottom: 1px solid #4a2d16;
@@ -347,6 +348,7 @@ body.noren-kinari .portallink { color: #ecd9a8;}
 <div id="ippinHistory"></div>
 <div id="ippinMonthly"></div>
 <div id="ippinYearly"></div>
+<div id="ippinSummary"></div>
 <button type="button" class="orderbtn" id="ippinCopyBtn">一品の履歴をコピー</button>
 <p id="ippinCopyMsg"></p>
 </div>
@@ -637,6 +639,49 @@ html += (i === 0 && a[i].date === today ? "今日" : parts[1] + "/" + parts[2]) 
 el("ippinHistory").innerHTML = "【最近の一品】<br>" + html;
 renderIppinMonthly(a);
 renderIppinYearly(a);
+renderIppinSummary(a);
+}
+
+function ippinSummaryDateLabel(d, showYear) {
+var s = "";
+if (showYear) s += parseInt(d.substring(0, 4), 10) + "年";
+s += parseInt(d.substring(5, 7), 10) + "月" + parseInt(d.substring(8, 10), 10) + "日";
+return s;
+}
+
+function renderIppinSummary(a) {
+var box = el("ippinSummary");
+if (!a.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+var newest = null;
+var oldest = null;
+for (var i = 0; i < a.length; i++) {
+var d = (a[i] && a[i].date) ? "" + a[i].date : "";
+if (d.length >= 10 && d.charAt(4) === "-" && d.charAt(7) === "-") {
+var y = d.substring(0, 4);
+var mo = d.substring(5, 7);
+var dy = d.substring(8, 10);
+if (/^[0-9]+$/.test(y) && /^[0-9]+$/.test(mo) && /^[0-9]+$/.test(dy)) {
+var yn = parseInt(y, 10);
+var mn = parseInt(mo, 10);
+var dn = parseInt(dy, 10);
+if (mn >= 1 && mn <= 12 && dn >= 1 && dn <= 31) {
+var dt = new Date(yn, mn - 1, dn);
+if (dt.getFullYear() === yn && dt.getMonth() === mn - 1 && dt.getDate() === dn) {
+if (newest === null || d > newest) newest = d;
+if (oldest === null || d < oldest) oldest = d;
+}
+}
+}
+}
+}
+var text = "一品履歴：全" + a.length + "件";
+if (newest !== null && oldest !== null) {
+var curYear = "" + new Date().getFullYear();
+var showYear = (newest.substring(0, 4) !== oldest.substring(0, 4)) || (newest.substring(0, 4) !== curYear);
+text += " ・ 最新 " + ippinSummaryDateLabel(newest, showYear) + " ・ 最古 " + ippinSummaryDateLabel(oldest, showYear);
+}
+box.style.display = "";
+box.innerHTML = text;
 }
 
 function renderIppinMonthly(a) {

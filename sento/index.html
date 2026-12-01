@@ -314,6 +314,7 @@
     <div class="bathsum" id="bathSum"></div>
     <div class="bathsum" id="bathYearSum"></div>
     <div class="bathsum" id="bathWeekdaySum" style="display:none;"></div>
+    <div class="bathsum" id="bathRangeSum" style="display:none;"></div>
     <div class="bathgoal">
       <label for="bathGoalSel">🎯 今月の目標</label>
       <select id="bathGoalSel">
@@ -1034,6 +1035,37 @@ function renderBathCal() {
   } else {
     wdEl.innerHTML = "";
     wdEl.style.display = "none";
+  }
+  /* サマリー行（全期間の日数と、最新・最古の入浴日） */
+  var rgMin = null;
+  var rgMax = null;
+  var rgTotal = 0;
+  for (var rk in data) {
+    if (!data[rk]) continue;
+    var rParts = ("" + rk).split("-");
+    if (rParts.length !== 3) continue;
+    var ry = parseInt(rParts[0], 10);
+    var rm = parseInt(rParts[1], 10);
+    var rd = parseInt(rParts[2], 10);
+    if (isNaN(ry) || isNaN(rm) || isNaN(rd)) continue;
+    var rDate = new Date(ry, rm - 1, rd);
+    if (rDate.getFullYear() !== ry || rDate.getMonth() !== rm - 1 || rDate.getDate() !== rd) continue;
+    var rNum = ry * 10000 + rm * 100 + rd;
+    rgTotal++;
+    if (rgMin === null || rNum < rgMin.num) rgMin = { num: rNum, y: ry, m: rm, d: rd };
+    if (rgMax === null || rNum > rgMax.num) rgMax = { num: rNum, y: ry, m: rm, d: rd };
+  }
+  var rgEl = el("bathRangeSum");
+  if (rgTotal > 0 && rgMin !== null && rgMax !== null) {
+    var rgWithYear = (rgMin.y !== rgMax.y) || (rgMin.y !== now.getFullYear());
+    var rgFmt = function (o) {
+      return (rgWithYear ? o.y + "年" : "") + o.m + "月" + o.d + "日";
+    };
+    rgEl.innerHTML = "入浴：全" + rgTotal + "日 ・ 最新 " + rgFmt(rgMax) + " ・ 最古 " + rgFmt(rgMin);
+    rgEl.style.display = "";
+  } else {
+    rgEl.innerHTML = "";
+    rgEl.style.display = "none";
   }
   var isCurMonth = (y === now.getFullYear() && m === now.getMonth());
   var sumLabel;
