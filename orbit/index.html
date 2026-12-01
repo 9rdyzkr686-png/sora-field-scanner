@@ -488,6 +488,7 @@ button:active { background: #33ff66; color: #000; }
   </div>
   <div class="fav-search-info" id="newsFavSearchInfo"></div>
   <div class="fav-monthly" id="newsFavMonthly"></div>
+  <div class="fav-monthly" id="newsFavYearly"></div>
   <div id="newsFavList"></div>
   <div class="msg" id="newsFavMsg"></div>
   <button type="button" id="newsFavCopyBtn">保存したニュースをコピー COPY</button>
@@ -1068,12 +1069,50 @@ function renderNewsFavMonthly(a) {
   box.style.display = "";
 }
 
+function renderNewsFavYearly(a) {
+  var box = el("newsFavYearly");
+  if (!box) return;
+  if (!a || a.length === 0) {
+    box.textContent = "";
+    box.style.display = "none";
+    return;
+  }
+  var counts = {};
+  var unknown = 0;
+  for (var i = 0; i < a.length; i++) {
+    var d = (a[i] && a[i].date) ? String(a[i].date) : "";
+    var parts = d.split("/");
+    var y = parseInt(parts[0], 10);
+    if (parts.length >= 1 && !isNaN(y) && String(y).length === 4) {
+      counts[y] = (counts[y] || 0) + 1;
+    } else {
+      unknown++;
+    }
+  }
+  var years = [];
+  for (var k in counts) { if (counts.hasOwnProperty(k)) years.push(parseInt(k, 10)); }
+  years.sort(function (x, y2) { return y2 - x; });
+  var parts2 = [];
+  for (var j = 0; j < years.length; j++) {
+    parts2.push(years[j] + "年 " + counts[years[j]] + "件");
+  }
+  if (unknown > 0) parts2.push("日付不明 " + unknown + "件");
+  if (parts2.length === 0) {
+    box.textContent = "";
+    box.style.display = "none";
+    return;
+  }
+  box.textContent = "年間：" + parts2.join(" ・ ") + "（通算" + a.length + "件）";
+  box.style.display = "";
+}
+
 function renderNewsFavs() {
   var list = el("newsFavList");
   if (!list) return;
   var info = el("newsFavSearchInfo");
   var a = loadNewsFavs();
   renderNewsFavMonthly(a);
+  renderNewsFavYearly(a);
   if (a.length === 0) {
     if (info) info.textContent = "";
     list.innerHTML = '<div class="fav-empty">まだ保存したニュースはありません。見出しの「保存」ボタンで残せます。</div>';

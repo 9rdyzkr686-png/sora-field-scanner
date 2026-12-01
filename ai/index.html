@@ -154,6 +154,7 @@
   #sentSearchClearBtn { flex:0 0 76px; min-height:52px; font-size:16px; font-weight:bold; }
   #sentSearchStatus { font-size:13px; color:#a9bde0; min-height:18px; margin-bottom:6px; line-height:1.5; }
   #sentMonthly { font-size:13px; color:#a9bde0; margin-bottom:8px; line-height:1.5; }
+  #sentWeekday { font-size:13px; color:#a9bde0; margin-bottom:8px; line-height:1.5; }
   .sentitem { border:1px dashed #7a5fd0; padding:8px; margin-bottom:8px; }
   body.sora .sentitem { border-color:#33ff66; }
   .sentdate { font-size:12px; color:#a9bde0; margin-bottom:4px; }
@@ -296,6 +297,7 @@
   <div id="sentSearchStatus"></div>
   <div id="sentLogList"></div>
   <div id="sentMonthly" style="display:none"></div>
+  <div id="sentWeekday" style="display:none"></div>
   <div class="utilrow">
     <button type="button" id="sentLogCopyBtn">履歴を全文コピー</button>
   </div>
@@ -1521,9 +1523,54 @@ function renderSentMonthly(log) {
   el.innerHTML = "月別：" + parts.join(" ・ ");
   el.style.display = "";
 }
+/* ---- 伝言履歴の曜日別まとめ（全件ベース。検索の絞り込みには影響されない） ---- */
+function sentWeekdayOf(dateStr) {
+  /* date は "YYYY-MM-DD HH:MM" 形式。日付部分だけを文字列処理で取り出して曜日番号（0=日〜6=土）を返す。解釈できない場合は -1 */
+  if (!dateStr) return -1;
+  var datePart = ("" + dateStr).split(" ")[0];
+  var p = datePart.split("-");
+  if (p.length !== 3) return -1;
+  if (!sentAllDigits(p[0]) || !sentAllDigits(p[1]) || !sentAllDigits(p[2])) return -1;
+  var y = parseInt(p[0], 10);
+  var m = parseInt(p[1], 10);
+  var d = parseInt(p[2], 10);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return -1;
+  var dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return -1;
+  return dt.getDay();
+}
+function renderSentWeekday(log) {
+  var el = document.getElementById("sentWeekday");
+  if (!el) return;
+  if (!log || log.length === 0) {
+    el.innerHTML = "";
+    el.style.display = "none";
+    return;
+  }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  var i;
+  for (i = 0; i < log.length; i++) {
+    var w = sentWeekdayOf(log[i].date || "");
+    if (w >= 0) { counts[w]++; valid++; }
+  }
+  if (valid === 0) {
+    el.innerHTML = "";
+    el.style.display = "none";
+    return;
+  }
+  var parts = [];
+  for (i = 0; i < 7; i++) {
+    parts.push(names[i] + " " + counts[i] + "件");
+  }
+  el.innerHTML = "曜日別：" + parts.join(" ・ ");
+  el.style.display = "";
+}
 function renderSentLog() {
   var log = loadSentLog();
   renderSentMonthly(log);
+  renderSentWeekday(log);
   /* キーワード検索（表示だけの絞り込み。伝言テキストだけを対象に部分一致） */
   var sentKwRaw = sentKeyword.replace(/^\s+|\s+$/g, "");
   var sentKw = sentKwRaw.toLowerCase();

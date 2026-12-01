@@ -276,6 +276,7 @@
   <div class="quizMonthly" id="quizMonthly"></div>
   <div class="quizMonthly" id="quizBest"></div>
   <div class="quizMonthly" id="quizYearly"></div>
+  <div class="quizMonthly" id="quizWeekday"></div>
   <button class="quizCopyBtn" id="quizCopyBtn" type="button">成績をコピー</button>
   <div class="quizCopyMsg" id="quizCopyMsg"></div>
   <div class="quizProg" id="quizProg">全5問。出来事が起きた年を3択で当ててください。</div>
@@ -906,6 +907,7 @@ function renderQuizStats() {
     renderQuizMonthly();
     renderQuizBest();
     renderQuizYearly();
+    renderQuizWeekday();
     return;
   }
   for (i = 0; i < list.length; i++) {
@@ -917,6 +919,7 @@ function renderQuizStats() {
   renderQuizMonthly();
   renderQuizBest();
   renderQuizYearly();
+  renderQuizWeekday();
 }
 
 /* (512) 年代クイズの最高記録：通算ベストと、それを出した日（同点なら一番新しい日）を表示 */
@@ -1002,6 +1005,41 @@ function renderQuizYearly() {
     parts.push(order[i] + "年 " + y.count + "回（平均" + avg.toFixed(1) + "点）");
   }
   box.innerHTML = parts.length ? ("年間：" + parts.join(" ・ ")) : "";
+}
+
+/* (666) クイズ成績の曜日別まとめ：曜日ごとにプレイ回数と平均を、日曜始まりで7曜日すべて表示。日付パースは月別・年間まとめと同じ流儀で、実在しない日付は除外 */
+function renderQuizWeekday() {
+  var box = el("quizWeekday");
+  if (!box) { return; }
+  var list = loadQuizLog();
+  if (!list.length) { box.innerHTML = ""; return; }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var sums = [0, 0, 0, 0, 0, 0, 0];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var i, mm, dstr, y, mo, da, dt, w;
+  for (i = 0; i < list.length; i++) {
+    dstr = String(list[i].date || "");
+    mm = dstr.match(/^(\d+)年(\d+)月(\d+)日/);
+    if (!mm) { continue; }
+    y = parseInt(mm[1], 10);
+    mo = parseInt(mm[2], 10);
+    da = parseInt(mm[3], 10);
+    dt = new Date(y, mo - 1, da);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== da) { continue; }
+    w = dt.getDay();
+    sums[w] += list[i].score;
+    counts[w] += 1;
+  }
+  var parts = [];
+  for (i = 0; i < 7; i++) {
+    if (counts[i] > 0) {
+      var avg = Math.round((sums[i] / counts[i]) * 10) / 10;
+      parts.push(names[i] + " " + counts[i] + "回（平均" + avg.toFixed(1) + "点）");
+    } else {
+      parts.push(names[i] + " 0回");
+    }
+  }
+  box.innerHTML = "曜日別：" + parts.join(" ・ ");
 }
 
 function recordQuizResult() {

@@ -246,6 +246,7 @@ background: #1a1a1a; color: #faf6ec; border: none; cursor: pointer;
 <div class="archive-count" id="archiveKindCount"></div>
 <div class="archive-count" id="archiveMonthCount"></div>
 <div class="archive-count" id="archiveYearCount"></div>
+<div class="archive-count" id="archiveWeekdayCount"></div>
 <div id="archiveList"></div>
 </div>
 
@@ -922,11 +923,55 @@ if (unknown > 0) parts.push("日付不明 " + unknown + "件");
 yc.textContent = "年間：" + parts.join("・") + "（通算" + a.length + "件）";
 }
 
+function archiveWeekdayOf(dateStr) {
+var s = String(dateStr || "");
+var y = -1, m = -1, d = -1;
+var yi = s.indexOf("年");
+var mi = s.indexOf("月");
+var di = s.indexOf("日");
+if (yi > 0 && mi > yi && di > mi) {
+y = parseInt(s.substring(0, yi), 10);
+m = parseInt(s.substring(yi + 1, mi), 10);
+d = parseInt(s.substring(mi + 1, di), 10);
+} else {
+var parts = s.split(/[\/\-]/);
+if (parts.length >= 3) {
+y = parseInt(parts[0], 10);
+m = parseInt(parts[1], 10);
+d = parseInt(parts[2], 10);
+}
+}
+if (isNaN(y) || isNaN(m) || isNaN(d)) return -1;
+if (y < 1000 || m < 1 || m > 12 || d < 1 || d > 31) return -1;
+var dt = new Date(y, m - 1, d);
+if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return -1;
+return dt.getDay();
+}
+
+function renderArchiveWeekdayCount(a) {
+var wc = el("archiveWeekdayCount");
+if (!wc) return;
+if (!a || a.length === 0) { wc.textContent = ""; return; }
+var counts = [0, 0, 0, 0, 0, 0, 0];
+var i, w;
+for (i = 0; i < a.length; i++) {
+w = archiveWeekdayOf(a[i].date);
+if (w < 0) continue;
+counts[w]++;
+}
+var parts = [];
+for (i = 0; i < 7; i++) {
+parts.push(WEEKDAYS[i] + " " + counts[i] + "件");
+}
+wc.textContent = "曜日別：" + parts.join("・");
+}
+
 function renderArchive() {
 var a = loadArchive();
 renderArchiveKindCount(a);
 renderArchiveMonthCount(a);
 renderArchiveYearCount(a);
+renderArchiveWeekdayCount(a);
 var wrap = el("archiveList");
 wrap.innerHTML = "";
 var cnt = el("archiveCount");

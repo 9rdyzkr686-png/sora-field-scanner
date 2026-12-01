@@ -365,6 +365,7 @@
   <p class="status" id="favCopyStatus"></p>
   <p class="readprogress" id="favBreakdown" style="font-size:14px;display:none;">お気に入りの内訳： ―</p>
   <p class="readprogress" id="favFearRate" style="font-size:14px;display:none;">怖さ別お気に入り率： ―</p>
+  <p class="readprogress" id="favCatRate" style="font-size:14px;display:none;">カテゴリ別お気に入り率： ―</p>
   <p class="filterlabel">地域で絞り込む（舞台・発祥とされる地域）</p>
   <div class="chips" id="regionBox"></div>
   <p class="filterlabel">年代で絞り込む（噂が広まった時代）</p>
@@ -956,6 +957,25 @@ function renderArchive() {
     }
     favRateEl.textContent = "怖さ別お気に入り率： " + favRateParts.join(" ・ ");
     favRateEl.style.display = "";
+  }
+  var favCatRateEl = el("favCatRate");
+  if (favTotal === 0) {
+    favCatRateEl.style.display = "none";
+    favCatRateEl.textContent = "";
+  } else {
+    var favCatRateParts = [];
+    var fcI;
+    var fcName;
+    var fcFav;
+    var fcPct;
+    for (fcI = 0; fcI < catNames.length; fcI++) {
+      fcName = catNames[fcI];
+      fcFav = favCatCounts[fcName] || 0;
+      fcPct = catTotals[fcName] > 0 ? Math.round(fcFav * 100 / catTotals[fcName]) : 0;
+      favCatRateParts.push(fcName + " " + fcFav + "/" + catTotals[fcName] + "話（" + fcPct + "%）");
+    }
+    favCatRateEl.textContent = "カテゴリ別お気に入り率： " + favCatRateParts.join(" ・ ");
+    favCatRateEl.style.display = "";
   }
   var box = el("archiveBox");
   box.innerHTML = "";

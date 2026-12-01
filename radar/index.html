@@ -220,6 +220,7 @@
   <div class="legend" id="obsLogTop"></div>
   <div class="legend" id="obsLogMonthly"></div>
   <div class="legend" id="obsLogYearly"></div>
+  <div class="legend" id="obsLogWeekday"></div>
   <div class="legend" id="obsLogUnseen"></div>
   <div class="searchrow">
     <input type="text" id="obsLogSearch" placeholder="ターゲット名で検索" autocomplete="off">
@@ -1037,6 +1038,29 @@ function renderObsYearly() {
   }
   yEl.innerHTML = "年間：" + parts.join(" ・ ") + "（通算" + total + "件）";
 }
+function renderObsWeekday() {
+  var wEl = document.getElementById("obsLogWeekday");
+  if (!wEl) return;
+  if (obsLog.length === 0) { wEl.innerHTML = ""; return; }
+  var counts = [0, 0, 0, 0, 0, 0, 0], j, parts, dt, valid = 0;
+  for (j = 0; j < obsLog.length; j++) {
+    parts = (obsLog[j].date || "").split("-");
+    if (parts.length !== 3) continue;
+    var yy = parseInt(parts[0], 10);
+    var mm = parseInt(parts[1], 10);
+    var dd = parseInt(parts[2], 10);
+    if (isNaN(yy) || isNaN(mm) || isNaN(dd)) continue;
+    dt = new Date(yy, mm - 1, dd);
+    if (dt.getFullYear() !== yy || dt.getMonth() !== mm - 1 || dt.getDate() !== dd) continue;
+    counts[dt.getDay()]++;
+    valid++;
+  }
+  if (valid === 0) { wEl.innerHTML = ""; return; }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var out = [];
+  for (j = 0; j < 7; j++) out.push(names[j] + " " + counts[j] + "件");
+  wEl.innerHTML = "曜日別：" + out.join(" ・ ");
+}
 function renderObsUnseen() {
   var uEl = document.getElementById("obsLogUnseen");
   if (!uEl) return;
@@ -1066,6 +1090,7 @@ function renderObs() {
   renderObsTop();
   renderObsMonthly();
   renderObsYearly();
+  renderObsWeekday();
   renderObsUnseen();
   var box = document.getElementById("obsLogList");
   if (!box) return;

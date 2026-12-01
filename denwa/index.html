@@ -238,6 +238,7 @@
   <div id="histTop"></div>
   <div id="histMonthly"></div>
   <div id="histYearly"></div>
+  <div id="histWeekday"></div>
   <div class="histsearchrow">
     <input type="text" id="histSearchInput" placeholder="番号・名前で検索">
     <button type="button" class="histsearchclear" id="histSearchClear">消去</button>
@@ -463,6 +464,21 @@ function histYearKey(dstr) {
   return y;
 }
 
+function histWeekdayOf(dstr) {
+  if (!dstr) { return -1; }
+  var datePart = String(dstr).split(" ")[0];
+  var p = datePart.split("/");
+  if (p.length < 3) { return -1; }
+  var y = parseInt(p[0], 10);
+  var m = parseInt(p[1], 10);
+  var d = parseInt(p[2], 10);
+  if (isNaN(y) || isNaN(m) || isNaN(d)) { return -1; }
+  if (m < 1 || m > 12 || d < 1 || d > 31) { return -1; }
+  var dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { return -1; }
+  return dt.getDay();
+}
+
 var histSearchQuery = "";
 function histMatches(entry, q) {
   var needle = q.toLowerCase();
@@ -482,12 +498,14 @@ function renderHistory() {
   var top = el("histTop");
   var mon = el("histMonthly");
   var yr = el("histYearly");
+  var wd = el("histWeekday");
   var info = el("histSearchInfo");
   var list = loadHistory();
   box.innerHTML = "";
   if (top) { top.innerHTML = ""; }
   if (mon) { mon.innerHTML = ""; }
   if (yr) { yr.innerHTML = ""; }
+  if (wd) { wd.innerHTML = ""; }
   if (info) { info.textContent = ""; }
   if (!list.length) {
     box.innerHTML = "まだ履歴がありません";
@@ -551,6 +569,18 @@ function renderHistory() {
       if (yunknown) { yparts.push("日付不明 " + yunknown + "件"); }
       yr.innerHTML = "年間まとめ：" + yparts.join(" ・ ") + "（通算" + list.length + "件）";
     }
+  }
+  if (wd && list.length) {
+    var wcounts = [0, 0, 0, 0, 0, 0, 0], wnames = ["日", "月", "火", "水", "木", "金", "土"], wv, w;
+    for (w = 0; w < list.length; w++) {
+      wv = histWeekdayOf(list[w].date);
+      if (wv >= 0) { wcounts[wv] = wcounts[wv] + 1; }
+    }
+    var wparts = [];
+    for (w = 0; w < 7; w++) {
+      wparts.push(wnames[w] + " " + wcounts[w] + "件");
+    }
+    wd.innerHTML = "曜日別：" + wparts.join(" ・ ");
   }
   var q = histSearchQuery.replace(/^\s+|\s+$/g, "");
   var shown = 0;

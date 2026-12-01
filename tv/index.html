@@ -357,6 +357,12 @@
     margin: 0 0 6px 0;
     line-height: 1.6;
   }
+  .rec-weekday {
+    font-size: 13px;
+    color: #7e93a8;
+    margin: 0 0 6px 0;
+    line-height: 1.6;
+  }
   .rec-sort {
     display: inline-block;
     min-height: 48px;
@@ -481,6 +487,7 @@
   <div class="rec-chcount" id="recChCount"></div>
   <div class="rec-monthly" id="recMonthly"></div>
   <div class="rec-yearly" id="recYearly"></div>
+  <div class="rec-weekday" id="recWeekday"></div>
   <button class="rec-sort" id="recSortBtn" type="button">並び替え：新しい順</button>
   <div id="recList"></div>
   <button class="rec-clear" id="recCopyBtn" type="button" style="display:none;">録画を全文コピー</button>
@@ -1163,6 +1170,32 @@ function renderRecYearly(list) {
   el("recYearly").textContent = out.length ? ("年間：" + out.join(" ・ ") + "（通算" + list.length + "件）") : "";
 }
 
+function renderRecWeekday(list) {
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var i, d, seg, y, m, day, dt;
+  for (i = 0; i < list.length; i++) {
+    d = (list[i] && list[i].date) ? String(list[i].date) : "";
+    seg = d.split("/");
+    y = seg.length >= 3 ? parseInt(seg[0], 10) : NaN;
+    m = seg.length >= 3 ? parseInt(seg[1], 10) : NaN;
+    day = seg.length >= 3 ? parseInt(seg[2], 10) : NaN;
+    if (isNaN(y) || isNaN(m) || isNaN(day) || y < 1000 || m < 1 || m > 12 || day < 1 || day > 31) {
+      continue;
+    }
+    dt = new Date(y, m - 1, day);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) {
+      continue;
+    }
+    counts[dt.getDay()]++;
+  }
+  var out = [];
+  for (i = 0; i < 7; i++) {
+    out.push(names[i] + " " + counts[i] + "件");
+  }
+  el("recWeekday").textContent = list.length ? ("曜日別：" + out.join(" ・ ")) : "";
+}
+
 function renderRecs() {
   var list = loadRecs();
   var box = el("recList");
@@ -1177,6 +1210,7 @@ function renderRecs() {
     el("recChCount").textContent = "";
     el("recMonthly").textContent = "";
     el("recYearly").textContent = "";
+    el("recWeekday").textContent = "";
     recSortLabel();
     el("recSearchClearBtn").style.display = recQuery ? "inline-block" : "none";
     recFilter = 0;
@@ -1203,6 +1237,7 @@ function renderRecs() {
   renderRecChCounts(list);
   renderRecMonthly(list);
   renderRecYearly(list);
+  renderRecWeekday(list);
   for (i = 0; i < order.length; i++) {
     (function (idx, item) {
       var wrap = document.createElement("div");
