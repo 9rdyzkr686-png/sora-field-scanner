@@ -1629,14 +1629,8 @@ function sentDayLabel(key, needYear) {
   if (needYear) return y + "年" + m + "月" + d + "日";
   return m + "月" + d + "日";
 }
-function renderSentSummary(log) {
-  var el = document.getElementById("sentSummary");
-  if (!el) return;
-  if (!log || log.length === 0) {
-    el.innerHTML = "";
-    el.style.display = "none";
-    return;
-  }
+function sentSummaryText(log) {
+  if (!log || log.length === 0) return "";
   var maxK = -1;
   var minK = -1;
   var i;
@@ -1653,6 +1647,17 @@ function renderSentSummary(log) {
     var curY = new Date().getFullYear();
     var needYear = (maxY !== minY) || (maxY !== curY);
     text += " ・ 最新 " + sentDayLabel(maxK, needYear) + " ・ 最古 " + sentDayLabel(minK, needYear);
+  }
+  return text;
+}
+function renderSentSummary(log) {
+  var el = document.getElementById("sentSummary");
+  if (!el) return;
+  var text = sentSummaryText(log);
+  if (!text) {
+    el.innerHTML = "";
+    el.style.display = "none";
+    return;
   }
   el.innerHTML = text;
   el.style.display = "";
@@ -1727,6 +1732,8 @@ document.getElementById("sentLogCopyBtn").onclick = function () {
   if (sentMonthlyLine) lines.push(sentMonthlyLine);
   var sentWeekdayLine = sentWeekdayText(log);
   if (sentWeekdayLine) lines.push(sentWeekdayLine);
+  var sentSummaryLine = sentSummaryText(log);
+  if (sentSummaryLine) lines.push(sentSummaryLine);
   copyTextCommon(lines.join("\n"), "伝言履歴を全文コピーしました。");
 };
 

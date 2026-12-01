@@ -1344,6 +1344,24 @@ function copyObsLog() {
     var rlabelOld = (rwithYear ? roldest.y + "年" : "") + roldest.m + "月" + roldest.d + "日";
     lines.push("観測ログ：全" + obsLog.length + "件 ・ 最新 " + rlabelNew + " ・ 最古 " + rlabelOld);
   }
+  /* (1044) コピー末尾に未観測ターゲットの一覧行を追加。対象・並び・書式は
+     画面の renderObsUnseen と同じ（固定ターゲットのみで季節ターゲットは
+     除外、距離の近い順、名前は「・」で連結。全件観測済みの場合は
+     「未観測：なし」行）。検索で絞っても全件ベース。 */
+  var umap = {}, ulist = [], unames = [];
+  for (j = 0; j < obsLog.length; j++) umap[obsLog[j].name] = 1;
+  for (j = 0; j < TARGETS.length; j++) {
+    if (j === SEASON_IDX) continue;
+    if (!umap[TARGETS[j].name]) ulist.push(j);
+  }
+  var utotal = TARGETS.length - 1;
+  if (ulist.length === 0) {
+    lines.push("未観測：なし（固定ターゲット全" + utotal + "件を観測済み）");
+  } else {
+    ulist.sort(function (a, b) { return TARGETS[a].dist - TARGETS[b].dist; });
+    for (j = 0; j < ulist.length; j++) unames.push(TARGETS[ulist[j]].name);
+    lines.push("未観測 " + ulist.length + "件／全" + utotal + "件：" + unames.join("・"));
+  }
   var txt = lines.join("\n");
   var ok = false;
   try {

@@ -1305,10 +1305,8 @@ function renderCtWeekday(list) {
 }
 
 /* (759) マイ切符のサマリー行：全枚数と発行日の最新・最古を1行で表示。日付は月別まとめと同じ /^(\d+)年(\d+)月(\d+)日/ で数値化し、曜日別まとめと同じ構築Dateの往復照合で検証（存在しない日付・解釈できないものは最新・最古の判定から除外するが、枚数には含める）。年は最新・最古の年が異なる場合、または今年でない場合に両方へ付ける */
-function renderCtSummary(list) {
-  var box = el("ctSummary");
-  if (!box) { return; }
-  if (!list.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+function ctSummaryText(list) {
+  if (!list.length) { return ""; }
   var i, mm, y, mo, d, dt, key;
   var newest = null, oldest = null;
   var valid = 0;
@@ -1334,6 +1332,14 @@ function renderCtSummary(list) {
     var of = withYear ? (oldest.y + "年" + oldest.mo + "月" + oldest.d + "日") : (oldest.mo + "月" + oldest.d + "日");
     text += " ・ 最新 " + nf + " ・ 最古 " + of;
   }
+  return text;
+}
+
+function renderCtSummary(list) {
+  var box = el("ctSummary");
+  if (!box) { return; }
+  var text = ctSummaryText(list);
+  if (!text) { box.style.display = "none"; box.innerHTML = ""; return; }
   box.innerHTML = text;
   box.style.display = "block";
 }
@@ -1348,6 +1354,9 @@ function copyMyTicket(idx) {
   /* (901) コピー文の末尾に、月別まとめ（570）と同じ数字の集計行を追加（全マイ切符が対象） */
   var mparts = ctMonthlyParts(list);
   if (mparts.length) { text += "\n月別：" + mparts.join(" ・ "); }
+  /* (1049) コピー文の末尾に、サマリー行（759）と同じ内容の行を追加 */
+  var stext = ctSummaryText(list);
+  if (stext) { text += "\n" + stext; }
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.setAttribute("readonly", "readonly");

@@ -1198,14 +1198,8 @@ function renderNewsFavSummary(a) {
   box.style.display = "";
 }
 
-function renderNewsFavChars(a) {
-  var box = el("newsFavChars");
-  if (!box) return;
-  if (!a || a.length === 0) {
-    box.textContent = "";
-    box.style.display = "none";
-    return;
-  }
+function newsFavCharsText(a) {
+  if (!a || a.length === 0) return "";
   var total = 0;
   var maxLen = -1;
   var minLen = -1;
@@ -1216,7 +1210,19 @@ function renderNewsFavChars(a) {
     if (maxLen < 0 || len >= maxLen) maxLen = len;
     if (minLen < 0 || len <= minLen) minLen = len;
   }
-  box.textContent = "文字数：全" + a.length + "件 合計" + total + "文字 ・ 最長 " + maxLen + "文字 ・ 最短 " + minLen + "文字";
+  return "文字数：全" + a.length + "件 合計" + total + "文字 ・ 最長 " + maxLen + "文字 ・ 最短 " + minLen + "文字";
+}
+
+function renderNewsFavChars(a) {
+  var box = el("newsFavChars");
+  if (!box) return;
+  var text = newsFavCharsText(a);
+  if (!text) {
+    box.textContent = "";
+    box.style.display = "none";
+    return;
+  }
+  box.textContent = text;
   box.style.display = "";
 }
 
@@ -1286,6 +1292,8 @@ function copyNewsFavs() {
   if (weekdayText) lines.push(weekdayText);
   var summaryText = newsFavSummaryText(a);
   if (summaryText) lines.push(summaryText);
+  var charsText = newsFavCharsText(a);
+  if (charsText) lines.push(charsText);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";

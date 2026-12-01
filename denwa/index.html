@@ -776,6 +776,33 @@ function histSummaryText(list) {
   return stext;
 }
 
+function histTopNumberText(list) {
+  if (!list || !list.length) { return ""; }
+  var counts = {}, first = {}, names = {}, order = [], i, num;
+  for (i = 0; i < list.length; i++) {
+    num = list[i].number;
+    if (counts[num] === undefined) {
+      counts[num] = 0;
+      first[num] = i;
+      names[num] = list[i].name;
+      order.push(num);
+    }
+    counts[num] = counts[num] + 1;
+  }
+  if (!order.length) { return ""; }
+  var best = order[0];
+  for (i = 1; i < order.length; i++) {
+    num = order[i];
+    if (counts[num] > counts[best] ||
+        (counts[num] === counts[best] && first[num] < first[best])) {
+      best = num;
+    }
+  }
+  var label = "" + best;
+  if (names[best]) { label = label + "（" + names[best] + "）"; }
+  return "いちばんかけた番号：" + label + " " + counts[best] + "回";
+}
+
 function copyHistory() {
   var msg = el("histCopyMsg");
   var list = loadHistory();
@@ -800,6 +827,8 @@ function copyHistory() {
   if (wdLine) { lines.push(wdLine); }
   var smLine = histSummaryText(list);
   if (smLine) { lines.push(smLine); }
+  var topLine = histTopNumberText(list);
+  if (topLine) { lines.push(topLine); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

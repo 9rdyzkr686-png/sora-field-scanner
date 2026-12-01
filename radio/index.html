@@ -985,6 +985,11 @@ function buildHistoryCopyText() {
     };
     lines.push("再生履歴：全" + arr.length + "件 ・ 最新 " + sFmt(sMax) + " ・ 最古 " + sFmt(sMin));
   }
+  var topCh = null;
+  for (var ti = 0; ti < order.length; ti++) {
+    if (topCh === null || counts[order[ti]] > counts[topCh]) topCh = order[ti];
+  }
+  if (topCh !== null) lines.push("いちばん聞いたチャンネル：" + topCh + " " + counts[topCh] + "回");
   return lines.join("\n");
 }
 function copyRadioHistory() {

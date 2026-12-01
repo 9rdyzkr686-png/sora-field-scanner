@@ -1538,6 +1538,15 @@ function copyUnreadList() {
     cuCatParts.push(cuCatNames[cuJ] + " " + cuCatCounts[cuCatNames[cuJ]] + "話");
   }
   lines.push("カテゴリ別（未読）：" + cuCatParts.join(" ・ "));
+  /* (1046) 読了率の行：画面の読了率（renderArchive）と同じ数え方（有効な番号だけ数え、割合はMath.round） */
+  var cuReadTotal = LEGENDS.length;
+  var cuReadCount = 0;
+  var cuK;
+  for (cuK = 0; cuK < marksData.read.length; cuK++) {
+    if (marksData.read[cuK] >= 0 && marksData.read[cuK] < cuReadTotal) { cuReadCount++; }
+  }
+  var cuReadPct = cuReadTotal > 0 ? Math.round(cuReadCount * 100 / cuReadTotal) : 0;
+  lines.push("読了率：" + cuReadCount + "話／全" + cuReadTotal + "話（" + cuReadPct + "%）");
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

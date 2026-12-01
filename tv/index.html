@@ -1226,10 +1226,9 @@ function renderRecWeekday(list) {
   el("recWeekday").textContent = recWeekdayText(list);
 }
 
-function renderRecChars(list) {
+function recCharsText(list) {
   if (!list.length) {
-    el("recChars").textContent = "";
-    return;
+    return "";
   }
   var total = 0;
   var maxLen = -1;
@@ -1244,7 +1243,11 @@ function renderRecChars(list) {
     if (len > maxLen) { maxLen = len; maxTitle = title; }
     if (minLen < 0 || len < minLen) { minLen = len; minTitle = title; }
   }
-  el("recChars").textContent = "文字数：全" + list.length + "件 合計" + total + "文字 ・ 最長「" + maxTitle + "」" + maxLen + "文字 ・ 最短「" + minTitle + "」" + minLen + "文字";
+  return "文字数：全" + list.length + "件 合計" + total + "文字 ・ 最長「" + maxTitle + "」" + maxLen + "文字 ・ 最短「" + minTitle + "」" + minLen + "文字";
+}
+
+function renderRecChars(list) {
+  el("recChars").textContent = recCharsText(list);
 }
 
 function recSummaryText(list) {
@@ -1427,6 +1430,10 @@ function copyRecs() {
   var sumLine = recSummaryText(list);
   if (sumLine) {
     lines.push(sumLine);
+  }
+  var chCharsLine = recCharsText(list);
+  if (chCharsLine) {
+    lines.push(chCharsLine);
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
