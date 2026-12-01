@@ -754,7 +754,7 @@ return '🔥 連続記録：昨日まで' + cur + '日連続（最長 ' + best +
 return '🔥 連続記録：0日（最長 ' + best + '日）';
 }
 
-function goodSummaryHtml(arr) {
+function goodSummaryText(arr) {
 var seen = {};
 var total = 0;
 var newest = null;
@@ -783,7 +783,13 @@ return (withYear ? dt.getFullYear() + '年' : '') + (dt.getMonth() + 1) + '月' 
 };
 text += ' ・ 最新 ' + fmt(newest) + ' ・ 最古 ' + fmt(oldest);
 }
-return goodEsc(text);
+return text;
+}
+
+function goodSummaryHtml(arr) {
+var t = goodSummaryText(arr);
+if (t === '') { return '';}
+return goodEsc(t);
 }
 
 function goodCharsHtml(arr) {
@@ -938,6 +944,8 @@ var yearly = goodYearlyText(arr);
 if (yearly) { out.push(yearly);}
 var weekday = goodWeekdayText(arr);
 if (weekday) { out.push(weekday);}
+var summary = goodSummaryText(arr);
+if (summary) { out.push(summary);}
 var ta = document.createElement('textarea');
 ta.value = out.join(NL + NL);
 ta.style.position = 'fixed';

@@ -729,11 +729,8 @@ function dreamCharDateLabel(s) {
   return mo + "月" + dy + "日";
 }
 
-function renderDreamChars(arr) {
-  var box = document.getElementById("dreamChars");
-  if (!box) { return; }
-  box.innerHTML = "";
-  if (!arr || arr.length === 0) { return; }
+function dreamCharsText(arr) {
+  if (!arr || arr.length === 0) { return ""; }
   var total = 0;
   var maxLen = -1;
   var maxDate = "";
@@ -752,6 +749,15 @@ function renderDreamChars(arr) {
   if (minLen >= 0) {
     text = text + " ・ 最短 " + dreamCharDateLabel(minDate) + " " + minLen + "文字";
   }
+  return text;
+}
+
+function renderDreamChars(arr) {
+  var box = document.getElementById("dreamChars");
+  if (!box) { return; }
+  box.innerHTML = "";
+  var text = dreamCharsText(arr);
+  if (!text) { return; }
   var row = document.createElement("div");
   row.className = "dreamMonthlyRow";
   row.appendChild(document.createTextNode(text));
@@ -908,6 +914,10 @@ document.getElementById("dreamCopyBtn").onclick = function () {
   var weekday = dreamWeekdayText(arr);
   if (weekday) {
     out.push(weekday);
+  }
+  var chars = dreamCharsText(arr);
+  if (chars) {
+    out.push(chars);
   }
   var ta = document.createElement("textarea");
   ta.value = out.join("\n\n");

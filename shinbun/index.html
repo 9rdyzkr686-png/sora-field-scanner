@@ -964,10 +964,8 @@ if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) ret
 return dt.getDay();
 }
 
-function renderArchiveWeekdayCount(a) {
-var wc = el("archiveWeekdayCount");
-if (!wc) return;
-if (!a || a.length === 0) { wc.textContent = ""; return; }
+function archiveWeekdayCountText(a) {
+if (!a || a.length === 0) return "";
 var counts = [0, 0, 0, 0, 0, 0, 0];
 var i, w;
 for (i = 0; i < a.length; i++) {
@@ -979,7 +977,13 @@ var parts = [];
 for (i = 0; i < 7; i++) {
 parts.push(WEEKDAYS[i] + " " + counts[i] + "件");
 }
-wc.textContent = "曜日別：" + parts.join("・");
+return "曜日別：" + parts.join("・");
+}
+
+function renderArchiveWeekdayCount(a) {
+var wc = el("archiveWeekdayCount");
+if (!wc) return;
+wc.textContent = archiveWeekdayCountText(a);
 }
 
 function archiveDayKey(dateStr) {
@@ -1221,6 +1225,8 @@ var monthLine = archiveMonthCountText(a);
 if (monthLine) lines.push(monthLine);
 var yearLine = archiveYearCountText(a);
 if (yearLine) lines.push(yearLine);
+var weekdayLine = archiveWeekdayCountText(a);
+if (weekdayLine) lines.push(weekdayLine);
 var text = lines.join("\n");
 var ta = document.createElement("textarea");
 ta.value = text;

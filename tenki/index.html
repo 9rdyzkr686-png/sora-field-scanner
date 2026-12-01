@@ -322,19 +322,31 @@ function render(data) {
   }
   document.getElementById("tempBars").innerHTML = bHtml;
 
-  /* 24時間の最高・最低（上の表・バーと同じ12点だけから計算。追加リクエストはしない） */
+  /* 24時間の最高・最低・中央値（上の表・バーと同じ12点だけから計算。追加リクエストはしない。
+     null は除外する。中央値は偶数個のとき真ん中2つの平均、小数1位まで表示する） */
   var sumHtml = "";
   if (barPts.length > 0) {
     var hiT = null, loT = null, hiH = "", loH = "";
+    var tempsT = [];
     for (i = 0; i < barPts.length; i++) {
       var bt = barPts[i].t;
       if (bt === null || bt === undefined) continue;
       if (hiT === null || bt > hiT) { hiT = bt; hiH = barPts[i].h; }
       if (loT === null || bt < loT) { loT = bt; loH = barPts[i].h; }
+      tempsT.push(bt);
     }
-    if (hiT !== null && loT !== null) {
+    if (hiT !== null && loT !== null && tempsT.length > 0) {
+      var sortedT = tempsT.slice(0);
+      sortedT.sort(function (a, b) { return a - b; });
+      var midT;
+      if (sortedT.length % 2 === 1) {
+        midT = sortedT[(sortedT.length - 1) / 2];
+      } else {
+        midT = (sortedT[sortedT.length / 2 - 1] + sortedT[sortedT.length / 2]) / 2;
+      }
       sumHtml = "この先24時間：最高 <span class=\"tmax\">" + Math.round(hiT) + "℃</span>（" + hiH + "）"
-        + " ・ 最低 <span class=\"tmin\">" + Math.round(loT) + "℃</span>（" + loH + "）";
+        + " ・ 最低 <span class=\"tmin\">" + Math.round(loT) + "℃</span>（" + loH + "）"
+        + " ・ 中央値 " + (Math.round(midT * 10) / 10) + "℃";
     }
   }
   document.getElementById("hourSummary").innerHTML = sumHtml;

@@ -825,6 +825,25 @@ function buildVisitCopyText(arr) {
     if (yKeys.length === 0 && mKeys.length === 0) { lines.push(''); }
     lines.push('曜日別：' + wParts.join(' ・ '));
   }
+  var sumNewest = -1;
+  var sumOldest = -1;
+  for (var si = 0; si < arr.length; si++) {
+    var sumKey = visitKeyOf(arr[si]);
+    if (sumKey >= 0) {
+      if (sumNewest < 0 || sumKey > sumNewest) { sumNewest = sumKey; }
+      if (sumOldest < 0 || sumKey < sumOldest) { sumOldest = sumKey; }
+    }
+  }
+  if (mKeys.length === 0 && yKeys.length === 0 && wTotal === 0) { lines.push(''); }
+  if (sumNewest < 0) {
+    lines.push('雨やどり記録：全' + arr.length + '日');
+  } else {
+    var sumCurYear = new Date().getFullYear();
+    var sumNewYear = Math.floor(sumNewest / 10000);
+    var sumOldYear = Math.floor(sumOldest / 10000);
+    var sumShowYear = (sumNewYear !== sumOldYear) || (sumNewYear !== sumCurYear);
+    lines.push('雨やどり記録：全' + arr.length + '日 ・ 最新 ' + visitDateLabel(sumNewest, sumShowYear) + ' ・ 最古 ' + visitDateLabel(sumOldest, sumShowYear));
+  }
   return lines.join('\n');
 }
 visitCopyBtn.onclick = function () {

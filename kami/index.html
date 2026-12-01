@@ -801,6 +801,50 @@ function buildVisitsCopyText() {
   } else {
     lines.push('参拝記録：全' + visits.length + '日');
   }
+  var stMap = {};
+  var stTimes = [];
+  for (i = 0; i < visits.length; i++) {
+    var stp = String(visits[i]).split('-');
+    if (stp.length === 3) {
+      var sty = parseInt(stp[0], 10);
+      var stm = parseInt(stp[1], 10);
+      var std = parseInt(stp[2], 10);
+      if (!isNaN(sty) && !isNaN(stm) && !isNaN(std) && sty > 0 && stm >= 1 && stm <= 12 && std >= 1 && std <= 31) {
+        var stdate = new Date(sty, stm - 1, std);
+        if (stdate.getFullYear() === sty && stdate.getMonth() === stm - 1 && stdate.getDate() === std) {
+          var sttime = stdate.getTime();
+          if (typeof stMap[sttime] === 'undefined') { stMap[sttime] = 1; stTimes.push(sttime); }
+        }
+      }
+    }
+  }
+  stTimes.sort(function (a, b) { return a - b; });
+  var stLongest = 0;
+  var stRun = 0;
+  for (i = 0; i < stTimes.length; i++) {
+    if (i > 0 && Math.round((stTimes[i] - stTimes[i - 1]) / 86400000) === 1) { stRun++; } else { stRun = 1; }
+    if (stRun > stLongest) stLongest = stRun;
+  }
+  if (stTimes.length > 0) {
+    var stNow = new Date();
+    var stTodayTime = new Date(stNow.getFullYear(), stNow.getMonth(), stNow.getDate()).getTime();
+    var stYestTime = new Date(stNow.getFullYear(), stNow.getMonth(), stNow.getDate() - 1).getTime();
+    var stCur = 0;
+    var stAnchor = -1;
+    var stAnchorYest = false;
+    if (typeof stMap[stTodayTime] !== 'undefined') { stAnchor = stTodayTime; }
+    else if (typeof stMap[stYestTime] !== 'undefined') { stAnchor = stYestTime; stAnchorYest = true; }
+    if (stAnchor >= 0) {
+      stCur = 1;
+      var stBt = stAnchor;
+      while (typeof stMap[stBt - 86400000] !== 'undefined') { stCur++; stBt -= 86400000; }
+    }
+    if (stAnchorYest) {
+      lines.push('連続参拝：昨日まで' + stCur + '日連続（最長 ' + stLongest + '日）');
+    } else {
+      lines.push('連続参拝：' + stCur + '日（最長 ' + stLongest + '日）');
+    }
+  }
   return lines.join('\n');
 }
 visitCopyBtn.onclick = function () {

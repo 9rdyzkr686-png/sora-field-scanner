@@ -420,14 +420,8 @@ function renderFavWeekday(a) {
   el.style.display = "";
 }
 
-function renderFavSummary(a) {
-  var el = document.getElementById("favSummary");
-  if (!el) return;
-  if (!a || a.length === 0) {
-    el.style.display = "none";
-    el.textContent = "";
-    return;
-  }
+function favSummaryText(a) {
+  if (!a || a.length === 0) return "";
   var maxKey = -1;
   var minKey = -1;
   var maxY = 0, maxM = 0, maxD = 0;
@@ -453,6 +447,18 @@ function renderFavSummary(a) {
     var maxS = (withYear ? maxY + "年" : "") + maxM + "月" + maxD + "日";
     var minS = (withYear ? minY + "年" : "") + minM + "月" + minD + "日";
     text += " ・ 最新 " + maxS + " ・ 最古 " + minS;
+  }
+  return text;
+}
+
+function renderFavSummary(a) {
+  var el = document.getElementById("favSummary");
+  if (!el) return;
+  var text = favSummaryText(a);
+  if (!text) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
   }
   el.textContent = text;
   el.style.display = "";
@@ -573,6 +579,8 @@ function copyFavs() {
   if (section) lines.push(section);
   var yearly = favYearlyText(a);
   if (yearly) lines.push(yearly);
+  var summary = favSummaryText(a);
+  if (summary) lines.push(summary);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";

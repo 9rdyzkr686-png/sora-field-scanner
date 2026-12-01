@@ -586,6 +586,28 @@ function readLatest() {
   }
 }
 
+function bookInfoText() {
+  var totalChars = 0;
+  for (var i = 0; i < chapters.length; i++) { totalChars += chapters[i].length; }
+  var text = "タイトル：" + (title || "無題") + "\n";
+  text += "ジャンル：" + genre + "\n";
+  text += "章数：" + chapters.length + "章\n";
+  text += "総文字数：" + totalChars + "文字";
+  if (totalChars > 0) {
+    var readMin = Math.ceil(totalChars / 400);
+    text += "\n" + ((readMin <= 1) ? "読了目安：約1分未満（400字／分で計算）" : ("読了目安：約" + readMin + "分（400字／分で計算）"));
+    var maxIdx = 0;
+    var minIdx = -1;
+    for (var k = 0; k < chapters.length; k++) {
+      if (chapters[k].length > chapters[maxIdx].length) { maxIdx = k; }
+      if (chapters[k].length > 0 && (minIdx < 0 || chapters[k].length < chapters[minIdx].length)) { minIdx = k; }
+    }
+    text += "\n最も長い章：第" + (maxIdx + 1) + "章 " + chapters[maxIdx].length + "文字";
+    text += "\n最も短い章：第" + (minIdx + 1) + "章 " + chapters[minIdx].length + "文字";
+  }
+  return text;
+}
+
 function copyBook() {
   if (!chapters || chapters.length === 0) {
     setStatus("まだ章がありません。物語ができてからコピーできます");
@@ -595,6 +617,7 @@ function copyBook() {
   for (var i = 0; i < chapters.length; i++) {
     text += "\n第" + (i + 1) + "章\n" + chapters[i] + "\n";
   }
+  text += "\n【本の情報】\n" + bookInfoText() + "\n";
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.style.position = "fixed";
@@ -619,24 +642,7 @@ function copyBookInfo() {
     setStatus("まだ本がありません。物語ができてからコピーできます");
     return;
   }
-  var totalChars = 0;
-  for (var i = 0; i < chapters.length; i++) { totalChars += chapters[i].length; }
-  var text = "タイトル：" + (title || "無題") + "\n";
-  text += "ジャンル：" + genre + "\n";
-  text += "章数：" + chapters.length + "章\n";
-  text += "総文字数：" + totalChars + "文字";
-  if (totalChars > 0) {
-    var readMin = Math.ceil(totalChars / 400);
-    text += "\n" + ((readMin <= 1) ? "読了目安：約1分未満（400字／分で計算）" : ("読了目安：約" + readMin + "分（400字／分で計算）"));
-    var maxIdx = 0;
-    var minIdx = -1;
-    for (var k = 0; k < chapters.length; k++) {
-      if (chapters[k].length > chapters[maxIdx].length) { maxIdx = k; }
-      if (chapters[k].length > 0 && (minIdx < 0 || chapters[k].length < chapters[minIdx].length)) { minIdx = k; }
-    }
-    text += "\n最も長い章：第" + (maxIdx + 1) + "章 " + chapters[maxIdx].length + "文字";
-    text += "\n最も短い章：第" + (minIdx + 1) + "章 " + chapters[minIdx].length + "文字";
-  }
+  var text = bookInfoText();
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.style.position = "fixed";

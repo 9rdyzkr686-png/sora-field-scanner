@@ -332,7 +332,7 @@ function renderReadRate() {
   renderReadChars();
 }
 
-function renderReadChars() {
+function readCharsLineText() {
   var n = 0;
   var total = 0;
   var maxLen = -1;
@@ -346,13 +346,19 @@ function renderReadChars() {
     if (maxLen < 0 || len > maxLen) { maxLen = len; }
     if (minLen < 0 || len < minLen) { minLen = len; }
   }
+  if (n === 0) { return ""; }
+  return "文字数（読んだ手紙）：全" + n + "通 合計" + total + "文字 ・ 最長 " + maxLen + "文字 ・ 最短 " + minLen + "文字";
+}
+
+function renderReadChars() {
   var line = el("readChars");
-  if (n === 0) {
+  var t = readCharsLineText();
+  if (!t) {
     line.textContent = "";
     line.style.display = "none";
     return;
   }
-  line.textContent = "文字数（読んだ手紙）：全" + n + "通 合計" + total + "文字 ・ 最長 " + maxLen + "文字 ・ 最短 " + minLen + "文字";
+  line.textContent = t;
   line.style.display = "block";
 }
 
@@ -572,6 +578,11 @@ function buildReadCopyText() {
   if (wt) {
     lines.push("【曜日別まとめ】");
     lines.push(wt);
+  }
+  var ct = readCharsLineText();
+  if (ct) {
+    lines.push("【文字数まとめ】");
+    lines.push(ct);
   }
   return lines.join("\n");
 }
