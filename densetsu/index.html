@@ -363,6 +363,7 @@
   <div class="chips" id="readBox"></div>
   <button id="favCopyBtn" type="button" style="width:100%;margin-bottom:4px;">お気に入り一覧をコピー</button>
   <p class="status" id="favCopyStatus"></p>
+  <p class="readprogress" id="favBreakdown" style="font-size:14px;display:none;">お気に入りの内訳： ―</p>
   <p class="filterlabel">地域で絞り込む（舞台・発祥とされる地域）</p>
   <div class="chips" id="regionBox"></div>
   <p class="filterlabel">年代で絞り込む（噂が広まった時代）</p>
@@ -897,6 +898,43 @@ function renderArchive() {
     fearParts.push("★" + fearLv + "：読了" + fearReads[fearLv] + "/全" + fearTotals[fearLv] + "話");
   }
   el("fearReadProgress").textContent = "怖さ別読了： " + fearParts.join(" ・ ");
+  var favFearCounts = {};
+  var favCatNames = [];
+  var favCatCounts = {};
+  var favTotal = 0;
+  var favI;
+  var favLv;
+  var favCat;
+  for (favI = 0; favI < LEGENDS.length; favI++) {
+    if (marksData.fav.indexOf(favI) < 0) { continue; }
+    favTotal++;
+    favLv = LEGENDS[favI].fear;
+    if (!favFearCounts[favLv]) { favFearCounts[favLv] = 0; }
+    favFearCounts[favLv]++;
+    favCat = LEGENDS[favI].cat;
+    if (!favCatCounts[favCat]) { favCatCounts[favCat] = 0; favCatNames.push(favCat); }
+    favCatCounts[favCat]++;
+  }
+  var favBdEl = el("favBreakdown");
+  if (favTotal === 0) {
+    favBdEl.style.display = "none";
+    favBdEl.textContent = "";
+  } else {
+    var favFearLevels = [];
+    var favLvKey;
+    for (favLvKey in favFearCounts) { favFearLevels.push(parseInt(favLvKey, 10)); }
+    favFearLevels.sort(function (a, b) { return b - a; });
+    var favFearParts = [];
+    for (favI = 0; favI < favFearLevels.length; favI++) {
+      favFearParts.push("★" + favFearLevels[favI] + " " + favFearCounts[favFearLevels[favI]] + "話");
+    }
+    var favCatParts = [];
+    for (favI = 0; favI < favCatNames.length; favI++) {
+      favCatParts.push(favCatNames[favI] + " " + favCatCounts[favCatNames[favI]] + "話");
+    }
+    favBdEl.textContent = "お気に入りの内訳：怖さ " + favFearParts.join(" ・ ") + " ／ カテゴリ " + favCatParts.join(" ・ ");
+    favBdEl.style.display = "";
+  }
   var box = el("archiveBox");
   box.innerHTML = "";
   var i;

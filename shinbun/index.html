@@ -244,6 +244,7 @@ background: #1a1a1a; color: #faf6ec; border: none; cursor: pointer;
 <button class="archive-search-clear" id="archiveSearchClear" type="button">検索をクリア（全件表示）</button>
 <div class="archive-count" id="archiveCount"></div>
 <div class="archive-count" id="archiveKindCount"></div>
+<div class="archive-count" id="archiveMonthCount"></div>
 <div id="archiveList"></div>
 </div>
 
@@ -849,9 +850,52 @@ if (counts[order[i]]) parts.push(order[i] + " " + counts[order[i]] + "件");
 kc.textContent = "種別：" + parts.join("・");
 }
 
+function archiveMonthKey(dateStr) {
+var s = String(dateStr || "");
+var yi = s.indexOf("年");
+var mi = s.indexOf("月");
+if (yi > 0 && mi > yi) {
+var y = parseInt(s.substring(0, yi), 10);
+var m = parseInt(s.substring(yi + 1, mi), 10);
+if (!isNaN(y) && !isNaN(m) && m >= 1 && m <= 12) return y * 100 + m;
+return -1;
+}
+var parts = s.split(/[\/\-]/);
+if (parts.length >= 2) {
+var y2 = parseInt(parts[0], 10);
+var m2 = parseInt(parts[1], 10);
+if (!isNaN(y2) && !isNaN(m2) && y2 >= 1000 && m2 >= 1 && m2 <= 12) return y2 * 100 + m2;
+}
+return -1;
+}
+
+function renderArchiveMonthCount(a) {
+var mc = el("archiveMonthCount");
+if (!mc) return;
+if (!a || a.length === 0) { mc.textContent = ""; return; }
+var counts = {};
+var keys = [];
+var unknown = 0;
+var i, k;
+for (i = 0; i < a.length; i++) {
+k = archiveMonthKey(a[i].date);
+if (k < 0) { unknown++; continue; }
+if (!counts[k]) { counts[k] = 0; keys.push(k); }
+counts[k]++;
+}
+keys.sort(function (x, y) { return y - x; });
+var parts = [];
+for (i = 0; i < keys.length; i++) {
+parts.push(Math.floor(keys[i] / 100) + "年" + (keys[i] % 100) + "月 " + counts[keys[i]] + "件");
+}
+if (unknown > 0) parts.push("日付不明 " + unknown + "件");
+mc.textContent = "月別：" + parts.join("・");
+}
+
 function renderArchive() {
 var a = loadArchive();
 renderArchiveKindCount(a);
+renderArchiveMonthCount(a);
 var wrap = el("archiveList");
 wrap.innerHTML = "";
 var cnt = el("archiveCount");

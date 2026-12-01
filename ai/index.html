@@ -146,6 +146,13 @@
   }
   #favSearchClearBtn { flex:0 0 76px; min-height:52px; font-size:16px; font-weight:bold; }
   #favSearchStatus { font-size:13px; color:#a9bde0; min-height:18px; margin-bottom:6px; line-height:1.5; }
+  .sentsearchrow { display:flex; gap:8px; margin-bottom:8px; }
+  #sentSearchBox {
+    flex:1 1 auto; min-width:0; min-height:52px; font-size:17px; font-family:inherit;
+    background:#07071c; color:#f2feff; border:2px solid #00e5ff; padding:10px;
+  }
+  #sentSearchClearBtn { flex:0 0 76px; min-height:52px; font-size:16px; font-weight:bold; }
+  #sentSearchStatus { font-size:13px; color:#a9bde0; min-height:18px; margin-bottom:6px; line-height:1.5; }
   .sentitem { border:1px dashed #7a5fd0; padding:8px; margin-bottom:8px; }
   body.sora .sentitem { border-color:#33ff66; }
   .sentdate { font-size:12px; color:#a9bde0; margin-bottom:4px; }
@@ -281,6 +288,11 @@
 
 <div class="panel" id="sentLogPanel">
   <div class="panel-title">MESSAGE LOG / 伝言の履歴</div>
+  <div class="sentsearchrow" id="sentSearchRow" style="display:none">
+    <input type="text" id="sentSearchBox" placeholder="伝言の履歴をキーワード検索" autocomplete="off">
+    <button type="button" id="sentSearchClearBtn">消去</button>
+  </div>
+  <div id="sentSearchStatus"></div>
   <div id="sentLogList"></div>
   <div class="utilrow">
     <button type="button" id="sentLogCopyBtn">履歴を全文コピー</button>
@@ -1439,6 +1451,7 @@ for (ki = 0; ki < kchips.length; ki++) {
 
 /* ---- 伝言の履歴（AI-6側の控え） ---- */
 var SENTLOG_KEY = "ai6_sentlog_v1";
+var sentKeyword = "";
 var sentLogListEl = document.getElementById("sentLogList");
 function loadSentLog() {
   try {
@@ -1449,8 +1462,15 @@ function loadSentLog() {
 }
 function renderSentLog() {
   var log = loadSentLog();
+  /* キーワード検索（表示だけの絞り込み。伝言テキストだけを対象に部分一致） */
+  var sentKwRaw = sentKeyword.replace(/^\s+|\s+$/g, "");
+  var sentKw = sentKwRaw.toLowerCase();
+  var sentSearchRowEl = document.getElementById("sentSearchRow");
+  if (sentSearchRowEl) sentSearchRowEl.style.display = log.length > 0 ? "" : "none";
+  var sentSearchStatusEl = document.getElementById("sentSearchStatus");
   sentLogListEl.innerHTML = "";
   if (log.length === 0) {
+    if (sentSearchStatusEl) sentSearchStatusEl.innerHTML = "";
     var d = document.createElement("div");
     d.className = "sentempty";
     d.innerHTML = "まだ伝言を送っていません。入力欄に書いて「KUU-01へ伝言」を押すと、ここに控えが残ります。";
@@ -1458,7 +1478,10 @@ function renderSentLog() {
     return;
   }
   var i;
+  var sentShown = 0;
   for (i = log.length - 1; i >= 0; i--) {
+    if (sentKw && (log[i].text || "").toLowerCase().indexOf(sentKw) < 0) continue;
+    sentShown++;
     var item = document.createElement("div");
     item.className = "sentitem";
     var dt = document.createElement("div");
@@ -1470,6 +1493,20 @@ function renderSentLog() {
     tx.innerHTML = esc(log[i].text || "");
     item.appendChild(tx);
     sentLogListEl.appendChild(item);
+  }
+  /* 検索中だけヒット件数を出す（全文コピーは全体のまま） */
+  if (sentSearchStatusEl) {
+    if (sentKw) {
+      sentSearchStatusEl.innerHTML = "『" + esc(sentKwRaw) + "』の検索：" + sentShown + "件（全" + log.length + "件中）";
+    } else {
+      sentSearchStatusEl.innerHTML = "";
+    }
+  }
+  if (sentShown === 0) {
+    var nd = document.createElement("div");
+    nd.className = "sentempty";
+    nd.innerHTML = "条件に合う伝言はありません。";
+    sentLogListEl.appendChild(nd);
   }
 }
 
@@ -1487,6 +1524,20 @@ document.getElementById("sentLogCopyBtn").onclick = function () {
     lines.push((log[i].date || "") + " " + oneLine);
   }
   copyTextCommon(lines.join("\n"), "伝言履歴を全文コピーしました。");
+};
+
+/* ---- 伝言履歴のキーワード検索（表示だけの絞り込み） ---- */
+var sentSearchBoxEl = document.getElementById("sentSearchBox");
+if (sentSearchBoxEl) {
+  sentSearchBoxEl.oninput = function () {
+    sentKeyword = sentSearchBoxEl.value;
+    renderSentLog();
+  };
+}
+document.getElementById("sentSearchClearBtn").onclick = function () {
+  sentKeyword = "";
+  if (sentSearchBoxEl) sentSearchBoxEl.value = "";
+  renderSentLog();
 };
 
 /* ---- お気に入りパネル ---- */

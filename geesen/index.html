@@ -206,6 +206,7 @@ margin: 0 4px 6px 0; border: 2px dashed #555580; border-radius: 50%; color: #667
 <div class="visitCalNav"><button type="button" id="calPrevBtn">◀ 前月</button><button type="button" id="calThisBtn">今月</button><button type="button" id="calNextBtn">次月 ▶</button></div>
 <table class="visitCal" id="visitCal"></table>
 <div class="visitMonthly" id="visitMonthly"></div>
+<div class="visitMonthly" id="visitYearly"></div>
 </div>
 <button type="button" class="machine m-pink" data-p="p1">1. うらないマシン<small>今日の運勢をAIが占います</small></button>
 <button type="button" class="machine m-cyan" data-p="p2">2. AI店長<small>店長と雑談できます</small></button>
@@ -703,6 +704,26 @@ var mp = mKeys[mj].split('-');
 mParts.push(parseInt(mp[0], 10) + '年' + parseInt(mp[1], 10) + '月 ' + mCnt + '日');
 }
 el('visitMonthly').textContent = mParts.length ? '🗓 月別まとめ：' + mParts.join(' ・ ') : '';
+var yByYear = {};
+for (var yi = 0; yi < stamps.length; yi++) {
+var yk = stamps[yi].substring(0, 4);
+if (yk.length !== 4 || isNaN(parseInt(yk, 10)) || stamps[yi].charAt(4) !== '-') continue;
+if (!yByYear[yk]) yByYear[yk] = {};
+yByYear[yk][stamps[yi]] = true;
+}
+var yKeys = [];
+for (var yk2 in yByYear) { yKeys.push(yk2); }
+yKeys.sort();
+yKeys.reverse();
+var yParts = [];
+var yTotal = 0;
+for (var yj = 0; yj < yKeys.length; yj++) {
+var yCnt = 0;
+for (var ydk in yByYear[yKeys[yj]]) { yCnt++; }
+yTotal += yCnt;
+yParts.push(parseInt(yKeys[yj], 10) + '年 ' + yCnt + '日');
+}
+el('visitYearly').textContent = yParts.length ? '📆 年間まとめ：' + yParts.join(' ・ ') + '（通算' + yTotal + '日）' : '';
 var firstDay = new Date(y, mo, 1).getDay();
 var daysInMonth = new Date(y, mo + 1, 0).getDate();
 var wds = ['日', '月', '火', '水', '木', '金', '土'];

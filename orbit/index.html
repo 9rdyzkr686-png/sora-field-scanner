@@ -71,6 +71,10 @@ canvas { display: block; width: 100%; background: #000a10; border: 1px solid #0e
 .fav-item a { color: #4dffd2; text-decoration: none; }
 .fav-del { display: inline-block; width: auto; min-height: 36px; margin: 0 0 0 8px; padding: 2px 12px; font-size: 14px; letter-spacing: 1px; color: #ffb000; border-color: #ffb000; }
 .fav-empty { font-size: 14px; color: #7fb8a8; padding: 4px 0; }
+.fav-search-row { overflow: hidden; margin: 6px 0 2px; }
+.fav-search { float: left; width: 66%; min-height: 44px; font-size: 17px; padding: 6px 8px; background: #02141a; color: #eafff8; border: 1px solid #0e5a4a; box-sizing: border-box; }
+.fav-search-clear { float: right; width: 30%; min-height: 44px; font-size: 15px; margin: 0; }
+.fav-search-info { font-size: 13px; color: #ffb000; min-height: 18px; }
 .planet-item { padding: 5px 0; border-bottom: 1px dashed #0e5a4a; font-size: 16px; }
 .planet-item:last-child { border-bottom: none; }
 .planet-dir { color: #7fb8a8; font-size: 14px; }
@@ -477,6 +481,11 @@ button:active { background: #33ff66; color: #000; }
   <div id="newsList"></div>
   <div class="msg" id="newsMsg">ニュース取得中…</div>
   <div class="fav-head">SAVED NEWS <span class="jp">保存したニュース</span></div>
+  <div class="fav-search-row">
+    <input type="text" class="fav-search" id="newsFavSearch" placeholder="保存した見出しを検索">
+    <button type="button" class="fav-search-clear" id="newsFavSearchClear">消去</button>
+  </div>
+  <div class="fav-search-info" id="newsFavSearchInfo"></div>
   <div id="newsFavList"></div>
   <div class="msg" id="newsFavMsg"></div>
   <button type="button" id="newsFavCopyBtn">保存したニュースをコピー COPY</button>
@@ -1008,20 +1017,41 @@ function saveNewsFav(title, url, btn) {
   setNewsFavMsg("「" + title + "」を保存しました。「保存したニュース」にあります。");
 }
 
+var newsFavQuery = "";
+
+function newsFavMatches(it, q) {
+  if (!q) return true;
+  var t = (it && it.title) ? String(it.title).toLowerCase() : "";
+  return t.indexOf(q.toLowerCase()) !== -1;
+}
+
 function renderNewsFavs() {
   var list = el("newsFavList");
   if (!list) return;
+  var info = el("newsFavSearchInfo");
   var a = loadNewsFavs();
   if (a.length === 0) {
+    if (info) info.textContent = "";
     list.innerHTML = '<div class="fav-empty">まだ保存したニュースはありません。見出しの「保存」ボタンで残せます。</div>';
     return;
   }
   var html = "";
+  var hits = 0;
   for (var i = 0; i < a.length; i++) {
     var it = a[i];
+    if (!newsFavMatches(it, newsFavQuery)) continue;
+    hits++;
     html += '<div class="fav-item"><a href="' + it.url + '">' + it.title + "</a>" +
       ' <span class="news-date">保存日：' + (it.date || "") + "</span>" +
       ' <button type="button" class="fav-del" data-i="' + i + '">削除</button></div>';
+  }
+  if (newsFavQuery) {
+    if (info) info.textContent = "『" + newsFavQuery + "』の検索：" + hits + "件（全" + a.length + "件中）";
+    if (hits === 0) {
+      html = '<div class="fav-empty">検索に合う見出しはありません。</div>';
+    }
+  } else {
+    if (info) info.textContent = "";
   }
   list.innerHTML = html;
   var dels = list.getElementsByClassName("fav-del");
@@ -2064,6 +2094,15 @@ el("refreshBtn").addEventListener("click", function () { refreshAll(); });
 el("triviaBtn").addEventListener("click", function () { nextTrivia(); });
 el("quizNextBtn").addEventListener("click", function () { quizNext(); });
 el("newsFavCopyBtn").addEventListener("click", function () { copyNewsFavs(); });
+el("newsFavSearch").addEventListener("input", function () {
+  newsFavQuery = this.value.replace(/^\s+|\s+$/g, "");
+  renderNewsFavs();
+});
+el("newsFavSearchClear").addEventListener("click", function () {
+  newsFavQuery = "";
+  el("newsFavSearch").value = "";
+  renderNewsFavs();
+});
 renderNewsFavs();
 
 tickClock();

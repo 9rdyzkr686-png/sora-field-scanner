@@ -250,6 +250,7 @@
   <div class="zukanHead" id="ctHead">0 枚</div>
   <ul class="zukanList" id="ctList"></ul>
   <div id="ctEmpty" style="font-size:15px; color:#8a8064; margin-top:6px;">まだ保存されたマイ切符はありません。</div>
+  <div class="quizMonthly" id="ctMonthly" style="display:none;"></div>
 </div>
 
 <h2>切符図鑑</h2>
@@ -1062,6 +1063,7 @@ function renderMyTickets() {
   el("ctList").innerHTML = html;
   el("ctHead").innerHTML = list.length + " 枚";
   el("ctEmpty").style.display = list.length ? "none" : "block";
+  renderCtMonthly(list);
   var btns = el("ctList").getElementsByTagName("button");
   for (i = 0; i < btns.length; i++) {
     (function (b) {
@@ -1072,6 +1074,36 @@ function renderMyTickets() {
       };
     })(btns[i]);
   }
+}
+
+/* (570) マイ切符の月別まとめ：発行日（「YYYY年M月D日」形式の文字列）の年月ごとに枚数を数え、新しい月から表示 */
+function renderCtMonthly(list) {
+  var box = el("ctMonthly");
+  if (!box) { return; }
+  if (!list.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+  var months = {};
+  var order = [];
+  var unknown = 0;
+  var i, mm, key;
+  for (i = 0; i < list.length; i++) {
+    mm = String(list[i].date || "").match(/^(\d+)年(\d+)月/);
+    if (!mm) { unknown++; continue; }
+    key = mm[1] + "-" + ("0" + mm[2]).slice(-2);
+    if (!months[key]) {
+      months[key] = { label: mm[1] + "年" + parseInt(mm[2], 10) + "月", count: 0 };
+      order.push(key);
+    }
+    months[key].count++;
+  }
+  order.sort();
+  order.reverse();
+  var parts = [];
+  for (i = 0; i < order.length; i++) {
+    parts.push(months[order[i]].label + " " + months[order[i]].count + "枚");
+  }
+  if (unknown > 0) { parts.push("日付不明 " + unknown + "枚"); }
+  box.innerHTML = "月別：" + parts.join(" ・ ");
+  box.style.display = "block";
 }
 
 function copyMyTicket(idx) {

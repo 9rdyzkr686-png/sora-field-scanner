@@ -127,6 +127,7 @@
   <div class="note" id="histCount"></div>
   <div class="list" id="histBox"></div>
   <div class="note" id="histChSum"></div>
+  <div class="note" id="histMonthSum"></div>
   <button type="button" class="toggle" id="histClearBtn">🗑 再生履歴を消す</button>
 
   <div class="footer">
@@ -710,6 +711,33 @@ function renderHistory() {
         parts.push(best + " " + counts[best] + "回");
       }
       sum.textContent = "チャンネル別まとめ：" + parts.join(" ・ ");
+    }
+  }
+  var msum = el("histMonthSum");
+  if (msum) {
+    if (!arr.length) {
+      msum.textContent = "";
+    } else {
+      var mcounts = {}, mkeys = [], unknown = 0;
+      for (var m = 0; m < arr.length; m++) {
+        var tp = (arr[m].t || "").split("/");
+        var yy = parseInt(tp[0], 10), mm = parseInt(tp[1], 10);
+        if (tp.length >= 2 && !isNaN(yy) && !isNaN(mm) && mm >= 1 && mm <= 12) {
+          var key = yy * 100 + mm;
+          if (!mcounts[key]) { mcounts[key] = 0; mkeys.push(key); }
+          mcounts[key]++;
+        } else {
+          unknown++;
+        }
+      }
+      mkeys.sort(function (x, y) { return y - x; });
+      var mparts = [];
+      for (var q = 0; q < mkeys.length; q++) {
+        var ky = Math.floor(mkeys[q] / 100), km = mkeys[q] % 100;
+        mparts.push(ky + "年" + km + "月 " + mcounts[mkeys[q]] + "回");
+      }
+      if (unknown > 0) mparts.push("日付不明 " + unknown + "回");
+      msum.textContent = "月別：" + mparts.join(" ・ ");
     }
   }
   var cb = el("histClearBtn");

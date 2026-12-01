@@ -110,6 +110,19 @@
     background: #1d150e; color: #f3e9d2; cursor: pointer;
   }
   #histCopyMsg { font-size: 14px; color: #c9a86a; min-height: 20px; }
+  #histSearchInfo { font-size: 14px; color: #c9a86a; min-height: 20px; margin: 2px 0 4px; }
+  .histsearchrow { margin: 6px 0; overflow: hidden; }
+  .histsearchrow input {
+    float: left; width: 74%; min-height: 52px; font-size: 17px; padding: 8px 12px;
+    border-radius: 10px; border: 2px solid #c9a86a;
+    background: #fffaf0; color: #2a1c10; font-family: inherit;
+  }
+  button.histsearchclear {
+    float: right; width: 22%; min-height: 52px;
+    font-size: 16px; font-family: inherit;
+    border-radius: 10px; border: 2px solid #c9a86a;
+    background: #1d150e; color: #f3e9d2; cursor: pointer;
+  }
   #favCopyMsg { font-size: 14px; color: #c9a86a; min-height: 20px; }
   .favbox { margin: 2px 6px 10px; }
   .favlabel { font-size: 14px; color: #c9a86a; margin: 0 0 2px; }
@@ -224,6 +237,11 @@
   <b>つうわ履歴</b>（タップで かけ直し）<br>
   <div id="histTop"></div>
   <div id="histMonthly"></div>
+  <div class="histsearchrow">
+    <input type="text" id="histSearchInput" placeholder="番号・名前で検索">
+    <button type="button" class="histsearchclear" id="histSearchClear">消去</button>
+  </div>
+  <div id="histSearchInfo"></div>
   <div id="histList"></div>
   <button type="button" class="histcopy" id="histCopyBtn">履歴をコピー</button>
   <div id="histCopyMsg"></div>
@@ -435,14 +453,30 @@ function histMonthKey(dstr) {
   return y + "-" + (m < 10 ? "0" : "") + m;
 }
 
+var histSearchQuery = "";
+function histMatches(entry, q) {
+  var needle = q.toLowerCase();
+  var num = (entry.number || "").toLowerCase();
+  var nm = (entry.name || "").toLowerCase();
+  return num.indexOf(needle) !== -1 || nm.indexOf(needle) !== -1;
+}
+function clearHistSearch() {
+  histSearchQuery = "";
+  var inp = el("histSearchInput");
+  if (inp) { inp.value = ""; }
+  renderHistory();
+}
+
 function renderHistory() {
   var box = el("histList");
   var top = el("histTop");
   var mon = el("histMonthly");
+  var info = el("histSearchInfo");
   var list = loadHistory();
   box.innerHTML = "";
   if (top) { top.innerHTML = ""; }
   if (mon) { mon.innerHTML = ""; }
+  if (info) { info.textContent = ""; }
   if (!list.length) {
     box.innerHTML = "まだ履歴がありません";
     return;
@@ -488,7 +522,11 @@ function renderHistory() {
       mon.innerHTML = "月別まとめ：" + mparts.join(" ／ ");
     }
   }
+  var q = histSearchQuery.replace(/^\s+|\s+$/g, "");
+  var shown = 0;
   for (var i = 0; i < list.length; i++) {
+    if (q && !histMatches(list[i], q)) { continue; }
+    shown++;
     (function (entry) {
       var b = document.createElement("button");
       b.type = "button";
@@ -498,6 +536,12 @@ function renderHistory() {
       b.onclick = function () { redial(entry.number); };
       box.appendChild(b);
     })(list[i]);
+  }
+  if (info && q) {
+    info.textContent = "『" + q + "』の検索：" + shown + "件（全" + list.length + "件中）";
+    if (!shown) {
+      box.innerHTML = "『" + escHtml(q) + "』に合う履歴はありません。";
+    }
   }
 }
 
@@ -530,6 +574,11 @@ function copyHistory() {
   msg.textContent = ok ? ("履歴をコピーしました（" + list.length + "件）。") : "コピーできませんでした。";
 }
 el("histCopyBtn").onclick = copyHistory;
+el("histSearchInput").oninput = function () {
+  histSearchQuery = this.value;
+  renderHistory();
+};
+el("histSearchClear").onclick = clearHistSearch;
 
 function redial(num) {
   if (state !== "idle") {

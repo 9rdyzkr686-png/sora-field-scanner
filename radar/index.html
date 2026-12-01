@@ -212,6 +212,7 @@
   <div class="legend" id="obsLogTotal">通算観測数：0件</div>
   <div class="legend" id="obsLogTop"></div>
   <div class="legend" id="obsLogMonthly"></div>
+  <div class="legend" id="obsLogYearly"></div>
   <div class="legend" id="obsLogUnseen"></div>
   <div id="obsLogList"></div>
   <div class="btnrow" style="margin-top:8px;">
@@ -995,6 +996,34 @@ function renderObsMonthly() {
   }
   mEl.innerHTML = "月別まとめ：" + parts.join("　");
 }
+function renderObsYearly() {
+  var yEl = document.getElementById("obsLogYearly");
+  if (!yEl) return;
+  if (obsLog.length === 0) { yEl.innerHTML = ""; return; }
+  var years = [], j, k, yk, found, total = 0;
+  for (j = 0; j < obsLog.length; j++) {
+    yk = (obsLog[j].date || "").substring(0, 4);
+    if (!/^[0-9][0-9][0-9][0-9]$/.test(yk)) continue;
+    total++;
+    found = -1;
+    for (k = 0; k < years.length; k++) {
+      if (years[k].key === yk) { found = k; break; }
+    }
+    if (found >= 0) { years[found].count++; }
+    else { years.push({ key: yk, count: 1 }); }
+  }
+  if (years.length === 0) { yEl.innerHTML = ""; return; }
+  years.sort(function (a, b) {
+    if (a.key < b.key) return 1;
+    if (a.key > b.key) return -1;
+    return 0;
+  });
+  var parts = [];
+  for (j = 0; j < years.length; j++) {
+    parts.push(years[j].key + "年 " + years[j].count + "件");
+  }
+  yEl.innerHTML = "年間：" + parts.join(" ・ ") + "（通算" + total + "件）";
+}
 function renderObsUnseen() {
   var uEl = document.getElementById("obsLogUnseen");
   if (!uEl) return;
@@ -1023,6 +1052,7 @@ function renderObs() {
   if (totalEl) totalEl.innerHTML = "通算観測数：" + obsLog.length + "件（この端末に保存）";
   renderObsTop();
   renderObsMonthly();
+  renderObsYearly();
   renderObsUnseen();
   var box = document.getElementById("obsLogList");
   if (!box) return;
