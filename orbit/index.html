@@ -1113,14 +1113,8 @@ function renderNewsFavYearly(a) {
   box.style.display = "";
 }
 
-function renderNewsFavWeekday(a) {
-  var box = el("newsFavWeekday");
-  if (!box) return;
-  if (!a || a.length === 0) {
-    box.textContent = "";
-    box.style.display = "none";
-    return;
-  }
+function newsFavWeekdayText(a) {
+  if (!a || a.length === 0) return "";
   var names = ["日", "月", "火", "水", "木", "金", "土"];
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var valid = 0;
@@ -1138,16 +1132,24 @@ function renderNewsFavWeekday(a) {
     counts[dt.getDay()] = counts[dt.getDay()] + 1;
     valid++;
   }
-  if (valid === 0) {
-    box.textContent = "";
-    box.style.display = "none";
-    return;
-  }
+  if (valid === 0) return "";
   var parts2 = [];
   for (var j = 0; j < 7; j++) {
     parts2.push(names[j] + " " + counts[j] + "件");
   }
-  box.textContent = "曜日別：" + parts2.join(" ・ ");
+  return "曜日別：" + parts2.join(" ・ ");
+}
+
+function renderNewsFavWeekday(a) {
+  var box = el("newsFavWeekday");
+  if (!box) return;
+  var text = newsFavWeekdayText(a);
+  if (!text) {
+    box.textContent = "";
+    box.style.display = "none";
+    return;
+  }
+  box.textContent = text;
   box.style.display = "";
 }
 
@@ -1274,6 +1276,8 @@ function copyNewsFavs() {
   if (monthlyText) lines.push(monthlyText);
   var yearlyText = newsFavYearlyText(a);
   if (yearlyText) lines.push(yearlyText);
+  var weekdayText = newsFavWeekdayText(a);
+  if (weekdayText) lines.push(weekdayText);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";

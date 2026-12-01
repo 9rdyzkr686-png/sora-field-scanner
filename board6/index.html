@@ -530,7 +530,38 @@ var catLine = undoneCatText();
 if (catLine) { lines.push(""); lines.push(catLine); }
 var wdLine = undoneWeekdayText();
 if (wdLine) { lines.push(wdLine); }
+var moLine = undoneMonthText();
+if (moLine) { lines.push(moLine); }
 return lines.join("\n");
+}
+
+function undoneMonthText() {
+var counts = {};
+var keys = [];
+var unknown = 0;
+var total = 0;
+var i;
+for (i = 0; i < entries.length; i++) {
+if (entries[i].done) continue;
+total++;
+var ts = entries[i].ts;
+var ym = "";
+if (typeof ts === "number" && isFinite(ts) && ts > 0) ym = fmtDay(ts).substring(0, 7);
+if (ym) {
+if (counts[ym] === undefined) { counts[ym] = 0; keys.push(ym); }
+counts[ym]++;
+} else { unknown++; }
+}
+if (total === 0) return "";
+keys.sort();
+keys.reverse();
+var parts = [];
+for (i = 0; i < keys.length; i++) {
+var mk = keys[i];
+parts.push(mk.substring(0, 4) + "年" + Number(mk.substring(5, 7)) + "月 " + counts[mk] + "件");
+}
+if (unknown > 0) parts.push("日付不明 " + unknown + "件");
+return "月別（未済み分）：" + parts.join(" ・ ");
 }
 
 function undoneWeekdayText() {

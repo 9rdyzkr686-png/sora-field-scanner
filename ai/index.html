@@ -1523,14 +1523,8 @@ function sentMonthKey(dateStr) {
   if (m < 1 || m > 12) return -1;
   return y * 100 + m;
 }
-function renderSentMonthly(log) {
-  var el = document.getElementById("sentMonthly");
-  if (!el) return;
-  if (!log || log.length === 0) {
-    el.innerHTML = "";
-    el.style.display = "none";
-    return;
-  }
+function sentMonthlyText(log) {
+  if (!log || log.length === 0) return "";
   var counts = {};
   var unknown = 0;
   var i;
@@ -1552,12 +1546,19 @@ function renderSentMonthly(log) {
     parts.push(y2 + "年" + m2 + "月 " + counts[keys[i]] + "件");
   }
   if (unknown > 0) parts.push("日付不明 " + unknown + "件");
-  if (parts.length === 0) {
+  if (parts.length === 0) return "";
+  return "月別：" + parts.join(" ・ ");
+}
+function renderSentMonthly(log) {
+  var el = document.getElementById("sentMonthly");
+  if (!el) return;
+  var text = sentMonthlyText(log);
+  if (!text) {
     el.innerHTML = "";
     el.style.display = "none";
     return;
   }
-  el.innerHTML = "月別：" + parts.join(" ・ ");
+  el.innerHTML = text;
   el.style.display = "";
 }
 /* ---- 伝言履歴の曜日別まとめ（全件ベース。検索の絞り込みには影響されない） ---- */
@@ -1721,6 +1722,8 @@ document.getElementById("sentLogCopyBtn").onclick = function () {
     var oneLine = (log[i].text || "").replace(/\r\n/g, " ").replace(/[\r\n]/g, " ");
     lines.push((log[i].date || "") + " " + oneLine);
   }
+  var sentMonthlyLine = sentMonthlyText(log);
+  if (sentMonthlyLine) lines.push(sentMonthlyLine);
   copyTextCommon(lines.join("\n"), "伝言履歴を全文コピーしました。");
 };
 

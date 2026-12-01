@@ -883,6 +883,20 @@ var cmp = mKeys[cj].split('-');
 mParts.push(parseInt(cmp[0], 10) + '年' + parseInt(cmp[1], 10) + '月 ' + mByMonth[mKeys[cj]] + '日');
 }
 if (mParts.length) lines.push('月別：' + mParts.join(' ・ '));
+var yByYear = {};
+for (var yi = 0; yi < days.length; yi++) {
+var yyk = String(days[yi].y);
+yByYear[yyk] = (yByYear[yyk] || 0) + 1;
+}
+var yKeys = [];
+for (var yyk2 in yByYear) { yKeys.push(yyk2); }
+yKeys.sort();
+yKeys.reverse();
+var yParts = [];
+for (var yj = 0; yj < yKeys.length; yj++) {
+yParts.push(parseInt(yKeys[yj], 10) + '年 ' + yByYear[yKeys[yj]] + '日');
+}
+if (yParts.length) lines.push('年間：' + yParts.join(' ・ ') + '（通算' + days.length + '日）');
 var ta = document.createElement('textarea');
 ta.value = lines.join('\n');
 ta.style.position = 'fixed';

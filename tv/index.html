@@ -1196,7 +1196,7 @@ function renderRecYearly(list) {
   el("recYearly").textContent = recYearlyText(list);
 }
 
-function renderRecWeekday(list) {
+function recWeekdayText(list) {
   var names = ["日", "月", "火", "水", "木", "金", "土"];
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var i, d, seg, y, m, day, dt;
@@ -1219,7 +1219,11 @@ function renderRecWeekday(list) {
   for (i = 0; i < 7; i++) {
     out.push(names[i] + " " + counts[i] + "件");
   }
-  el("recWeekday").textContent = list.length ? ("曜日別：" + out.join(" ・ ")) : "";
+  return list.length ? ("曜日別：" + out.join(" ・ ")) : "";
+}
+
+function renderRecWeekday(list) {
+  el("recWeekday").textContent = recWeekdayText(list);
 }
 
 function renderRecChars(list) {
@@ -1413,6 +1417,10 @@ function copyRecs() {
   var yrLine = recYearlyText(list);
   if (yrLine) {
     lines.push(yrLine);
+  }
+  var wdLine = recWeekdayText(list);
+  if (wdLine) {
+    lines.push(wdLine);
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

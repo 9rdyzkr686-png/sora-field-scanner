@@ -1296,6 +1296,29 @@ function copyObsLog() {
     }
     lines.push("年間：" + yparts.join(" ・ ") + "（通算" + ytotal + "件）");
   }
+  /* (942) コピー末尾に曜日別まとめを追加。数え方・書式は画面の
+     renderObsWeekday と同じ（日付を分割パースし、構築したDateの往復照合で
+     実在しない日付を除外。日曜始まり全7曜日、「日 ○件」を「 ・ 」で連結）。
+     検索で絞っても全件ベース。有効な日付が1件も無い場合は行を付けない。 */
+  var wcounts = [0, 0, 0, 0, 0, 0, 0], wvalid = 0, wparts, wyy, wmm, wdd, wdt;
+  for (j = 0; j < obsLog.length; j++) {
+    wparts = (obsLog[j].date || "").split("-");
+    if (wparts.length !== 3) continue;
+    wyy = parseInt(wparts[0], 10);
+    wmm = parseInt(wparts[1], 10);
+    wdd = parseInt(wparts[2], 10);
+    if (isNaN(wyy) || isNaN(wmm) || isNaN(wdd)) continue;
+    wdt = new Date(wyy, wmm - 1, wdd);
+    if (wdt.getFullYear() !== wyy || wdt.getMonth() !== wmm - 1 || wdt.getDate() !== wdd) continue;
+    wcounts[wdt.getDay()]++;
+    wvalid++;
+  }
+  if (wvalid > 0) {
+    var wnames = ["日", "月", "火", "水", "木", "金", "土"];
+    var wout = [];
+    for (j = 0; j < 7; j++) wout.push(wnames[j] + " " + wcounts[j] + "件");
+    lines.push("曜日別：" + wout.join(" ・ "));
+  }
   var txt = lines.join("\n");
   var ok = false;
   try {

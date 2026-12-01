@@ -586,6 +586,23 @@ function copyFrameCounts() {
   if (best) {
     text += "\nいちばん使ったフレーム：" + FRAME_COUNT_NAME[best] + " " + bestN + "回";
   }
+  /* Least used actual frame (used at least once), ranked the same way:
+     countable frames only, first in FRAME_COUNTABLE order wins ties.
+     Skipped when only one actual frame has been used, since it would
+     then be the same frame as the most used one above. */
+  var least = null;
+  var leastN = 0;
+  var usedKinds = 0;
+  for (i = 0; i < FRAME_COUNTABLE.length; i++) {
+    n = parseInt(frameCounts[FRAME_COUNTABLE[i]], 10);
+    if (!isNaN(n) && n > 0) {
+      usedKinds++;
+      if (least === null || n < leastN) { leastN = n; least = FRAME_COUNTABLE[i]; }
+    }
+  }
+  if (least && usedKinds > 1) {
+    text += "\nいちばん使っていないフレーム：" + FRAME_COUNT_NAME[least] + " " + leastN + "回";
+  }
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.style.position = "fixed";

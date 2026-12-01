@@ -578,6 +578,8 @@ function copyAllMemos() {
   var totalLen = 0;
   var longestTitle = "";
   var longestLen = 0;
+  var shortestTitle = "";
+  var shortestLen = -1;
   var i;
   for (i = 0; i < SPECIALS.length; i++) {
     var memo = obj["sp" + i];
@@ -589,6 +591,10 @@ function copyAllMemos() {
         longestLen = trimmedLen;
         longestTitle = SPECIALS[i].title;
       }
+      if (shortestLen < 0 || trimmedLen < shortestLen) {
+        shortestLen = trimmedLen;
+        shortestTitle = SPECIALS[i].title;
+      }
     }
   }
   if (blocks.length === 0) {
@@ -596,7 +602,7 @@ function copyAllMemos() {
     return;
   }
   var ta = document.createElement("textarea");
-  ta.value = "HAKUBUTSU-6 感想メモ（" + blocks.length + "件の企画展）\n\n" + blocks.join("\n\n") + "\n\n合計 " + totalLen + "字\n最長：" + longestTitle + " " + longestLen + "字";
+  ta.value = "HAKUBUTSU-6 感想メモ（" + blocks.length + "件の企画展）\n\n" + blocks.join("\n\n") + "\n\n合計 " + totalLen + "字\n最長：" + longestTitle + " " + longestLen + "字\n最短：" + shortestTitle + " " + shortestLen + "字";
   ta.readOnly = true;
   ta.style.position = "fixed";
   ta.style.left = "-9999px";

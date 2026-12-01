@@ -51,6 +51,7 @@
   #ssWeekWorst { font-size: 17px; padding: 2px 0 6px; }
   #ssWeekRange { font-size: 17px; padding: 2px 0 6px; }
   #ssWeekMedian { font-size: 17px; padding: 2px 0 6px; }
+  #ssDiff { font-size: 17px; padding: 6px 0 2px; }
   #ssWeekNote { color: #a9c6da; font-size: 14px; margin-top: 4px; }
   .ssSub { border-top: 1px solid #2c4a68; margin-top: 14px; padding-top: 12px; }
   .cloud { border-top: 1px solid #2c4a68; padding: 10px 0 2px; }
@@ -118,6 +119,7 @@
     <div id="ssTime3"></div>
     <div id="ssNote3"></div>
     <div id="ssClouds3"></div>
+    <div id="ssDiff"></div>
   </div>
   <div class="ssSub" id="ssWeekWrap" style="display:none">
     <h2>🌇 夕焼け指数の週間予報</h2>
@@ -260,6 +262,7 @@ function sunsetFail() {
   el("ssTime3").textContent = "";
   el("ssNote3").textContent = "";
   el("ssClouds3").textContent = "";
+  el("ssDiff").textContent = "";
   el("ssWeekWrap").style.display = "none";
   el("ssWeekBest").textContent = "";
   el("ssWeekAvg").textContent = "";
@@ -448,6 +451,7 @@ function renderSunset(data) {
     el("ssTime3").textContent = "";
     el("ssNote3").textContent = "";
     el("ssClouds3").textContent = "";
+    el("ssDiff").textContent = "";
     return;
   }
   el("ssMain3").textContent = day3.score + "点（" + day3.label + "）";
@@ -459,6 +463,19 @@ function renderSunset(data) {
       + Math.round(day3.mid) + "% ・ 高い雲 " + Math.round(day3.high) + "%";
   } else {
     el("ssClouds3").textContent = "";
+  }
+  /* 明日と明後日の差は、両日とも計算できたときだけ出す（追加リクエストなし） */
+  if (tmr) {
+    var diff = tmr.score - day3.score;
+    if (diff > 0) {
+      el("ssDiff").textContent = "明日と明後日の差：" + diff + "点（明日のほうが" + diff + "点高い）";
+    } else if (diff < 0) {
+      el("ssDiff").textContent = "明日と明後日の差：" + (-diff) + "点（明後日のほうが" + (-diff) + "点高い）";
+    } else {
+      el("ssDiff").textContent = "明日と明後日の差：0点（同じ）";
+    }
+  } else {
+    el("ssDiff").textContent = "";
   }
 }
 
