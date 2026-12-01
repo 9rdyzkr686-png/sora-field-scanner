@@ -221,6 +221,7 @@
   <div class="legend" id="obsLogMonthly"></div>
   <div class="legend" id="obsLogYearly"></div>
   <div class="legend" id="obsLogWeekday"></div>
+  <div class="legend" id="obsLogRange"></div>
   <div class="legend" id="obsLogUnseen"></div>
   <div class="legend" id="obsLogSeen"></div>
   <div class="searchrow">
@@ -1062,6 +1063,32 @@ function renderObsWeekday() {
   for (j = 0; j < 7; j++) out.push(names[j] + " " + counts[j] + "件");
   wEl.innerHTML = "曜日別：" + out.join(" ・ ");
 }
+function renderObsRange() {
+  var rEl = document.getElementById("obsLogRange");
+  if (!rEl) return;
+  if (obsLog.length === 0) { rEl.innerHTML = ""; return; }
+  var j, parts, yy, mm, dd, dt, key, newest = null, oldest = null;
+  for (j = 0; j < obsLog.length; j++) {
+    parts = (obsLog[j].date || "").split("-");
+    if (parts.length !== 3) continue;
+    yy = parseInt(parts[0], 10);
+    mm = parseInt(parts[1], 10);
+    dd = parseInt(parts[2], 10);
+    if (isNaN(yy) || isNaN(mm) || isNaN(dd)) continue;
+    dt = new Date(yy, mm - 1, dd);
+    if (dt.getFullYear() !== yy || dt.getMonth() !== mm - 1 || dt.getDate() !== dd) continue;
+    key = yy * 10000 + mm * 100 + dd;
+    if (newest === null || key > newest.key) newest = { key: key, y: yy, m: mm, d: dd };
+    if (oldest === null || key < oldest.key) oldest = { key: key, y: yy, m: mm, d: dd };
+  }
+  if (newest === null) { rEl.innerHTML = ""; return; }
+  var curYear = new Date().getFullYear();
+  var withYear = (newest.y !== oldest.y) || (newest.y !== curYear);
+  function label(p) {
+    return (withYear ? p.y + "年" : "") + p.m + "月" + p.d + "日";
+  }
+  rEl.innerHTML = "観測ログ：全" + obsLog.length + "件 ・ 最新 " + label(newest) + " ・ 最古 " + label(oldest);
+}
 function renderObsUnseen() {
   var uEl = document.getElementById("obsLogUnseen");
   if (!uEl) return;
@@ -1135,6 +1162,7 @@ function renderObs() {
   renderObsMonthly();
   renderObsYearly();
   renderObsWeekday();
+  renderObsRange();
   renderObsUnseen();
   renderObsSeen();
   var box = document.getElementById("obsLogList");

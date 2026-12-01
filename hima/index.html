@@ -234,6 +234,7 @@
   <div class="stat" id="markMonthly" style="display:none"></div>
   <div class="stat" id="markYearly" style="display:none"></div>
   <div class="stat" id="markWeekday" style="display:none"></div>
+  <div class="stat" id="markSummary" style="display:none"></div>
   <div id="markList"></div>
 </div>
 
@@ -1473,11 +1474,39 @@ function renderMarkWeekday(a) {
   box.innerHTML = '曜日別：' + parts.join(' ・ ');
   box.style.display = '';
 }
+/* (755) ブックマークのサマリー行 */
+function renderMarkSummary(a) {
+  var box = el('markSummary');
+  if (!box) { return; }
+  if (!a || a.length === 0) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  var i, p, y, m, d, dt, key, maxKey = -1, minKey = -1, maxY = 0, maxM = 0, maxD = 0, minY = 0, minM = 0, minD = 0;
+  for (i = 0; i < a.length; i++) {
+    p = String((a[i] && a[i].date) || '').split('/');
+    if (p.length < 3) { continue; }
+    y = parseInt(p[0], 10); m = parseInt(p[1], 10); d = parseInt(p[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d)) { continue; }
+    dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+    key = y * 10000 + m * 100 + d;
+    if (maxKey < 0 || key > maxKey) { maxKey = key; maxY = y; maxM = m; maxD = d; }
+    if (minKey < 0 || key < minKey) { minKey = key; minY = y; minM = m; minD = d; }
+  }
+  var text = 'ブックマーク：全' + a.length + '件';
+  if (maxKey >= 0) {
+    var nowY = new Date().getFullYear(), withYear = (maxY !== minY) || (maxY !== nowY);
+    var maxText = (withYear ? maxY + '年' : '') + maxM + '月' + maxD + '日';
+    var minText = (withYear ? minY + '年' : '') + minM + '月' + minD + '日';
+    text += ' ・ 最新 ' + maxText + ' ・ 最古 ' + minText;
+  }
+  box.innerHTML = text;
+  box.style.display = '';
+}
 function renderMarks() {
   var a = loadMarks(), box = el('markList'), html = '', i, it;
   renderMarkMonthly(a);
   renderMarkYearly(a);
   renderMarkWeekday(a);
+  renderMarkSummary(a);
   if (a.length === 0) {
     box.innerHTML = '<div class="stat">（まだ保存した読み物はありません）</div>';
     return;

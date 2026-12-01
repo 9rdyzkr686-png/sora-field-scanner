@@ -287,6 +287,7 @@
   .namedex-yearly { margin: 0 0 10px; color: #ffe45e; font-size: 16px; }
   .namedex-weekday { margin: 0 0 10px; color: #ffe45e; font-size: 16px; }
   .namedex-summary { margin: 0 0 10px; color: #ffe45e; font-size: 16px; }
+  .namedex-chars { margin: 0 0 10px; color: #ffe45e; font-size: 16px; }
   .namedex-list { margin: 0; padding: 0; list-style: none; }
   .namedex-list li { padding: 10px 4px; border-bottom: 1px solid #4c431e; }
   .namedex-list li:last-child { border-bottom: 0; }
@@ -455,6 +456,7 @@
       <p class="namedex-yearly" id="namedexYearly"></p>
       <p class="namedex-weekday" id="namedexWeekday"></p>
       <p class="namedex-summary" id="namedexSummary"></p>
+      <p class="namedex-chars" id="namedexChars"></p>
       <button type="button" class="namedex-copy-btn" id="namedexCopyBtn">📋 名づけ図鑑をコピー</button>
       <p class="namedex-copy-status" id="namedexCopyStatus" aria-live="polite"></p>
       <div class="namedex-search" id="namedexSearchWrap">
@@ -1073,6 +1075,25 @@
     return text;
   }
 
+  function namedexCharsText(list) {
+    if (!list.length) { return ""; }
+    var total = 0;
+    var maxLen = -1;
+    var minLen = -1;
+    var maxName = "";
+    var minName = "";
+    var i, name, prof, len;
+    for (i = 0; i < list.length; i++) {
+      name = list[i].name ? String(list[i].name) : "";
+      prof = list[i].profile ? String(list[i].profile) : "";
+      len = name.length + prof.length;
+      total += len;
+      if (maxLen < 0 || len > maxLen) { maxLen = len; maxName = name ? name : "（無題）"; }
+      if (minLen < 0 || len < minLen) { minLen = len; minName = name ? name : "（無題）"; }
+    }
+    return "文字数：全" + list.length + "体 合計" + total + "文字 ・ 最長「" + maxName + "」" + maxLen + "文字 ・ 最短「" + minName + "」" + minLen + "文字";
+  }
+
   function renderNameDex() {
     var list = loadNameDex();
     var ul = document.getElementById("namedexList");
@@ -1096,6 +1117,11 @@
     if (summaryEl) {
       summaryEl.textContent = namedexSummaryText(list);
       summaryEl.style.display = list.length ? "" : "none";
+    }
+    var charsEl = document.getElementById("namedexChars");
+    if (charsEl) {
+      charsEl.textContent = namedexCharsText(list);
+      charsEl.style.display = list.length ? "" : "none";
     }
     var searchWrap = document.getElementById("namedexSearchWrap");
     if (searchWrap) { searchWrap.style.display = list.length ? "" : "none"; }

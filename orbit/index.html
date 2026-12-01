@@ -490,6 +490,7 @@ button:active { background: #33ff66; color: #000; }
   <div class="fav-monthly" id="newsFavMonthly"></div>
   <div class="fav-monthly" id="newsFavYearly"></div>
   <div class="fav-monthly" id="newsFavWeekday"></div>
+  <div class="fav-monthly" id="newsFavSummary"></div>
   <div id="newsFavList"></div>
   <div class="msg" id="newsFavMsg"></div>
   <button type="button" id="newsFavCopyBtn">保存したニュースをコピー COPY</button>
@@ -1145,6 +1146,45 @@ function renderNewsFavWeekday(a) {
   box.style.display = "";
 }
 
+function renderNewsFavSummary(a) {
+  var box = el("newsFavSummary");
+  if (!box) return;
+  if (!a || a.length === 0) {
+    box.textContent = "";
+    box.style.display = "none";
+    return;
+  }
+  var minKey = null;
+  var maxKey = null;
+  var minParts = null;
+  var maxParts = null;
+  for (var i = 0; i < a.length; i++) {
+    var d = (a[i] && a[i].date) ? String(a[i].date) : "";
+    var parts = d.split("/");
+    if (parts.length < 3) continue;
+    var y = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10);
+    var dy = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(dy)) continue;
+    if (String(y).length !== 4 || m < 1 || m > 12 || dy < 1 || dy > 31) continue;
+    var dt = new Date(y, m - 1, dy);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== dy) continue;
+    var key = y * 10000 + m * 100 + dy;
+    if (minKey === null || key < minKey) { minKey = key; minParts = [y, m, dy]; }
+    if (maxKey === null || key > maxKey) { maxKey = key; maxParts = [y, m, dy]; }
+  }
+  var text = "保存した見出し：全" + a.length + "件";
+  if (minParts && maxParts) {
+    var curYear = new Date().getFullYear();
+    var withYear = (minParts[0] !== maxParts[0]) || (maxParts[0] !== curYear);
+    var maxLabel = (withYear ? maxParts[0] + "年" : "") + maxParts[1] + "月" + maxParts[2] + "日";
+    var minLabel = (withYear ? minParts[0] + "年" : "") + minParts[1] + "月" + minParts[2] + "日";
+    text += " ・ 最新 " + maxLabel + " ・ 最古 " + minLabel;
+  }
+  box.textContent = text;
+  box.style.display = "";
+}
+
 function renderNewsFavs() {
   var list = el("newsFavList");
   if (!list) return;
@@ -1153,6 +1193,7 @@ function renderNewsFavs() {
   renderNewsFavMonthly(a);
   renderNewsFavYearly(a);
   renderNewsFavWeekday(a);
+  renderNewsFavSummary(a);
   if (a.length === 0) {
     if (info) info.textContent = "";
     list.innerHTML = '<div class="fav-empty">まだ保存したニュースはありません。見出しの「保存」ボタンで残せます。</div>';

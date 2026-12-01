@@ -252,6 +252,7 @@
   <div id="ctEmpty" style="font-size:15px; color:#8a8064; margin-top:6px;">まだ保存されたマイ切符はありません。</div>
   <div class="quizMonthly" id="ctMonthly" style="display:none;"></div>
   <div class="quizMonthly" id="ctWeekday" style="display:none;"></div>
+  <div class="quizMonthly" id="ctSummary" style="display:none;"></div>
 </div>
 
 <h2>切符図鑑</h2>
@@ -1140,6 +1141,7 @@ function renderMyTickets() {
   el("ctEmpty").style.display = list.length ? "none" : "block";
   renderCtMonthly(list);
   renderCtWeekday(list);
+  renderCtSummary(list);
   var btns = el("ctList").getElementsByTagName("button");
   for (i = 0; i < btns.length; i++) {
     (function (b) {
@@ -1209,6 +1211,40 @@ function renderCtWeekday(list) {
     parts.push(names[i] + " " + counts[i] + "枚");
   }
   box.innerHTML = "曜日別：" + parts.join(" ・ ");
+  box.style.display = "block";
+}
+
+/* (759) マイ切符のサマリー行：全枚数と発行日の最新・最古を1行で表示。日付は月別まとめと同じ /^(\d+)年(\d+)月(\d+)日/ で数値化し、曜日別まとめと同じ構築Dateの往復照合で検証（存在しない日付・解釈できないものは最新・最古の判定から除外するが、枚数には含める）。年は最新・最古の年が異なる場合、または今年でない場合に両方へ付ける */
+function renderCtSummary(list) {
+  var box = el("ctSummary");
+  if (!box) { return; }
+  if (!list.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+  var i, mm, y, mo, d, dt, key;
+  var newest = null, oldest = null;
+  var valid = 0;
+  for (i = 0; i < list.length; i++) {
+    mm = String(list[i].date || "").match(/^(\d+)年(\d+)月(\d+)日/);
+    if (!mm) { continue; }
+    y = parseInt(mm[1], 10);
+    mo = parseInt(mm[2], 10);
+    d = parseInt(mm[3], 10);
+    if (isNaN(y) || isNaN(mo) || isNaN(d)) { continue; }
+    dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) { continue; }
+    key = y * 10000 + mo * 100 + d;
+    if (newest === null || key > newest.key) { newest = { key: key, y: y, mo: mo, d: d }; }
+    if (oldest === null || key < oldest.key) { oldest = { key: key, y: y, mo: mo, d: d }; }
+    valid++;
+  }
+  var text = "カスタム切符：全" + list.length + "枚";
+  if (valid > 0) {
+    var curYear = new Date().getFullYear();
+    var withYear = (newest.y !== oldest.y) || (newest.y !== curYear);
+    var nf = withYear ? (newest.y + "年" + newest.mo + "月" + newest.d + "日") : (newest.mo + "月" + newest.d + "日");
+    var of = withYear ? (oldest.y + "年" + oldest.mo + "月" + oldest.d + "日") : (oldest.mo + "月" + oldest.d + "日");
+    text += " ・ 最新 " + nf + " ・ 最古 " + of;
+  }
+  box.innerHTML = text;
   box.style.display = "block";
 }
 

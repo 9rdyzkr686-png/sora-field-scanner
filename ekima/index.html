@@ -151,6 +151,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .fav-empty { font-size: 14px; color: #cc8f00; letter-spacing: 1px; }
+  .fav-summary { font-size: 14px; color: #cc8f00; letter-spacing: 1px; margin-bottom: 6px; }
   .stn-flash { outline: 3px solid #ffd34d; outline-offset: 3px; }
   .footer {
     margin-top: 16px;
@@ -482,6 +483,7 @@
   <button class="btn btn-sub" id="btnMelodyStop" type="button">停 止</button>
   <div class="msg" id="melodyMsg"></div>
   <div class="tt-dir">お気に入りの駅</div>
+  <div class="fav-summary" id="favSummary"></div>
   <div id="favChips"></div>
   <button class="btn btn-sub" id="btnCopyFavSt" type="button">お気に入り駅をコピー</button>
   <div class="msg" id="favCopyMsg"></div>
@@ -1370,7 +1372,17 @@ function favPlay(id){
   playMelody();
   document.getElementById("melodyMsg").textContent = "♪ お気に入り「" + st.name + "」駅を表示しました";
 }
-function renderFavAll(){ renderFavStars(); renderFavChips(); }
+function renderFavSummary(){
+  var el = document.getElementById("favSummary");
+  if (!el) return;
+  var a = favLoad();
+  var n = 0;
+  for (var i = 0; i < a.length; i++){
+    if (favStation(a[i]).name) n++;
+  }
+  el.textContent = "お気に入り駅：" + n + "駅／全" + (STATIONS.length + STATIONS2.length) + "駅";
+}
+function renderFavAll(){ renderFavStars(); renderFavChips(); renderFavSummary(); }
 document.getElementById("btnFavStn1").addEventListener("click", function(){ favToggle(1, stnIdx); });
 document.getElementById("btnFavStn2").addEventListener("click", function(){ favToggle(2, stn2Idx); });
 renderFavAll();

@@ -240,6 +240,7 @@
   <div id="histYearly"></div>
   <div id="histWeekday"></div>
   <div id="histByNumber"></div>
+  <div id="histSummary"></div>
   <div class="histsearchrow">
     <input type="text" id="histSearchInput" placeholder="番号・名前で検索">
     <button type="button" class="histsearchclear" id="histSearchClear">消去</button>
@@ -480,6 +481,29 @@ function histWeekdayOf(dstr) {
   return dt.getDay();
 }
 
+function histDayKey(dstr) {
+  if (!dstr) { return null; }
+  var datePart = String(dstr).split(" ")[0];
+  var p = datePart.split("/");
+  if (p.length < 3) { return null; }
+  var y = parseInt(p[0], 10);
+  var m = parseInt(p[1], 10);
+  var d = parseInt(p[2], 10);
+  if (isNaN(y) || isNaN(m) || isNaN(d)) { return null; }
+  if (m < 1 || m > 12 || d < 1 || d > 31) { return null; }
+  var dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { return null; }
+  return y * 10000 + m * 100 + d;
+}
+
+function histDayLabel(key, withYear) {
+  var y = Math.floor(key / 10000);
+  var m = Math.floor((key % 10000) / 100);
+  var d = key % 100;
+  if (withYear) { return y + "年" + m + "月" + d + "日"; }
+  return m + "月" + d + "日";
+}
+
 var histSearchQuery = "";
 function histMatches(entry, q) {
   var needle = q.toLowerCase();
@@ -501,6 +525,7 @@ function renderHistory() {
   var yr = el("histYearly");
   var wd = el("histWeekday");
   var bn = el("histByNumber");
+  var sm = el("histSummary");
   var info = el("histSearchInfo");
   var list = loadHistory();
   box.innerHTML = "";
@@ -509,6 +534,7 @@ function renderHistory() {
   if (yr) { yr.innerHTML = ""; }
   if (wd) { wd.innerHTML = ""; }
   if (bn) { bn.innerHTML = ""; }
+  if (sm) { sm.innerHTML = ""; }
   if (info) { info.textContent = ""; }
   if (!list.length) {
     box.innerHTML = "まだ履歴がありません";
@@ -609,6 +635,25 @@ function renderHistory() {
       bparts.push(blabel + bcounts[bnum] + "回");
     }
     bn.innerHTML = "番号別：" + bparts.join(" ・ ");
+  }
+  if (sm && list.length) {
+    var sNew = null, sOld = null, sk, si;
+    for (si = 0; si < list.length; si++) {
+      sk = histDayKey(list[si].date);
+      if (sk === null) { continue; }
+      if (sNew === null || sk > sNew) { sNew = sk; }
+      if (sOld === null || sk < sOld) { sOld = sk; }
+    }
+    var stext = "通話履歴：全" + list.length + "件";
+    if (sNew !== null && sOld !== null) {
+      var curYear = new Date().getFullYear();
+      var newYear = Math.floor(sNew / 10000);
+      var oldYear = Math.floor(sOld / 10000);
+      var withYear = (newYear !== oldYear) || (newYear !== curYear);
+      stext = stext + " ・ 最新 " + histDayLabel(sNew, withYear) +
+        " ・ 最古 " + histDayLabel(sOld, withYear);
+    }
+    sm.innerHTML = stext;
   }
   var q = histSearchQuery.replace(/^\s+|\s+$/g, "");
   var shown = 0;

@@ -230,6 +230,7 @@ select{width:100%;font-size:17px;padding:10px;border:1px solid #c9b98f;border-ra
   <div class="card" id="tbThanksSec">
     <h3>お礼メモ（お礼を返すのを忘れないために）</h3>
     <div id="tbThanksSummary" style="font-weight:bold;color:#8a5a1d;margin-bottom:8px;"></div>
+    <div id="tbThanksRange" style="font-size:14px;color:#8a5a1d;margin-bottom:8px;"></div>
     <div class="row">
       <input type="text" id="tbThanksInput" placeholder="例：田中さんに旅行のお土産のお礼">
       <button class="btn" style="flex:none;" onclick="tbAddThanks()">追加</button>
@@ -1016,6 +1017,36 @@ function tbRenderThanksSummary(){
   el.innerHTML = "今月" + thisCount + "件・通算" + tbThanks.length + "件"
     + '<div style="font-weight:normal;font-size:14px;margin-top:2px;">' + parts.join(" ／ ") + '</div>'
     + (yparts.length ? '<div style="font-weight:normal;font-size:14px;margin-top:2px;">年間：' + yparts.join(" ／ ") + '</div>' : '');
+  tbRenderThanksRange(now.getFullYear());
+}
+function tbThanksDateKey(ds){
+  if (!ds) return null;
+  var p = String(ds).split("-");
+  if (p.length < 3) return null;
+  var y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+  if (!y || !m || !d || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  var dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  return { key: y * 10000 + m * 100 + d, y: y, m: m, d: d };
+}
+function tbRenderThanksRange(thisYear){
+  var el = tbEl("tbThanksRange");
+  if (!el) return;
+  if (!tbThanks.length){ el.innerHTML = ""; return; }
+  var newest = null, oldest = null, i, v;
+  for (i = 0; i < tbThanks.length; i++){
+    v = tbThanksDateKey(tbThanks[i].date);
+    if (!v) continue;
+    if (!newest || v.key > newest.key) newest = v;
+    if (!oldest || v.key < oldest.key) oldest = v;
+  }
+  var text = "ありがとう：全" + tbThanks.length + "件";
+  if (newest && oldest){
+    var withYear = (newest.y !== oldest.y) || (newest.y !== thisYear);
+    var fmt = function(o){ return (withYear ? o.y + "年" : "") + o.m + "月" + o.d + "日"; };
+    text += " ・ 最新 " + fmt(newest) + " ・ 最古 " + fmt(oldest);
+  }
+  el.innerHTML = text;
 }
 function tbRenderThanks(){
   tbRenderThanksSummary();

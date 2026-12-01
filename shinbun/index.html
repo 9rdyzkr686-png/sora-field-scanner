@@ -247,6 +247,7 @@ background: #1a1a1a; color: #faf6ec; border: none; cursor: pointer;
 <div class="archive-count" id="archiveMonthCount"></div>
 <div class="archive-count" id="archiveYearCount"></div>
 <div class="archive-count" id="archiveWeekdayCount"></div>
+<div class="archive-count" id="archiveSummary"></div>
 <div id="archiveList"></div>
 <button class="copy-btn" id="archiveCopyBtn" type="button">アーカイブを全文コピー</button>
 <div class="copy-note" id="archiveCopyNote"></div>
@@ -968,12 +969,67 @@ parts.push(WEEKDAYS[i] + " " + counts[i] + "件");
 wc.textContent = "曜日別：" + parts.join("・");
 }
 
+function archiveDayKey(dateStr) {
+var s = String(dateStr || "");
+var y = -1, m = -1, d = -1;
+var yi = s.indexOf("年");
+var mi = s.indexOf("月");
+var di = s.indexOf("日");
+if (yi > 0 && mi > yi && di > mi) {
+y = parseInt(s.substring(0, yi), 10);
+m = parseInt(s.substring(yi + 1, mi), 10);
+d = parseInt(s.substring(mi + 1, di), 10);
+} else {
+var parts = s.split(/[\/\-]/);
+if (parts.length >= 3) {
+y = parseInt(parts[0], 10);
+m = parseInt(parts[1], 10);
+d = parseInt(parts[2], 10);
+}
+}
+if (isNaN(y) || isNaN(m) || isNaN(d)) return -1;
+if (y < 1000 || m < 1 || m > 12 || d < 1 || d > 31) return -1;
+var dt = new Date(y, m - 1, d);
+if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return -1;
+return y * 10000 + m * 100 + d;
+}
+
+function archiveDayLabel(key, withYear) {
+var y = Math.floor(key / 10000);
+var m = Math.floor(key / 100) % 100;
+var d = key % 100;
+if (withYear) return y + "年" + m + "月" + d + "日";
+return m + "月" + d + "日";
+}
+
+function renderArchiveSummary(a) {
+var sc = el("archiveSummary");
+if (!sc) return;
+if (!a || a.length === 0) { sc.textContent = ""; return; }
+var minK = -1, maxK = -1;
+var i, k;
+for (i = 0; i < a.length; i++) {
+k = archiveDayKey(a[i].date);
+if (k < 0) continue;
+if (minK < 0 || k < minK) minK = k;
+if (maxK < 0 || k > maxK) maxK = k;
+}
+var text = "アーカイブ：全" + a.length + "件";
+if (minK >= 0 && maxK >= 0) {
+var curY = new Date().getFullYear();
+var withYear = (Math.floor(minK / 10000) !== Math.floor(maxK / 10000)) || (Math.floor(maxK / 10000) !== curY) || (Math.floor(minK / 10000) !== curY);
+text += " ・ 最新 " + archiveDayLabel(maxK, withYear) + " ・ 最古 " + archiveDayLabel(minK, withYear);
+}
+sc.textContent = text;
+}
+
 function renderArchive() {
 var a = loadArchive();
 renderArchiveKindCount(a);
 renderArchiveMonthCount(a);
 renderArchiveYearCount(a);
 renderArchiveWeekdayCount(a);
+renderArchiveSummary(a);
 var wrap = el("archiveList");
 wrap.innerHTML = "";
 var cnt = el("archiveCount");

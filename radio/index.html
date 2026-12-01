@@ -130,6 +130,7 @@
   <div class="note" id="histMonthSum"></div>
   <div class="note" id="histYearSum"></div>
   <div class="note" id="histWeekdaySum"></div>
+  <div class="note" id="histRangeSum"></div>
   <button type="button" class="toggle" id="histCopyBtn">📋 再生履歴をコピー</button>
   <div class="note" id="histCopyMsg"></div>
   <textarea id="histCopyArea" readonly rows="6" style="display:none;width:100%;box-sizing:border-box;font-size:16px;"></textarea>
@@ -794,6 +795,38 @@ function renderHistory() {
         wparts.push(wnames[wj] + " " + wcounts[wj] + "回");
       }
       wsum.textContent = "曜日別：" + wparts.join(" ・ ");
+    }
+  }
+  var rsum = el("histRangeSum");
+  if (rsum) {
+    if (!arr.length) {
+      rsum.textContent = "";
+    } else {
+      var rMax = null, rMin = null;
+      for (var ri = 0; ri < arr.length; ri++) {
+        var rp = (arr[ri].t || "").split("/");
+        if (rp.length >= 3) {
+          var ry = parseInt(rp[0], 10), rm = parseInt(rp[1], 10), rd = parseInt(rp[2], 10);
+          if (!isNaN(ry) && !isNaN(rm) && !isNaN(rd) && ry > 0 && rm >= 1 && rm <= 12 && rd >= 1 && rd <= 31) {
+            var rdt = new Date(ry, rm - 1, rd);
+            if (rdt.getFullYear() === ry && rdt.getMonth() === rm - 1 && rdt.getDate() === rd) {
+              var rkey = ry * 10000 + rm * 100 + rd;
+              if (rMax === null || rkey > rMax.key) rMax = { key: rkey, y: ry, m: rm, d: rd };
+              if (rMin === null || rkey < rMin.key) rMin = { key: rkey, y: ry, m: rm, d: rd };
+            }
+          }
+        }
+      }
+      if (rMax === null || rMin === null) {
+        rsum.textContent = "再生履歴：全" + arr.length + "件";
+      } else {
+        var rCurY = new Date().getFullYear();
+        var rWithYear = (rMax.y !== rMin.y) || (rMax.y !== rCurY);
+        var rFmt = function (o) {
+          return (rWithYear ? o.y + "年" : "") + o.m + "月" + o.d + "日";
+        };
+        rsum.textContent = "再生履歴：全" + arr.length + "件 ・ 最新 " + rFmt(rMax) + " ・ 最古 " + rFmt(rMin);
+      }
     }
   }
   var cb = el("histClearBtn");
