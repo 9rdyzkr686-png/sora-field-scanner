@@ -710,7 +710,7 @@ if (t === '') { return '';}
 return goodEsc(t);
 }
 
-function goodStreakHtml(arr) {
+function goodStreakText(arr) {
 var seen = {};
 var days = [];
 for (var i = 0; i < arr.length; i++) {
@@ -752,6 +752,12 @@ if (last === todayNum - 1) {
 return '🔥 連続記録：昨日まで' + cur + '日連続（最長 ' + best + '日）';
 }
 return '🔥 連続記録：0日（最長 ' + best + '日）';
+}
+
+function goodStreakHtml(arr) {
+var t = goodStreakText(arr);
+if (t === '') { return '';}
+return goodEsc(t);
 }
 
 function goodSummaryText(arr) {
@@ -954,6 +960,8 @@ var summary = goodSummaryText(arr);
 if (summary) { out.push(summary);}
 var chars = goodCharsText(arr);
 if (chars) { out.push(chars);}
+var streak = goodStreakText(arr);
+if (streak) { out.push(streak);}
 var ta = document.createElement('textarea');
 ta.value = out.join(NL + NL);
 ta.style.position = 'fixed';

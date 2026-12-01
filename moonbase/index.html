@@ -665,7 +665,7 @@ el("evaBtn").onclick = function() {
   evaRender();
 };
 
-function evaDateLabel(t) {
+function evaDateLabel1(t) {
   var parts = String(t).split(" ");
   var d = parts[0].split("/");
   if (d.length === 3) return d[1] + "月" + d[2] + "日";
@@ -681,7 +681,7 @@ el("evaCopyBtn").onclick = function() {
   var i, en;
   for (i = evaEntries.length - 1; i >= 0; i--) {
     en = evaEntries[i];
-    lines.push("EVA-" + pad3(en.n) + " " + evaDateLabel(en.t) + " " + en.a);
+    lines.push("EVA-" + pad3(en.n) + " " + evaDateLabel1(en.t) + " " + en.a);
   }
   var logCount = lines.length;
   var counts = {};

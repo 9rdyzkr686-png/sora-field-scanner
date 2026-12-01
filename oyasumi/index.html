@@ -765,6 +765,39 @@ function renderDreamChars(arr) {
   box.appendChild(row);
 }
 
+function dreamSummaryDateLabel(dt, withYear) {
+  var s = (dt.getMonth() + 1) + "月" + dt.getDate() + "日";
+  if (withYear) { s = dt.getFullYear() + "年" + s; }
+  return s;
+}
+
+function dreamSummaryText(arr) {
+  if (!arr || arr.length === 0) { return ""; }
+  var total = arr.length;
+  var newest = null;
+  var oldest = null;
+  for (var i = 0; i < arr.length; i++) {
+    var p = String(arr[i].date || "").split("-");
+    if (p.length !== 3) { continue; }
+    if (!/^\d{4}$/.test(p[0])) { continue; }
+    var y = parseInt(p[0], 10);
+    var mo = parseInt(p[1], 10);
+    var dy = parseInt(p[2], 10);
+    if (isNaN(y) || isNaN(mo) || isNaN(dy)) { continue; }
+    var dt = new Date(y, mo - 1, dy);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== dy) { continue; }
+    if (newest === null || dt.getTime() > newest.getTime()) { newest = dt; }
+    if (oldest === null || dt.getTime() < oldest.getTime()) { oldest = dt; }
+  }
+  var text = "夢日記：全" + total + "件";
+  if (newest !== null && oldest !== null) {
+    var nowYear = new Date().getFullYear();
+    var withYear = (newest.getFullYear() !== oldest.getFullYear()) || (newest.getFullYear() !== nowYear);
+    text = text + " ・ 最新 " + dreamSummaryDateLabel(newest, withYear) + " ・ 最古 " + dreamSummaryDateLabel(oldest, withYear);
+  }
+  return text;
+}
+
 var dreamSearchQuery = "";
 
 function dreamMatches(entry, q) {
@@ -919,6 +952,10 @@ document.getElementById("dreamCopyBtn").onclick = function () {
   var chars = dreamCharsText(arr);
   if (chars) {
     out.push(chars);
+  }
+  var summary = dreamSummaryText(arr);
+  if (summary) {
+    out.push(summary);
   }
   var ta = document.createElement("textarea");
   ta.value = out.join("\n\n");

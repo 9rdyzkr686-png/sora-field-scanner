@@ -1008,6 +1008,23 @@ function copyPrices() {
     uText += " ・ 最新 " + uNewLabel + " ・ 最古 " + uOldLabel;
   }
   lines.push(uText);
+  var kTotal = 0;
+  var kCount = 0;
+  var kMin = null;
+  var kMax = null;
+  var ki, kPrice;
+  for (ki = 0; ki < list.length; ki++) {
+    kPrice = parseFloat(list[ki].price);
+    if (isNaN(kPrice)) { continue; }
+    kTotal += kPrice;
+    kCount++;
+    if (kMin === null || kPrice < kMin.price) { kMin = { name: list[ki].name, price: kPrice }; }
+    if (kMax === null || kPrice > kMax.price) { kMax = { name: list[ki].name, price: kPrice }; }
+  }
+  if (kCount > 0) {
+    var kAvg = Math.round(kTotal / kCount);
+    lines.push("金額：合計 " + kTotal + "円 ・ 平均 " + kAvg + "円 ・ 最安「" + kMin.name + "」" + kMin.price + "円 ・ 最高「" + kMax.name + "」" + kMax.price + "円");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

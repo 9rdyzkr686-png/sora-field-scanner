@@ -665,6 +665,10 @@ function bfCopyHistory() {
   if (stext) {
     lines.push(stext);
   }
+  var cparts = bfCatParts(list);
+  if (cparts.length > 0) {
+    lines.push("カテゴリ別・よく出た一品：" + cparts.join(" ・ "));
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";
@@ -677,10 +681,7 @@ function bfCopyHistory() {
   document.body.removeChild(ta);
   bfSetStatus(ok ? "朝食の履歴を全文コピーしました（" + list.length + "件）。" : "コピーできませんでした。");
 }
-function bfRenderCatStats(list) {
-  var box = $("bfCatStats");
-  box.innerHTML = "";
-  if (!list || list.length === 0) { return; }
+function bfCatParts(list) {
   var counts = [];
   var j, k;
   for (j = 0; j < BF_CATS.length; j++) { counts.push({}); }
@@ -700,6 +701,13 @@ function bfRenderCatStats(list) {
     }
     if (bestName) { parts.push(BF_CATS[j] + "：" + bestName + " " + bestCount + "回"); }
   }
+  return parts;
+}
+function bfRenderCatStats(list) {
+  var box = $("bfCatStats");
+  box.innerHTML = "";
+  if (!list || list.length === 0) { return; }
+  var parts = bfCatParts(list);
   if (parts.length === 0) { return; }
   var head = document.createElement("div");
   head.className = "bfSavedHead";

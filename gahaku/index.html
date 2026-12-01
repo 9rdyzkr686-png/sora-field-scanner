@@ -676,14 +676,7 @@ function renderSummary() {
   el.style.display = "block";
 }
 
-function renderSubject() {
-  var el = document.getElementById("galSubject");
-  if (!el) { return; }
-  if (galleryItems.length === 0) {
-    el.style.display = "none";
-    el.innerHTML = "";
-    return;
-  }
+function subjectSegs() {
   var counts = {};
   var order = [];
   var i, t, pos, subj;
@@ -707,7 +700,18 @@ function renderSubject() {
   for (i = 0; i < items.length; i++) {
     out.push(items[i].name + " " + items[i].n + "点");
   }
-  el.innerHTML = "題材別：" + out.join(" ・ ");
+  return out;
+}
+
+function renderSubject() {
+  var el = document.getElementById("galSubject");
+  if (!el) { return; }
+  if (galleryItems.length === 0) {
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = "題材別：" + subjectSegs().join(" ・ ");
   el.style.display = "block";
 }
 
@@ -809,6 +813,7 @@ galCopyBtn.onclick = function () {
     lines.push("曜日別：" + wsegs.join(" ・ "));
   }
   lines.push(galSummaryText());
+  lines.push("題材別：" + subjectSegs().join(" ・ "));
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

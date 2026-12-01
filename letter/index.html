@@ -409,6 +409,16 @@ function renderReadSummary() {
   line.style.display = "block";
 }
 
+function readRateLineText() {
+  var n = 0;
+  var i;
+  for (i = 0; i < LETTERS.length; i++) {
+    if (readDates["b" + i]) { n++; }
+  }
+  if (n === 0) { return ""; }
+  return "読了率：" + n + "通／全" + LETTERS.length + "通（" + Math.round(n * 100 / LETTERS.length) + "%）";
+}
+
 function readWeekdayCounts() {
   var counts = [0, 0, 0, 0, 0, 0, 0];
   var total = 0;
@@ -594,6 +604,10 @@ function buildReadCopyText() {
   if (st) {
     lines.push("【サマリー】");
     lines.push(st);
+  }
+  var rt = readRateLineText();
+  if (rt) {
+    lines.push(rt);
   }
   return lines.join("\n");
 }

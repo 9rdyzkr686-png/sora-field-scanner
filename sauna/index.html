@@ -490,10 +490,8 @@ function logDateLabel(ds) {
   return mm + "月" + dd + "日";
 }
 
-function renderLogChars(arr) {
-  var box = document.getElementById("logChars");
-  if (!box) { return; }
-  if (!arr || arr.length === 0) { box.innerHTML = ""; return; }
+function logCharsText(arr) {
+  if (!arr || arr.length === 0) { return ""; }
   var total = 0;
   var maxLen = -1;
   var maxDate = "";
@@ -516,8 +514,14 @@ function renderLogChars(arr) {
     if (len >= maxLen) { maxLen = len; maxDate = it.date; }
     if (minLen === -1 || len <= minLen) { minLen = len; minDate = it.date; }
   }
-  if (maxLen < 0) { box.innerHTML = ""; return; }
-  box.innerHTML = "文字数：全" + arr.length + "件 合計" + total + "文字 ・ 最長 " + logDateLabel(maxDate) + " " + maxLen + "文字 ・ 最短 " + logDateLabel(minDate) + " " + minLen + "文字";
+  if (maxLen < 0) { return ""; }
+  return "文字数：全" + arr.length + "件 合計" + total + "文字 ・ 最長 " + logDateLabel(maxDate) + " " + maxLen + "文字 ・ 最短 " + logDateLabel(minDate) + " " + minLen + "文字";
+}
+
+function renderLogChars(arr) {
+  var box = document.getElementById("logChars");
+  if (!box) { return; }
+  box.innerHTML = logCharsText(arr);
 }
 
 function renderLogs() {
@@ -678,6 +682,13 @@ function copyLogs() {
     lines.push("");
     lines.push("【サマリー】");
     lines.push(sumText);
+  }
+  /* 文字数サマリー（renderLogChars と同じ内容） */
+  var charsText = logCharsText(arr);
+  if (charsText !== "") {
+    lines.push("");
+    lines.push("【文字数】");
+    lines.push(charsText);
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

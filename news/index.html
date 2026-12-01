@@ -466,6 +466,21 @@ function renderFavSummary(a) {
   el.style.display = "";
 }
 
+function favCharsText(a) {
+  if (!a || a.length === 0) return "";
+  var total = 0;
+  var maxL = -1;
+  var minL = -1;
+  for (var i = 0; i < a.length; i++) {
+    var t = a[i] && a[i].title ? String(a[i].title) : "";
+    var len = t.length;
+    total += len;
+    if (maxL < 0 || len > maxL) maxL = len;
+    if (minL < 0 || len < minL) minL = len;
+  }
+  return "文字数：全" + a.length + "件 合計" + total + "文字 ・ 最長 " + maxL + "文字 ・ 最短 " + minL + "文字";
+}
+
 function favSectionText(a) {
   if (!a || a.length === 0) return "";
   var counts = {};
@@ -585,6 +600,8 @@ function copyFavs() {
   if (summary) lines.push(summary);
   var weekday = favWeekdayText(a);
   if (weekday) lines.push(weekday);
+  var chars = favCharsText(a);
+  if (chars) lines.push(chars);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";

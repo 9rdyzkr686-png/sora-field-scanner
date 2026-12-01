@@ -388,6 +388,19 @@ parts.push(items[k].name + " " + items[k].count + "件");
 }
 return "行き先別：" + parts.join(" ・ ");
 }
+function favCharsText(arr) {
+if (!arr.length) { return "";}
+var total = 0;
+var maxLen = -1;
+var minLen = -1;
+for (var i = 0; i < arr.length; i++) {
+var len = arr[i].body? String(arr[i].body).length: 0;
+total += len;
+if (maxLen < 0 || len > maxLen) { maxLen = len;}
+if (minLen < 0 || len < minLen) { minLen = len;}
+}
+return "文字数：全" + arr.length + "件 合計" + total + "文字 ・ 最長 " + maxLen + "文字 ・ 最短 " + minLen + "文字";
+}
 function renderFavs() {
 var arr = loadFavs();
 var sec = document.getElementById("favSec");
@@ -459,6 +472,8 @@ var dest = favDestText(arr);
 if (dest) { text += "\n" + dest;}
 var summary = favSummaryText(arr);
 if (summary) { text += "\n" + summary;}
+var chars = favCharsText(arr);
+if (chars) { text += "\n" + chars;}
 var ta = document.createElement("textarea");
 ta.value = text;
 ta.style.position = "fixed";
