@@ -224,6 +224,9 @@
   <h2>読んだ手紙</h2>
   <div id="readList"></div>
   <p class="empty" id="emptyNote">まだ手紙を読んでいません。</p>
+  <button class="bigbtn sub" id="copyReadBtn" type="button">読んだ手紙をコピー</button>
+  <p class="status" id="copyMsg"></p>
+  <textarea id="copyArea" readonly style="display:none; width:100%; height:140px; font-size:16px;"></textarea>
 
   <p class="footer">手紙は作り話の読み物です</p>
 </div>
@@ -424,6 +427,58 @@ function renderReadMonthly() {
   line.textContent = "読了の月別：" + parts.join(" ・ ");
   line.style.display = "block";
   note.style.display = "block";
+}
+
+/* ===== 読んだ手紙のコピー（内蔵手紙のみ・未読は含めない） ===== */
+function fmtReadDateFull(iso) {
+  var p = (iso || "").split("-");
+  if (p.length !== 3) { return iso || ""; }
+  var y = parseInt(p[0], 10);
+  var m = parseInt(p[1], 10);
+  var day = parseInt(p[2], 10);
+  if (isNaN(y) || isNaN(m) || isNaN(day)) { return iso || ""; }
+  return y + "年" + m + "月" + day + "日";
+}
+
+function buildReadCopyText() {
+  var idxs = [];
+  var i;
+  for (i = 0; i < LETTERS.length; i++) {
+    if (readDates["b" + i]) { idxs.push(i); }
+  }
+  if (idxs.length === 0) { return ""; }
+  var lines = ["LETTER-6 読んだ手紙（" + idxs.length + "通）", ""];
+  var idx;
+  for (i = 0; i < idxs.length; i++) {
+    idx = idxs[i];
+    lines.push(LETTERS[idx].from + " ・ 読んだ日：" + fmtReadDateFull(readDates["b" + idx]));
+    lines.push(LETTERS[idx].text);
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+
+function copyReadLetters() {
+  var text = buildReadCopyText();
+  var msg = el("copyMsg");
+  var area = el("copyArea");
+  if (!text) {
+    area.style.display = "none";
+    area.value = "";
+    msg.textContent = "まだ読んだ手紙がありません。先に手紙を読んでください。";
+    return;
+  }
+  area.value = text;
+  area.style.display = "block";
+  area.focus();
+  area.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  if (ok) {
+    msg.textContent = "読んだ手紙をコピーしました";
+  } else {
+    msg.textContent = "下の枠の文章が全選択されています。長押しでコピーしてください。";
+  }
 }
 
 function renderFruits() {
@@ -687,6 +742,7 @@ function init() {
   renderFruits();
   renderReadList();
   renderReadRate();
+  el("copyReadBtn").onclick = copyReadLetters;
   el("takeBtn").onclick = takeLetter;
   el("aiBtn").onclick = callAI;
   el("readBtn").onclick = speakCurrent;

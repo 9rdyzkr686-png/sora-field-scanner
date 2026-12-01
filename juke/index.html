@@ -381,6 +381,7 @@ a { color: #ffd54f; }
     <div class="genre-sum" id="genreSummary"></div>
     <div class="hist-monthly" id="historyMonthly"></div>
     <div class="hist-monthly" id="historyYearly"></div>
+    <div class="hist-monthly" id="historyWeekday"></div>
   </div>
 </div>
 
@@ -797,6 +798,7 @@ var recentEmpty = document.getElementById("recentEmpty");
 var genreSummary = document.getElementById("genreSummary");
 var historyMonthly = document.getElementById("historyMonthly");
 var historyYearly = document.getElementById("historyYearly");
+var historyWeekday = document.getElementById("historyWeekday");
 
 function pad2j(n) {
   return (n < 10 ? "0" : "") + n;
@@ -864,6 +866,7 @@ function renderPlayHistory() {
   renderGenreSummary();
   renderHistoryMonthly();
   renderHistoryYearly();
+  renderHistoryWeekday();
 }
 
 function histMonthKeyOf(dateStr) {
@@ -966,6 +969,61 @@ function renderHistoryYearly() {
   historyYearly.textContent = "年間：" + parts.join(" ・ ") +
     "（通算" + playHist.length + "回）";
   historyYearly.style.display = "block";
+}
+
+function histWeekdayOf(dateStr) {
+  if (!dateStr) {
+    return -1;
+  }
+  var s = String(dateStr);
+  var sp = s.indexOf(" ");
+  if (sp >= 0) {
+    s = s.substring(0, sp);
+  }
+  var parts = s.split("/");
+  if (parts.length < 3) {
+    return -1;
+  }
+  var y = parseInt(parts[0], 10);
+  var m = parseInt(parts[1], 10);
+  var d = parseInt(parts[2], 10);
+  if (isNaN(y) || isNaN(m) || isNaN(d) || y < 1000 || m < 1 || m > 12 ||
+      d < 1 || d > 31) {
+    return -1;
+  }
+  var dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 ||
+      dt.getDate() !== d) {
+    return -1;
+  }
+  return dt.getDay();
+}
+
+function renderHistoryWeekday() {
+  if (!historyWeekday) {
+    return;
+  }
+  if (!playHist.length) {
+    historyWeekday.innerHTML = "";
+    historyWeekday.style.display = "none";
+    return;
+  }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var i;
+  var w;
+  for (i = 0; i < playHist.length; i++) {
+    w = histWeekdayOf(playHist[i].date);
+    if (w >= 0) {
+      counts[w]++;
+    }
+  }
+  var parts = [];
+  for (i = 0; i < 7; i++) {
+    parts.push(names[i] + " " + counts[i] + "回");
+  }
+  historyWeekday.textContent = "曜日別：" + parts.join(" ・ ");
+  historyWeekday.style.display = "block";
 }
 
 function renderGenreSummary() {

@@ -168,6 +168,7 @@ font-family: inherit; display: none;
 <div class="sitesum" id="doneBreakdown" style="display:none;"></div>
 <div class="sitesum" id="monthSummary" style="display:none;"></div>
 <div class="sitesum" id="yearSummary" style="display:none;"></div>
+<div class="sitesum" id="weekdaySummary" style="display:none;"></div>
 <div class="searchrow"><input type="text" id="searchInput" placeholder="要望を検索（ことば・サイト名）"><button type="button" id="searchClear">検索を消す</button></div>
 <div class="searchhit" id="searchHit"></div>
 <div id="listBox"></div>
@@ -357,6 +358,36 @@ yearBox.style.display = "";
 } else {
 yearBox.innerHTML = "";
 yearBox.style.display = "none";
+}
+
+var weekdayBox = el("weekdaySummary");
+var weekdayNames = ["日", "月", "火", "水", "木", "金", "土"];
+var weekdayMap = [];
+for (i = 0; i < 7; i++) weekdayMap.push({ u: 0, d: 0 });
+var weekdayUnknown = 0;
+var weekdayUnknownDone = 0;
+for (i = 0; i < entries.length; i++) {
+var wts = entries[i].ts;
+var wdate = null;
+if (typeof wts === "number" && isFinite(wts) && wts > 0) wdate = new Date(wts);
+if (wdate && isFinite(wdate.getTime())) {
+var wd = wdate.getDay();
+if (entries[i].done) weekdayMap[wd].d++; else weekdayMap[wd].u++;
+} else if (entries[i].done) { weekdayUnknownDone++; } else { weekdayUnknown++; }
+}
+if (entries.length > 0) {
+var weekdayParts = [];
+for (i = 0; i < 7; i++) {
+weekdayParts.push(weekdayNames[i] + " 未" + weekdayMap[i].u + "件・済" + weekdayMap[i].d + "件");
+}
+if (weekdayUnknown + weekdayUnknownDone > 0) {
+weekdayParts.push("日付不明 未" + weekdayUnknown + "件・済" + weekdayUnknownDone + "件");
+}
+weekdayBox.innerHTML = "曜日別：" + weekdayParts.join(" ・ ");
+weekdayBox.style.display = "";
+} else {
+weekdayBox.innerHTML = "";
+weekdayBox.style.display = "none";
 }
 
 if (entries.length === 0) {

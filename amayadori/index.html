@@ -154,6 +154,7 @@
     <p class="small" id="visitLine"></p>
     <p class="small" id="visitMonthly"></p>
     <p class="small" id="visitYearly"></p>
+    <p class="small" id="visitWeekday"></p>
   </div>
 
   <footer>AMAYADORI-6 雨宿り<br>雨の日も、雨じゃない日も、どうぞごゆっくり。</footer>
@@ -565,6 +566,7 @@ var visitStatus = document.getElementById('visitStatus');
 var visitLine = document.getElementById('visitLine');
 var visitMonthly = document.getElementById('visitMonthly');
 var visitYearly = document.getElementById('visitYearly');
+var visitWeekday = document.getElementById('visitWeekday');
 function visitAllDigits(str) {
   if (!str) { return false; }
   for (var i = 0; i < str.length; i++) {
@@ -582,6 +584,21 @@ function visitYmOf(s) {
   var mn = parseInt(mo, 10);
   if (mn < 1 || mn > 12) { return ''; }
   return y + '-' + mo;
+}
+function visitWeekdayOf(s) {
+  if (typeof s !== 'string' || s.length !== 10) { return -1; }
+  if (s.charAt(4) !== '-' || s.charAt(7) !== '-') { return -1; }
+  var y = s.substring(0, 4);
+  var mo = s.substring(5, 7);
+  var dy = s.substring(8, 10);
+  if (!visitAllDigits(y) || !visitAllDigits(mo) || !visitAllDigits(dy)) { return -1; }
+  var yn = parseInt(y, 10);
+  var mn = parseInt(mo, 10);
+  var dn = parseInt(dy, 10);
+  if (mn < 1 || mn > 12 || dn < 1 || dn > 31) { return -1; }
+  var dt = new Date(yn, mn - 1, dn);
+  if (dt.getFullYear() !== yn || dt.getMonth() !== mn - 1 || dt.getDate() !== dn) { return -1; }
+  return dt.getDay();
 }
 function renderVisits() {
   var arr = loadVisits();
@@ -641,6 +658,27 @@ function renderVisits() {
     }
     visitYearly.innerHTML = '年間：' + yParts.join(' ・ ') + '（通算' + yTotal + '日）';
     visitYearly.style.display = '';
+  }
+  var wNames = ['日', '月', '火', '水', '木', '金', '土'];
+  var wCounts = [0, 0, 0, 0, 0, 0, 0];
+  var wTotal = 0;
+  for (var w = 0; w < arr.length; w++) {
+    var wd = visitWeekdayOf(arr[w]);
+    if (wd >= 0) {
+      wCounts[wd] = wCounts[wd] + 1;
+      wTotal = wTotal + 1;
+    }
+  }
+  if (wTotal === 0) {
+    visitWeekday.innerHTML = '';
+    visitWeekday.style.display = 'none';
+  } else {
+    var wParts = [];
+    for (var wi = 0; wi < 7; wi++) {
+      wParts.push(wNames[wi] + ' ' + wCounts[wi] + '日');
+    }
+    visitWeekday.innerHTML = '曜日別：' + wParts.join(' ・ ');
+    visitWeekday.style.display = '';
   }
   if (stamped) {
     visitBtn.innerHTML = '☂ 今日は記録済みです';

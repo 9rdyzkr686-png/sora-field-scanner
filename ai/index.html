@@ -155,6 +155,7 @@
   #sentSearchStatus { font-size:13px; color:#a9bde0; min-height:18px; margin-bottom:6px; line-height:1.5; }
   #sentMonthly { font-size:13px; color:#a9bde0; margin-bottom:8px; line-height:1.5; }
   #sentWeekday { font-size:13px; color:#a9bde0; margin-bottom:8px; line-height:1.5; }
+  #sentSummary { font-size:13px; color:#a9bde0; margin-bottom:8px; line-height:1.5; }
   .sentitem { border:1px dashed #7a5fd0; padding:8px; margin-bottom:8px; }
   body.sora .sentitem { border-color:#33ff66; }
   .sentdate { font-size:12px; color:#a9bde0; margin-bottom:4px; }
@@ -298,6 +299,7 @@
   <div id="sentLogList"></div>
   <div id="sentMonthly" style="display:none"></div>
   <div id="sentWeekday" style="display:none"></div>
+  <div id="sentSummary" style="display:none"></div>
   <div class="utilrow">
     <button type="button" id="sentLogCopyBtn">履歴を全文コピー</button>
   </div>
@@ -1567,10 +1569,62 @@ function renderSentWeekday(log) {
   el.innerHTML = "曜日別：" + parts.join(" ・ ");
   el.style.display = "";
 }
+/* ---- 伝言履歴のサマリー行（全件ベース。検索の絞り込みには影響されない） ---- */
+function sentDayKey(dateStr) {
+  /* date は "YYYY-MM-DD HH:MM" 形式。日付部分だけを文字列処理で取り出して yyyymmdd の数値を返す。解釈できない場合は -1 */
+  if (!dateStr) return -1;
+  var datePart = ("" + dateStr).split(" ")[0];
+  var p = datePart.split("-");
+  if (p.length !== 3) return -1;
+  if (!sentAllDigits(p[0]) || !sentAllDigits(p[1]) || !sentAllDigits(p[2])) return -1;
+  var y = parseInt(p[0], 10);
+  var m = parseInt(p[1], 10);
+  var d = parseInt(p[2], 10);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return -1;
+  var dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return -1;
+  return y * 10000 + m * 100 + d;
+}
+function sentDayLabel(key, needYear) {
+  var y = Math.floor(key / 10000);
+  var m = Math.floor((key - y * 10000) / 100);
+  var d = key - y * 10000 - m * 100;
+  if (needYear) return y + "年" + m + "月" + d + "日";
+  return m + "月" + d + "日";
+}
+function renderSentSummary(log) {
+  var el = document.getElementById("sentSummary");
+  if (!el) return;
+  if (!log || log.length === 0) {
+    el.innerHTML = "";
+    el.style.display = "none";
+    return;
+  }
+  var maxK = -1;
+  var minK = -1;
+  var i;
+  for (i = 0; i < log.length; i++) {
+    var k = sentDayKey(log[i].date || "");
+    if (k < 0) continue;
+    if (maxK < 0 || k > maxK) maxK = k;
+    if (minK < 0 || k < minK) minK = k;
+  }
+  var text = "伝言履歴：全" + log.length + "件";
+  if (maxK >= 0) {
+    var maxY = Math.floor(maxK / 10000);
+    var minY = Math.floor(minK / 10000);
+    var curY = new Date().getFullYear();
+    var needYear = (maxY !== minY) || (maxY !== curY);
+    text += " ・ 最新 " + sentDayLabel(maxK, needYear) + " ・ 最古 " + sentDayLabel(minK, needYear);
+  }
+  el.innerHTML = text;
+  el.style.display = "";
+}
 function renderSentLog() {
   var log = loadSentLog();
   renderSentMonthly(log);
   renderSentWeekday(log);
+  renderSentSummary(log);
   /* キーワード検索（表示だけの絞り込み。伝言テキストだけを対象に部分一致） */
   var sentKwRaw = sentKeyword.replace(/^\s+|\s+$/g, "");
   var sentKw = sentKwRaw.toLowerCase();

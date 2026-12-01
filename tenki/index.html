@@ -73,6 +73,7 @@
   .sunrow { font-size: 18px; text-align: center; line-height: 1.8; }
   .tomorrowrow { font-size: 17px; text-align: center; line-height: 1.7; }
   .weeksum { font-size: 16px; text-align: center; line-height: 1.7; margin-top: 10px; }
+  .hoursum { font-size: 16px; text-align: center; line-height: 1.7; margin-top: 10px; }
   .sunrow b { color: #0d4f7c; }
   .moonrow { font-size: 18px; text-align: center; line-height: 1.8; }
   .moonrow b { color: #0d4f7c; }
@@ -148,6 +149,7 @@
     <tr><td>取得待ち…</td></tr>
   </table>
   <div id="tempBars"></div>
+  <div class="hoursum" id="hourSummary"></div>
 </div>
 
 <div class="card">
@@ -317,6 +319,23 @@ function render(data) {
     }
   }
   document.getElementById("tempBars").innerHTML = bHtml;
+
+  /* 24時間の最高・最低（上の表・バーと同じ12点だけから計算。追加リクエストはしない） */
+  var sumHtml = "";
+  if (barPts.length > 0) {
+    var hiT = null, loT = null, hiH = "", loH = "";
+    for (i = 0; i < barPts.length; i++) {
+      var bt = barPts[i].t;
+      if (bt === null || bt === undefined) continue;
+      if (hiT === null || bt > hiT) { hiT = bt; hiH = barPts[i].h; }
+      if (loT === null || bt < loT) { loT = bt; loH = barPts[i].h; }
+    }
+    if (hiT !== null && loT !== null) {
+      sumHtml = "この先24時間：最高 <span class=\"tmax\">" + Math.round(hiT) + "℃</span>（" + hiH + "）"
+        + " ・ 最低 <span class=\"tmin\">" + Math.round(loT) + "℃</span>（" + loH + "）";
+    }
+  }
+  document.getElementById("hourSummary").innerHTML = sumHtml;
 
   /* 週間7日 */
   var dy = data.daily;

@@ -43,8 +43,8 @@
   #wxTime, #wxNote { color: #a9c6da; font-size: 14px; }
   #wxNote { margin-top: 4px; }
   #ssMain, #ssMain2, #ssMain3 { font-size: 26px; font-weight: bold; color: #ffb27a; }
-  #ssTime, #ssNote, #ssClouds, #ssTime2, #ssNote2, #ssTime3, #ssNote3 { color: #a9c6da; font-size: 14px; }
-  #ssNote, #ssClouds, #ssNote2, #ssNote3 { margin-top: 4px; }
+  #ssTime, #ssNote, #ssClouds, #ssTime2, #ssNote2, #ssClouds2, #ssTime3, #ssNote3, #ssClouds3 { color: #a9c6da; font-size: 14px; }
+  #ssNote, #ssClouds, #ssNote2, #ssClouds2, #ssNote3, #ssClouds3 { margin-top: 4px; }
   .ssWeekRow { font-size: 17px; padding: 3px 0; }
   #ssWeekBest { font-size: 18px; font-weight: bold; color: #ffb27a; padding: 2px 0 6px; }
   #ssWeekNote { color: #a9c6da; font-size: 14px; margin-top: 4px; }
@@ -106,12 +106,14 @@
     <div id="ssMain2">取得中…</div>
     <div id="ssTime2"></div>
     <div id="ssNote2"></div>
+    <div id="ssClouds2"></div>
   </div>
   <div class="ssSub">
     <h2>🌇 明後日の夕焼け指数</h2>
     <div id="ssMain3">取得中…</div>
     <div id="ssTime3"></div>
     <div id="ssNote3"></div>
+    <div id="ssClouds3"></div>
   </div>
   <div class="ssSub" id="ssWeekWrap" style="display:none">
     <h2>🌇 夕焼け指数の週間予報</h2>
@@ -245,9 +247,11 @@ function sunsetFail() {
   el("ssMain2").textContent = "夕焼け指数は分かりませんでした";
   el("ssTime2").textContent = "";
   el("ssNote2").textContent = "";
+  el("ssClouds2").textContent = "";
   el("ssMain3").textContent = "夕焼け指数は分かりませんでした";
   el("ssTime3").textContent = "";
   el("ssNote3").textContent = "";
+  el("ssClouds3").textContent = "";
   el("ssWeekWrap").style.display = "none";
   el("ssWeekBest").textContent = "";
   el("ssWeek").innerHTML = "";
@@ -373,23 +377,37 @@ function renderSunset(data) {
     el("ssMain2").textContent = "夕焼け指数は分かりませんでした";
     el("ssTime2").textContent = "";
     el("ssNote2").textContent = "";
+    el("ssClouds2").textContent = "";
   } else {
     el("ssMain2").textContent = tmr.score + "点（" + tmr.label + "）";
     el("ssTime2").textContent = sunsetDateLabel(tmr.sunset) + "　日の入り " + tmr.sunset.substring(11, 16) + " ごろ";
     el("ssNote2").textContent = "低い雲 " + Math.round(tmr.low) + "%・中くらいの雲 " + Math.round(tmr.mid)
       + "% から計算した目安です。実際の色づきは当日の空しだいです（Open-Meteo）";
+    if (typeof tmr.high === "number") {
+      el("ssClouds2").textContent = "雲の内訳（夕方）：低い雲 " + Math.round(tmr.low) + "% ・ 中くらいの雲 "
+        + Math.round(tmr.mid) + "% ・ 高い雲 " + Math.round(tmr.high) + "%";
+    } else {
+      el("ssClouds2").textContent = "";
+    }
   }
   var day3 = sunsetCompute(data, 2);
   if (!day3) {
     el("ssMain3").textContent = "夕焼け指数は分かりませんでした";
     el("ssTime3").textContent = "";
     el("ssNote3").textContent = "";
+    el("ssClouds3").textContent = "";
     return;
   }
   el("ssMain3").textContent = day3.score + "点（" + day3.label + "）";
   el("ssTime3").textContent = sunsetDateLabel(day3.sunset) + "　日の入り " + day3.sunset.substring(11, 16) + " ごろ";
   el("ssNote3").textContent = "低い雲 " + Math.round(day3.low) + "%・中くらいの雲 " + Math.round(day3.mid)
     + "% から計算した目安です。実際の色づきは当日の空しだいです（Open-Meteo）";
+  if (typeof day3.high === "number") {
+    el("ssClouds3").textContent = "雲の内訳（夕方）：低い雲 " + Math.round(day3.low) + "% ・ 中くらいの雲 "
+      + Math.round(day3.mid) + "% ・ 高い雲 " + Math.round(day3.high) + "%";
+  } else {
+    el("ssClouds3").textContent = "";
+  }
 }
 
 function loadWeather() {

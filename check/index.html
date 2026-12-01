@@ -139,6 +139,29 @@ h1 {
   cursor: pointer;
 }
 #histCopyMsg { color: #ffcc33; font-size: 14px; margin-top: 6px; min-height: 20px; }
+#histSearchRow { margin-top: 8px; }
+#histSearchInput {
+  width: 60%;
+  min-height: 48px;
+  padding: 0 10px;
+  background: #001a08;
+  color: #99ffbb;
+  border: 1px solid #33ff66;
+  font-family: "Courier New", monospace;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+#histSearchClear {
+  min-height: 48px;
+  padding: 0 16px;
+  background: #003311;
+  color: #33ff66;
+  border: 1px solid #33ff66;
+  font-family: "Courier New", monospace;
+  font-size: 16px;
+  cursor: pointer;
+}
+#histSearchInfo { color: #ffcc33; font-size: 14px; margin-top: 6px; }
 .hitem {
   font-size: 14px;
   color: #99ffbb;
@@ -255,6 +278,11 @@ h1 {
   <div id="histMonthly"></div>
   <div id="histYearly"></div>
   <div id="histWeekday"></div>
+  <div id="histSearchRow">
+    <input type="text" id="histSearchInput" placeholder="履歴を検索（項目名・詳細）">
+    <button id="histSearchClear" type="button">クリア</button>
+  </div>
+  <div id="histSearchInfo"></div>
   <div id="histList"></div>
 </div>
 
@@ -279,6 +307,14 @@ function setDet(n, text) { $("det" + n).innerHTML = text; }
 function setMs(n, ms) { $("ms" + n).innerHTML = " / " + ms + "ms"; }
 
 var HIST_KEY = "check6_history_v1";
+/* (699) 診断履歴の検索クエリ（表示専用フィルタ。保存はしない） */
+var histSearchQuery = "";
+function histMatches(e, q) {
+  if (!q) { return true; }
+  var name = String(e.name == null ? "" : e.name).toLowerCase();
+  var detail = String(e.detail == null ? "" : e.detail).toLowerCase();
+  return name.indexOf(q) !== -1 || detail.indexOf(q) !== -1;
+}
 var TEST_NAMES = { 1: "AI回線", 2: "ニュース取得", 3: "天気", 4: "ISS位置", 5: "地震情報", 6: "端末情報", 7: "天気取得", 8: "宇宙ニュース取得" };
 
 function escHist(s) {
@@ -456,12 +492,14 @@ function renderHist() {
   var monEl = $("histMonthly");
   var yrEl = $("histYearly");
   var wdEl = $("histWeekday");
+  var infoEl = $("histSearchInfo");
   var a = histLoad();
   if (!a.length) {
     if (sumEl) { sumEl.innerHTML = ""; }
     if (monEl) { monEl.innerHTML = ""; }
     if (yrEl) { yrEl.innerHTML = ""; }
     if (wdEl) { wdEl.innerHTML = ""; }
+    if (infoEl) { infoEl.innerHTML = ""; }
     box.innerHTML = '<div class="hitem">まだ履歴がありません。診断するとここに残ります。</div>';
     return;
   }
@@ -480,11 +518,21 @@ function renderHist() {
   var html = "", i;
   var cmp = histCompareLine(a);
   if (cmp) { html += '<div class="hcmp">' + escHist(cmp) + "</div>"; }
+  var q = histSearchQuery.replace(/^\s+|\s+$/g, "").toLowerCase();
+  var hits = 0;
   for (i = 0; i < a.length; i++) {
     var e = a[i];
+    if (!histMatches(e, q)) { continue; }
+    hits++;
     html += '<div class="hitem">' + escHist(e.t) + " " + escHist(e.name) + " "
       + (e.ok ? '<span class="hok">OK</span>' : '<span class="hng">NG</span>')
       + (e.detail ? "（" + escHist(e.detail) + "）" : "") + "</div>";
+  }
+  if (infoEl) {
+    infoEl.innerHTML = q ? "検索「" + escHist(histSearchQuery.replace(/^\s+|\s+$/g, "")) + "」：" + hits + "件ヒット（全" + a.length + "件）" : "";
+  }
+  if (q && !hits) {
+    html += '<div class="hitem">「' + escHist(histSearchQuery.replace(/^\s+|\s+$/g, "")) + "」に合う履歴はありません。</div>";
   }
   box.innerHTML = html;
 }
@@ -1070,6 +1118,8 @@ function copyResult() {
 $("startBtn").onclick = startAll;
 $("histClear").onclick = histClear;
 $("histCopy").onclick = histCopyAll;
+$("histSearchInput").oninput = function () { histSearchQuery = this.value; renderHist(); };
+$("histSearchClear").onclick = function () { histSearchQuery = ""; $("histSearchInput").value = ""; renderHist(); };
 $("copyBtn").onclick = copyResult;
 renderHist();
 </script>
