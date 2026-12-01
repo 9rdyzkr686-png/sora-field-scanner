@@ -237,6 +237,7 @@
 <div class="card">
   <h2>■ 保存したニュース</h2>
   <div class="stat" id="newsFavMsg">ニュースの見出しにある「保存」ボタンで、気になる記事をここに残せます（この端末の中だけに保存されます）。</div>
+  <div class="stat" id="newsFavMonthly"></div>
   <div id="newsFavList"></div>
 </div>
 
@@ -1551,9 +1552,37 @@ function saveNewsFav(title, url, btn) {
   if (btn) { btn.innerHTML = '保存しました'; }
   el('newsFavMsg').innerHTML = '「' + esc(title) + '」を保存しました。「保存したニュース」にあります。';
 }
+function renderNewsFavMonthly(a) {
+  var box = el('newsFavMonthly'), i, parts, y, m, key, counts = {}, keys = [], html = '', first = true, kp;
+  if (!box) { return; }
+  if (!a || a.length === 0) { box.innerHTML = ''; return; }
+  for (i = 0; i < a.length; i++) {
+    if (!a[i] || !a[i].date) { continue; }
+    parts = String(a[i].date).split('/');
+    if (parts.length < 2) { continue; }
+    y = parseInt(parts[0], 10);
+    m = parseInt(parts[1], 10);
+    if (!(y > 0) || !(m >= 1 && m <= 12)) { continue; }
+    key = y + '/' + (m < 10 ? '0' + m : '' + m);
+    if (!counts[key]) { counts[key] = 0; keys.push(key); }
+    counts[key]++;
+  }
+  if (keys.length === 0) { box.innerHTML = ''; return; }
+  keys.sort();
+  keys.reverse();
+  html = '月別まとめ：';
+  for (i = 0; i < keys.length; i++) {
+    if (!first) { html += '、'; }
+    first = false;
+    kp = keys[i].split('/');
+    html += kp[0] + '年' + parseInt(kp[1], 10) + '月 ' + counts[keys[i]] + '件';
+  }
+  box.innerHTML = html;
+}
 function renderNewsFavs() {
   var a = loadNewsFavs(), box = el('newsFavList'), html = '', i, it;
   if (!box) { return; }
+  renderNewsFavMonthly(a);
   if (a.length === 0) {
     box.innerHTML = '<div class="stat">（まだ保存したニュースはありません）</div>';
     return;

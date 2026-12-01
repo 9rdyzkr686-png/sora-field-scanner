@@ -110,6 +110,7 @@
     background: #1d150e; color: #f3e9d2; cursor: pointer;
   }
   #histCopyMsg { font-size: 14px; color: #c9a86a; min-height: 20px; }
+  #favCopyMsg { font-size: 14px; color: #c9a86a; min-height: 20px; }
   .favbox { margin: 2px 6px 10px; }
   .favlabel { font-size: 14px; color: #c9a86a; margin: 0 0 2px; }
   .favrow { margin: 6px 0; overflow: hidden; }
@@ -168,6 +169,10 @@
     <div class="btnrow">
       <button class="act" id="btnFavAdd">今の番号をお気に入りに</button>
     </div>
+    <div class="btnrow">
+      <button class="act" id="btnFavCopy">お気に入り番号をコピー</button>
+    </div>
+    <div id="favCopyMsg"></div>
   </div>
   <div class="dial" id="dial">
     <div class="dialcenter"><span>DENWA-6<br>☎</span></div>
@@ -623,6 +628,36 @@ function addFav() {
   renderFavs();
   setStatus(digits + " をお気に入りに登録しました");
 }
+
+function copyFavs() {
+  var msg = el("favCopyMsg");
+  var list = loadFavs();
+  if (!list.length) {
+    msg.textContent = "お気に入りがまだ登録されていません。";
+    return;
+  }
+  var lines = [];
+  lines.push("【DENWA-6 お気に入り番号】（全" + list.length + "件）");
+  for (var i = 0; i < list.length; i++) {
+    var num = list[i];
+    var nm = NUMBER_NAMES[num];
+    lines.push(nm ? (num + " " + nm) : num);
+  }
+  var text = lines.join("\n");
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "readonly");
+  ta.style.position = "absolute";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.select();
+  try { ta.setSelectionRange(0, text.length); } catch (err) {}
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (err2) { ok = false; }
+  document.body.removeChild(ta);
+  msg.textContent = ok ? ("お気に入り番号をコピーしました（" + list.length + "件）。") : "コピーできませんでした。";
+}
+el("btnFavCopy").onclick = copyFavs;
 
 function playRing() {
   if (ringStyle === 1) {

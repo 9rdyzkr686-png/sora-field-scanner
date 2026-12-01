@@ -126,6 +126,17 @@
   }
   #histCopyBtn:active { transform:translateY(2px); }
   #histCopyMsg { font-size:14px; color:#9db4dd; min-height:20px; margin-top:6px; }
+  .hist-search-row { overflow:hidden; margin-top:8px; }
+  #histSearchInput {
+    float:left; width:58%; min-height:48px; font-size:17px; padding:8px 10px; box-sizing:border-box;
+    border-radius:10px; border:2px solid #2c4a7c; background:#0a1428; color:#fff;
+  }
+  #histSearchClear {
+    float:right; width:38%; min-height:48px; font-size:16px; font-weight:bold; cursor:pointer;
+    border-radius:10px; border:2px solid #2c4a7c; background:#173a6e; color:#dfe8ff;
+  }
+  #histSearchClear:active { transform:translateY(2px); }
+  #histSearchInfo { font-size:14px; color:#9db4dd; min-height:20px; margin-top:6px; }
 
   /* ===== 取り出し口 ===== */
   .slot {
@@ -206,6 +217,11 @@
     <div id="histSummary">まだ何も出ていません。</div>
     <div id="histMonthly"></div>
     <div id="histProducts"></div>
+    <div class="hist-search-row">
+      <input id="histSearchInput" type="text" placeholder="商品名で検索">
+      <button id="histSearchClear" type="button">消す</button>
+    </div>
+    <div id="histSearchInfo"></div>
     <div id="histList"></div>
     <button id="histCopyBtn" type="button">履歴を全文コピー</button>
     <div id="histCopyMsg"></div>
@@ -507,6 +523,7 @@ function doExchange() {
 /* (261) 購入履歴 */
 var HIST_KEY = 'jihanki6_history_v1';
 var HIST_MAX = 100;
+var histQuery = '';
 function histPad(x) { return (x < 10 ? '0' : '') + x; }
 function histNowStr() {
   var n = new Date();
@@ -589,8 +606,10 @@ function renderHistory() {
   var sum = el('histSummary'), list = el('histList');
   if (!sum || !list) { return; }
   var a = loadHistory(), i;
+  var info = el('histSearchInfo');
   list.innerHTML = '';
   sum.innerHTML = '';
+  if (info) { info.innerHTML = ''; }
   if (a.length === 0) {
     sum.appendChild(document.createTextNode('まだ何も出ていません。'));
     renderMonthlySummary(a);
@@ -611,19 +630,45 @@ function renderHistory() {
   sum.appendChild(document.createTextNode('一番人気：' + bestName + '（' + bestCount + '回）'));
   renderMonthlySummary(a);
     renderProductSummary(a);
-  var show = Math.min(20, a.length);
+  var filtered = [];
+  for (i = 0; i < a.length; i++) {
+    if (!histQuery || (a[i].name && a[i].name.indexOf(histQuery) >= 0)) { filtered.push(a[i]); }
+  }
+  if (info && histQuery) {
+    info.appendChild(document.createTextNode('「' + histQuery + '」の検索：' + filtered.length + '件（全' + a.length + '件中）'));
+  }
+  if (histQuery && filtered.length === 0) {
+    var erow = document.createElement('div');
+    erow.className = 'hist-row';
+    erow.appendChild(document.createTextNode('「' + histQuery + '」に合う履歴はありません。'));
+    list.appendChild(erow);
+  }
+  var show = Math.min(20, filtered.length);
   for (i = 0; i < show; i++) {
     var row = document.createElement('div');
     row.className = 'hist-row';
     var d = document.createElement('span');
     d.className = 'hist-date';
-    d.appendChild(document.createTextNode(a[i].date));
+    d.appendChild(document.createTextNode(filtered[i].date));
     row.appendChild(d);
     row.appendChild(document.createElement('br'));
-    row.appendChild(document.createTextNode(a[i].name));
+    row.appendChild(document.createTextNode(filtered[i].name));
     list.appendChild(row);
   }
   updateUsualBtn();
+}
+
+/* (516) 購入履歴の検索（表示のみ・集計とコピーは全件のまま） */
+function onHistSearch() {
+  var inp = el('histSearchInput');
+  histQuery = inp ? inp.value.replace(/^\s+|\s+$/g, '') : '';
+  renderHistory();
+}
+function clearHistSearch() {
+  var inp = el('histSearchInput');
+  if (inp) { inp.value = ''; }
+  histQuery = '';
+  renderHistory();
 }
 function clearHistory() {
   storeHistory([]);
@@ -702,6 +747,8 @@ function init() {
   renderHistory();
   el('histClearBtn').addEventListener('click', clearHistory, false);
   el('histCopyBtn').addEventListener('click', copyHistory, false);
+  el('histSearchInput').addEventListener('input', onHistSearch, false);
+  el('histSearchClear').addEventListener('click', clearHistSearch, false);
 
   /* 季節限定ボタン：季節でラベルとプロンプトを変える */
   var s = seasonInfo();

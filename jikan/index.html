@@ -273,6 +273,7 @@
   <div class="qlabel">クイズ ― あの出来事は何年？</div>
   <div class="quizStats" id="quizStats"></div>
   <div class="quizMonthly" id="quizMonthly"></div>
+  <div class="quizMonthly" id="quizBest"></div>
   <button class="quizCopyBtn" id="quizCopyBtn" type="button">成績をコピー</button>
   <div class="quizCopyMsg" id="quizCopyMsg"></div>
   <div class="quizProg" id="quizProg">全5問。出来事が起きた年を3択で当ててください。</div>
@@ -901,6 +902,7 @@ function renderQuizStats() {
   if (!list.length) {
     box.innerHTML = "成績記録：まだありません。クイズを最後まで解くと、ここに成績が残ります。";
     renderQuizMonthly();
+    renderQuizBest();
     return;
   }
   for (i = 0; i < list.length; i++) {
@@ -910,6 +912,21 @@ function renderQuizStats() {
     " ・ 前回：" + list[list.length - 1].score + "/" + QUIZ.length +
     " ・ 通算プレイ" + list.length + "回";
   renderQuizMonthly();
+  renderQuizBest();
+}
+
+/* (512) 年代クイズの最高記録：通算ベストと、それを出した日（同点なら一番新しい日）を表示 */
+function renderQuizBest() {
+  var box = el("quizBest");
+  if (!box) { return; }
+  var list = loadQuizLog();
+  if (!list.length) { box.innerHTML = ""; return; }
+  var i, best = -1, bestDate = "";
+  for (i = 0; i < list.length; i++) {
+    if (list[i].score >= best) { best = list[i].score; bestDate = list[i].date || ""; }
+  }
+  box.innerHTML = "最高記録：" + best + "/" + QUIZ.length +
+    (bestDate ? "（" + bestDate + "）" : "");
 }
 
 /* (460) クイズ成績の月別まとめ：年月ごとにクイズした日数・平均・ベストを、新しい月から表示 */

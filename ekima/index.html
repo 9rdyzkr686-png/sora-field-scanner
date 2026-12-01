@@ -490,6 +490,8 @@
   <div class="tt-note">※架空のカタログです。実際に買える駅弁ではありません</div>
   <button id="bentoWantBar" type="button">食べたい駅弁 0件</button>
   <div id="bentoList"></div>
+  <button class="btn btn-sub" id="btnCopyWantBen" type="button">食べたい駅弁をコピー</button>
+  <div class="msg" id="wantCopyMsg"></div>
 </div>
 
 <div class="tt-section">
@@ -924,6 +926,38 @@ function renderBentos() {
 }
 
 renderBentos();
+
+/* ==== (515) 食べたい駅弁リストのコピー ==== */
+function copyWantBen() {
+  var msgEl = document.getElementById("wantCopyMsg");
+  var lines = [];
+  var i;
+  for (i = 0; i < BENTOS.length; i++) {
+    if (wantBenHas(BENTOS[i].name)) {
+      lines.push("・" + BENTOS[i].name + " " + BENTOS[i].price + "円");
+    }
+  }
+  if (lines.length === 0) {
+    msgEl.textContent = "食べたい駅弁がまだありません";
+    return;
+  }
+  var text = "【EKIMA-6 食べたい駅弁】" + lines.length + "件\n" + lines.join("\n");
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { ta.setSelectionRange(0, text.length); } catch (e) {}
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+  msgEl.textContent = ok
+    ? "食べたい駅弁 " + lines.length + "件をコピーしました"
+    : "コピーできませんでした";
+}
+document.getElementById("btnCopyWantBen").addEventListener("click", copyWantBen);
 
 /* ==== (152) 忘れ物センター ==== */
 var LOST_ITEMS = [

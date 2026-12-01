@@ -269,6 +269,7 @@
     </div>
     <div class="status" id="thanksReply"></div>
     <div class="status" id="thanksMonth"></div>
+    <div class="status" id="thanksMonthly"></div>
   </div>
 
   <!-- 今日の湯 -->
@@ -1158,6 +1159,29 @@ function renderThanksMonth() {
     if (a[i] && a[i].date && a[i].date.substring(0, 7) === ym) n++;
   }
   el("thanksMonth").textContent = "今月のお礼 " + n + "回（日付つきの記録は今日から）";
+  renderThanksMonthly();
+}
+function renderThanksMonthly() {
+  var a = loadThanksLog();
+  var counts = {};
+  var keys = [];
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] && a[i].date && a[i].date.length >= 7) {
+      var ym = a[i].date.substring(0, 7);
+      if (!counts[ym]) { counts[ym] = 0; keys.push(ym); }
+      counts[ym]++;
+    }
+  }
+  var box = el("thanksMonthly");
+  if (!keys.length) { box.textContent = ""; return; }
+  keys.sort();
+  keys.reverse();
+  var parts = [];
+  for (var j = 0; j < keys.length; j++) {
+    var k = keys[j];
+    parts.push(k.substring(0, 4) + "年" + parseInt(k.substring(5, 7), 10) + "月 " + counts[k] + "回");
+  }
+  box.textContent = "月別まとめ：" + parts.join(" ・ ") + "（月別は日付つきの記録分だけです。通算は上の回数を見てね）";
 }
 el("thanksBtn").onclick = function () {
   thanksTotal++;

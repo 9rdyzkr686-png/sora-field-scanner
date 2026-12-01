@@ -175,6 +175,8 @@ input[type="number"] { width: 100%; min-height: 48px; font-size: 17px; padding: 
   <div id="packList"></div>
   <p class="packprog" id="packProg"></p>
   <button class="subbtn" id="packReset" type="button">リセット</button>
+  <button class="subbtn" id="packCopyRest" type="button">まだの持ち物をコピー</button>
+  <div class="status" id="packCopyStatus"></div>
   <p class="note">チェック状態はこの端末の中にだけ保存されます。</p>
 </div>
 
@@ -917,6 +919,28 @@ function resetPack() {
   savePack();
   renderPack();
 }
+function copyPackRest() {
+  var st = document.getElementById("packCopyStatus");
+  var rest = [];
+  for (var i = 0; i < PACK_ITEMS.length; i++) if (!packState[i]) rest.push(PACK_ITEMS[i]);
+  if (!rest.length) {
+    st.innerHTML = "全部そろっています！出発できます♪";
+    return;
+  }
+  var lines = [];
+  lines.push("【参戦持ち物】まだ " + rest.length + "件");
+  for (var j = 0; j < rest.length; j++) lines.push("・" + rest[j]);
+  var ta = document.createElement("textarea");
+  ta.value = lines.join("\n");
+  ta.style.position = "absolute";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  st.innerHTML = ok ? "まだの持ち物をコピーしました。" : "コピーできませんでした。";
+}
 
 /* ---------- 起動 ---------- */
 document.getElementById("ytRetry").onclick = loadYT;
@@ -931,6 +955,7 @@ document.getElementById("tripClear").onclick = clearTrips;
 document.getElementById("liveAdd").onclick = addLive;
 document.getElementById("liveYearCopy").onclick = copyYearSummary;
 document.getElementById("packReset").onclick = resetPack;
+document.getElementById("packCopyRest").onclick = copyPackRest;
 (function () {
   var t = new Date();
   var mm = t.getMonth() + 1; if (mm < 10) mm = "0" + mm;

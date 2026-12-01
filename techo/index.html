@@ -236,6 +236,11 @@ select{width:100%;font-size:17px;padding:10px;border:1px solid #c9b98f;border-ra
     </div>
     <button class="btn" style="width:100%;min-height:48px;margin-top:8px;" onclick="tbCopyThanks()">お礼メモを全文コピー</button>
     <div id="tbThanksCopyMsg" style="font-size:13px;color:#8a7a5c;margin-top:4px;"></div>
+    <div class="row" style="margin-top:8px;">
+      <input type="text" id="tbThanksSearch" placeholder="お礼メモを検索（言葉の一部でOK）" oninput="tbThanksSearchRun()">
+      <button class="btn" style="flex:none;" onclick="tbThanksSearchClear()">クリア</button>
+    </div>
+    <div id="tbThanksSearchCount" style="font-size:13px;color:#8a7a5c;margin-top:4px;"></div>
     <div id="tbThanksList"></div>
   </div>
 
@@ -1026,6 +1031,7 @@ function tbRenderThanks(){
   if (html === "") html = '<div class="empty">まだお礼メモがありません。</div>';
   tbEl("tbThanksList").innerHTML = html;
   if (typeof gSearchRun === "function") gSearchRun();
+  if (typeof tbThanksSearchRun === "function") tbThanksSearchRun();
 }
 function tbAddThanks(){
   var v = tbTrim(tbEl("tbThanksInput").value);
@@ -1064,6 +1070,32 @@ function tbCopyThanks(){
   try { ok = document.execCommand("copy"); } catch(err2){ ok = false; }
   document.body.removeChild(ta);
   if (msg) msg.innerHTML = ok ? ("コピーしました（" + tbThanks.length + "件）。") : "コピーできませんでした。";
+}
+function tbThanksSearchRun(){
+  var input = tbEl("tbThanksSearch"), box = tbEl("tbThanksSearchCount");
+  if (!input || !box) return;
+  var raw = tbTrim(input.value);
+  var q = raw.toLowerCase();
+  if (q === ""){ box.innerHTML = ""; return; }
+  var list = tbEl("tbThanksList");
+  if (!list){ box.innerHTML = ""; return; }
+  var rows = list.querySelectorAll(".listitem");
+  var cnt = 0, i;
+  for (i = 0; i < rows.length; i++){
+    var hit = ((rows[i].textContent || "").toLowerCase().indexOf(q) >= 0);
+    rows[i].style.display = hit ? "" : "none";
+    if (hit) cnt++;
+  }
+  var empties = list.querySelectorAll(".empty");
+  for (i = 0; i < empties.length; i++){ empties[i].style.display = "none"; }
+  box.innerHTML = "「" + tbEsc(raw) + "」の検索：" + cnt + "件（全" + tbThanks.length + "件中）";
+}
+function tbThanksSearchClear(){
+  var input = tbEl("tbThanksSearch");
+  if (input) input.value = "";
+  var box = tbEl("tbThanksSearchCount");
+  if (box) box.innerHTML = "";
+  if (typeof gSearchRun === "function") gSearchRun();
 }
 
 /* ---------- (147) 年賀状リスト ---------- */

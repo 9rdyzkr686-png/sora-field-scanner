@@ -302,6 +302,19 @@
   .namedex-empty { color: #aaa; }
   .namedex-copy-btn { margin: 0 0 10px; background: #14551a; border-color: #59d95e; }
   .namedex-copy-status { min-height: 24px; margin: 0 0 8px; color: #ffe45e; font-size: 16px; }
+  .namedex-search { margin: 0 0 8px; }
+  .namedex-search input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 48px;
+    padding: 8px 10px;
+    border: 2px solid #665500;
+    background: #080808;
+    color: #f5f0dc;
+    font-size: 17px;
+  }
+  .namedex-search-clear { margin-top: 8px; background: #33300f; border-color: #ffd400; }
+  .namedex-search-info { min-height: 24px; margin: 0 0 8px; color: #ffe45e; font-size: 16px; }
   .timeline-list { margin: 0; padding: 0; list-style: none; }
   .timeline-list li {
     padding: 9px 4px;
@@ -436,6 +449,11 @@
       <p class="namedex-count" id="namedexCount">登録0体</p>
       <button type="button" class="namedex-copy-btn" id="namedexCopyBtn">📋 名づけ図鑑をコピー</button>
       <p class="namedex-copy-status" id="namedexCopyStatus" aria-live="polite"></p>
+      <div class="namedex-search" id="namedexSearchWrap">
+        <input type="text" id="namedexSearchInput" placeholder="名前・プロフィールで検索" autocomplete="off">
+        <button type="button" class="namedex-search-clear" id="namedexSearchClear">検索をクリア</button>
+      </div>
+      <p class="namedex-search-info" id="namedexSearchInfo" aria-live="polite"></p>
       <ul class="namedex-list" id="namedexList"></ul>
     </section>
 
@@ -923,19 +941,37 @@
     } catch (e) {}
   }
 
+  var namedexQuery = "";
+
+  function namedexMatches(entry, q) {
+    if (!q) { return true; }
+    var name = entry.name ? String(entry.name).toLowerCase() : "";
+    var prof = entry.profile ? String(entry.profile).toLowerCase() : "";
+    return name.indexOf(q) >= 0 || prof.indexOf(q) >= 0;
+  }
+
   function renderNameDex() {
     var list = loadNameDex();
     var ul = document.getElementById("namedexList");
     document.getElementById("namedexCount").textContent = "登録" + list.length + "体";
+    var searchWrap = document.getElementById("namedexSearchWrap");
+    if (searchWrap) { searchWrap.style.display = list.length ? "" : "none"; }
+    var searchInfo = document.getElementById("namedexSearchInfo");
+    var qTrim = namedexQuery.replace(/^\s+|\s+$/g, "");
+    var q = qTrim.toLowerCase();
     while (ul.firstChild) { ul.removeChild(ul.firstChild); }
     if (!list.length) {
+      if (searchInfo) { searchInfo.textContent = ""; }
       var empty = document.createElement("li");
       empty.className = "namedex-empty";
       empty.textContent = "まだ登録がありません。AI命名局で名前を作って「図鑑に登録」を押してください。";
       ul.appendChild(empty);
       return;
     }
+    var shown = 0;
     for (var i = 0; i < list.length; i++) {
+      if (!namedexMatches(list[i], q)) { continue; }
+      shown++;
       (function (entry, idx) {
         var li = document.createElement("li");
         var nameDiv = document.createElement("div");
@@ -965,6 +1001,15 @@
         li.appendChild(del);
         ul.appendChild(li);
       })(list[i], i);
+    }
+    if (searchInfo) {
+      searchInfo.textContent = q ? "「" + qTrim + "」の検索：" + shown + "件ヒット（全" + list.length + "件中）" : "";
+    }
+    if (q && !shown) {
+      var none = document.createElement("li");
+      none.className = "namedex-empty";
+      none.textContent = "「" + qTrim + "」に合う怪獣は見つかりませんでした。";
+      ul.appendChild(none);
     }
   }
 
@@ -1037,6 +1082,16 @@
   };
 
   renderNameDex();
+
+  document.getElementById("namedexSearchInput").oninput = function () {
+    namedexQuery = this.value;
+    renderNameDex();
+  };
+  document.getElementById("namedexSearchClear").onclick = function () {
+    namedexQuery = "";
+    document.getElementById("namedexSearchInput").value = "";
+    renderNameDex();
+  };
 
   /* ■ 鳴き声ジェネレーター（WebAudio合成） */
   var audioCtx = null;

@@ -48,6 +48,9 @@ label { display:block; font-size:15px; color:#e8a0bf; margin:6px 0;}
 .hist .hmonth { background:#3a2350; border:1px solid #6b4a8f; border-radius:10px; padding:9px 10px; font-size:16px; color:#ffd98a; text-align:center; margin-bottom:10px; line-height:1.5;}
 .hist .hempty { text-align:center; color:#9a86b8; font-size:15px; padding:8px 0;}
 .histclear { display:block; width:100%; min-height:48px; font-size:16px; background:#3a2350; color:#ffd98a; border:2px solid #ffd98a; border-radius:12px; padding:10px; margin-top:12px;}
+.hist .hsearchrow { margin-bottom:10px;}
+.hist input[type="text"] { display:inline-block; width:68%; font-size:17px; padding:12px; min-height:48px; border-radius:10px; border:2px solid #8f6bb8; background:#120a1c; color:#ffe9c9; vertical-align:top;}
+.hist .hsearchclear { display:inline-block; width:29%; margin-left:3%; min-height:48px; font-size:16px; background:#3a2350; color:#ffd98a; border:2px solid #ffd98a; border-radius:12px; padding:10px; vertical-align:top;}
 footer { text-align:center; color:#9a86b8; font-size:13px; margin-top:26px;}
 </style>
 </head>
@@ -111,6 +114,8 @@ footer { text-align:center; color:#9a86b8; font-size:13px; margin-top:26px;}
 <h2>📜 占いの履歴</h2>
 <div id="historyMonthSummary"></div>
 <div id="historyYearSummary"></div>
+<div class="hsearchrow"><input type="text" id="historySearchInput" placeholder="履歴を検索（ランク・コメント）" oninput="onHistorySearch()"><button class="hsearchclear" id="historySearchClearBtn" onclick="clearHistorySearch()">消去</button></div>
+<div id="historySearchCount"></div>
 <div id="historyList"></div>
 <button class="histclear" id="historyClearBtn" onclick="clearHistory()">履歴を消す</button>
 </div>
@@ -530,9 +535,25 @@ html += '<div class="hmonth">' + yr + '年：' + parts.join(' ・ ') + '（全' 
 el.innerHTML = html;
 }
 
+var historySearchQuery = '';
+
+function onHistorySearch() {
+var input = document.getElementById('historySearchInput');
+historySearchQuery = input ? input.value.replace(/^\s+|\s+$/g, '') : '';
+renderHistory();
+}
+
+function clearHistorySearch() {
+var input = document.getElementById('historySearchInput');
+if (input) { input.value = '';}
+historySearchQuery = '';
+renderHistory();
+}
+
 function renderHistory() {
 var el = document.getElementById('historyList');
 var btn = document.getElementById('historyClearBtn');
+var countEl = document.getElementById('historySearchCount');
 if (!el) { return;}
 var log = loadFortuneLog();
 renderFortuneMonthSummary(log);
@@ -540,13 +561,33 @@ renderFortuneYearSummary(log);
 if (!log.length) {
 el.innerHTML = '<div class="hempty">まだ履歴がありません。おみくじを引くと、ここに残ります。</div>';
 if (btn) { btn.style.display = 'none';}
+if (countEl) { countEl.innerHTML = '';}
 return;
 }
 if (btn) { btn.style.display = 'block';}
+var q = historySearchQuery;
 var html = '';
-var n = Math.min(log.length, 14);
-for (var i = 0; i < n; i++) {
+var shown = 0;
+var hits = 0;
+for (var i = 0; i < log.length; i++) {
+var summary = (typeof log[i].summary === 'string') ? log[i].summary : '';
+if (q && summary.indexOf(q) < 0) { continue;}
+hits++;
+if (shown < 14) {
 html += '<div class="hrow"><span class="hdate">' + escapeHtml(log[i].date) + '</span><br>' + escapeHtml(log[i].summary) + '</div>';
+shown++;
+}
+}
+if (countEl) {
+if (q) {
+countEl.innerHTML = '<div class="hmonth">『' + escapeHtml(q) + '』の検索：' + hits + '件ヒット（全' + log.length + '件中）</div>';
+} else {
+countEl.innerHTML = '';
+}
+}
+if (q && !hits) {
+el.innerHTML = '<div class="hempty">『' + escapeHtml(q) + '』に合う履歴は見つかりませんでした。</div>';
+return;
 }
 el.innerHTML = html;
 }
