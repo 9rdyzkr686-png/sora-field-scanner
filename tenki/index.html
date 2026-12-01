@@ -371,10 +371,13 @@ function render(data) {
     } else {
       tNote = "今日と似た一日になりそうです。";
     }
+    var tMoon = moonInfo(noonDate(dy.time[1]));
     tHtml = "明日 " + dateLabel(dy.time[1]) + " は " + wxName(tcode)
       + "、最高 <span class=\"tmax\">" + Math.round(dy.temperature_2m_max[1]) + "℃</span>"
       + " / 最低 <span class=\"tmin\">" + Math.round(dy.temperature_2m_min[1]) + "℃</span>"
-      + "、降水確率 " + tProbTxt + "。<br>" + tNote;
+      + "、降水確率 " + tProbTxt + "。<br>" + tNote
+      + "<br>日の出 " + hmOf(dy.sunrise[1]) + " ・ 日の入り " + hmOf(dy.sunset[1])
+      + "<br>明日の月齢 約" + tMoon.age + "日（" + tMoon.name + "）";
   }
   if (!tHtml) tHtml = "データがありませんでした";
   document.getElementById("tomorrowSummary").innerHTML = tHtml;
@@ -413,17 +416,28 @@ function loadWeather() {
   xhr.send(null);
 }
 
-/* 月齢と月の名前を端末内で計算する（朔望月 29.530588853日、基準の新月 2000-01-06 18:14 UTC） */
-function renderMoon() {
+/* 指定した日時の月齢と月の名前を端末内で計算する（朔望月 29.530588853日、基準の新月 2000-01-06 18:14 UTC） */
+function moonInfo(date) {
   var synodic = 29.530588853;
   var ref = Date.UTC(2000, 0, 6, 18, 14) / 86400000;
-  var nowDays = new Date().getTime() / 86400000;
-  var age = (nowDays - ref) % synodic;
+  var days = date.getTime() / 86400000;
+  var age = (days - ref) % synodic;
   if (age < 0) age += synodic;
   var names = ["新月", "三日月", "上弦の月", "十三夜月", "満月", "十六夜月", "下弦の月", "有明月"];
   var idx = Math.floor(((age / synodic) * 8) + 0.5) % 8;
-  document.getElementById("moonAge").innerHTML = "約" + (Math.round(age * 10) / 10) + "日";
-  document.getElementById("moonName").innerHTML = names[idx];
+  return { age: Math.round(age * 10) / 10, name: names[idx] };
+}
+
+/* "2026-11-27" をその日の正午の Date にする（月齢計算用。端末のタイムゾーンに影響されないよう手で分解する） */
+function noonDate(dstr) {
+  var p = dstr.split("-");
+  return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10), 12, 0, 0);
+}
+
+function renderMoon() {
+  var info = moonInfo(new Date());
+  document.getElementById("moonAge").innerHTML = "約" + info.age + "日";
+  document.getElementById("moonName").innerHTML = info.name;
 }
 
 document.getElementById("reloadBtn").onclick = function () {

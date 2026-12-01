@@ -153,6 +153,7 @@
     <p class="status" id="visitStatus"></p>
     <p class="small" id="visitLine"></p>
     <p class="small" id="visitMonthly"></p>
+    <p class="small" id="visitYearly"></p>
   </div>
 
   <footer>AMAYADORI-6 雨宿り<br>雨の日も、雨じゃない日も、どうぞごゆっくり。</footer>
@@ -563,6 +564,7 @@ var visitBtn = document.getElementById('visitBtn');
 var visitStatus = document.getElementById('visitStatus');
 var visitLine = document.getElementById('visitLine');
 var visitMonthly = document.getElementById('visitMonthly');
+var visitYearly = document.getElementById('visitYearly');
 function visitAllDigits(str) {
   if (!str) { return false; }
   for (var i = 0; i < str.length; i++) {
@@ -614,6 +616,31 @@ function renderVisits() {
     }
     visitMonthly.innerHTML = '月別：' + mParts.join(' ・ ');
     visitMonthly.style.display = '';
+  }
+  var yCounts = {};
+  var yKeys = [];
+  var yTotal = 0;
+  for (var n = 0; n < arr.length; n++) {
+    var yKey = visitYmOf(arr[n]);
+    if (yKey) {
+      var yy = yKey.substring(0, 4);
+      if (!yCounts[yy]) { yCounts[yy] = 0; yKeys.push(yy); }
+      yCounts[yy] = yCounts[yy] + 1;
+      yTotal = yTotal + 1;
+    }
+  }
+  yKeys.sort();
+  yKeys.reverse();
+  if (yKeys.length === 0) {
+    visitYearly.innerHTML = '';
+    visitYearly.style.display = 'none';
+  } else {
+    var yParts = [];
+    for (var q = 0; q < yKeys.length; q++) {
+      yParts.push(yKeys[q] + '年 ' + yCounts[yKeys[q]] + '日');
+    }
+    visitYearly.innerHTML = '年間：' + yParts.join(' ・ ') + '（通算' + yTotal + '日）';
+    visitYearly.style.display = '';
   }
   if (stamped) {
     visitBtn.innerHTML = '☂ 今日は記録済みです';

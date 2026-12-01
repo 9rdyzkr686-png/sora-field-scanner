@@ -103,6 +103,7 @@
   #nextFrameNote { font-size: 12px; color: #ccc; line-height: 1.6; margin-top: 6px; }
   #frameFavNote { font-size: 12px; color: #ccc; line-height: 1.6; margin-top: 2px; }
   #frameCountNote { font-size: 12px; color: #999; line-height: 1.6; margin-top: 1px; }
+  #frameCopyMsg { font-size: 12px; color: #ccc; line-height: 1.6; margin-top: 2px; }
 
   /* ===== Clock-only mode ===== */
   #clockMode {
@@ -179,6 +180,10 @@
       <div id="nextFrameNote"></div>
       <div id="frameFavNote"></div>
       <div id="frameCountNote"></div>
+      <div class="row">
+        <button type="button" id="frameCopyBtn">📋 使用回数をコピー</button>
+      </div>
+      <div id="frameCopyMsg"></div>
       <div id="note">
         写真立てとして使うときは、iPhoneの「設定 → 画面表示と明るさ → 自動ロック」を「なし」にすると画面が消えません。<br>
         <a href="https://9rdyzkr686-png.github.io/sora-field-scanner/portal/">全サイト一覧へ</a>
@@ -508,6 +513,55 @@ function updateFrameFav() {
   for (i = 0; i < used.length; i++) { parts.push(FRAME_COUNT_NAME[used[i].mode] + " " + used[i].n + "回"); }
   sub.textContent = parts.length ? ("内訳：" + parts.join(" ・ ")) : "";
 }
+
+/* Copy the frame use counts (all recorded modes, most used first).
+   Mode names match what the page shows: the frame buttons for
+   auto/none, FRAME_COUNT_NAME for the actual frames. */
+var FRAME_COPY_MODES = ["auto", "none", "spring", "summer", "autumn", "winter", "snow", "xmas", "newyear"];
+var FRAME_COPY_NAME = { auto: "自動（季節）", none: "なし" };
+
+function frameCopyName(mode) {
+  if (FRAME_COPY_NAME[mode]) return FRAME_COPY_NAME[mode];
+  return FRAME_COUNT_NAME[mode] || mode;
+}
+
+function copyFrameCounts() {
+  var msg = el("frameCopyMsg");
+  var used = [];
+  var total = 0;
+  var i, n;
+  for (i = 0; i < FRAME_COPY_MODES.length; i++) {
+    n = parseInt(frameCounts[FRAME_COPY_MODES[i]], 10);
+    if (!isNaN(n) && n > 0) { used.push({ mode: FRAME_COPY_MODES[i], n: n, idx: i }); total += n; }
+  }
+  if (used.length === 0) {
+    if (msg) msg.textContent = "まだ使用回数の記録がありません。枠ボタンを押すと記録されます";
+    return;
+  }
+  used.sort(function (a, b) { if (b.n !== a.n) return b.n - a.n; return a.idx - b.idx; });
+  var text = "PHOTO-6 フレーム使用回数\n";
+  for (i = 0; i < used.length; i++) {
+    text += frameCopyName(used[i].mode) + "：" + used[i].n + "回\n";
+  }
+  text += "合計：" + total + "回";
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  if (msg) {
+    msg.textContent = ok ? ("使用回数をコピーしました（合計" + total + "回）") : "コピーできませんでした。もう一度お試しください";
+  }
+}
+
+el("frameCopyBtn").addEventListener("click", copyFrameCounts);
 
 /* Tap on the stage: toggle pause and reveal UI */
 el("stage").addEventListener("click", function () {

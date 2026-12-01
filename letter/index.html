@@ -204,6 +204,7 @@
   <p class="monthlyline" id="readMonthly" style="display:none"></p>
   <p class="monthnote" id="readMonthlyNote" style="display:none">内蔵手紙を初めて読んだ日の月別集計です</p>
   <p class="monthlyline" id="readYearly" style="display:none"></p>
+  <p class="monthlyline" id="readWeekday" style="display:none"></p>
 
   <button class="bigbtn" id="takeBtn" type="button">木から手紙を取る</button>
   <button class="bigbtn sub" id="aiBtn" type="button">新しい便りを待つ（AI）</button>
@@ -321,6 +322,41 @@ function renderReadRate() {
   el("readRateFill").style.width = Math.round(n * 100 / LETTERS.length) + "%";
   renderReadMonthly();
   renderReadYearly();
+  renderReadWeekday();
+}
+
+function renderReadWeekday() {
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var total = 0;
+  var i, d, p, y, m, day, dt;
+  for (i = 0; i < LETTERS.length; i++) {
+    d = readDates["b" + i];
+    if (!d) { continue; }
+    p = d.split("-");
+    if (p.length !== 3) { continue; }
+    y = parseInt(p[0], 10);
+    m = parseInt(p[1], 10);
+    day = parseInt(p[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(day)) { continue; }
+    dt = new Date(y, m - 1, day);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) { continue; }
+    counts[dt.getDay()]++;
+    total++;
+  }
+  var line = el("readWeekday");
+  if (total === 0) {
+    line.textContent = "";
+    line.style.display = "none";
+    return;
+  }
+  var parts = [];
+  var j;
+  for (j = 0; j < 7; j++) {
+    parts.push(names[j] + " " + counts[j] + "通");
+  }
+  line.textContent = "曜日別：" + parts.join(" ・ ");
+  line.style.display = "block";
 }
 
 function renderReadYearly() {

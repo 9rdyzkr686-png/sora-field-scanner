@@ -254,6 +254,7 @@ h1 {
   <div id="histSummary"></div>
   <div id="histMonthly"></div>
   <div id="histYearly"></div>
+  <div id="histWeekday"></div>
   <div id="histList"></div>
 </div>
 
@@ -421,17 +422,46 @@ function histYearlySummary(a) {
   }
   return lines.join("<br>");
 }
+/* (651) 曜日別まとめ：履歴の t（"YYYY/M/D HH:MM"）の日付部分を文字列分割で年月日に分け、new Date(年, 月-1, 日) で曜日を求める。実在しない日付・解釈できないものは除外 */
+function histWeekdaySummary(a) {
+  var NAMES = ["日", "月", "火", "水", "木", "金", "土"];
+  var totals = [0, 0, 0, 0, 0, 0, 0];
+  var oks = [0, 0, 0, 0, 0, 0, 0];
+  var i, e, t, y, m, d, dt, w;
+  for (i = 0; i < a.length; i++) {
+    e = a[i];
+    t = String(e.t == null ? "" : e.t);
+    var parts = t.split(" ")[0].split("/");
+    if (parts.length < 3) { continue; }
+    y = parseInt(parts[0], 10);
+    m = parseInt(parts[1], 10);
+    d = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d) || y <= 0 || m < 1 || m > 12 || d < 1 || d > 31) { continue; }
+    dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+    w = dt.getDay();
+    totals[w]++;
+    if (e.ok) { oks[w]++; }
+  }
+  var parts2 = [];
+  for (i = 0; i < 7; i++) {
+    parts2.push(NAMES[i] + " " + totals[i] + "回（成功" + oks[i] + "）");
+  }
+  return "曜日別：" + parts2.join(" ・ ");
+}
 function renderHist() {
   var box = $("histList");
   if (!box) { return; }
   var sumEl = $("histSummary");
   var monEl = $("histMonthly");
   var yrEl = $("histYearly");
+  var wdEl = $("histWeekday");
   var a = histLoad();
   if (!a.length) {
     if (sumEl) { sumEl.innerHTML = ""; }
     if (monEl) { monEl.innerHTML = ""; }
     if (yrEl) { yrEl.innerHTML = ""; }
+    if (wdEl) { wdEl.innerHTML = ""; }
     box.innerHTML = '<div class="hitem">まだ履歴がありません。診断するとここに残ります。</div>';
     return;
   }
@@ -443,6 +473,9 @@ function renderHist() {
   }
   if (yrEl) {
     yrEl.innerHTML = '<div class="hsum"><span class="hsumtitle">年間まとめ</span><br>' + histYearlySummary(a) + "</div>";
+  }
+  if (wdEl) {
+    wdEl.innerHTML = '<div class="hsum"><span class="hsumtitle">曜日別まとめ</span><br>' + histWeekdaySummary(a) + "</div>";
   }
   var html = "", i;
   var cmp = histCompareLine(a);

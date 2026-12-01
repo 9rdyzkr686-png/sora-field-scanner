@@ -167,6 +167,7 @@ font-family: inherit; display: none;
 <div class="sitesum" id="siteSummary">要望0件（★優先0件）（対応済み0件）</div>
 <div class="sitesum" id="doneBreakdown" style="display:none;"></div>
 <div class="sitesum" id="monthSummary" style="display:none;"></div>
+<div class="sitesum" id="yearSummary" style="display:none;"></div>
 <div class="searchrow"><input type="text" id="searchInput" placeholder="要望を検索（ことば・サイト名）"><button type="button" id="searchClear">検索を消す</button></div>
 <div class="searchhit" id="searchHit"></div>
 <div id="listBox"></div>
@@ -325,6 +326,37 @@ monthBox.style.display = "";
 } else {
 monthBox.innerHTML = "";
 monthBox.style.display = "none";
+}
+
+var yearBox = el("yearSummary");
+var yearMap = {};
+var yearKeys = [];
+var yearUnknown = 0;
+var yearUnknownDone = 0;
+for (i = 0; i < entries.length; i++) {
+var yts = entries[i].ts;
+if (typeof yts === "number" && isFinite(yts) && yts > 0) {
+var yy = fmtDay(yts).substring(0, 4);
+if (yearMap[yy] === undefined) { yearMap[yy] = { u: 0, d: 0 }; yearKeys.push(yy); }
+if (entries[i].done) yearMap[yy].d++; else yearMap[yy].u++;
+} else if (entries[i].done) { yearUnknownDone++; } else { yearUnknown++; }
+}
+if (yearKeys.length > 0 || yearUnknown + yearUnknownDone > 0) {
+yearKeys.sort();
+yearKeys.reverse();
+var yearParts = [];
+for (i = 0; i < yearKeys.length; i++) {
+var yk = yearKeys[i];
+yearParts.push(yk + "年 未" + yearMap[yk].u + "件・済" + yearMap[yk].d + "件");
+}
+if (yearUnknown + yearUnknownDone > 0) {
+yearParts.push("日付不明 未" + yearUnknown + "件・済" + yearUnknownDone + "件");
+}
+yearBox.innerHTML = "年間：" + yearParts.join(" ・ ");
+yearBox.style.display = "";
+} else {
+yearBox.innerHTML = "";
+yearBox.style.display = "none";
 }
 
 if (entries.length === 0) {

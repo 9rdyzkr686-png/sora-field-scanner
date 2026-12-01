@@ -380,6 +380,7 @@ a { color: #ffd54f; }
     <div id="recentList"></div>
     <div class="genre-sum" id="genreSummary"></div>
     <div class="hist-monthly" id="historyMonthly"></div>
+    <div class="hist-monthly" id="historyYearly"></div>
   </div>
 </div>
 
@@ -795,6 +796,7 @@ var recentList = document.getElementById("recentList");
 var recentEmpty = document.getElementById("recentEmpty");
 var genreSummary = document.getElementById("genreSummary");
 var historyMonthly = document.getElementById("historyMonthly");
+var historyYearly = document.getElementById("historyYearly");
 
 function pad2j(n) {
   return (n < 10 ? "0" : "") + n;
@@ -861,6 +863,7 @@ function renderPlayHistory() {
   recentEmpty.style.display = playHist.length ? "none" : "block";
   renderGenreSummary();
   renderHistoryMonthly();
+  renderHistoryYearly();
 }
 
 function histMonthKeyOf(dateStr) {
@@ -921,6 +924,48 @@ function renderHistoryMonthly() {
   }
   historyMonthly.textContent = "月別：" + parts.join(" ・ ");
   historyMonthly.style.display = "block";
+}
+
+function renderHistoryYearly() {
+  if (!historyYearly) {
+    return;
+  }
+  if (!playHist.length) {
+    historyYearly.innerHTML = "";
+    historyYearly.style.display = "none";
+    return;
+  }
+  var counts = {};
+  var years = [];
+  var unknown = 0;
+  var i;
+  var k;
+  var y;
+  for (i = 0; i < playHist.length; i++) {
+    k = histMonthKeyOf(playHist[i].date);
+    if (k < 0) {
+      unknown++;
+    } else {
+      y = Math.floor(k / 100);
+      if (!counts[y]) {
+        counts[y] = 0;
+        years.push(y);
+      }
+      counts[y]++;
+    }
+  }
+  years.sort(function (a, b) { return b - a; });
+  var parts = [];
+  for (i = 0; i < years.length; i++) {
+    y = years[i];
+    parts.push(y + "年 " + counts[y] + "回");
+  }
+  if (unknown > 0) {
+    parts.push("日付不明 " + unknown + "回");
+  }
+  historyYearly.textContent = "年間：" + parts.join(" ・ ") +
+    "（通算" + playHist.length + "回）";
+  historyYearly.style.display = "block";
 }
 
 function renderGenreSummary() {

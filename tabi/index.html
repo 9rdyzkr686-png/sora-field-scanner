@@ -140,6 +140,7 @@ border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4
 <div class="favSearchRow"><input type="text" id="favSearchBox" placeholder="行き先や本文で検索" oninput="renderFavs()"><button type="button" id="favSearchClearBtn" onclick="clearFavSearch()">消去</button></div>
 <div class="favSearchInfo" id="favSearchInfo"></div>
 <div class="favMonthly" id="favMonthly"></div>
+<div class="favMonthly" id="favYearly"></div>
 <div id="favList"></div>
 <button class="copyBtn" id="favCopyBtn" onclick="copyFavs()">📋 保存したしおりを全部コピー</button>
 </div>
@@ -268,6 +269,29 @@ if (unknown > 0) { parts.push("日付不明 " + unknown + "件");}
 if (!parts.length) { return "";}
 return "月別：" + parts.join(" ・ ");
 }
+function favYearlyText(arr) {
+var counts = {};
+var years = [];
+var unknown = 0;
+for (var i = 0; i < arr.length; i++) {
+var key = favMonthKey(arr[i].date);
+if (key === null) { unknown++; continue;}
+var y = Math.floor(key / 100);
+if (!counts[y]) {
+counts[y] = 0;
+years.push(y);
+}
+counts[y]++;
+}
+years.sort(function (a, b) { return b - a;});
+var parts = [];
+for (var j = 0; j < years.length; j++) {
+parts.push(years[j] + "年 " + counts[years[j]] + "件");
+}
+if (unknown > 0) { parts.push("日付不明 " + unknown + "件");}
+if (!parts.length) { return "";}
+return "年間：" + parts.join(" ・ ") + "（通算" + arr.length + "件）";
+}
 function renderFavs() {
 var arr = loadFavs();
 var sec = document.getElementById("favSec");
@@ -293,6 +317,7 @@ info.textContent = "";
 }
 document.getElementById("favList").innerHTML = html;
 document.getElementById("favMonthly").textContent = favMonthlyText(arr);
+document.getElementById("favYearly").textContent = favYearlyText(arr);
 }
 function viewFav(i) {
 var arr = loadFavs();
