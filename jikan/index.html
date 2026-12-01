@@ -142,6 +142,7 @@
   .quizBox .qlabel { font-size: 13px; font-weight: bold; color: #8a2b23; letter-spacing: 2px; }
   .quizProg { font-size: 14px; color: #5a5342; margin-top: 4px; }
   .quizStats { font-size: 14px; font-weight: bold; color: #1d2a4a; margin-top: 6px; }
+  .quizMonthly { font-size: 14px; color: #5a5342; margin-top: 4px; line-height: 1.6; }
   .quizQText { font-size: 19px; font-weight: bold; margin-top: 6px; min-height: 28px; }
   .quizChoice {
     display: block; width: 100%; min-height: 52px; margin-top: 8px;
@@ -271,6 +272,7 @@
 <div class="quizBox">
   <div class="qlabel">クイズ ― あの出来事は何年？</div>
   <div class="quizStats" id="quizStats"></div>
+  <div class="quizMonthly" id="quizMonthly"></div>
   <button class="quizCopyBtn" id="quizCopyBtn" type="button">成績をコピー</button>
   <div class="quizCopyMsg" id="quizCopyMsg"></div>
   <div class="quizProg" id="quizProg">全5問。出来事が起きた年を3択で当ててください。</div>
@@ -898,6 +900,7 @@ function renderQuizStats() {
   if (!box) { return; }
   if (!list.length) {
     box.innerHTML = "成績記録：まだありません。クイズを最後まで解くと、ここに成績が残ります。";
+    renderQuizMonthly();
     return;
   }
   for (i = 0; i < list.length; i++) {
@@ -906,6 +909,45 @@ function renderQuizStats() {
   box.innerHTML = "自己ベスト：" + best + "/" + QUIZ.length +
     " ・ 前回：" + list[list.length - 1].score + "/" + QUIZ.length +
     " ・ 通算プレイ" + list.length + "回";
+  renderQuizMonthly();
+}
+
+/* (460) クイズ成績の月別まとめ：年月ごとにクイズした日数・平均・ベストを、新しい月から表示 */
+function renderQuizMonthly() {
+  var box = el("quizMonthly");
+  if (!box) { return; }
+  var list = loadQuizLog();
+  if (!list.length) { box.innerHTML = ""; return; }
+  var months = {};
+  var order = [];
+  var i, m, mm, dstr, key;
+  for (i = 0; i < list.length; i++) {
+    dstr = String(list[i].date || "");
+    mm = dstr.match(/^(\d+)年(\d+)月(\d+)日/);
+    if (!mm) { continue; }
+    key = mm[1] + "-" + ("0" + mm[2]).slice(-2);
+    if (!months[key]) {
+      months[key] = { label: mm[1] + "年" + mm[2] + "月", days: {}, sum: 0, count: 0, best: 0 };
+      order.push(key);
+    }
+    m = months[key];
+    m.days[dstr] = 1;
+    m.sum += list[i].score;
+    m.count += 1;
+    if (list[i].score > m.best) { m.best = list[i].score; }
+  }
+  order.sort();
+  order.reverse();
+  var html = "";
+  for (i = 0; i < order.length; i++) {
+    m = months[order[i]];
+    var dayCount = 0, dk;
+    for (dk in m.days) { if (m.days.hasOwnProperty(dk)) { dayCount++; } }
+    var avg = Math.round((m.sum / m.count) * 10) / 10;
+    html += m.label + "：" + dayCount + "日 ・ 平均" + avg + "/" + QUIZ.length +
+      " ・ ベスト" + m.best + "/" + QUIZ.length + "<br>";
+  }
+  box.innerHTML = html;
 }
 
 function recordQuizResult() {

@@ -140,6 +140,16 @@ font-size: 14px; font-family: sans-serif; line-height: 1.5;
 background: #f7f3e8; color: #1a1a1a; border: 1px solid #1a1a1a; padding: 8px 10px; cursor: pointer;
 }
 .archive-empty { font-size: 13px; color: #555; text-align: center; margin-top: 6px; font-family: sans-serif;}
+.archive-search-input {
+width: 100%; min-height: 48px; font-size: 16px; padding: 8px; margin-top: 8px;
+font-family: sans-serif; border: 1px solid #1a1a1a; background: #fff; color: #1a1a1a;
+}
+.archive-search-clear {
+display: block; width: 100%; min-height: 44px; margin-top: 6px;
+font-size: 14px; font-family: sans-serif;
+background: #faf6ec; color: #1a1a1a; border: 1px solid #1a1a1a; cursor: pointer;
+}
+.archive-count { font-size: 12px; color: #555; text-align: center; margin-top: 6px; font-family: sans-serif;}
 .post-form { margin-top: 18px; border-top: 2px solid #1a1a1a; padding-top: 8px;}
 .post-form-title { font-size: 14px; font-weight: bold; letter-spacing: 0.3em; text-align: center;}
 .post-form-note { font-size: 12px; color: #555; text-align: center; margin-top: 4px; font-family: sans-serif;}
@@ -230,6 +240,9 @@ background: #1a1a1a; color: #faf6ec; border: none; cursor: pointer;
 
 <div class="archive-box">
 <div class="archive-title">過去の新聞</div>
+<input class="archive-search-input" type="text" id="archiveSearchInput" placeholder="キーワードで検索（日付・種別・本文）">
+<button class="archive-search-clear" id="archiveSearchClear" type="button">検索をクリア（全件表示）</button>
+<div class="archive-count" id="archiveCount"></div>
 <div id="archiveList"></div>
 </div>
 
@@ -809,10 +822,19 @@ try { localStorage.setItem(ARCHIVE_KEY, JSON.stringify(a));} catch (e) {}
 renderArchive();
 }
 
+var archiveQuery = "";
+
+function archiveMatches(item, q) {
+var hay = (item.date || "") + " " + (item.kind || "") + " " + (item.text || "");
+return hay.toLowerCase().indexOf(q) >= 0;
+}
+
 function renderArchive() {
 var a = loadArchive();
 var wrap = el("archiveList");
 wrap.innerHTML = "";
+var cnt = el("archiveCount");
+if (cnt) cnt.textContent = "";
 if (a.length === 0) {
 var d = document.createElement("div");
 d.className = "archive-empty";
@@ -820,7 +842,11 @@ d.textContent = "まだ保存された新聞はありません。発行すると
 wrap.appendChild(d);
 return;
 }
+var q = archiveQuery.replace(/^\s+|\s+$/g, "").toLowerCase();
+var shown = 0;
 for (var i = 0; i < a.length; i++) {
+if (q && !archiveMatches(a[i], q)) continue;
+shown++;
 (function (idx, item) {
 var b = document.createElement("button");
 b.type = "button";
@@ -831,6 +857,27 @@ b.addEventListener("click", function () { openArchiveItem(idx);}, false);
 wrap.appendChild(b);
 })(i, a[i]);
 }
+if (q) {
+if (cnt) cnt.textContent = "「" + archiveQuery.replace(/^\s+|\s+$/g, "") + "」の検索結果：" + shown + "件／全" + a.length + "件";
+if (shown === 0) {
+var e = document.createElement("div");
+e.className = "archive-empty";
+e.textContent = "一致する新聞はありません。検索をクリアすると全件表示に戻ります";
+wrap.appendChild(e);
+}
+}
+}
+
+function onArchiveSearch() {
+archiveQuery = el("archiveSearchInput").value || "";
+renderArchive();
+}
+
+function clearArchiveSearch() {
+archiveQuery = "";
+var inp = el("archiveSearchInput");
+if (inp) inp.value = "";
+renderArchive();
 }
 
 function openArchiveItem(idx) {
@@ -930,6 +977,8 @@ el("backBtn").addEventListener("click", backToNormal, false);
 el("edMorningBtn").addEventListener("click", function () { setEdition("morning");}, false);
 el("edEveningBtn").addEventListener("click", function () { setEdition("evening");}, false);
 el("postSaveBtn").addEventListener("click", savePost, false);
+el("archiveSearchInput").addEventListener("input", onArchiveSearch, false);
+el("archiveSearchClear").addEventListener("click", clearArchiveSearch, false);
 el("fontNormalBtn").addEventListener("click", function () { setFont("normal");}, false);
 el("fontLargeBtn").addEventListener("click", function () { setFont("large");}, false);
 el("fontXlargeBtn").addEventListener("click", function () { setFont("xlarge");}, false);

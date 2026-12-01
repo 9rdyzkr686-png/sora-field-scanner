@@ -218,6 +218,7 @@
 <div class="book">
   <b>つうわ履歴</b>（タップで かけ直し）<br>
   <div id="histTop"></div>
+  <div id="histMonthly"></div>
   <div id="histList"></div>
   <button type="button" class="histcopy" id="histCopyBtn">履歴をコピー</button>
   <div id="histCopyMsg"></div>
@@ -419,12 +420,24 @@ function recordHistory() {
   renderHistory();
 }
 
+function histMonthKey(dstr) {
+  if (!dstr) { return null; }
+  var p = String(dstr).split("/");
+  if (p.length < 2) { return null; }
+  var y = parseInt(p[0], 10);
+  var m = parseInt(p[1], 10);
+  if (isNaN(y) || isNaN(m) || m < 1 || m > 12) { return null; }
+  return y + "-" + (m < 10 ? "0" : "") + m;
+}
+
 function renderHistory() {
   var box = el("histList");
   var top = el("histTop");
+  var mon = el("histMonthly");
   var list = loadHistory();
   box.innerHTML = "";
   if (top) { top.innerHTML = ""; }
+  if (mon) { mon.innerHTML = ""; }
   if (!list.length) {
     box.innerHTML = "まだ履歴がありません";
     return;
@@ -451,6 +464,24 @@ function renderHistory() {
       parts.push((i + 1) + "位 " + escHtml(names[num]) + "（" + escHtml(num) + "）（" + counts[num] + "回）");
     }
     top.innerHTML = "よくかける番号：" + parts.join(" ／ ");
+  }
+  if (mon) {
+    var mcounts = {}, morder = [], mk, j;
+    for (j = 0; j < list.length; j++) {
+      mk = histMonthKey(list[j].date);
+      if (!mk) { continue; }
+      if (mcounts[mk] === undefined) { mcounts[mk] = 0; morder.push(mk); }
+      mcounts[mk] = mcounts[mk] + 1;
+    }
+    morder.sort(function (a, b) { return a < b ? 1 : (a > b ? -1 : 0); });
+    if (morder.length) {
+      var mparts = [];
+      for (j = 0; j < morder.length; j++) {
+        var mp = morder[j].split("-");
+        mparts.push(parseInt(mp[0], 10) + "年" + parseInt(mp[1], 10) + "月 " + mcounts[morder[j]] + "件");
+      }
+      mon.innerHTML = "月別まとめ：" + mparts.join(" ／ ");
+    }
   }
   for (var i = 0; i < list.length; i++) {
     (function (entry) {

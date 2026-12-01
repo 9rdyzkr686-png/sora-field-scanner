@@ -300,6 +300,8 @@
     font-size: 16px;
   }
   .namedex-empty { color: #aaa; }
+  .namedex-copy-btn { margin: 0 0 10px; background: #14551a; border-color: #59d95e; }
+  .namedex-copy-status { min-height: 24px; margin: 0 0 8px; color: #ffe45e; font-size: 16px; }
   .timeline-list { margin: 0; padding: 0; list-style: none; }
   .timeline-list li {
     padding: 9px 4px;
@@ -432,6 +434,8 @@
     <section aria-labelledby="namedexHeading">
       <h2 id="namedexHeading">■ 名づけ図鑑</h2>
       <p class="namedex-count" id="namedexCount">登録0体</p>
+      <button type="button" class="namedex-copy-btn" id="namedexCopyBtn">📋 名づけ図鑑をコピー</button>
+      <p class="namedex-copy-status" id="namedexCopyStatus" aria-live="polite"></p>
       <ul class="namedex-list" id="namedexList"></ul>
     </section>
 
@@ -991,6 +995,45 @@
     saveNameDex(list);
     renderNameDex();
     status.textContent = "「" + currentAiName + "」を図鑑に登録しました。";
+  };
+
+  function copyNameDexText(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "0";
+    ta.style.left = "0";
+    ta.style.opacity = "0";
+    ta.style.fontSize = "16px";
+    document.body.appendChild(ta);
+    ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e2) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  document.getElementById("namedexCopyBtn").onclick = function () {
+    var status = document.getElementById("namedexCopyStatus");
+    var list = loadNameDex();
+    if (!list.length) {
+      status.textContent = "まだ登録がありません。コピーする名前がありません。";
+      return;
+    }
+    var lines = ["【KAIJU-6 名づけ図鑑】登録" + list.length + "体"];
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      var line = "・" + e.name + "（登録日：" + e.date + "）";
+      if (e.profile) { line += " " + String(e.profile).replace(/\s*\n\s*/g, " "); }
+      lines.push(line);
+    }
+    if (copyNameDexText(lines.join("\n"))) {
+      status.textContent = "名づけ図鑑をコピーしました（" + list.length + "体）。";
+    } else {
+      status.textContent = "コピーできませんでした。";
+    }
   };
 
   renderNameDex();

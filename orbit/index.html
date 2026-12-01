@@ -59,6 +59,7 @@ canvas { display: block; width: 100%; background: #000a10; border: 1px solid #0e
 .event-item:last-child, .news-item:last-child { border-bottom: none; }
 .event-days { color: #ffb000; font-size: 14px; }
 .meteor-next { background: #03251d; }
+.meteor-count { font-size: 16px; color: #33ff66; font-weight: bold; background: #03251d; padding: 6px 8px; margin-bottom: 6px; }
 .meteor-period { color: #33ff66; font-size: 14px; font-weight: bold; }
 .news-date { color: #7fb8a8; font-size: 13px; }
 .news-item a { color: #4dffd2; text-decoration: none; }
@@ -341,6 +342,7 @@ button:active { background: #33ff66; color: #000; }
 
 <div class="panel">
   <div class="panel-title">METEOR CALENDAR <span class="jp">流星群カレンダー</span></div>
+  <div id="meteorNext" class="meteor-count"></div>
   <div id="meteorList"></div>
   <div class="note">※ ピーク日は年によって前後します。日付は目安です。</div>
 </div>
@@ -836,6 +838,16 @@ function renderMeteor() {
       '<div class="planet-cmt">' + s.note + "</div></div>";
   }
   if (html === "") { html = '<div class="event-item">表示できる流星群がありません。</div>'; }
+  if (nextIdx >= 0) {
+    var ns = items[nextIdx].s;
+    if (items[nextIdx].diff === 0) {
+      el("meteorNext").textContent = "次の流星群： " + ns.name + " は本日極大（" + ns.m + "月" + ns.d + "日）";
+    } else {
+      el("meteorNext").textContent = "次の流星群： " + ns.name + "まで あと" + items[nextIdx].diff + "日（" + ns.m + "月" + ns.d + "日ごろ極大）";
+    }
+  } else {
+    el("meteorNext").textContent = "次の流星群： —";
+  }
   el("meteorList").innerHTML = html;
 }
 

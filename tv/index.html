@@ -334,6 +334,24 @@
     border-color: #ffd76a;
     font-weight: bold;
   }
+  .rec-count {
+    font-size: 14px;
+    color: #9fb6c9;
+    margin: 2px 0 6px 0;
+  }
+  .rec-sort {
+    display: inline-block;
+    min-height: 48px;
+    margin: 0 0 8px 0;
+    padding: 10px 16px;
+    font-size: 15px;
+    color: #9fb6c9;
+    background: #1d2436;
+    border: 2px solid #39445e;
+    border-radius: 24px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
   .rec-empty {
     font-size: 15px;
     color: #9fb6c9;
@@ -441,6 +459,8 @@
     <button class="rec-search-clear" id="recSearchClearBtn" type="button" style="display:none;">✕ 検索をクリア</button>
   </div>
   <div class="rec-hit" id="recHit"></div>
+  <div class="rec-count" id="recCount"></div>
+  <button class="rec-sort" id="recSortBtn" type="button">並び替え：新しい順</button>
   <div id="recList"></div>
   <button class="rec-clear" id="recCopyBtn" type="button" style="display:none;">録画を全文コピー</button>
   <button class="rec-clear" id="recClearBtn" type="button">録画を全部消す</button>
@@ -955,6 +975,11 @@ var REC_KEY = "tv6_saved_v1";
 var REC_MAX = 30;
 var recFilter = 0;
 var recQuery = "";
+var recSortOld = false;
+
+function recSortLabel() {
+  el("recSortBtn").textContent = recSortOld ? "並び替え：古い順" : "並び替え：新しい順";
+}
 
 function recMatchesQuery(item) {
   if (!recQuery) { return true; }
@@ -1052,6 +1077,8 @@ function renderRecs() {
     el("recCopyBtn").style.display = "none";
     el("recFilters").innerHTML = "";
     el("recHit").textContent = "";
+    el("recCount").textContent = "録画 0件";
+    recSortLabel();
     el("recSearchClearBtn").style.display = recQuery ? "inline-block" : "none";
     recFilter = 0;
     return;
@@ -1059,11 +1086,22 @@ function renderRecs() {
   el("recClearBtn").style.display = "block";
   el("recCopyBtn").style.display = "block";
   renderRecFilters(list);
-  var shown = 0;
-  for (var i = 0; i < list.length; i++) {
+  recSortLabel();
+  var order = [];
+  var i;
+  for (i = 0; i < list.length; i++) {
     if (recFilter !== 0 && recChNum(list[i]) !== recFilter) { continue; }
     if (!recMatchesQuery(list[i])) { continue; }
-    shown++;
+    order.push(i);
+  }
+  if (recSortOld) { order.reverse(); }
+  var shown = order.length;
+  if (recFilter !== 0 || recQuery) {
+    el("recCount").textContent = "録画 " + shown + "件（全" + list.length + "件から絞り込み中）";
+  } else {
+    el("recCount").textContent = "録画 " + list.length + "件";
+  }
+  for (i = 0; i < order.length; i++) {
     (function (idx, item) {
       var wrap = document.createElement("div");
       wrap.className = "rec-item";
@@ -1095,7 +1133,7 @@ function renderRecs() {
       wrap.appendChild(head);
       wrap.appendChild(body);
       box.appendChild(wrap);
-    })(i, list[i]);
+    })(order[i], list[order[i]]);
   }
   if (recQuery) {
     el("recHit").textContent = shown + "件ヒット";
@@ -1165,6 +1203,10 @@ el("recSearchInput").oninput = function () {
 el("recSearchClearBtn").onclick = function () {
   el("recSearchInput").value = "";
   recQuery = "";
+  renderRecs();
+};
+el("recSortBtn").onclick = function () {
+  recSortOld = !recSortOld;
   renderRecs();
 };
 

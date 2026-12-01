@@ -164,6 +164,7 @@ margin: 0 4px 6px 0; border: 2px dashed #555580; border-radius: 50%; color: #667
 .rankTitle { font-size: 18px; font-weight: bold; color: #ff8fd8; letter-spacing: 1px; margin-bottom: 6px;}
 .rankRow { font-size: 16px; color: #ccd; line-height: 1.9;}
 .titleLine { font-size: 17px; font-weight: bold; color: #ffe95e; line-height: 1.7; margin-bottom: 6px; text-shadow: 0 0 6px rgba(255,185,0,0.55);}
+.titleNext { font-size: 15px; color: #aab; line-height: 1.7; margin-bottom: 6px;}
 </style>
 </head>
 <body>
@@ -216,6 +217,7 @@ margin: 0 4px 6px 0; border: 2px dashed #555580; border-radius: 50%; color: #667
 <div class="rankPanel" id="rankPanel">
 <div class="rankTitle">🏆 人気ランキング</div>
 <div class="titleLine" id="titleLine">称号：見習いコイン（通算0回）</div>
+<div class="titleNext" id="titleNext"></div>
 <div id="rankList"></div>
 </div>
 <p class="footNote">※ AI回線は無料枠のため、1日100回まで・朝9時に回復します。<br>※ スタンプカードと人気ランキングは、この端末に保存されます。</p>
@@ -577,11 +579,25 @@ if (total >= 10) return '常連さん';
 if (total >= 1) return '常連見込み';
 return '見習いコイン';
 }
+function nextTitleInfo(total) {
+if (total < 1) return { name: '常連見込み', at: 1 };
+if (total < 10) return { name: '常連さん', at: 10 };
+if (total < 30) return { name: '腕利きプレイヤー', at: 30 };
+if (total < 60) return { name: '店長代理', at: 60 };
+if (total < 100) return { name: '伝説の店長', at: 100 };
+return null;
+}
 function renderTitle() {
 var c = loadCounts();
 var total = 0;
 for (var k in MACHINE_NAMES) { total += (c[k] || 0);}
 el('titleLine').textContent = '称号：' + titleFor(total) + '（通算' + total + '回）';
+var nt = nextTitleInfo(total);
+if (nt) {
+el('titleNext').textContent = '次の称号『' + nt.name + '』まで あと' + (nt.at - total) + '回';
+} else {
+el('titleNext').textContent = '最高の称号です！伝説はまだまだ続きます';
+}
 }
 function todayStr() {
 var d = new Date();

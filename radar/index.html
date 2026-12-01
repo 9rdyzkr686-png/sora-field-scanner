@@ -211,6 +211,7 @@
   <div class="panel-title">OBSERVATION LOG / 観測ログ</div>
   <div class="legend" id="obsLogTotal">通算観測数：0件</div>
   <div class="legend" id="obsLogTop"></div>
+  <div class="legend" id="obsLogMonthly"></div>
   <div id="obsLogList"></div>
   <div class="btnrow" style="margin-top:8px;">
     <button type="button" class="small" id="obsLogCopy">ログをコピー</button>
@@ -963,10 +964,41 @@ function renderObsTop() {
   if (counts.length > 2) txt += "　3位：" + counts[2].name + "（" + counts[2].count + "回）";
   topEl.innerHTML = txt;
 }
+function renderObsMonthly() {
+  var mEl = document.getElementById("obsLogMonthly");
+  if (!mEl) return;
+  if (obsLog.length === 0) { mEl.innerHTML = ""; return; }
+  var months = [], j, k, mk, found;
+  for (j = 0; j < obsLog.length; j++) {
+    mk = (obsLog[j].date || "").substring(0, 7);
+    if (mk.length !== 7) continue;
+    found = -1;
+    for (k = 0; k < months.length; k++) {
+      if (months[k].key === mk) { found = k; break; }
+    }
+    if (found >= 0) { months[found].count++; }
+    else { months.push({ key: mk, count: 1 }); }
+  }
+  if (months.length === 0) { mEl.innerHTML = ""; return; }
+  months.sort(function (a, b) {
+    if (a.key < b.key) return 1;
+    if (a.key > b.key) return -1;
+    return 0;
+  });
+  var parts = [], y, mo;
+  for (j = 0; j < months.length; j++) {
+    y = months[j].key.substring(0, 4);
+    mo = months[j].key.substring(5, 7);
+    if (mo.charAt(0) === "0") mo = mo.substring(1);
+    parts.push(y + "年" + mo + "月：" + months[j].count + "件");
+  }
+  mEl.innerHTML = "月別まとめ：" + parts.join("　");
+}
 function renderObs() {
   var totalEl = document.getElementById("obsLogTotal");
   if (totalEl) totalEl.innerHTML = "通算観測数：" + obsLog.length + "件（この端末に保存）";
   renderObsTop();
+  renderObsMonthly();
   var box = document.getElementById("obsLogList");
   if (!box) return;
   box.innerHTML = "";

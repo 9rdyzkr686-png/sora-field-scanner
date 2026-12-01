@@ -259,6 +259,7 @@
 <div class="panel" id="favPanel" style="display:none">
   <div class="panel-title">FAVORITES / お気に入り回答</div>
   <div id="favCount" class="favcount">お気に入り 0件</div>
+  <div class="chiprow" id="favFilterRow" style="display:none"></div>
   <div id="favList"></div>
   <div class="utilrow">
     <button type="button" id="favCopyBtn">お気に入りを全文コピー</button>
@@ -384,6 +385,7 @@ var multiBtn = document.getElementById("multiBtn");
 var lineTestBtn = document.getElementById("lineTestBtn");
 var summaryBtn = document.getElementById("summaryBtn");
 var favListEl = document.getElementById("favList");
+var favFilterRowEl = document.getElementById("favFilterRow");
 
 function updateBodyClass() {
   var c = "";
@@ -495,6 +497,7 @@ function speakOne(text) {
 
 /* ---- お気に入り回答 ---- */
 var favs = []; /* [{t:"...", m:"モード名"}] */
+var favModeFilter = ""; /* "" = すべて表示（表示だけの絞り込み） */
 
 function loadFavs() {
   favs = [];
@@ -585,6 +588,32 @@ function attachCopyBtn(msgEl, text) {
 function renderFavs() {
   var favCountEl = document.getElementById("favCount");
   if (favCountEl) favCountEl.innerHTML = "お気に入り " + favs.length + "件";
+  /* モード別フィルタ（表示だけの絞り込み。件数は全体のまま） */
+  var fmodes = [];
+  var fi;
+  for (fi = 0; fi < favs.length; fi++) {
+    var fmm = favs[fi].m || "";
+    if (fmm && fmodes.indexOf(fmm) < 0) fmodes.push(fmm);
+  }
+  if (favModeFilter && fmodes.indexOf(favModeFilter) < 0) favModeFilter = "";
+  if (favFilterRowEl) {
+    favFilterRowEl.innerHTML = "";
+    if (fmodes.length >= 2) {
+      favFilterRowEl.style.display = "";
+      var mkFavChip = function (label, val) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "mchip" + (favModeFilter === val ? " active" : "");
+        b.innerHTML = esc(label);
+        b.onclick = function () { favModeFilter = val; renderFavs(); };
+        favFilterRowEl.appendChild(b);
+      };
+      mkFavChip("すべて", "");
+      for (fi = 0; fi < fmodes.length; fi++) mkFavChip(fmodes[fi], fmodes[fi]);
+    } else {
+      favFilterRowEl.style.display = "none";
+    }
+  }
   favListEl.innerHTML = "";
   if (favs.length === 0) {
     var d = document.createElement("div");
@@ -595,6 +624,7 @@ function renderFavs() {
   }
   var i;
   for (i = 0; i < favs.length; i++) {
+    if (favModeFilter && (favs[i].m || "") !== favModeFilter) continue;
     (function (idx) {
       var item = document.createElement("div");
       item.className = "favitem";

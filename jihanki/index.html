@@ -111,6 +111,7 @@
   .hist-row:last-child { border-bottom:none; }
   .hist-date { color:#8fa8d8; font-size:13px; }
   #histMonthly { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
+  #histProducts { font-size:15px; line-height:1.7; color:#ffe9a8; margin-bottom:6px; }
   .hist-month-title { font-size:14px; color:#8fa8d8; letter-spacing:1px; margin-top:4px; }
   #histClearBtn {
     display:block; width:100%; min-height:48px; margin-top:10px; padding:8px 12px;
@@ -204,6 +205,7 @@
     <div class="ex-title">🧾 購入履歴</div>
     <div id="histSummary">まだ何も出ていません。</div>
     <div id="histMonthly"></div>
+    <div id="histProducts"></div>
     <div id="histList"></div>
     <button id="histCopyBtn" type="button">履歴を全文コピー</button>
     <div id="histCopyMsg"></div>
@@ -558,6 +560,31 @@ function renderMonthlySummary(a) {
     box.appendChild(row);
   }
 }
+/* (456) 商品別集計：履歴全体から商品名ごとに購入回数を数え、多い順（同数は初出順）に表示する純表示処理 */
+function renderProductSummary(a) {
+  var box = el('histProducts');
+  if (!box) { return; }
+  box.innerHTML = '';
+  var counts = {}, order = [], i;
+  for (i = 0; i < a.length; i++) {
+    if (!a[i].name) { continue; }
+    if (!counts[a[i].name]) { counts[a[i].name] = 0; order.push(a[i].name); }
+    counts[a[i].name]++;
+  }
+  if (order.length === 0) { return; }
+  var items = [];
+  for (i = 0; i < order.length; i++) { items.push({ name: order[i], count: counts[order[i]], idx: i }); }
+  items.sort(function (x, y) { if (y.count !== x.count) { return y.count - x.count; } return x.idx - y.idx; });
+  var title = document.createElement('div');
+  title.className = 'hist-month-title';
+  title.appendChild(document.createTextNode('🏆 商品別まとめ'));
+  box.appendChild(title);
+  for (i = 0; i < items.length; i++) {
+    var row = document.createElement('div');
+    row.appendChild(document.createTextNode(items[i].name + '：' + items[i].count + '回'));
+    box.appendChild(row);
+  }
+}
 function renderHistory() {
   var sum = el('histSummary'), list = el('histList');
   if (!sum || !list) { return; }
@@ -567,6 +594,7 @@ function renderHistory() {
   if (a.length === 0) {
     sum.appendChild(document.createTextNode('まだ何も出ていません。'));
     renderMonthlySummary(a);
+    renderProductSummary(a);
     updateUsualBtn();
     return;
   }
@@ -582,6 +610,7 @@ function renderHistory() {
   sum.appendChild(document.createElement('br'));
   sum.appendChild(document.createTextNode('一番人気：' + bestName + '（' + bestCount + '回）'));
   renderMonthlySummary(a);
+    renderProductSummary(a);
   var show = Math.min(20, a.length);
   for (i = 0; i < show; i++) {
     var row = document.createElement('div');

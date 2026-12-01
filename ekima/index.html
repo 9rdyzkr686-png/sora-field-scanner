@@ -509,6 +509,7 @@
     <div class="stamp-bar-wrap"><div class="stamp-bar" id="stampBar"></div></div>
     <div class="stamp-tier" id="stampTier"></div>
     <div class="stamp-monthly" id="stampMonthly"></div>
+    <div class="stamp-monthly" id="stampYearly"></div>
   </div>
   <div class="cal-head" id="stampInfo">通算 0 日</div>
   <div id="stampGrid"></div>
@@ -1018,6 +1019,21 @@ function renderStamps() {
   /* (422) スタンプの月別まとめ：日付文字列から今月・先月・通算を再計算するだけの表示 */
   document.getElementById("stampMonthly").textContent =
     "今月 " + stampedThisMonth + "日分 ・ 先月 " + stampedLastMonth + "日分 ・ 通算 " + stamps.length + "日分";
+  /* (462) スタンプの年間まとめ：日付文字列（YYYY-MM-DD）の年部分から今年・昨年・対象年数を数える */
+  var thisYearCount = 0;
+  var lastYearCount = 0;
+  var yearSeen = {};
+  var yearCount = 0;
+  var yi, yv;
+  for (yi = 0; yi < stamps.length; yi++) {
+    yv = parseInt(String(stamps[yi]).substring(0, 4), 10);
+    if (isNaN(yv)) { continue; }
+    if (yv === year) { thisYearCount++; }
+    else if (yv === year - 1) { lastYearCount++; }
+    if (!yearSeen[yv]) { yearSeen[yv] = true; yearCount++; }
+  }
+  document.getElementById("stampYearly").textContent =
+    "今年 " + thisYearCount + "日分 ・ 昨年 " + lastYearCount + "日分 ・ " + yearCount + "年分"
   var barEl = document.getElementById("stampBar");
   barEl.style.width = pct + "%";
   barEl.className = "stamp-bar" + (pct >= 100 ? " full" : "");
