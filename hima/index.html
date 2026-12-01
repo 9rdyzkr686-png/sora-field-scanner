@@ -2324,6 +2324,28 @@ function srFavMonthlyText(list) {
   if (unknown > 0) { parts.push('日付不明 ' + unknown + '句'); }
   return '月別：' + parts.join(' ・ ') + '（通算' + list.length + '句）';
 }
+/* (1151) 川柳お気に入りの最頻月 */
+function srFavTopMonthText(list) {
+  if (!list || list.length === 0) { return ''; }
+  var counts = {}, keys = [], i, p, y, m, key;
+  for (i = 0; i < list.length; i++) {
+    p = String((list[i] && list[i].date) || '').split('/');
+    y = parseInt(p[0], 10); m = parseInt(p[1], 10);
+    if (p.length >= 2 && !isNaN(y) && !isNaN(m) && m >= 1 && m <= 12) {
+      key = y * 100 + m;
+      if (!counts[key]) { counts[key] = 0; keys.push(key); }
+      counts[key]++;
+    }
+  }
+  if (!keys.length) { return ''; }
+  keys.sort(function (x, y2) { return y2 - x; });
+  var best = keys[0];
+  for (i = 1; i < keys.length; i++) {
+    if (counts[keys[i]] > counts[best]) { best = keys[i]; }
+  }
+  y = Math.floor(best / 100); m = best % 100;
+  return 'いちばん詠んだ月：' + y + '年' + m + '月 ' + counts[best] + '句';
+}
 function renderSrFavMonthly(list) {
   var box = el('srFavMonthly');
   if (!box) { return; }
@@ -2414,6 +2436,9 @@ function srFavCopy() {
   /* (944) コピーへの月別集計 */
   var mt = srFavMonthlyText(list);
   if (mt) { out += mt + '\n'; }
+  /* (1151) コピーへの最頻月行 */
+  var tt = srFavTopMonthText(list);
+  if (tt) { out += tt + '\n'; }
   var ta = document.createElement('textarea');
   ta.value = out;
   ta.style.position = 'absolute';

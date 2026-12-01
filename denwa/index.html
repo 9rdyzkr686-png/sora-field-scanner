@@ -818,6 +818,25 @@ function histTopWeekdayText(list) {
   return "いちばんかけた曜日：" + names[best] + "曜 " + counts[best] + "回";
 }
 
+function histTopMonthText(list) {
+  if (!list || !list.length) { return ""; }
+  var counts = {}, order = [], i, mk;
+  for (i = 0; i < list.length; i++) {
+    mk = histMonthKey(list[i].date);
+    if (!mk) { continue; }
+    if (counts[mk] === undefined) { counts[mk] = 0; order.push(mk); }
+    counts[mk] = counts[mk] + 1;
+  }
+  if (!order.length) { return ""; }
+  order.sort(function (a, b) { return a < b ? 1 : (a > b ? -1 : 0); });
+  var best = order[0];
+  for (i = 1; i < order.length; i++) {
+    if (counts[order[i]] > counts[best]) { best = order[i]; }
+  }
+  var mp = best.split("-");
+  return "いちばんかけた月：" + parseInt(mp[0], 10) + "年" + parseInt(mp[1], 10) + "月 " + counts[best] + "件";
+}
+
 function copyHistory() {
   var msg = el("histCopyMsg");
   var list = loadHistory();
@@ -846,6 +865,8 @@ function copyHistory() {
   if (topLine) { lines.push(topLine); }
   var topWdLine = histTopWeekdayText(list);
   if (topWdLine) { lines.push(topWdLine); }
+  var topMonLine = histTopMonthText(list);
+  if (topMonLine) { lines.push(topMonLine); }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

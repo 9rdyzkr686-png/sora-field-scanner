@@ -760,6 +760,35 @@ parts.push(order[j] + "年 " + counts[order[j]] + "品");
 return "年間：" + parts.join(" ・ ") + "（通算" + total + "品）";
 }
 
+function ippinTopMonthText(a) {
+if (!a.length) return "";
+var counts = {};
+var order = [];
+for (var i = 0; i < a.length; i++) {
+var d = (a[i] && a[i].date) ? "" + a[i].date : "";
+if (d.length >= 7 && d.charAt(4) === "-") {
+var y = d.substring(0, 4);
+var mo = d.substring(5, 7);
+if (/^[0-9]+$/.test(y) && /^[0-9]+$/.test(mo)) {
+var mn = parseInt(mo, 10);
+if (mn >= 1 && mn <= 12) {
+var key = y + "-" + mo;
+if (!counts[key]) { counts[key] = 0; order.push(key); }
+counts[key]++;
+}
+}
+}
+}
+if (!order.length) return "";
+order.sort();
+order.reverse();
+var best = null;
+for (var j = 0; j < order.length; j++) {
+if (best === null || counts[order[j]] > counts[best]) best = order[j];
+}
+return "いちばん出た月：" + best.substring(0, 4) + "年" + parseInt(best.substring(5, 7), 10) + "月 " + counts[best] + "件";
+}
+
 function renderIppinYearly(a) {
 var box = el("ippinYearly");
 var text = ippinYearlyText(a);
@@ -792,6 +821,8 @@ var mt = ippinMonthlyText(a);
 if (mt) text += "\n" + mt + "\n";
 var yt = ippinYearlyText(a);
 if (yt) text += yt + "\n";
+var tt = ippinTopMonthText(a);
+if (tt) text += tt + "\n";
 var ta = document.createElement("textarea");
 ta.value = text;
 ta.style.position = "absolute";

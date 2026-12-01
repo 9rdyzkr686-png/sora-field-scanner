@@ -1398,6 +1398,16 @@ function copyStamps() {
     var tmParts = tmBest.split("-");
     topMonthLine = "いちばん押した月：" + parseInt(tmParts[0], 10) + "年" + parseInt(tmParts[1], 10) + "月 " + mCounts[tmBest] + "日";
   }
+  /* (1157) 最頻曜日行：曜日別集計（950）と同じ wdCounts2/wdNames2 を再利用する。日曜始まりの順で走査し、厳密に大きい場合だけ更新すれば同数では先の曜日が残る */
+  var topWeekdayLine = "";
+  if (wdValid2 > 0) {
+    var twBest = 0;
+    var twi2;
+    for (twi2 = 1; twi2 < 7; twi2++) {
+      if (wdCounts2[twi2] > wdCounts2[twBest]) { twBest = twi2; }
+    }
+    topWeekdayLine = "いちばん押した曜日：" + wdNames2[twBest] + "曜 " + wdCounts2[twBest] + "日";
+  }
   var text = "EKIMA-6 スタンプ（全" + lines.length + "日）\n" + lines.join("\n");
   if (mLines.length > 0) {
     text += "\n\n月別まとめ\n" + mLines.join("\n");
@@ -1416,6 +1426,9 @@ function copyStamps() {
   }
   if (topMonthLine !== "") {
     text += "\n\n" + topMonthLine;
+  }
+  if (topWeekdayLine !== "") {
+    text += "\n\n" + topWeekdayLine;
   }
   var ta = document.createElement("textarea");
   ta.value = text;

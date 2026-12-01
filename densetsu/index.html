@@ -1490,6 +1490,18 @@ function copyFavList() {
   if (cpTopCat) {
     lines.push("いちばん多いカテゴリ：" + cpTopCat + " " + cpTopCatCount + "話");
   }
+  /* (1152) いちばん多い怖さの行：怖さ別内訳（804）と同じ集計（降順）で最頻を選ぶ（同数は怖い方） */
+  var cpTopFear = 0;
+  var cpTopFearCount = 0;
+  for (cpJ = 0; cpJ < cpFearLevels.length; cpJ++) {
+    if (cpFearCounts[cpFearLevels[cpJ]] > cpTopFearCount) {
+      cpTopFearCount = cpFearCounts[cpFearLevels[cpJ]];
+      cpTopFear = cpFearLevels[cpJ];
+    }
+  }
+  if (cpTopFear) {
+    lines.push("いちばん多い怖さ：★" + cpTopFear + " " + cpTopFearCount + "話");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

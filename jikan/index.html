@@ -1358,6 +1358,31 @@ function renderCtSummary(list) {
   box.style.display = "block";
 }
 
+/* (1155) マイ切符の最頻月：月別まとめ（570）と同じ /^(\d+)年(\d+)月/ で数え、いちばん多い月を1行で返す。同数の場合は新しい月を選ぶ。解釈できる月が無い場合は空文字 */
+function ctTopMonthText(list) {
+  var months = {};
+  var order = [];
+  var i, mm, key;
+  for (i = 0; i < list.length; i++) {
+    mm = String(list[i].date || "").match(/^(\d+)年(\d+)月/);
+    if (!mm) { continue; }
+    key = mm[1] + "-" + ("0" + mm[2]).slice(-2);
+    if (!months[key]) {
+      months[key] = { label: mm[1] + "年" + parseInt(mm[2], 10) + "月", count: 0 };
+      order.push(key);
+    }
+    months[key].count++;
+  }
+  if (!order.length) { return ""; }
+  order.sort();
+  order.reverse();
+  var best = null;
+  for (i = 0; i < order.length; i++) {
+    if (best === null || months[order[i]].count > months[best].count) { best = order[i]; }
+  }
+  return "いちばん作った月：" + months[best].label + " " + months[best].count + "枚";
+}
+
 function copyMyTicket(idx) {
   var list = loadMyTickets();
   if (idx < 0 || idx >= list.length) { return; }
@@ -1371,6 +1396,9 @@ function copyMyTicket(idx) {
   /* (1049) コピー文の末尾に、サマリー行（759）と同じ内容の行を追加 */
   var stext = ctSummaryText(list);
   if (stext) { text += "\n" + stext; }
+  /* (1155) コピー文の末尾に、最頻月の行を追加 */
+  var ttext = ctTopMonthText(list);
+  if (ttext) { text += "\n" + ttext; }
   var ta = document.createElement("textarea");
   ta.value = text;
   ta.setAttribute("readonly", "readonly");

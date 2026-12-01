@@ -1168,6 +1168,13 @@ function tbCopyThanks(){
   if (topMk !== null){
     lines.push("いちばん多い月：" + Number(topMk.substring(0, 4)) + "年" + Number(topMk.substring(5, 7)) + "月 " + topMc + "件");
   }
+  if (wany){
+    var topW = 0, topWc = 0;
+    for (j = 0; j < 7; j++){
+      if (wcounts[j] > topWc){ topWc = wcounts[j]; topW = j; }
+    }
+    lines.push("いちばん感謝した曜日：" + wnames[topW] + "曜 " + topWc + "件");
+  }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.setAttribute("readonly", "readonly");

@@ -996,6 +996,11 @@ function buildHistoryCopyText() {
     if (topWd < 0 || wcounts[wdi] > wcounts[topWd]) topWd = wdi;
   }
   if (topWd >= 0 && wTotal > 0) lines.push("いちばん聞いた曜日：" + wnames[topWd] + "曜 " + wcounts[topWd] + "回");
+  var topMo = null;
+  for (var mi = 0; mi < mkeys.length; mi++) {
+    if (topMo === null || mcounts[mkeys[mi]] > mcounts[topMo]) topMo = mkeys[mi];
+  }
+  if (topMo !== null) lines.push("いちばん聞いた月：" + Math.floor(topMo / 100) + "年" + (topMo % 100) + "月 " + mcounts[topMo] + "件");
   return lines.join("\n");
 }
 function copyRadioHistory() {

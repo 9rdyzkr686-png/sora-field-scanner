@@ -1368,6 +1368,17 @@ function copyObsLog() {
   if (counts.length > 0) {
     lines.push("いちばん観測したターゲット：" + counts[0].name + " " + counts[0].count + "回");
   }
+  /* (1150) コピー末尾に「いちばん観測した曜日」の独立した1行を追加。
+     数え方は曜日別まとめ（942）と同じ wcounts を再利用し、日曜始まりの
+     並び順で走査して厳密に大きい場合だけ更新する（同数は先の曜日）。
+     検索で絞っても全件ベース。有効な日付が1件も無い場合は行を付けない。 */
+  if (wvalid > 0) {
+    var twbest = 0;
+    for (j = 1; j < 7; j++) {
+      if (wcounts[j] > wcounts[twbest]) twbest = j;
+    }
+    lines.push("いちばん観測した曜日：" + wnames[twbest] + "曜 " + wcounts[twbest] + "件");
+  }
   var txt = lines.join("\n");
   var ok = false;
   try {

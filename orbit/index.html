@@ -1255,6 +1255,38 @@ function newsFavTopMonthText(a) {
   return "いちばん保存した月：" + by + "年" + bm + "月 " + bestCount + "件";
 }
 
+function newsFavTopWeekdayText(a) {
+  if (!a || a.length === 0) return "";
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  for (var i = 0; i < a.length; i++) {
+    var d = (a[i] && a[i].date) ? String(a[i].date) : "";
+    var parts = d.split("/");
+    if (parts.length < 3) continue;
+    var y = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10);
+    var dy = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(dy)) continue;
+    if (String(y).length !== 4 || m < 1 || m > 12 || dy < 1 || dy > 31) continue;
+    var dt = new Date(y, m - 1, dy);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== dy) continue;
+    counts[dt.getDay()] = counts[dt.getDay()] + 1;
+    valid++;
+  }
+  if (valid === 0) return "";
+  var bestIdx = -1;
+  var bestCount = 0;
+  for (var j = 0; j < 7; j++) {
+    if (counts[j] > bestCount) {
+      bestCount = counts[j];
+      bestIdx = j;
+    }
+  }
+  if (bestIdx < 0) return "";
+  return "いちばん保存した曜日：" + names[bestIdx] + "曜 " + bestCount + "件";
+}
+
 function renderNewsFavs() {
   var list = el("newsFavList");
   if (!list) return;
@@ -1325,6 +1357,8 @@ function copyNewsFavs() {
   if (charsText) lines.push(charsText);
   var topMonthText = newsFavTopMonthText(a);
   if (topMonthText) lines.push(topMonthText);
+  var topWeekdayText = newsFavTopWeekdayText(a);
+  if (topWeekdayText) lines.push(topWeekdayText);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "fixed";

@@ -1120,6 +1120,33 @@
     return "いちばん名づけた月：" + by + "年" + bm + "月 " + counts[bestKey] + "件";
   }
 
+  function namedexTopWeekdayText(list) {
+    var counts = [0, 0, 0, 0, 0, 0, 0];
+    var names = ["日", "月", "火", "水", "木", "金", "土"];
+    var valid = 0;
+    var i, parts, y, m, d, dt;
+    for (i = 0; i < list.length; i++) {
+      var ds = list[i].date ? String(list[i].date) : "";
+      parts = ds.split("/");
+      if (parts.length < 3) { continue; }
+      y = parseInt(parts[0], 10);
+      m = parseInt(parts[1], 10);
+      d = parseInt(parts[2], 10);
+      if (isNaN(y) || isNaN(m) || isNaN(d)) { continue; }
+      if (m < 1 || m > 12 || d < 1 || d > 31) { continue; }
+      dt = new Date(y, m - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+      counts[dt.getDay()]++;
+      valid++;
+    }
+    if (!valid) { return ""; }
+    var best = 0;
+    for (i = 1; i < 7; i++) {
+      if (counts[i] > counts[best]) { best = i; }
+    }
+    return "いちばん名づけた曜日：" + names[best] + "曜 " + counts[best] + "体";
+  }
+
   function renderNameDex() {
     var list = loadNameDex();
     var ul = document.getElementById("namedexList");
@@ -1281,6 +1308,8 @@
     if (charsLine) { if (!monthlyLine && !yearlyLine && !weekdayLine && !summaryLine) { lines.push(""); } lines.push(charsLine); }
     var topMonthLine = namedexTopMonthText(list);
     if (topMonthLine) { if (!monthlyLine && !yearlyLine && !weekdayLine && !summaryLine && !charsLine) { lines.push(""); } lines.push(topMonthLine); }
+    var topWeekdayLine = namedexTopWeekdayText(list);
+    if (topWeekdayLine) { if (!monthlyLine && !yearlyLine && !weekdayLine && !summaryLine && !charsLine && !topMonthLine) { lines.push(""); } lines.push(topWeekdayLine); }
     if (copyNameDexText(lines.join("\n"))) {
       status.textContent = "名づけ図鑑をコピーしました（" + list.length + "体）。";
     } else {
