@@ -653,14 +653,8 @@ function memoDateKeyOf(dateStr) {
   if (dt.getFullYear() !== y || dt.getMonth() !== mi - 1 || dt.getDate() !== d) return null;
   return { key: y * 10000 + mi * 100 + d, y: y, m: mi, d: d };
 }
-function renderMemoSummary(arr) {
-  var box = el("memoSummary");
-  if (!box) return;
-  if (!arr || arr.length === 0) {
-    box.innerHTML = "";
-    box.style.display = "none";
-    return;
-  }
+function memoSummaryText(arr) {
+  if (!arr || arr.length === 0) return "";
   var newest = null;
   var oldest = null;
   var i, dk;
@@ -678,6 +672,17 @@ function renderMemoSummary(arr) {
     var newLabel = (withYear ? newest.y + "年" : "") + newest.m + "月" + newest.d + "日";
     var oldLabel = (withYear ? oldest.y + "年" : "") + oldest.m + "月" + oldest.d + "日";
     text += " ・ 最新 " + newLabel + " ・ 最古 " + oldLabel;
+  }
+  return text;
+}
+function renderMemoSummary(arr) {
+  var box = el("memoSummary");
+  if (!box) return;
+  var text = memoSummaryText(arr);
+  if (!text) {
+    box.innerHTML = "";
+    box.style.display = "none";
+    return;
   }
   box.innerHTML = esc(text);
   box.style.display = "";
@@ -796,6 +801,11 @@ el("memoCopyBtn").onclick = function () {
   if (wtext) {
     if (!mtext && !ytext) lines.push("");
     lines.push(wtext);
+  }
+  var stext = memoSummaryText(arr);
+  if (stext) {
+    if (!mtext && !ytext && !wtext) lines.push("");
+    lines.push(stext);
   }
   var text = lines.join("\n");
   var ta = document.createElement("textarea");

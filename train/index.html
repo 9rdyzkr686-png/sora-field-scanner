@@ -814,13 +814,8 @@ function renderStorySummary(list) {
   box.style.display = "block";
   box.textContent = text;
 }
-function renderStoryMode(list) {
-  var box = el("storyMode");
-  if (!list.length) {
-    box.style.display = "none";
-    box.textContent = "";
-    return;
-  }
+function storyModeText(list) {
+  if (!list.length) { return ""; }
   var day = 0;
   var night = 0;
   var other = 0;
@@ -832,8 +827,18 @@ function renderStoryMode(list) {
   }
   var out = ["昼 " + day + "編", "夜行 " + night + "編"];
   if (other > 0) { out.push("その他 " + other + "編"); }
+  return "モード別：" + out.join(" ・ ");
+}
+function renderStoryMode(list) {
+  var box = el("storyMode");
+  var text = storyModeText(list);
+  if (!text) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
   box.style.display = "block";
-  box.textContent = "モード別：" + out.join(" ・ ");
+  box.textContent = text;
 }
 function renderStories() {
   var list = loadStories();
@@ -968,6 +973,8 @@ function copyStoryText(entry) {
   if (yearly) { full += "\n\n" + yearly; }
   var weekday = storyWeekdayText(allStories);
   if (weekday) { full += "\n\n" + weekday; }
+  var modeSum = storyModeText(allStories);
+  if (modeSum) { full += "\n\n" + modeSum; }
   var ta = document.createElement("textarea");
   ta.value = full;
   ta.style.position = "fixed";

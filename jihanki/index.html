@@ -853,6 +853,8 @@ function copyHistory() {
   /* (909) コピー末尾にサマリー行を追加：画面のサマリー行（#histRange）と同じ共通計算（全件ベース）を使う */
   var rText = rangeSummaryText(a);
   if (rText) { lines.push(rText); }
+  /* (956) コピー末尾に最頻購入商品行を追加：画面の商品別集計と同じ共通計算（全件ベース）の先頭が最も多く買った商品 */
+  if (pItems.length > 0) { lines.push('いちばん買った商品：' + pItems[0].name + ' ' + pItems[0].count + '本'); }
   var ta = document.createElement('textarea');
   ta.value = lines.join('\n');
   ta.style.position = 'absolute';

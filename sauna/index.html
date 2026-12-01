@@ -443,10 +443,8 @@ function renderLogWeekday(arr) {
   box.innerHTML = "曜日別：" + parts.join(" ・ ");
 }
 
-function renderLogSummary(arr) {
-  var box = document.getElementById("logSummary");
-  if (!box) { return; }
-  if (!arr || arr.length === 0) { box.innerHTML = ""; return; }
+function logSummaryText(arr) {
+  if (!arr || arr.length === 0) { return ""; }
   var newest = "";
   var oldest = "";
   var i, it, y, m, d, dt;
@@ -477,7 +475,13 @@ function renderLogSummary(arr) {
     };
     text += " ・ 最新 " + fmt(newest) + " ・ 最古 " + fmt(oldest);
   }
-  box.innerHTML = text;
+  return text;
+}
+
+function renderLogSummary(arr) {
+  var box = document.getElementById("logSummary");
+  if (!box) { return; }
+  box.innerHTML = logSummaryText(arr);
 }
 
 function logDateLabel(ds) {
@@ -667,6 +671,13 @@ function copyLogs() {
     lines.push("");
     lines.push("【曜日別まとめ】");
     lines.push("曜日別：" + wparts.join(" ・ "));
+  }
+  /* サマリー行（renderLogSummary と同じ内容） */
+  var sumText = logSummaryText(arr);
+  if (sumText !== "") {
+    lines.push("");
+    lines.push("【サマリー】");
+    lines.push(sumText);
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

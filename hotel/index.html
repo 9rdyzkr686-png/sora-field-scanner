@@ -605,10 +605,8 @@ function bfDateKeyOf(ent) {
   if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) { return null; }
   return { key: y * 10000 + mo * 100 + d, y: y, mo: mo, d: d };
 }
-function bfRenderSummary(list) {
-  var box = $("bfSummary");
-  box.innerHTML = "";
-  if (!list || list.length === 0) { return; }
+function bfSummaryText(list) {
+  if (!list || list.length === 0) { return ""; }
   var newest = null;
   var oldest = null;
   for (var i = 0; i < list.length; i++) {
@@ -625,7 +623,13 @@ function bfRenderSummary(list) {
     var oLabel = (withYear ? oldest.y + "年" : "") + oldest.mo + "月" + oldest.d + "日";
     text += " ・ 最新 " + nLabel + " ・ 最古 " + oLabel;
   }
-  box.appendChild(document.createTextNode(text));
+  return text;
+}
+function bfRenderSummary(list) {
+  var box = $("bfSummary");
+  box.innerHTML = "";
+  if (!list || list.length === 0) { return; }
+  box.appendChild(document.createTextNode(bfSummaryText(list)));
 }
 function bfCopyHistory() {
   var list = bfLoad();
@@ -656,6 +660,10 @@ function bfCopyHistory() {
   var wsegs = bfWeekdaySegs(list);
   if (wsegs.length > 0) {
     lines.push("曜日別：" + wsegs.join(" ・ "));
+  }
+  var stext = bfSummaryText(list);
+  if (stext) {
+    lines.push(stext);
   }
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");

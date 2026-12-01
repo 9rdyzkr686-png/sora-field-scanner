@@ -740,6 +740,29 @@ el("evaCopyBtn").onclick = function() {
     lines.push("");
     lines.push("曜日別：" + wparts.join(" ・ "));
   }
+  var acounts = {};
+  var aorder = [];
+  var aname;
+  for (i = 0; i < evaEntries.length; i++) {
+    aname = String(evaEntries[i].a || "").replace(/^\s+|\s+$/g, "");
+    if (!aname) aname = "記録なし";
+    if (!acounts[aname]) { acounts[aname] = 0; aorder.push(aname); }
+    acounts[aname]++;
+  }
+  var aitems = [];
+  for (i = 0; i < aorder.length; i++) {
+    aitems.push({ name: aorder[i], count: acounts[aorder[i]], seq: i });
+  }
+  aitems.sort(function (x, y) {
+    if (y.count !== x.count) return y.count - x.count;
+    return x.seq - y.seq;
+  });
+  var aparts = [];
+  for (i = 0; i < aitems.length; i++) {
+    aparts.push(aitems[i].name + " " + aitems[i].count + "回");
+  }
+  lines.push("");
+  lines.push("活動別：" + aparts.join(" ・ "));
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";

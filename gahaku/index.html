@@ -636,14 +636,7 @@ function renderWeekday() {
   el.style.display = "block";
 }
 
-function renderSummary() {
-  var el = document.getElementById("galSummary");
-  if (!el) { return; }
-  if (galleryItems.length === 0) {
-    el.style.display = "none";
-    el.innerHTML = "";
-    return;
-  }
+function galSummaryText() {
   var hi = null;
   var lo = null;
   var i, dp, y, m, d, dt, key;
@@ -668,7 +661,18 @@ function renderSummary() {
     var loText = (withYear ? lo.y + "年" : "") + lo.m + "月" + lo.d + "日";
     text += " ・ 最新 " + hiText + " ・ 最古 " + loText;
   }
-  el.innerHTML = text;
+  return text;
+}
+
+function renderSummary() {
+  var el = document.getElementById("galSummary");
+  if (!el) { return; }
+  if (galleryItems.length === 0) {
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = galSummaryText();
   el.style.display = "block";
 }
 
@@ -804,6 +808,7 @@ galCopyBtn.onclick = function () {
   if (wsegs.length > 0) {
     lines.push("曜日別：" + wsegs.join(" ・ "));
   }
+  lines.push(galSummaryText());
   var text = lines.join("\n");
   var ta = document.createElement("textarea");
   ta.value = text;

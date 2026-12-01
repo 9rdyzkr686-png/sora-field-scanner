@@ -760,6 +760,31 @@ function buildLettersCopyText() {
     lines.push('');
     lines.push('曜日別（開封済み）：' + wParts.join(' ・ '));
   }
+  // サマリー行も開封済みの手紙だけを対象にする（未開封・未到着は件数にも含めない）。
+  var sNewest = null;
+  var sOldest = null;
+  for (var u = 0; u < opened.length; u++) {
+    var sp = String(opened[u].openDate).split('/');
+    if (sp.length < 3) { continue; }
+    var sy = parseInt(sp[0], 10);
+    var sm = parseInt(sp[1], 10);
+    var sd = parseInt(sp[2], 10);
+    if (isNaN(sy) || isNaN(sm) || isNaN(sd)) { continue; }
+    var sdt = new Date(sy, sm - 1, sd);
+    if (sdt.getFullYear() !== sy || sdt.getMonth() !== sm - 1 || sdt.getDate() !== sd) { continue; }
+    var skey = sy * 10000 + sm * 100 + sd;
+    if (!sNewest || skey > sNewest.key) { sNewest = { key: skey, y: sy, m: sm, d: sd }; }
+    if (!sOldest || skey < sOldest.key) { sOldest = { key: skey, y: sy, m: sm, d: sd }; }
+  }
+  var sLine = '手紙：全' + opened.length + '通（開封済み）';
+  if (sNewest && sOldest) {
+    var curYear = new Date().getFullYear();
+    var showYear = (sNewest.y !== sOldest.y) || (sNewest.y !== curYear);
+    sLine += ' ・ 最新 ' + (showYear ? sNewest.y + '年' : '') + sNewest.m + '月' + sNewest.d + '日';
+    sLine += ' ・ 最古 ' + (showYear ? sOldest.y + '年' : '') + sOldest.m + '月' + sOldest.d + '日';
+  }
+  lines.push('');
+  lines.push(sLine);
   return lines.join('\n');
 }
 function copyOpenedLetters() {

@@ -980,6 +980,34 @@ function copyPrices() {
     }
     lines.push("曜日別：" + wTexts.join(" ・ "));
   }
+  var uNewest = null;
+  var uOldest = null;
+  var ui, uParts, uY, uMo, uD, uDate, uKey;
+  for (ui = 0; ui < list.length; ui++) {
+    uParts = (list[ui].date || "").split("/");
+    if (uParts.length >= 3) {
+      uY = parseInt(uParts[0], 10);
+      uMo = parseInt(uParts[1], 10);
+      uD = parseInt(uParts[2], 10);
+      if (!isNaN(uY) && !isNaN(uMo) && !isNaN(uD) && uY > 0 && uMo >= 1 && uMo <= 12 && uD >= 1 && uD <= 31) {
+        uDate = new Date(uY, uMo - 1, uD);
+        if (uDate.getFullYear() === uY && uDate.getMonth() === uMo - 1 && uDate.getDate() === uD) {
+          uKey = uY * 10000 + uMo * 100 + uD;
+          if (uNewest === null || uKey > uNewest.key) { uNewest = { key: uKey, y: uY, mo: uMo, d: uD }; }
+          if (uOldest === null || uKey < uOldest.key) { uOldest = { key: uKey, y: uY, mo: uMo, d: uD }; }
+        }
+      }
+    }
+  }
+  var uText = "価格メモ：全" + list.length + "件";
+  if (uNewest !== null && uOldest !== null) {
+    var uNowY = new Date().getFullYear();
+    var uShowYear = (uNewest.y !== uOldest.y) || (uNewest.y !== uNowY);
+    var uNewLabel = (uShowYear ? uNewest.y + "年" : "") + uNewest.mo + "月" + uNewest.d + "日";
+    var uOldLabel = (uShowYear ? uOldest.y + "年" : "") + uOldest.mo + "月" + uOldest.d + "日";
+    uText += " ・ 最新 " + uNewLabel + " ・ 最古 " + uOldLabel;
+  }
+  lines.push(uText);
   var ta = document.createElement("textarea");
   ta.value = lines.join("\n");
   ta.style.position = "absolute";
