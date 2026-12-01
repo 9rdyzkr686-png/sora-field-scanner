@@ -143,6 +143,7 @@ border-radius: 10px; border: 2px solid #b39b63; background: #f7efdc; color: #6b4
 <div class="favMonthly" id="favYearly"></div>
 <div class="favMonthly" id="favWeekday"></div>
 <div class="favMonthly" id="favSummary"></div>
+<div class="favMonthly" id="favDest"></div>
 <div id="favList"></div>
 <button class="copyBtn" id="favCopyBtn" onclick="copyFavs()">📋 保存したしおりを全部コピー</button>
 </div>
@@ -363,6 +364,30 @@ text += " ・ 最新 " + maxLabel + " ・ 最古 " + minLabel;
 }
 return text;
 }
+function favDestText(arr) {
+if (!arr.length) { return "";}
+var counts = {};
+var order = [];
+for (var i = 0; i < arr.length; i++) {
+var name = arr[i].dest? String(arr[i].dest): "";
+if (!name) { name = "行き先未入力";}
+if (!counts[name]) { counts[name] = 0; order.push(name);}
+counts[name]++;
+}
+var items = [];
+for (var j = 0; j < order.length; j++) {
+items.push({ name: order[j], count: counts[order[j]], idx: j});
+}
+items.sort(function (a, b) {
+if (b.count !== a.count) { return b.count - a.count;}
+return a.idx - b.idx;
+});
+var parts = [];
+for (var k = 0; k < items.length; k++) {
+parts.push(items[k].name + " " + items[k].count + "件");
+}
+return "行き先別：" + parts.join(" ・ ");
+}
 function renderFavs() {
 var arr = loadFavs();
 var sec = document.getElementById("favSec");
@@ -391,6 +416,7 @@ document.getElementById("favMonthly").textContent = favMonthlyText(arr);
 document.getElementById("favYearly").textContent = favYearlyText(arr);
 document.getElementById("favWeekday").textContent = favWeekdayText(arr);
 document.getElementById("favSummary").textContent = favSummaryText(arr);
+document.getElementById("favDest").textContent = favDestText(arr);
 }
 function viewFav(i) {
 var arr = loadFavs();

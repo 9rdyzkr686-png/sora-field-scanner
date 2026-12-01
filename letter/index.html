@@ -206,6 +206,7 @@
   <p class="monthlyline" id="readYearly" style="display:none"></p>
   <p class="monthlyline" id="readWeekday" style="display:none"></p>
   <p class="monthlyline" id="readSummary" style="display:none"></p>
+  <p class="monthlyline" id="readChars" style="display:none"></p>
 
   <button class="bigbtn" id="takeBtn" type="button">木から手紙を取る</button>
   <button class="bigbtn sub" id="aiBtn" type="button">新しい便りを待つ（AI）</button>
@@ -328,6 +329,31 @@ function renderReadRate() {
   renderReadYearly();
   renderReadWeekday();
   renderReadSummary();
+  renderReadChars();
+}
+
+function renderReadChars() {
+  var n = 0;
+  var total = 0;
+  var maxLen = -1;
+  var minLen = -1;
+  var i, len;
+  for (i = 0; i < LETTERS.length; i++) {
+    if (!readDates["b" + i]) { continue; }
+    len = (LETTERS[i].text || "").length;
+    n++;
+    total += len;
+    if (maxLen < 0 || len > maxLen) { maxLen = len; }
+    if (minLen < 0 || len < minLen) { minLen = len; }
+  }
+  var line = el("readChars");
+  if (n === 0) {
+    line.textContent = "";
+    line.style.display = "none";
+    return;
+  }
+  line.textContent = "文字数（読んだ手紙）：全" + n + "通 合計" + total + "文字 ・ 最長 " + maxLen + "文字 ・ 最短 " + minLen + "文字";
+  line.style.display = "block";
 }
 
 function renderReadSummary() {

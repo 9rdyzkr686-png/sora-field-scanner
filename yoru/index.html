@@ -161,6 +161,7 @@ margin-top: 10px;
 .goodWeekday { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
 .goodStreak { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
 .goodSummary { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
+.goodChars { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6;}
 .goodSearchInfo { color: #8fa5d8; font-size: 15px; margin: 8px 0; line-height: 1.6; min-height: 20px;}
 .foot { color: #5f74a8; font-size: 12px; margin-top: 24px; text-align: center;}
 </style>
@@ -221,6 +222,7 @@ margin-top: 10px;
 <div id="goodWeekday"></div>
 <div id="goodStreak"></div>
 <div id="goodSummary"></div>
+<div id="goodChars"></div>
 <button class="ghostBtn" id="btnGoodCopy">全文コピー</button>
 </div>
 
@@ -766,6 +768,44 @@ text += ' ・ 最新 ' + fmt(newest) + ' ・ 最古 ' + fmt(oldest);
 return goodEsc(text);
 }
 
+function goodCharsHtml(arr) {
+var seen = {};
+var totalDays = 0;
+var totalChars = 0;
+var longest = null;
+var shortest = null;
+for (var i = 0; i < arr.length; i++) {
+var d = String(arr[i].date);
+if (seen[d]) { continue;}
+seen[d] = true;
+totalDays++;
+var lines = arr[i].lines || [];
+var dayChars = 0;
+for (var j = 0; j < lines.length; j++) {
+dayChars += String(lines[j]).length;
+}
+totalChars += dayChars;
+if (dayChars <= 0) { continue;}
+var p = d.split('-');
+if (p.length !== 3) { continue;}
+var y = parseInt(p[0], 10);
+var m = parseInt(p[1], 10);
+var day = parseInt(p[2], 10);
+if (isNaN(y) || isNaN(m) || isNaN(day)) { continue;}
+var dt = new Date(y, m - 1, day);
+if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) { continue;}
+var label = m + '月' + day + '日';
+if (longest === null || dayChars >= longest.chars) { longest = { chars: dayChars, label: label };}
+if (shortest === null || dayChars <= shortest.chars) { shortest = { chars: dayChars, label: label };}
+}
+if (totalDays === 0) { return '';}
+var text = '文字数：全' + totalDays + '日 合計' + totalChars + '文字';
+if (longest !== null && shortest !== null) {
+text += ' ・ 最長 ' + longest.label + ' ' + longest.chars + '文字 ・ 最短 ' + shortest.label + ' ' + shortest.chars + '文字';
+}
+return goodEsc(text);
+}
+
 var goodQuery = '';
 
 function goodEntryMatches(e, q) {
@@ -788,6 +828,7 @@ el('goodYearly').innerHTML = '';
 el('goodWeekday').innerHTML = '';
 el('goodStreak').innerHTML = '';
 el('goodSummary').innerHTML = '';
+el('goodChars').innerHTML = '';
 info.textContent = '';
 return;
 }
@@ -796,6 +837,7 @@ el('goodYearly').innerHTML = goodYearlyHtml(arr);
 el('goodWeekday').innerHTML = goodWeekdayHtml(arr);
 el('goodStreak').innerHTML = goodStreakHtml(arr);
 el('goodSummary').innerHTML = goodSummaryHtml(arr);
+el('goodChars').innerHTML = goodCharsHtml(arr);
 var qRaw = goodQuery.replace(/^\s+|\s+$/g, '');
 var q = qRaw.toLowerCase();
 var disp = [];

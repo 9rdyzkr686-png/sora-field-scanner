@@ -130,6 +130,10 @@
   <div id="feltWeekday" class="feltMonthly" style="display:none;"></div>
   <div id="feltLevelSum" class="feltMonthly" style="display:none;"></div>
   <div id="feltSummary" class="feltMonthly" style="display:none;"></div>
+  <div style="margin-top:12px;">
+    <button id="feltCopyBtn" type="button">体感メモを全文コピー</button><span class="saved" id="feltCopyMsg"></span>
+  </div>
+  <textarea id="feltCopyArea" readonly style="position:absolute;left:-9999px;top:0;width:1px;height:1px;"></textarea>
   <div class="note">体感メモは個人の記録です。実際の地震情報は上の公式データで確認してください。</div>
 </div>
 
@@ -503,6 +507,37 @@ function renderFelt() {
   list.innerHTML = html;
 }
 
+/* (784) 体感メモの全文コピー：検索で絞り込んでも常に保存されている全件をコピーする。
+   コピー文は見出し＋「日時 ・ レベル」を新しい順に並べたプレーンテキスト。 */
+function buildFeltCopyText(a) {
+  var lines = ["JISHIN-6 体感メモ（全" + a.length + "件）"];
+  for (var i = 0; i < a.length; i++) {
+    var e = a[i] || {};
+    lines.push((e.t || "") + " ・ " + (e.lv || ""));
+  }
+  return lines.join("\n");
+}
+
+function copyFeltAll() {
+  var msg = document.getElementById("feltCopyMsg");
+  var a = loadFelt();
+  if (!a.length) {
+    if (msg) {
+      msg.innerHTML = "コピーできる体感メモがまだありません。";
+      setTimeout(function () { msg.innerHTML = ""; }, 3000);
+    }
+    return;
+  }
+  var area = document.getElementById("feltCopyArea");
+  if (!area || !msg) { return; }
+  area.value = buildFeltCopyText(a);
+  area.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  msg.innerHTML = ok ? "コピーしました" : "コピーできませんでした";
+  setTimeout(function () { msg.innerHTML = ""; }, 3000);
+}
+
 function clearFeltSearch() {
   var input = document.getElementById("feltSearchInput");
   if (input) { input.value = ""; }
@@ -526,6 +561,7 @@ document.getElementById("saveBtn").addEventListener("click", saveMemo, false);
 document.getElementById("feltBtn").addEventListener("click", addFelt, false);
 document.getElementById("feltSearchInput").addEventListener("input", renderFelt, false);
 document.getElementById("feltSearchClear").addEventListener("click", clearFeltSearch, false);
+document.getElementById("feltCopyBtn").addEventListener("click", copyFeltAll, false);
 
 loadMemo();
 renderFelt();

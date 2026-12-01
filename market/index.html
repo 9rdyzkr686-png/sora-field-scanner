@@ -678,6 +678,10 @@ function renderPrices() {
     if (dc !== 0) { return dc; }
     return a - b;
   });
+  var kindsRow = document.createElement("div");
+  kindsRow.className = "bestLine";
+  kindsRow.textContent = "店：全" + sOrder.length + "店";
+  shopBox.appendChild(kindsRow);
   for (si = 0; si < sIdx.length; si++) {
     var sn = sOrder[sIdx[si]];
     var sg = sMap[sn];

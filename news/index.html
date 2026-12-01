@@ -72,6 +72,7 @@ ul.headlines a { display: block; padding: 12px 2px; min-height: 48px; }
   <div class="status" id="favYearly" style="display:none"></div>
   <div class="status" id="favWeekday" style="display:none"></div>
   <div class="status" id="favSummary" style="display:none"></div>
+  <div class="status" id="favSectionSum" style="display:none"></div>
   <div class="fav-search">
     <input type="text" id="favSearchInput" placeholder="保存した見出しを検索">
     <button id="favSearchClearBtn" type="button">消去</button>
@@ -445,6 +446,38 @@ function renderFavSummary(a) {
   el.style.display = "";
 }
 
+function renderFavSectionSum(a) {
+  var el = document.getElementById("favSectionSum");
+  if (!el) return;
+  if (!a || a.length === 0) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
+  }
+  var counts = {};
+  var order = [];
+  for (var i = 0; i < a.length; i++) {
+    var s = a[i] && a[i].section ? String(a[i].section) : "";
+    if (s === "") s = "不明";
+    if (!counts[s]) { counts[s] = 0; order.push(s); }
+    counts[s]++;
+  }
+  var items = [];
+  for (var j = 0; j < order.length; j++) {
+    items.push({ name: order[j], count: counts[order[j]], idx: j });
+  }
+  items.sort(function (x, y) {
+    if (y.count !== x.count) return y.count - x.count;
+    return x.idx - y.idx;
+  });
+  var parts = [];
+  for (var k = 0; k < items.length; k++) {
+    parts.push(items[k].name + " " + items[k].count + "件");
+  }
+  el.textContent = "セクション別：" + parts.join(" ・ ");
+  el.style.display = "";
+}
+
 var favQuery = "";
 
 function favMatches(it) {
@@ -461,6 +494,7 @@ function renderFavs() {
   renderFavYearly(a);
   renderFavWeekday(a);
   renderFavSummary(a);
+  renderFavSectionSum(a);
   var info = document.getElementById("favSearchInfo");
   if (a.length === 0) {
     if (info) { info.style.display = "none"; info.textContent = ""; }

@@ -76,6 +76,9 @@ footer { margin-top:18px; font-size:14px; color:#6b7a5e; text-align:center; line
 <button type="button" id="spotSearchClear" onclick="clearSearch()" style="display:none">消去</button>
 </div>
 <div id="searchInfo"></div>
+<div>
+<button type="button" class="fchip" id="sortBtn" onclick="toggleSort()">並び：定義順</button>
+</div>
 <button type="button" id="copyWentBtn" onclick="copyWent()">📋 行った場所をコピー</button>
 <div id="copyMsg"></div>
 <button type="button" id="copyWantBtn" onclick="copyWant()">📋 行きたい場所をコピー</button>
@@ -131,6 +134,12 @@ function saveState() {
 
 var curFilter = "all";
 var searchQuery = "";
+var sortMode = "def";
+
+function toggleSort() {
+  sortMode = (sortMode === "def") ? "state" : "def";
+  render();
+}
 
 function onSearchInput() {
   var v = document.getElementById("spotSearch").value;
@@ -171,13 +180,27 @@ function render() {
     if (st === 2) { went++; }
     if (st === 1) { want++; }
   }
+  var order = [];
   for (i = 0; i < SPOTS.length; i++) {
-    s = SPOTS[i];
     st = stateOf(i);
     if (curFilter === "went" && st !== 2) { continue; }
     if (curFilter === "want" && st !== 1) { continue; }
     if (curFilter === "yet" && st !== 0) { continue; }
-    if (searchQuery && s.name.indexOf(searchQuery) < 0) { continue; }
+    if (searchQuery && SPOTS[i].name.indexOf(searchQuery) < 0) { continue; }
+    order.push(i);
+  }
+  if (sortMode === "state") {
+    order.sort(function (a, b) {
+      var ra = (stateOf(a) === 2) ? 0 : (stateOf(a) === 1) ? 1 : 2;
+      var rb = (stateOf(b) === 2) ? 0 : (stateOf(b) === 1) ? 1 : 2;
+      if (ra !== rb) { return ra - rb; }
+      return a - b;
+    });
+  }
+  for (var oi = 0; oi < order.length; oi++) {
+    i = order[oi];
+    s = SPOTS[i];
+    st = stateOf(i);
     shown++;
     html += '<div class="card' + (i === recoIdx ? ' reco' : '') + '">';
     html += '<div class="row"><h2>' + s.name + '<span class="recoBadge">今日のおすすめ</span></h2>';
@@ -214,6 +237,9 @@ function render() {
   for (i = 0; i < fids.length; i++) {
     document.getElementById("f-" + fids[i]).className = "fchip" + (curFilter === fids[i] ? " sel" : "");
   }
+  var sortBtn = document.getElementById("sortBtn");
+  sortBtn.textContent = (sortMode === "state") ? "並び：状態順" : "並び：定義順";
+  sortBtn.className = "fchip" + (sortMode === "state" ? " sel" : "");
   var r = SPOTS[recoIdx];
   document.getElementById("recoName").innerHTML = r.name;
   document.getElementById("recoDesc").innerHTML = r.desc;

@@ -282,6 +282,7 @@
   <div class="dreamMonthly" id="dreamMonthly"></div>
   <div class="dreamMonthly" id="dreamYearly"></div>
   <div class="dreamMonthly" id="dreamWeekday"></div>
+  <div class="dreamMonthly" id="dreamChars"></div>
   <button class="ghostbtn" id="dreamCopyBtn">夢日記を全文コピー</button>
 </div>
 
@@ -707,6 +708,44 @@ function renderDreamWeekday(arr) {
   box.appendChild(row);
 }
 
+function dreamCharDateLabel(s) {
+  var p = String(s || "").split("-");
+  if (p.length !== 3) { return String(s || ""); }
+  var mo = parseInt(p[1], 10);
+  var dy = parseInt(p[2], 10);
+  if (isNaN(mo) || isNaN(dy)) { return String(s || ""); }
+  return mo + "月" + dy + "日";
+}
+
+function renderDreamChars(arr) {
+  var box = document.getElementById("dreamChars");
+  if (!box) { return; }
+  box.innerHTML = "";
+  if (!arr || arr.length === 0) { return; }
+  var total = 0;
+  var maxLen = -1;
+  var maxDate = "";
+  var minLen = -1;
+  var minDate = "";
+  for (var i = 0; i < arr.length; i++) {
+    var len = (arr[i].text || "").length;
+    total = total + len;
+    if (len >= maxLen) { maxLen = len; maxDate = arr[i].date; }
+    if (len > 0 && (minLen === -1 || len <= minLen)) { minLen = len; minDate = arr[i].date; }
+  }
+  var text = "文字数：全" + arr.length + "件 合計" + total + "文字";
+  if (maxLen >= 0) {
+    text = text + " ・ 最長 " + dreamCharDateLabel(maxDate) + " " + maxLen + "文字";
+  }
+  if (minLen >= 0) {
+    text = text + " ・ 最短 " + dreamCharDateLabel(minDate) + " " + minLen + "文字";
+  }
+  var row = document.createElement("div");
+  row.className = "dreamMonthlyRow";
+  row.appendChild(document.createTextNode(text));
+  box.appendChild(row);
+}
+
 var dreamSearchQuery = "";
 
 function dreamMatches(entry, q) {
@@ -721,6 +760,7 @@ function renderDreams() {
   renderDreamMonthly(arr);
   renderDreamYearly(arr);
   renderDreamWeekday(arr);
+  renderDreamChars(arr);
   var box = document.getElementById("dreamList");
   box.innerHTML = "";
   var info = document.getElementById("dreamSearchInfo");

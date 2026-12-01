@@ -695,8 +695,28 @@ function buildVisitsCopyText() {
   sorted.sort();
   sorted.reverse();
   var lines = ['KAMI-6 参拝記録（全' + visits.length + '日）'];
-  for (var i = 0; i < sorted.length; i++) {
+  var i;
+  for (i = 0; i < sorted.length; i++) {
     lines.push(visitDateLabel(sorted[i]));
+  }
+  var monthMap = {};
+  var monthKeys = [];
+  for (i = 0; i < visits.length; i++) {
+    var mk = String(visits[i]).substring(0, 7);
+    if (mk.length === 7 && mk.charAt(4) === '-') {
+      if (typeof monthMap[mk] === 'undefined') { monthMap[mk] = 0; monthKeys.push(mk); }
+      monthMap[mk]++;
+    }
+  }
+  if (monthKeys.length) {
+    monthKeys.sort();
+    monthKeys.reverse();
+    lines.push('月別まとめ');
+    for (i = 0; i < monthKeys.length; i++) {
+      var y = parseInt(monthKeys[i].substring(0, 4), 10);
+      var mo = parseInt(monthKeys[i].substring(5, 7), 10);
+      lines.push(y + '年' + mo + '月：' + monthMap[monthKeys[i]] + '日');
+    }
   }
   return lines.join('\n');
 }
