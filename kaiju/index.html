@@ -285,6 +285,7 @@
   .namedex-count { margin: 0 0 10px; color: #ffffff; font-weight: bold; }
   .namedex-monthly { margin: 0 0 10px; color: #ffe45e; font-size: 16px; }
   .namedex-yearly { margin: 0 0 10px; color: #ffe45e; font-size: 16px; }
+  .namedex-weekday { margin: 0 0 10px; color: #ffe45e; font-size: 16px; }
   .namedex-list { margin: 0; padding: 0; list-style: none; }
   .namedex-list li { padding: 10px 4px; border-bottom: 1px solid #4c431e; }
   .namedex-list li:last-child { border-bottom: 0; }
@@ -451,6 +452,7 @@
       <p class="namedex-count" id="namedexCount">登録0体</p>
       <p class="namedex-monthly" id="namedexMonthly"></p>
       <p class="namedex-yearly" id="namedexYearly"></p>
+      <p class="namedex-weekday" id="namedexWeekday"></p>
       <button type="button" class="namedex-copy-btn" id="namedexCopyBtn">📋 名づけ図鑑をコピー</button>
       <p class="namedex-copy-status" id="namedexCopyStatus" aria-live="polite"></p>
       <div class="namedex-search" id="namedexSearchWrap">
@@ -1011,6 +1013,33 @@
     return "年間：" + parts2.join(" ・ ") + "（通算" + list.length + "体）";
   }
 
+  function namedexWeekdayText(list) {
+    var counts = [0, 0, 0, 0, 0, 0, 0];
+    var names = ["日", "月", "火", "水", "木", "金", "土"];
+    var valid = 0;
+    var i, parts, y, m, d, dt;
+    for (i = 0; i < list.length; i++) {
+      var ds = list[i].date ? String(list[i].date) : "";
+      parts = ds.split("/");
+      if (parts.length < 3) { continue; }
+      y = parseInt(parts[0], 10);
+      m = parseInt(parts[1], 10);
+      d = parseInt(parts[2], 10);
+      if (isNaN(y) || isNaN(m) || isNaN(d)) { continue; }
+      if (m < 1 || m > 12 || d < 1 || d > 31) { continue; }
+      dt = new Date(y, m - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) { continue; }
+      counts[dt.getDay()]++;
+      valid++;
+    }
+    if (!valid) { return ""; }
+    var parts2 = [];
+    for (i = 0; i < 7; i++) {
+      parts2.push(names[i] + " " + counts[i] + "体");
+    }
+    return "曜日別：" + parts2.join(" ・ ");
+  }
+
   function renderNameDex() {
     var list = loadNameDex();
     var ul = document.getElementById("namedexList");
@@ -1024,6 +1053,11 @@
     if (yearlyEl) {
       yearlyEl.textContent = namedexYearlyText(list);
       yearlyEl.style.display = list.length ? "" : "none";
+    }
+    var weekdayEl = document.getElementById("namedexWeekday");
+    if (weekdayEl) {
+      weekdayEl.textContent = namedexWeekdayText(list);
+      weekdayEl.style.display = list.length ? "" : "none";
     }
     var searchWrap = document.getElementById("namedexSearchWrap");
     if (searchWrap) { searchWrap.style.display = list.length ? "" : "none"; }

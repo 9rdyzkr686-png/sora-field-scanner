@@ -411,6 +411,7 @@ body.noren-kinari .portallink { color: #ecd9a8;}
 <table id="visitCal"></table>
 <p id="visitMonthly"></p>
 <p id="visitYearly" style="display:none"></p>
+<p id="visitWeekday" style="display:none"></p>
 <p id="visitMaster"></p>
 </div>
 
@@ -1265,6 +1266,40 @@ yel.innerHTML = "年間：" + yhtml + "（通算" + ytotal + "日）";
 } else {
 yel.style.display = "none";
 yel.innerHTML = "";
+}
+var wcounts = [0, 0, 0, 0, 0, 0, 0];
+var wtotal = 0;
+for (var wj = 0; wj < dates.length; wj++) {
+var wds = dates[wj];
+if (typeof wds === "string") {
+var wparts = wds.split("-");
+if (wparts.length === 3) {
+var wyy = parseInt(wparts[0], 10);
+var wmm = parseInt(wparts[1], 10);
+var wdd = parseInt(wparts[2], 10);
+if (!isNaN(wyy) && !isNaN(wmm) && !isNaN(wdd)) {
+var wdt = new Date(wyy, wmm - 1, wdd);
+if (wdt.getFullYear() === wyy && wdt.getMonth() === wmm - 1 && wdt.getDate() === wdd) {
+wcounts[wdt.getDay()] = wcounts[wdt.getDay()] + 1;
+wtotal = wtotal + 1;
+}
+}
+}
+}
+}
+var wel = el("visitWeekday");
+if (wtotal > 0) {
+var wnames = ["日", "月", "火", "水", "木", "金", "土"];
+var whtml = "";
+for (var wq = 0; wq < 7; wq++) {
+if (wq > 0) { whtml += " ・ ";}
+whtml += wnames[wq] + " " + wcounts[wq] + "日";
+}
+wel.style.display = "";
+wel.innerHTML = "曜日別：" + whtml;
+} else {
+wel.style.display = "none";
+wel.innerHTML = "";
 }
 el("visitMaster").innerHTML = "大将：「" + visitMasterLine(total) + "」";
 }

@@ -115,6 +115,7 @@ footer { text-align:center; color:#9a86b8; font-size:13px; margin-top:26px;}
 <div id="historyMonthSummary"></div>
 <div id="historyYearSummary"></div>
 <div id="historyWeekdaySummary"></div>
+<div id="historyRankSummary"></div>
 <div class="hsearchrow"><input type="text" id="historySearchInput" placeholder="履歴を検索（ランク・コメント）" oninput="onHistorySearch()"><button class="hsearchclear" id="historySearchClearBtn" onclick="clearHistorySearch()">消去</button></div>
 <div id="historySearchCount"></div>
 <div id="historyList"></div>
@@ -566,6 +567,42 @@ out.push(names[j] + ' ' + counts[j] + '件');
 el.innerHTML = '<div class="hmonth">曜日別：' + out.join(' ・ ') + '</div>';
 }
 
+function renderFortuneRankSummary(log) {
+var el = document.getElementById('historyRankSummary');
+if (!el) { return;}
+if (!log.length) { el.innerHTML = ''; return;}
+var counts = {};
+var order = [];
+var total = 0;
+for (var i = 0; i < log.length; i++) {
+if (!log[i]) { continue;}
+var summary = (typeof log[i].summary === 'string') ? log[i].summary : '';
+var bar = summary.indexOf('｜');
+var rank = (bar >= 0) ? summary.substring(0, bar) : summary;
+rank = rank.replace(/^\s+|\s+$/g, '');
+if (!rank) { rank = '不明';}
+if (!counts[rank]) { counts[rank] = 0; order.push(rank);}
+counts[rank]++;
+total++;
+}
+if (!total) { el.innerHTML = ''; return;}
+var shown = {};
+var parts = [];
+for (var k = 0; k < OMIKUJI.length; k++) {
+var r = OMIKUJI[k].rank;
+if (counts[r]) {
+parts.push(escapeHtml(r) + counts[r] + '回');
+shown[r] = 1;
+}
+}
+for (var j = 0; j < order.length; j++) {
+if (!shown[order[j]]) {
+parts.push(escapeHtml(order[j]) + counts[order[j]] + '回');
+}
+}
+el.innerHTML = '<div class="hmonth">ランク別：' + parts.join(' ・ ') + '（全' + total + '回）</div>';
+}
+
 var historySearchQuery = '';
 
 function onHistorySearch() {
@@ -591,6 +628,7 @@ var log = loadFortuneLog();
 renderFortuneMonthSummary(log);
 renderFortuneYearSummary(log);
 renderFortuneWeekdaySummary(log);
+renderFortuneRankSummary(log);
 if (!log.length) {
 el.innerHTML = '<div class="hempty">まだ履歴がありません。おみくじを引くと、ここに残ります。</div>';
 if (btn) { btn.style.display = 'none';}

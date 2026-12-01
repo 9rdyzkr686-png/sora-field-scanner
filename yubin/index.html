@@ -325,6 +325,17 @@
     min-height: 22px;
     margin-bottom: 8px;
   }
+  #copyMsg {
+    font-size: 15px;
+    color: #2e5f8a;
+    line-height: 1.6;
+    min-height: 22px;
+    margin-bottom: 8px;
+  }
+  #copyArea {
+    min-height: 110px;
+    margin-bottom: 10px;
+  }
   .notes {
     margin-top: 22px;
     background: #fdf3e3;
@@ -392,6 +403,12 @@
   <div id="letterSearchInfo"></div>
 
   <div id="listWrap"></div>
+
+  <div style="overflow:hidden;">
+    <div class="btn" id="copyLettersBtn">手紙をコピー（開封済みのみ）</div>
+  </div>
+  <div id="copyMsg"></div>
+  <textarea id="copyArea" readonly style="display:none;"></textarea>
 
   <h2>🗓 届く予定</h2>
   <div id="scheduleWrap"></div>
@@ -655,6 +672,46 @@ function letterMatches(l, q) {
   if (arrived && String(l.body).toLowerCase().indexOf(s) >= 0) { return true; }
   return false;
 }
+function isOpenedLetter(l) {
+  if (typeof l.opened === 'boolean') { return l.opened; }
+  // opened の記録がない旧データ：isUnopened と同じ流儀で、過去に届いた分は開封済み扱いにする
+  return daysUntil(l.openDate) < 0;
+}
+function buildLettersCopyText() {
+  var opened = [];
+  for (var i = 0; i < letters.length; i++) {
+    if (isOpenedLetter(letters[i])) { opened.push(letters[i]); }
+  }
+  if (!opened.length) { return ''; }
+  var lines = ['YUBIN-6 手紙（開封済み' + opened.length + '通）'];
+  for (var j = 0; j < opened.length; j++) {
+    var l = opened[j];
+    lines.push('');
+    lines.push(l.to + ' へ ・ 届く日：' + l.openDate);
+    lines.push(l.body);
+  }
+  return lines.join('\n');
+}
+function copyOpenedLetters() {
+  var msg = document.getElementById('copyMsg');
+  var text = buildLettersCopyText();
+  if (!text) {
+    msg.innerHTML = '開封済みの手紙がまだありません。届いた手紙を開封すると、ここからコピーできます。';
+    return;
+  }
+  var area = document.getElementById('copyArea');
+  area.style.display = 'block';
+  area.value = text;
+  area.focus();
+  area.setSelectionRange(0, text.length);
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  if (ok) {
+    msg.innerHTML = '開封済みの手紙をコピーしました。';
+  } else {
+    msg.innerHTML = '下の枠の文章が全選択されています。そのまま長押しして「コピー」してください。';
+  }
+}
 function renderList() {
   var wrap = document.getElementById('listWrap');
   var info = document.getElementById('letterSearchInfo');
@@ -889,6 +946,7 @@ function init() {
     searchQuery = '';
     renderList();
   };
+  document.getElementById('copyLettersBtn').onclick = copyOpenedLetters;
   loadDraft();
 }
 init();

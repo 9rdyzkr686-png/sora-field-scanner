@@ -515,6 +515,7 @@
     <div class="stamp-monthly" id="stampMonthly"></div>
     <div class="stamp-monthly" id="stampYearly"></div>
     <div class="stamp-monthly" id="stampWeekday"></div>
+    <div class="stamp-monthly" id="stampStreak"></div>
   </div>
   <div class="cal-head" id="stampInfo">通算 0 日</div>
   <div id="stampGrid"></div>
@@ -1101,6 +1102,61 @@ function renderStamps() {
     }
     wdEl.textContent = wdText;
     wdEl.style.display = "";
+  }
+  /* (669) スタンプのストリーク表示：日付文字列を分解して Date を構築し、その差分で連続日数と最長記録を数える（重複日は1日） */
+  var daySet = {};
+  var dayList = [];
+  var ki, kparts, ky, km, kday, kdate, kms;
+  for (ki = 0; ki < stamps.length; ki++) {
+    kparts = String(stamps[ki]).split("-");
+    if (kparts.length !== 3) { continue; }
+    ky = parseInt(kparts[0], 10);
+    km = parseInt(kparts[1], 10);
+    kday = parseInt(kparts[2], 10);
+    if (isNaN(ky) || isNaN(km) || isNaN(kday)) { continue; }
+    kdate = new Date(ky, km - 1, kday);
+    if (kdate.getFullYear() !== ky || kdate.getMonth() !== km - 1 || kdate.getDate() !== kday) { continue; }
+    kms = kdate.getTime();
+    if (!daySet[kms]) { daySet[kms] = true; dayList.push(kms); }
+  }
+  dayList.sort(function (a, b) { return a - b; });
+  var bestStreak = 0;
+  var runLen = 0;
+  var prevMs = null;
+  var li;
+  for (li = 0; li < dayList.length; li++) {
+    if (prevMs !== null && Math.round((dayList[li] - prevMs) / 86400000) === 1) {
+      runLen++;
+    } else {
+      runLen = 1;
+    }
+    if (runLen > bestStreak) { bestStreak = runLen; }
+    prevMs = dayList[li];
+  }
+  var todayMs = new Date(year, month, now.getDate()).getTime();
+  var anchorMs = null;
+  var anchorIsToday = false;
+  if (daySet[todayMs]) { anchorMs = todayMs; anchorIsToday = true; }
+  else if (daySet[todayMs - 86400000]) { anchorMs = todayMs - 86400000; }
+  var curStreak = 0;
+  if (anchorMs !== null) {
+    curStreak = 1;
+    var backMs = anchorMs - 86400000;
+    while (daySet[backMs]) { curStreak++; backMs -= 86400000; }
+  }
+  var streakEl = document.getElementById("stampStreak");
+  if (dayList.length === 0) {
+    streakEl.textContent = "";
+    streakEl.style.display = "none";
+  } else if (anchorIsToday) {
+    streakEl.textContent = "連続スタンプ：" + curStreak + "日（最長 " + bestStreak + "日）";
+    streakEl.style.display = "";
+  } else if (anchorMs !== null) {
+    streakEl.textContent = "連続スタンプ：昨日まで" + curStreak + "日連続（最長 " + bestStreak + "日）";
+    streakEl.style.display = "";
+  } else {
+    streakEl.textContent = "連続スタンプ：0日（最長 " + bestStreak + "日）";
+    streakEl.style.display = "";
   }
   var barEl = document.getElementById("stampBar");
   barEl.style.width = pct + "%";

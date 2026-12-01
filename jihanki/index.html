@@ -550,11 +550,8 @@ function recordHistory(name) {
   storeHistory(a);
   renderHistory();
 }
-/* (368) 月別集計：履歴の日付（YYYY/MM/DD HH:MM）から月ごとに再計算する純表示処理 */
-function renderMonthlySummary(a) {
-  var box = el('histMonthly');
-  if (!box) { return; }
-  box.innerHTML = '';
+/* (368) 月別集計の共通計算：画面表示とコピー文で同じ数字になるよう集計だけを切り出した処理 */
+function monthlySummaryData(a) {
   var months = {}, order = [], i, key, e;
   for (i = 0; i < a.length; i++) {
     if (!a[i].date || a[i].date.length < 7) { continue; }
@@ -565,9 +562,18 @@ function renderMonthlySummary(a) {
     e.counts[a[i].name] = (e.counts[a[i].name] || 0) + 1;
     if (e.counts[a[i].name] > e.bestCount) { e.bestCount = e.counts[a[i].name]; e.bestName = a[i].name; }
   }
-  if (order.length === 0) { return; }
   order.sort();
   order.reverse();
+  return { months: months, order: order };
+}
+/* (368) 月別集計：履歴の日付（YYYY/MM/DD HH:MM）から月ごとに再計算する純表示処理 */
+function renderMonthlySummary(a) {
+  var box = el('histMonthly');
+  if (!box) { return; }
+  box.innerHTML = '';
+  var data = monthlySummaryData(a);
+  var months = data.months, order = data.order, i, key, e;
+  if (order.length === 0) { return; }
   var title = document.createElement('div');
   title.className = 'hist-month-title';
   title.appendChild(document.createTextNode('📅 月別まとめ（直近3か月）'));
@@ -581,21 +587,26 @@ function renderMonthlySummary(a) {
     box.appendChild(row);
   }
 }
-/* (456) 商品別集計：履歴全体から商品名ごとに購入回数を数え、多い順（同数は初出順）に表示する純表示処理 */
-function renderProductSummary(a) {
-  var box = el('histProducts');
-  if (!box) { return; }
-  box.innerHTML = '';
+/* (456) 商品別集計の共通計算：画面表示とコピー文で同じ数字になるよう集計だけを切り出した処理 */
+function productSummaryItems(a) {
   var counts = {}, order = [], i;
   for (i = 0; i < a.length; i++) {
     if (!a[i].name) { continue; }
     if (!counts[a[i].name]) { counts[a[i].name] = 0; order.push(a[i].name); }
     counts[a[i].name]++;
   }
-  if (order.length === 0) { return; }
   var items = [];
   for (i = 0; i < order.length; i++) { items.push({ name: order[i], count: counts[order[i]], idx: i }); }
   items.sort(function (x, y) { if (y.count !== x.count) { return y.count - x.count; } return x.idx - y.idx; });
+  return items;
+}
+/* (456) 商品別集計：履歴全体から商品名ごとに購入回数を数え、多い順（同数は初出順）に表示する純表示処理 */
+function renderProductSummary(a) {
+  var box = el('histProducts');
+  if (!box) { return; }
+  box.innerHTML = '';
+  var items = productSummaryItems(a), i;
+  if (items.length === 0) { return; }
   var title = document.createElement('div');
   title.className = 'hist-month-title';
   title.appendChild(document.createTextNode('🏆 商品別まとめ'));
@@ -747,6 +758,23 @@ function copyHistory() {
   lines.push('【JIHANKI-6 購入履歴】全' + a.length + '件');
   for (var i = 0; i < a.length; i++) {
     lines.push(a[i].date + ' ' + a[i].name);
+  }
+  /* (672) コピー末尾に集計を追加：画面表示と同じ共通計算（全件ベース）を使う */
+  var pItems = productSummaryItems(a);
+  if (pItems.length > 0) {
+    var pParts = [];
+    for (i = 0; i < pItems.length; i++) { pParts.push(pItems[i].name + ' ' + pItems[i].count + '回'); }
+    lines.push('商品別：' + pParts.join(' ・ '));
+  }
+  var mData = monthlySummaryData(a);
+  if (mData.order.length > 0) {
+    var mParts = [];
+    var showM = Math.min(3, mData.order.length);
+    for (i = 0; i < showM; i++) {
+      var mk = mData.order[i];
+      mParts.push(mk.substring(0, 4) + '年' + parseInt(mk.substring(5, 7), 10) + '月 ' + mData.months[mk].count + '件');
+    }
+    lines.push('月別：' + mParts.join(' ・ '));
   }
   var ta = document.createElement('textarea');
   ta.value = lines.join('\n');

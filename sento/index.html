@@ -271,6 +271,7 @@
     <div class="status" id="thanksMonth"></div>
     <div class="status" id="thanksMonthly"></div>
     <div class="status" id="thanksYearly"></div>
+    <div class="status" id="thanksWeekday"></div>
   </div>
 
   <!-- 今日の湯 -->
@@ -1237,7 +1238,7 @@ function renderThanksYearly() {
     }
   }
   var box = el("thanksYearly");
-  if (!keys.length) { box.textContent = ""; return; }
+  if (!keys.length) { box.textContent = ""; renderThanksWeekday(); return; }
   keys.sort();
   keys.reverse();
   var parts = [];
@@ -1245,6 +1246,39 @@ function renderThanksYearly() {
     parts.push(keys[j] + "年 " + counts[keys[j]] + "回");
   }
   box.textContent = "年間まとめ：" + parts.join(" ・ ") + "（年間は日付つきの記録分だけです。通算は上の回数を見てね）";
+  renderThanksWeekday();
+}
+function thanksWeekdayOf(dateStr) {
+  if (!dateStr) return -1;
+  var p = String(dateStr).split("-");
+  if (p.length !== 3) return -1;
+  var y = parseInt(p[0], 10);
+  var m = parseInt(p[1], 10);
+  var d = parseInt(p[2], 10);
+  if (isNaN(y) || isNaN(m) || isNaN(d)) return -1;
+  var dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return -1;
+  return dt.getDay();
+}
+function renderThanksWeekday() {
+  var box = el("thanksWeekday");
+  var a = loadThanksLog();
+  if (!a.length) { box.textContent = ""; return; }
+  var counts = [0, 0, 0, 0, 0, 0, 0];
+  var valid = 0;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] && a[i].date) {
+      var w = thanksWeekdayOf(a[i].date);
+      if (w >= 0) { counts[w]++; valid++; }
+    }
+  }
+  if (!valid) { box.textContent = ""; return; }
+  var names = ["日", "月", "火", "水", "木", "金", "土"];
+  var parts = [];
+  for (var j = 0; j < 7; j++) {
+    parts.push(names[j] + " " + counts[j] + "回");
+  }
+  box.textContent = "曜日別：" + parts.join(" ・ ");
 }
 el("thanksBtn").onclick = function () {
   thanksTotal++;

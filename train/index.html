@@ -212,6 +212,7 @@
 <p class="storyMonthly" id="storyMonthly"></p>
 <p class="storyMonthly" id="storyYearly"></p>
 <p class="storyMonthly" id="storyWeekday"></p>
+<p class="storyMonthly" id="storyChars"></p>
 <div id="storyList"></div>
 <p class="storyEmpty" id="storyEmpty">まだ保存した物語はありません。「乗車する」で物語を作ってから保存できます。</p>
 
@@ -734,6 +735,28 @@ function renderStoryWeekday(list) {
   box.style.display = "block";
   box.textContent = "曜日別：" + out.join(" ・ ");
 }
+function renderStoryChars(list) {
+  var box = el("storyChars");
+  if (!list.length) {
+    box.style.display = "none";
+    box.textContent = "";
+    return;
+  }
+  var total = 0;
+  var longest = null;
+  var shortest = null;
+  var i, len;
+  for (i = 0; i < list.length; i++) {
+    len = (list[i].text || "").length;
+    total += len;
+    if (longest === null || len > (longest.text || "").length) { longest = list[i]; }
+    if (shortest === null || len < (shortest.text || "").length) { shortest = list[i]; }
+  }
+  box.style.display = "block";
+  box.textContent = "文字数：全" + list.length + "編 合計" + total + "文字" +
+    " ・ 最長「" + (longest.title || "無題") + "」" + (longest.text || "").length + "文字" +
+    " ・ 最短「" + (shortest.title || "無題") + "」" + (shortest.text || "").length + "文字";
+}
 function renderStories() {
   var list = loadStories();
   var box = el("storyList");
@@ -741,6 +764,7 @@ function renderStories() {
   renderStoryMonthly(list);
   renderStoryYearly(list);
   renderStoryWeekday(list);
+  renderStoryChars(list);
   el("storyEmpty").style.display = list.length ? "none" : "block";
   el("storySearchWrap").style.display = list.length ? "block" : "none";
   var q = storyQuery.replace(/^\s+|\s+$/g, "").toLowerCase();

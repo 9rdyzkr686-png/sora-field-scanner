@@ -94,6 +94,7 @@ input[type="number"] { width: 100%; min-height: 48px; font-size: 17px; padding: 
 .livemonthly { font-size: 15px; color: #c2517d; margin: 2px 0 6px; line-height: 1.7; }
 .liveyearly { font-size: 15px; color: #c2517d; margin: 2px 0 6px; line-height: 1.7; }
 .liveweekday { font-size: 15px; color: #c2517d; margin: 2px 0 6px; line-height: 1.7; }
+.livevenue { font-size: 15px; color: #c2517d; margin: 2px 0 6px; line-height: 1.7; }
 .foot { text-align: center; font-size: 12px; color: #c08aa2; margin-top: 18px; }
 </style>
 </head>
@@ -167,6 +168,7 @@ input[type="number"] { width: 100%; min-height: 48px; font-size: 17px; padding: 
   <div class="livemonthly" id="liveMonthly"></div>
   <div class="liveyearly" id="liveYearly"></div>
   <div class="liveweekday" id="liveWeekday"></div>
+  <div class="livevenue" id="liveVenueSum"></div>
   <button class="subbtn" id="liveYearCopy" type="button">今年のまとめをコピー</button>
   <div class="status" id="liveCopyStatus"></div>
   <div id="liveList"></div>
@@ -851,6 +853,39 @@ function renderLives() {
       } else {
         wdEl.innerHTML = "";
         wdEl.style.display = "none";
+      }
+    }
+  }
+  var vnEl = document.getElementById("liveVenueSum");
+  if (vnEl) {
+    if (!lives.length) {
+      vnEl.innerHTML = "";
+      vnEl.style.display = "none";
+    } else {
+      var vcounts = {};
+      var vnames = [];
+      for (i = 0; i < lives.length; i++) {
+        var vname = String(lives[i].v || "");
+        if (vname === "") vname = "会場未入力";
+        if (!vcounts[vname]) { vcounts[vname] = 0; vnames.push(vname); }
+        vcounts[vname]++;
+      }
+      var vpairs = [];
+      for (i = 0; i < vnames.length; i++) {
+        vpairs.push([vnames[i], vcounts[vnames[i]]]);
+      }
+      vpairs.sort(function (a, b) { return b[1] - a[1]; });
+      var vhtml = "";
+      for (i = 0; i < vpairs.length; i++) {
+        if (vhtml) vhtml += " ・ ";
+        vhtml += esc(vpairs[i][0]) + " " + vpairs[i][1] + "回";
+      }
+      if (vhtml) {
+        vnEl.innerHTML = "会場別：" + vhtml;
+        vnEl.style.display = "block";
+      } else {
+        vnEl.innerHTML = "";
+        vnEl.style.display = "none";
       }
     }
   }
