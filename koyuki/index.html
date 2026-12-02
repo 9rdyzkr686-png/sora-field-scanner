@@ -436,6 +436,11 @@ function load() {
 function advanceDays(n, silent) {
   for (var d = 0; d < n; d++) {
     W.day++;
+    /* 罠の見回り：かかっていれば村の食料に */
+    if (W.trap && W.day > W.trap.day) {
+      if (Math.random() < 0.55) { W.food = (W.food || 0) + 4; addLog("🪤 森の罠に獲物がかかっていた！（食料+4）"); W.trap = null; }
+      else if (W.day - W.trap.day >= 3) { W.trap = null; addLog("🪤 森の罠は空っぽだった…"); }
+    }
     /* 家の傷み：日々少しずつ。雨の日は進みやすい */
     if (W.houseWear) for (var hwi3 = 0; hwi3 < 5; hwi3++) {
       var before = W.houseWear[hwi3];
@@ -952,9 +957,17 @@ function chooseTarget(p) {
       if (wcand) { p.tx = wcand.x - 0.03; p.ty = wcand.y + 0.02; p.state = "chop"; p.chopTree = wcand; p.act = "木を切る（村の木材が少ない）"; p.think = "木材が足りない。切ってこよう"; p.timer = 16; return; }
     }
   }
+  /* 森の罠：狩人が仕掛ける */
+  if ((p.area || 0) === 1 && p.job === "狩人" && !W.trap && ageYears(p) >= 4 && Math.random() < 0.20) {
+    W.trap = { x: rnd(0.2, 0.8), y: rnd(0.55, 0.8), day: W.day };
+    addLog("🪤 " + p.name + " が森に罠を仕掛けた");
+    p.state = "work"; p.act = "罠を仕掛ける"; p.tx = W.trap.x; p.ty = W.trap.y + 0.02; p.timer = 6; return;
+  }
   /* 流星群の夜：星に吠える */
   if (W.meteorNight && h >= 19 && Math.random() < 0.13 && ageYears(p) >= 2) {
-    p.state = "howl"; p.act = "流星に吠える"; p.think = "星が流れた！"; p.tx = p.x; p.ty = p.y; p.timer = 5; return;
+    p.state = "howl"; p.act = "流星に吠える"; p.think = "星が流れた！"; p.tx = p.x; p.ty = p.y; p.timer = 5;
+    if (Math.random() < 0.4) showBubble(p, pick(["🌠 お願い…！", "星に願いを…", "叶いますように"]));
+    return;
   }
   /* 夕方の焚き火：日が落ちると、みんな自然と火のまわりに集まる */
   if (h >= 17.5 && h < 20.5 && Math.random() < 0.30 && ageYears(p) >= 2) {
@@ -963,6 +976,22 @@ function chooseTarget(p) {
     var ot2 = W.people.filter(function (q) { return q !== p && !q.inside && (q.area || 0) === 0; });
     if (ot2.length) p.chatWith = pick(ot2);
     return;
+  }
+  /* 子犬の学校：朝、鐘楼のそばで長老が子犬たちに教える（中世から） */
+  if ((W.era || 0) >= 2 && h >= 7.5 && h < 10.5) {
+    var pupAge = ageYears(p);
+    if (pupAge >= 2 && pupAge < 7 && Math.random() < 0.42) {
+      p.tx = 0.47 + (hash(p.id) % 5) * 0.018; p.ty = 0.415 + (hash(p.id * 3) % 3) * 0.014;
+      p.state = "play"; p.act = "学校でお勉強"; p.think = "今日はなにを教えてもらえるかな"; p.timer = 8; return;
+    }
+    var hasPup = W.people.some(function (q) { var a2 = ageYears(q); return a2 >= 2 && a2 < 7; });
+    if (hasPup && pupAge >= 14 && Math.random() < 0.30) {
+      p.tx = 0.50; p.ty = 0.40;
+      p.state = "chat"; p.act = "子犬たちに教える"; p.think = "若いもんに残せるものを"; p.timer = 8;
+      var pup2 = pick(W.people.filter(function (q) { var a3 = ageYears(q); return a3 >= 2 && a3 < 7; }));
+      if (pup2) p.chatWith = pup2;
+      return;
+    }
   }
   /* 家の修理：傷んだ家を見つけたら、木材を使って直す */
   var hwi9 = -1, hwMax9 = 55;
@@ -1337,7 +1366,7 @@ function draw() {
     /* 鐘楼の旗：風にたなびく村の旗（肉球の紋） */
     ctx.strokeStyle = "#5d4630"; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(bx, by - 48); ctx.lineTo(bx, by - 60); ctx.stroke(); ctx.lineWidth = 1;
-    ctx.fillStyle = "#b03a2e";
+    ctx.fillStyle = season === "春" ? "#e77ca8" : season === "秋" ? "#d97b2f" : season === "冬" ? "#4a7fb5" : "#b03a2e";
     ctx.beginPath();
     ctx.moveTo(bx, by - 60);
     ctx.quadraticCurveTo(bx + 7, by - 61 + Math.sin(Date.now() / 300) * 1.4, bx + 13, by - 59 + Math.sin(Date.now() / 300 + 1) * 1.8);
@@ -1988,6 +2017,14 @@ function drawAreaScenery(area, night, season) {
     }
     ctx.fillStyle = "#c0392b";
     for (i = 0; i < 5; i++) { x = CW * (0.15 + i * 0.17); y = CH * 0.90; ctx.beginPath(); ctx.arc(x, y, 3.4, Math.PI, 0); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillRect(x - 0.8, y, 1.6, 3); ctx.fillStyle = "#c0392b"; }
+    /* 仕掛けた罠 */
+    if (W.trap) {
+      var trx = CW * W.trap.x, try2 = CH * W.trap.y;
+      ctx.strokeStyle = "#c9b18a"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(trx, try2, 7.4, 3.2, 0, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(trx, try2, 4.4, 1.9, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
+      ctx.fillStyle = "#e17055"; ctx.beginPath(); ctx.arc(trx, try2 - 0.6, 1.7, 0, 7); ctx.fill();
+    }
     /* 小川と橋 */
     ctx.strokeStyle = season === "冬" ? "#cfe6f7" : "#5ea9dd";
     ctx.lineWidth = 9 * (W.water || 1); ctx.beginPath(); ctx.moveTo(0, CH * 0.875); ctx.lineTo(CW, CH * 0.665); ctx.stroke();
@@ -2574,6 +2611,14 @@ function drawDog(p, night) {
     ctx.font = (10 * s + 3) + "px sans-serif"; ctx.fillText("★", hx2 - 4, hy2 - 11 * s);
   }
   if (p.sick) { ctx.font = (11 * s + 2) + "px sans-serif"; ctx.fillText("💤", x + 7, torsoCY - torsoH); }
+  if ((p.state === "sleep" || p.state === "sleepout" || p.state === "nap") && hash(p.id + Math.floor(Date.now() / 7000)) % 3 === 0) { /* 夢の吹き出し：夢の中身が浮かぶ */
+    var dIcons = ["🍖", "🦴", "🎾", "🐇", "🏠", "🌕"];
+    var dIco = dIcons[hash(p.id + Math.floor(Date.now() / 7000)) % dIcons.length];
+    var dbx = x + 13 * s, dby = torsoCY - torsoH - 8 + Math.sin(Date.now() / 600 + hash(p.id)) * 1.2;
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.beginPath(); ctx.arc(dbx - 5, dby + 4.4, 1.7, 0, 7); ctx.arc(dbx - 2.4, dby + 2.4, 2.4, 0, 7); ctx.arc(dbx + 1.4, dby, 5.6, 0, 7); ctx.fill();
+    ctx.font = (8 * s + 2) + "px sans-serif"; ctx.fillText(dIco, dbx - 2.6, dby + 2.8);
+  }
   if (p.state === "sleep" || p.state === "sleepout" || p.state === "nap") { /* 寝息のZがゆっくり昇る */
     ctx.fillStyle = "rgba(200,220,255,0.85)"; ctx.font = (8 * s + 2) + "px sans-serif";
     for (var zzi = 0; zzi < 2; zzi++) {
@@ -2747,6 +2792,7 @@ function tick() {
         if (p.hopT > 0) p.hopT -= dt;
         if (p.sparkleT > 0) p.sparkleT -= dt;
         if (p.sick && Math.random() < dt * 0.8) fx.push({ x: p.x + (p.face || 1) * 0.018, y: p.y - 0.085, t: 0.8, kind: "cough", area: p.area || 0 });
+        if (p.act === "学校でお勉強" && Math.random() < dt * 0.25) p.skill = Math.min(120, (p.skill || 0) + 0.6); /* 学校で少しずつ賢くなる */
         if (p.state === "play" && seasonOf(W.day) === "冬" && Math.random() < dt * 1.1) fx.push({ x: p.x, y: p.y - 0.05, t: 0.55, dur: 0.55, kind: "snow", dir: p.face || 1, area: p.area || 0 }); /* 雪合戦 */
         if (p.state === "work" && /釣り/.test(p.act || "")) { /* 釣り：波紋と、まれに魚が跳ねる */
           if (Math.random() < dt * 1.4) fx.push({ x: p.x + (p.face || 1) * 0.045, y: p.y + 0.012, t: 0.8, kind: "ripple", area: p.area || 0 });
