@@ -440,7 +440,7 @@ function advanceDays(n, silent) {
     /* 家の傷み：日々少しずつ。雨の日は進みやすい */
     if (W.houseWear) for (var hwi3 = 0; hwi3 < 5; hwi3++) {
       var before = W.houseWear[hwi3];
-      W.houseWear[hwi3] = Math.min(100, before + rnd(0.4, 1.6) + (/雨/.test(W.weather || "") ? 2.0 : 0));
+      W.houseWear[hwi3] = Math.min(100, before + rnd(0.4, 1.6) + (/(雨|嵐)/.test(W.weather || "") ? 2.0 : 0));
       if (!silent && before < 85 && W.houseWear[hwi3] >= 85) addLog("🏚️ 村の家がかなり傷んできた。誰か修理しないと…");
     }
     /* 群れのリーダー：腕と絆で自然と決まる */
@@ -728,7 +728,7 @@ function chooseTarget(p) {
       return;
     }
   }
-  if (W.weather === "雷雨" && !p.guardian && p.state !== "fight") { /* 雷雨は雨宿り */
+  if ((W.weather === "雷雨" || W.weather === "嵐") && !p.guardian && p.state !== "fight") { /* 雷雨と嵐は雨宿り */
     if ((p.area || 0) === 0) {
       var sh = pick(HOUSES);
       p.tx = clamp(sh.x + rnd(-0.02, 0.02), 0.04, 0.96); p.ty = sh.y + 0.075;
@@ -1030,13 +1030,19 @@ function onNewDay() {
   var season = seasonOf(W.day);
   if (season === "冬") W.weather = r < 0.34 ? "雪" : (r < 0.45 ? "大雪" : (r < 0.6 ? "吹雪" : "晴れ"));
   else if (season === "春") W.weather = r < 0.3 ? "雪どけ雨" : "晴れ";
-  else if (season === "夏") W.weather = r < 0.12 ? "雷雨" : (r < 0.34 ? "雨" : "晴れ");
-  else W.weather = r < 0.35 ? "雨" : "晴れ";
+  else if (season === "夏") W.weather = r < 0.07 ? "嵐" : (r < 0.18 ? "雷雨" : (r < 0.38 ? "雨" : "晴れ"));
+  else W.weather = r < 0.05 ? "嵐" : (r < 0.38 ? "雨" : "晴れ");
   if (Math.random() < 0.12) addLog("📜 村の掲示板に掟が貼り直された。「" + pick(OKITE) + "」");
   /* 雨上がりの虹：前日が雨で今日が晴れなら、空に虹がかかる */
-  W.rainbow = (/雨/.test(W.weatherPrev || "") && W.weather === "晴れ") ? 1 : 0;
+  W.rainbow = (/(雨|嵐)/.test(W.weatherPrev || "") && W.weather === "晴れ") ? 1 : 0;
   if (W.rainbow) addLog("🌈 雨上がりの空に、大きな虹がかかった");
   W.weatherPrev = W.weather;
+  if (W.weather === "嵐") { /* 嵐の日：家が傷み、木が倒れる */
+    addLog("🌀 嵐が村を襲っている！ みんな家に避難だ");
+    if (W.houseWear) { var sti = Math.floor(Math.random() * 5); W.houseWear[sti] = Math.min(100, W.houseWear[sti] + 10); }
+    var standing2 = (W.trees || []).filter(function (t) { return !t.stump; });
+    if (standing2.length && Math.random() < 0.5) { var ft2 = pick(standing2); ft2.stump = 1; ft2.stage = 0; W.wood = (W.wood || 0) + 2; addLog("🌳 嵐で木が倒れた…（木材+2）"); }
+  }
   W.meteorNight = Math.random() < 0.12;
   if (W.meteorNight) addLog("🌠 今夜は流星群の夜。星がたくさん流れそうだ");
   /* 積雪：大雪で積もり、晴れると溶ける。深い雪は足を取る */
@@ -1882,7 +1888,7 @@ function draw() {
       tg2.addColorStop(0, "rgba(240,248,255,0)"); tg2.addColorStop(0.5, "rgba(240,248,255," + (Math.sin(tw * Math.PI) * 0.85) + ")"); tg2.addColorStop(1, "rgba(240,248,255,0)");
       ctx.fillStyle = tg2; ctx.fillRect(0, 0, CW, CH);
     }
-  } else if (W.weather === "雨" || W.weather === "雪どけ雨" || W.weather === "雷雨") {
+  } else if (W.weather === "雨" || W.weather === "雪どけ雨" || W.weather === "雷雨" || W.weather === "嵐") {
     if (W.weather === "雷雨") { /* 稲妻 */
       var lph = Date.now() % 4700;
       if (lph < 110) {
@@ -1894,12 +1900,20 @@ function draw() {
         ctx.stroke(); ctx.lineWidth = 1;
       }
     }
-    ctx.strokeStyle = "rgba(160,200,255,0.6)"; ctx.beginPath();
-    for (var ri = 0; ri < 30; ri++) {
+    var stormy = W.weather === "嵐";
+    ctx.strokeStyle = stormy ? "rgba(170,205,255,0.75)" : "rgba(160,200,255,0.6)"; ctx.beginPath();
+    for (var ri = 0; ri < (stormy ? 58 : 30); ri++) {
       var rx = ((ri * 53 + (Date.now() / 9)) % CW), ry = ((ri * 97 + (Date.now() / 5)) % CH);
-      ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 7);
+      ctx.moveTo(rx, ry); ctx.lineTo(rx - (stormy ? 8 : 2), ry + (stormy ? 11 : 7));
     }
     ctx.stroke();
+    if (stormy) { /* 突風の筋 */
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      for (var gi2 = 0; gi2 < 3; gi2++) {
+        var gy2 = ((Date.now() / 7 + gi2 * 173) % (CH + 60)) - 30, gx2 = ((Date.now() / 3 + gi2 * 211) % (CW + 120)) - 60;
+        ctx.beginPath(); ctx.moveTo(gx2, gy2); ctx.quadraticCurveTo(gx2 + 26, gy2 - 7, gx2 + 52, gy2 + 1); ctx.stroke();
+      }
+    }
   }
   /* ビネット：画面の縁を落として奥行きを出す */
   var vg = ctx.createRadialGradient(CW / 2, CH * 0.46, CH * 0.40, CW / 2, CH * 0.52, CH * 0.98);
@@ -2216,6 +2230,33 @@ function drawAreaScenery(area, night, season) {
     /* 床の岩肌 */
     ctx.fillStyle = "rgba(200,215,255,0.10)";
     for (i = 0; i < 14; i++) { ctx.beginPath(); ctx.ellipse(CW * ((i * 53 % 94) / 100 + 0.03), CH * (0.58 + (i * 37 % 38) / 100), 2.6, 1.2, 0.4, 0, 7); ctx.fill(); }
+    /* 洞窟の奥：深くなるほど、奥の気配が見えてくる */
+    var tux = CW * 0.875, tuy = CH * 0.52;
+    ctx.fillStyle = "#05060e";
+    ctx.beginPath(); ctx.ellipse(tux, tuy, 15, 19, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(tux - 15, tuy, 30, 8);
+    ctx.strokeStyle = "rgba(150,170,200,0.5)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(tux, tuy, 15, 19, 0, Math.PI, 0); ctx.stroke(); ctx.lineWidth = 1;
+    if ((W.caveDepth || 0) >= 1) { /* 奥の闇に光る目…ではなく水晶の群れ */
+      var deepC = [[0.60, 0.90], [0.16, 0.70]];
+      for (var dci = 0; dci < deepC.length; dci++) {
+        var dcx = CW * deepC[dci][0], dcy = CH * deepC[dci][1];
+        ctx.fillStyle = "rgba(190,160,255,0.9)";
+        ctx.beginPath(); ctx.moveTo(dcx, dcy - 7); ctx.lineTo(dcx + 3.4, dcy); ctx.lineTo(dcx, dcy + 2.4); ctx.lineTo(dcx - 3.4, dcy); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(140,220,255," + (0.25 + Math.abs(Math.sin(Date.now() / 800)) * 0.3) + ")";
+      ctx.beginPath(); ctx.ellipse(tux, tuy + 2, 6, 3, 0, 0, 7); ctx.fill();
+    }
+    if ((W.caveDepth || 0) >= 2) { /* 最深部：地底湖 */
+      ctx.fillStyle = "rgba(70,180,230,0.5)";
+      ctx.beginPath(); ctx.ellipse(CW * 0.26, CH * 0.93, CW * 0.13, CH * 0.035, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(190,240,255,0.8)";
+      for (var upi = 0; upi < 3; upi++) {
+        var upp = ((Date.now() / 1600 + upi * 0.4) % 1);
+        ctx.globalAlpha = 1 - upp;
+        ctx.beginPath(); ctx.ellipse(CW * (0.20 + upi * 0.06), CH * 0.93, 2 + upp * 7, (2 + upp * 7) * 0.3, 0, 0, 7); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
     /* コウモリ */
     for (i = 0; i < 3; i++) {
       var btx = CW * ((Date.now() / (26000 + i * 9000) + i * 0.37) % 1.1 - 0.05);
@@ -2769,8 +2810,14 @@ function tick() {
       }
       /* 記憶の樹：着いたら、眠っている誰かの思い出が聞こえる */
       if ((p.area || 0) === 8 && p.state === "idle" && Math.random() < dt * 0.05) { /* 洞窟探検の発見 */
+        if ((W.caveDepth || 0) < 2 && Math.random() < 0.045) { /* 奥へ続く穴 */
+          W.caveDepth = (W.caveDepth || 0) + 1;
+          addLog("🕳️ " + p.name + " が洞窟の奥へ続く穴を見つけた！ 洞窟は " + (W.caveDepth + 1) + " 層まで深くなった");
+          p.memory = "洞窟の新しい奥道を見つけた日";
+          renderLog();
+        }
         var crnd = Math.random();
-        if (crnd < 0.34) {
+        if (crnd < 0.34 + (W.caveDepth || 0) * 0.08) {
           W.crystals = (W.crystals || 0) + 1;
           p.memory = "洞窟できらめく石を見つけた日";
           addLog("💎 " + p.name + " が洞窟で『きらめく石』を見つけた！（村の宝物 +" + W.crystals + "）");
@@ -3146,6 +3193,7 @@ if (typeof W.stone !== "number") W.stone = 3;
 if (typeof W.food !== "number") W.food = 24;
 if (!W.houseWear) W.houseWear = [12, 26, 6, 31, 16];
 if (W.meals == null) W.meals = 0;
+if (W.caveDepth == null) W.caveDepth = 0;
 if (!W.farmPlots) {
   W.farmPlots = [];
   for (var fpi = 0; fpi < 6; fpi++) W.farmPlots.push({ x: 0.615 + (fpi % 3) * 0.042, y: 0.878 + Math.floor(fpi / 3) * 0.036, stage: Math.random() * 2 });
