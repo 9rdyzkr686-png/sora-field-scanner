@@ -85,6 +85,21 @@
   #info { transition: background 0.3s; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
   #btns button { transition: transform 0.08s, background 0.15s; }
   #btns button:active { transform: scale(0.96); }
+  /* 横画面・タブレット（iPadなど）：左に世界、右に情報と記録の2段組み */
+  @media (min-width: 760px) {
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(270px, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      grid-template-areas: "head head" "scene info" "scene log" "scene btns";
+      column-gap: 8px;
+    }
+    #head { grid-area: head; }
+    #sceneWrap { grid-area: scene; align-self: start; }
+    #info { grid-area: info; margin-top: 0; max-height: 250px; }
+    #log { grid-area: log; min-height: 0; }
+    #btns { grid-area: btns; }
+  }
 </style>
 </head>
 <body>
@@ -1264,6 +1279,7 @@ var RS = 2; /* 内部解像度2倍（ピクセル密度アップ） */
 function fitCanvas() {
   var w = cv.parentNode.clientWidth - 2;
   CW = w; CH = Math.round(w * 0.62);
+  if (window.innerWidth > window.innerHeight) { var maxH = window.innerHeight - 92; if (CH > maxH) CH = Math.max(230, maxH); } /* 横画面では画面の高さに収める */
   cv.width = w * RS; cv.height = CH * RS;
   ctx.setTransform(RS, 0, 0, RS, 0, 0);
 }
