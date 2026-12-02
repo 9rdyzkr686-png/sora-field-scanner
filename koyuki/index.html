@@ -762,6 +762,44 @@ function jobSpot(p) {
   }
 }
 
+/* 人工物（入れない建造物）：タップで「誰が・いつ作ったか」が分かる */
+function artifactAt(mx, my) {
+  var v = W.view || 0, era = W.era || 0;
+  if (v === 0) {
+    if (Math.abs(mx - 0.50) < 0.038 && my > 0.35 && my < 0.50) return { key: "tower", name: "鐘楼", flavor: "村の時刻を告げる鐘。祈る犬たちをずっと見守ってきた" };
+    if (Math.abs(mx - 0.635) < 0.045 && my > 0.37 && my < 0.53) return { key: "tree", name: "記憶の樹", flavor: "村を見守る大木。亡くなった犬たちの思い出が宿ると言われている" };
+    if (era >= 3 && Math.abs(mx - 0.655) < 0.032 && my > 0.55 && my < 0.67) return { key: "stele", name: "村の記念碑", flavor: "文明の節目に建てられた石碑。肉球の刻印は、建てた犬たちのもの" };
+    if (era >= 2 && Math.abs(mx - 0.865) < 0.04 && my > 0.76 && my < 0.86) return { key: "rack", name: "干物干し", flavor: "獲物を干して長持ちさせる、暮らしの知恵の棚" };
+    if (Math.abs(mx - 0.94) < 0.055 && my > 0.30 && my < 0.50) return { key: "grave", name: "墓地の石", flavor: "天命を終えた犬たちが眠る場所。参る犬が絶えない" };
+  }
+  if (v === 1 && era >= 3 && Math.abs(mx - 0.50) < 0.07 && my > 0.69 && my < 0.85) return { key: "bridge", name: "森の石橋", flavor: "小川を渡るための石橋。狩りの行き帰りに欠かせない" };
+  if (v > 0 && Math.abs(mx - 0.15) < 0.05 && my > 0.51 && my < 0.64) {
+    var rn = 0; for (var ri2 = 0; ri2 < W.people.length; ri2++) if ((W.people[ri2].area || 0) === v && !W.people[ri2].visitor) rn++;
+    if (rn >= 2) return { key: "outpost" + v, name: AREAS[v].name + "の拠点", flavor: "この土地に暮らす犬たちのテントと焚き火", liveArea: v };
+  }
+  return null;
+}
+function renderArtifactInfo(a) {
+  var el = document.getElementById("info");
+  if (a.liveArea !== undefined) {
+    var names = [];
+    for (var ni = 0; ni < W.people.length; ni++) if ((W.people[ni].area || 0) === a.liveArea && !W.people[ni].visitor) names.push(W.people[ni].name.split(" ")[0]);
+    el.innerHTML = "⛺ <b>" + a.name + "</b><br>作ったのは：この土地に暮らす " + names.join("・") + " たち<br>" + a.flavor;
+    return;
+  }
+  if (a.key === "tree") { el.innerHTML = "🌳 <b>記憶の樹</b><br>村が始まる前から、ずっとここに立っている<br>" + a.flavor; return; }
+  if (a.key === "grave") { el.innerHTML = "🗿 <b>墓地の石</b><br>ここに眠る犬：" + (W.graves || 0) + " 頭<br>" + a.flavor; return; }
+  if (!W.artifacts) W.artifacts = {};
+  var rec = W.artifacts[a.key];
+  if (!rec) {
+    var adults = W.people.filter(function (q) { return !q.visitor && ageYears(q) >= 3; });
+    var nowY = yearOf(W.day);
+    rec = W.artifacts[a.key] = { builder: adults.length ? pick(adults).name : "昔の住人", year: Math.max(1, nowY - rnd(Math.max(1, nowY))) };
+    save();
+  }
+  var ago = yearOf(W.day) - rec.year;
+  el.innerHTML = "🗿 <b>" + a.name + "</b><br>建てたのは：" + rec.builder + "（世界第" + rec.year + "年・" + (ago <= 0 ? "つい最近" : "約" + ago + "年前") + "）<br>" + a.flavor;
+}
 function renderBoardInfo() {
   var el = document.getElementById("info");
   var doy = (W.day - 1) % 48 + 1;
@@ -3020,6 +3058,8 @@ cv.addEventListener("click", function (ev) {
   var rect = cv.getBoundingClientRect();
   var mx = (ev.clientX - rect.left) / rect.width, my = (ev.clientY - rect.top) / rect.height;
   if (houseView >= 0) { houseView = -1; renderInfo(); return; }
+  var art = artifactAt(mx, my);
+  if (art) { selected = null; renderArtifactInfo(art); return; }
   if ((W.view || 0) === 0) {
     if (Math.abs(mx - 0.605) < 0.034 && my > 0.565 && my < 0.65) { selected = null; renderBoardInfo(); return; }
     for (var ch = 0; ch < HOUSES.length; ch++) {
