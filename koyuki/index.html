@@ -754,7 +754,7 @@ function chooseTarget(p) {
   if (myArea > 0) {
     if (h < 5.5 || h >= 21) { p.state = "sleepout"; p.act = AREAS[myArea].name + "で丸くなって眠る"; p.tx = p.x; p.ty = p.y; p.timer = 6; return; }
     p.inside = false;
-    if (Math.random() < 0.13) { /* 村へ帰る */
+    if (Math.random() < 0.08) { /* 村へ帰る */
       p.state = "exitArea"; p.destArea = 0; p.tx = -0.06; p.ty = p.y; p.act = "ゆきむらへ帰る"; p.timer = 40; return;
     }
     if (myArea === 5 && (W.era || 0) >= 2 && !boat && !p.visitor && ageYears(p) >= 4 && Math.random() < 0.13) { /* 小舟で海へ */
@@ -777,7 +777,7 @@ function chooseTarget(p) {
     return;
   }
   /* 村にいる犬が、発見済みエリアへ出かける */
-  if ((W.areas || 1) > 1 && h >= 6 && h < 16 && ageYears(p) >= 2 && Math.random() < 0.07) {
+  if ((W.areas || 1) > 1 && h >= 6 && h < 16 && ageYears(p) >= 2 && Math.random() < ((p.job === "探検家" || p.goal === "世界を旅したい") ? 0.35 : 0.16)) {
     p.destArea = 1 + rnd((W.areas || 1) - 1);
     p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 40;
     p.act = AREAS[p.destArea].name + "へ出発";
@@ -3136,7 +3136,7 @@ function tick() {
             p.printT = 0.34;
             prints.push({ x: p.x, y: p.y + 0.012, area: p.area || 0, life: 26, f: p.face || 1 });
           }
-          if (["work","play","chat","hunt","dig","howl","fetch","travelout","drink","spin","visitmem","farm","sail","soak","market"].indexOf(p.state) < 0) p.state = "walk";
+          if (["work","play","chat","hunt","dig","howl","fetch","travelout","drink","spin","visitmem","farm","sail","soak","market","exitArea","craft","chop","eat","pray","heal","fight","gohome"].indexOf(p.state) < 0) p.state = "walk";
           p.face = dx >= 0 ? 1 : -1;
         } else if (p.state === "walk") { p.state = p.act === "家へ帰る" ? "gohome" : "idle"; }
         /* おしゃべりの吹き出し */
