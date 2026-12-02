@@ -2116,18 +2116,35 @@ function drawHouseInterior() {
     ctx.fillStyle = "#2c3440"; ctx.fillRect(x0 + pw * 0.80, floorY - 19, 25, 15);
     ctx.fillStyle = "rgba(140,200,255,0.75)"; ctx.fillRect(x0 + pw * 0.80 + 2.4, floorY - 17, 20, 11);
   }
+  var insideAll = W.people.filter(function (q) { return !q.visitor && q.home === hi && (q.area || 0) === 0 && (q.inside || q.state === "sleep" || q.state === "rest" || q.state === "nap"); });
+  var sleepers = insideAll.filter(function (q) { return q.state === "sleep" || q.state === "rest" || q.state === "nap" || q.inside; });
+  /* 壁の絵と、住人の宝物を飾る棚 */
+  ctx.fillStyle = "#5d4630"; ctx.fillRect(x0 + pw * 0.30, y0 + ph * 0.12, 20, 14);
+  ctx.fillStyle = "#a8d4f0"; ctx.fillRect(x0 + pw * 0.30 + 1.6, y0 + ph * 0.12 + 1.6, 16.8, 10.8);
+  ctx.fillStyle = "#5d8a4d"; ctx.beginPath(); ctx.moveTo(x0 + pw * 0.30 + 2, y0 + ph * 0.12 + 12.4); ctx.lineTo(x0 + pw * 0.30 + 9, y0 + ph * 0.12 + 5); ctx.lineTo(x0 + pw * 0.30 + 15, y0 + ph * 0.12 + 12.4); ctx.fill();
+  var tres = W.people.filter(function (q) { return !q.visitor && q.home === hi && q.treasure; });
+  if (tres.length) {
+    ctx.fillStyle = "#8a6844"; ctx.fillRect(x0 + pw * 0.56, y0 + ph * 0.30, 30, 2.4);
+    for (var tri = 0; tri < Math.min(tres.length, 3); tri++) {
+      var trx2 = x0 + pw * 0.56 + 6 + tri * 10;
+      ctx.fillStyle = tres[tri].color || "#ffd76b";
+      ctx.beginPath(); ctx.arc(trx2, y0 + ph * 0.30 - 2.6, 2.6, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255," + (0.4 + Math.abs(Math.sin(Date.now() / 500 + tri * 1.7)) * 0.55) + ")";
+      ctx.fillRect(trx2 - 0.6, y0 + ph * 0.30 - 4.6, 1.2, 1.2);
+    }
+  }
   /* ベッド2つとテーブルとラグ */
   var beds = [[x0 + pw * 0.07, floorY], [x0 + pw * 0.60, floorY]];
   ctx.fillStyle = "rgba(120,70,90,0.5)"; ctx.beginPath(); ctx.ellipse(x0 + pw * 0.47, floorY + 9, pw * 0.13, 4.6, 0, 0, 7); ctx.fill();
   for (var bdi = 0; bdi < 2; bdi++) {
     ctx.fillStyle = "#8a6844"; ctx.fillRect(beds[bdi][0], beds[bdi][1] - 3, 44, 5);
-    ctx.fillStyle = "#e8e2d2"; ctx.fillRect(beds[bdi][0] + 1, beds[bdi][1] - 5.4, 42, 3.4);
+    ctx.fillStyle = sleepers[bdi] ? (sleepers[bdi].color || "#e8e2d2") : "#e8e2d2"; ctx.fillRect(beds[bdi][0] + 1, beds[bdi][1] - 5.4, 42, 3.4);
     ctx.fillStyle = "#fff"; ctx.fillRect(beds[bdi][0] + 2, beds[bdi][1] - 5.4, 9, 3.4);
   }
   var tbx = x0 + pw * 0.435, tby = floorY;
   ctx.fillStyle = "#8a6844"; ctx.fillRect(tbx, tby - 8, 34, 3); ctx.fillRect(tbx + 3, tby - 5, 3, 6); ctx.fillRect(tbx + 28, tby - 5, 3, 6);
   /* 中にいる犬たち（本人の状態のまま、場所だけ部屋の中） */
-  var inside = W.people.filter(function (q) { return !q.visitor && q.home === hi && (q.area || 0) === 0 && (q.inside || q.state === "sleep" || q.state === "rest" || q.state === "nap"); });
+  var inside = insideAll;
   var bedSlot = 0;
   for (var idi = 0; idi < inside.length; idi++) {
     var q = inside[idi], cp = null;
