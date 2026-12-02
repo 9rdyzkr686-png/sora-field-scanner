@@ -33,6 +33,14 @@
     border-radius: 8px; padding: 5px 8px; pointer-events: none;
     box-shadow: 0 2px 8px rgba(0,0,0,0.45);
   }
+  .areaBtn {
+    position: absolute; top: 50%; margin-top: -23px;
+    width: 42px; height: 46px; font-size: 20px; font-family: inherit;
+    background: rgba(10,20,40,0.72); color: #fff;
+    border: 1px solid #7fa8dd; border-radius: 10px; z-index: 3;
+  }
+  .areaBtn:disabled { opacity: 0.22; }
+  .areaBtn:active { background: rgba(40,80,140,0.85); }
   #bubble:after {
     content: ""; position: absolute; left: 14px; bottom: -6px;
     border-width: 6px 6px 0 6px; border-style: solid;
@@ -73,6 +81,8 @@
 <div id="sceneWrap">
   <canvas id="cv"></canvas>
   <div id="bubble"></div>
+  <button id="prevA" class="areaBtn" type="button" style="left:6px;">←</button>
+  <button id="nextA" class="areaBtn" type="button" style="right:6px;">→</button>
 </div>
 <div id="info"></div>
 <div id="log"></div>
@@ -135,6 +145,24 @@ var INVENTIONS = [
   ["配達ドローン","ソーラーパネル","ホログラム看板","自動給餌マシン"]
 ];
 var OLD_JOB_MAP = { "木こり":"狩人", "パン屋":"お世話係", "大工":"穴掘り職人", "薬屋":"お世話係", "氷の漁師":"狩人", "先生":"長老の助手", "雪かき屋":"運び屋", "鍛冶屋":"穴掘り職人", "見習い":"見習い" };
+/* エリア：探検で発見されるたび → で観察に行けるようになる */
+var AREAS = [
+  { name: "ゆきむら", acts: [] },
+  { name: "しんじゅの森", acts: ["狩り", "木の実拾い", "きのこ探し", "木の匂いを嗅ぐ"] },
+  { name: "こおりの湖", acts: ["氷の上で釣り", "氷すべり", "雪合戦"] },
+  { name: "たかねの山", acts: ["山登り", "遠吠え", "石積み", "風の匂いを嗅ぐ"] },
+  { name: "はなばたけ平原", acts: ["かけっこ", "花の匂いを嗅ぐ", "蝶を追う", "ごろごろ転がる"] },
+  { name: "うみべ", acts: ["貝拾い", "波打ち際ダッシュ", "砂掘り", "潮の匂いを嗅ぐ"] },
+  { name: "いにしえの遺跡", acts: ["発掘", "石の文字を眺める", "古代の匂いを嗅ぐ", "柱の影で昼寝"] }
+];
+function discoverArea(byName, silent) {
+  if ((W.areas || 1) >= AREAS.length) return false;
+  W.areas = (W.areas || 1) + 1;
+  var a = AREAS[W.areas - 1];
+  if (!silent) addLog("🗺️ " + byName + " が新しいエリア『" + a.name + "』を発見！ 画面の → から観察できるようになった");
+  addCiv(3, silent);
+  return true;
+}
 var TRAITS = ["明るい","おっとり","がんばり屋","夢見がち","しっかり者","いたずら好き","優しい","負けず嫌い","のんびり屋","好奇心旺盛"];
 var COLORS = ["#e74c3c","#3498db","#f39c12","#2ecc71","#9b59b6","#e67e22","#1abc9c","#fd79a8","#6c5ce7","#00b894"];
 
@@ -179,6 +207,7 @@ function newPerson(name, ageYears, job, trait, color, home, father, mother, bree
     father: father || "", mother: mother || "",
     partner: "", memory: "まだ何もない、まっさらな日々",
     mood: 50, sick: 0,
+    area: 0,
     x: 0.5, y: 0.72, tx: 0.5, ty: 0.72, state: "walk", timer: 2 + rnd(4),
     act: "歩く", face: 1, bubble: "", bubbleT: 0, inside: false, sled: 0
   };
@@ -202,7 +231,7 @@ function firstWorld() {
   return {
     day: 1, hour: 8, people: p, log: [], graves: 0, snowmen: 0,
     weather: "雪", savedAt: Date.now(), births: 0, ceremonies: 0,
-    civ: 0, era: 0, inventions: []
+    civ: 0, era: 0, inventions: [], areas: 1, view: 0
   };
 }
 
@@ -261,6 +290,11 @@ function advanceDays(n, silent) {
     }
     maybeBirth(silent);
     maybeMigrant(silent);
+    if ((W.areas || 1) < AREAS.length && Math.random() < 0.035 && W.people.length) {
+      var ex = null;
+      for (var ei = 0; ei < W.people.length; ei++) if (W.people[ei].job === "探検家") ex = W.people[ei];
+      discoverArea(ex ? ex.name : pick(W.people).name, silent);
+    }
     if (Math.random() < 0.25) W.snowmen = Math.max(0, W.snowmen + (Math.random() < 0.6 ? 1 : -1));
   }
 }
@@ -335,6 +369,33 @@ function jobSpot(p) {
 function chooseTarget(p) {
   p.carry = 0;
   var h = W.hour;
+  var myArea = p.area || 0;
+  /* 村の外のエリアにいる犬の暮らし */
+  if (myArea > 0) {
+    if (h < 5.5 || h >= 21) { p.state = "sleepout"; p.act = AREAS[myArea].name + "で丸くなって眠る"; p.tx = p.x; p.ty = p.y; p.timer = 6; return; }
+    p.inside = false;
+    if (Math.random() < 0.13) { /* 村へ帰る */
+      p.state = "exitArea"; p.destArea = 0; p.tx = -0.06; p.ty = p.y; p.act = "ゆきむらへ帰る"; p.timer = 40; return;
+    }
+    if (Math.random() < 0.22 && ageYears(p) >= 2) { /* そのエリアで狩り */
+      p.state = "hunt"; p.act = "狩り（獲物を追う）"; p.timer = 14;
+      p.tx = 0.1 + Math.random() * 0.7; p.ty = 0.62 + Math.random() * 0.24;
+      spawnPrey(myArea); return;
+    }
+    var aa = AREAS[myArea].acts;
+    p.tx = 0.08 + Math.random() * 0.84; p.ty = 0.58 + Math.random() * 0.3;
+    p.state = Math.random() < 0.4 ? "play" : "walk";
+    p.act = pick(aa); p.timer = 6 + rnd(6);
+    if (p.act === "発掘") { p.state = "dig"; addCiv(1, false); }
+    return;
+  }
+  /* 村にいる犬が、発見済みエリアへ出かける */
+  if ((W.areas || 1) > 1 && h >= 6 && h < 16 && ageYears(p) >= 2 && Math.random() < 0.07) {
+    p.destArea = 1 + rnd((W.areas || 1) - 1);
+    p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 40;
+    p.act = AREAS[p.destArea].name + "へ出発";
+    return;
+  }
   if (p.job === "赤ちゃん") { p.inside = true; p.act = "家で眠る"; return; }
   if (h < 5.5 || h >= 21) { /* 夜は家で眠る。たまに月に遠吠え */
     if (Math.random() < 0.18) {
@@ -355,7 +416,7 @@ function chooseTarget(p) {
   if (h >= 6 && h < 17 && r < 0.16 && ageYears(p) >= 2) { /* 狩り：森へ走り、獲物を追う */
     p.state = "hunt"; p.act = "狩り（獲物を追う）"; p.timer = 14;
     p.tx = 0.06 + Math.random() * 0.2; p.ty = 0.66 + Math.random() * 0.14;
-    spawnPrey(); return;
+    spawnPrey(p.area || 0); return;
   }
   if (h >= 6 && h < 15 && r < 0.20 && ageYears(p) >= 4 && !p.travelUntil) { /* 旅立ち：数日村を離れる */
     p.state = "travelout"; p.act = "旅へ出発"; p.tx = 1.06; p.ty = 0.68; p.timer = 30;
@@ -422,9 +483,9 @@ var snow = [];
 for (var si = 0; si < 60; si++) snow.push({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random(), r: 1 + Math.random() * 1.8 });
 /* 獲物（ウサギ・たまにシカ）：森に現れて逃げ回る */
 var prey = [];
-function spawnPrey() {
-  if (prey.length >= 3) return;
-  prey.push({ x: 0.05 + Math.random() * 0.25, y: 0.64 + Math.random() * 0.2,
+function spawnPrey(area) {
+  if (prey.length >= 4) return;
+  prey.push({ area: area || 0, x: 0.05 + Math.random() * 0.25, y: 0.64 + Math.random() * 0.2,
     vx: 0, vy: 0, deer: Math.random() < 0.25, hop: Math.random() * 6 });
 }
 var selected = null, paused = false, beamT = 0, giftT = 0, giftPerson = null;
@@ -438,6 +499,7 @@ function skyColor(h) {
 }
 function draw() {
   var h = W.hour, season = seasonOf(W.day);
+  var viewArea = W.view || 0;
   var sc = skyColor(h);
   var g = ctx.createLinearGradient(0, 0, 0, CH);
   g.addColorStop(0, sc[0]); g.addColorStop(1, sc[1]);
@@ -476,6 +538,7 @@ function draw() {
   /* 地面（雪原／季節で変化） */
   var ground = season === "冬" ? "#eef4fb" : season === "夏" ? "#a8c68f" : season === "春" ? "#cfe0c8" : "#d9cf9f";
   ctx.fillStyle = ground; ctx.fillRect(0, CH * 0.42, CW, CH * 0.58);
+  if (viewArea === 0) {
   /* 凍った池 */
   ctx.fillStyle = season === "夏" ? "#7ec3e8" : "#cfe6f7";
   ctx.beginPath(); ctx.ellipse(CW * 0.80, CH * 0.78, CW * 0.13, CH * 0.10, 0, 0, 7); ctx.fill();
@@ -606,6 +669,7 @@ function draw() {
     ctx.beginPath(); ctx.arc(snx, sny - 11, 5.5, 0, 7); ctx.fill();
     ctx.fillStyle = "#333"; ctx.fillRect(snx - 1, sny - 12, 1.6, 1.6); ctx.fillRect(snx + 2, sny - 12, 1.6, 1.6);
   }
+  } else { drawAreaScenery(viewArea, night, season); }
   /* そらからの光（声をかけた時） */
   if (beamT > 0 && selected) {
     var grd = ctx.createLinearGradient(selected.x * CW, 0, selected.x * CW, selected.y * CH);
@@ -622,6 +686,7 @@ function draw() {
   }
   /* 獲物（ウサギとシカ） */
   for (var qi2 = 0; qi2 < prey.length; qi2++) {
+    if ((prey[qi2].area || 0) !== viewArea) continue;
     var pr2 = prey[qi2], px = pr2.x * CW, py = pr2.y * CH;
     var hopY = Math.abs(Math.sin(Date.now() / 160 + qi2 * 2)) * (pr2.deer ? 1 : 4);
     ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(px, pr2.y * CH + 5, pr2.deer ? 12 : 7, 2.5, 0, 0, 7); ctx.fill();
@@ -637,7 +702,7 @@ function draw() {
     }
   }
   /* 住人の犬たち */
-  var sorted = W.people.slice().sort(function (a, b) { return a.y - b.y; });
+  var sorted = W.people.filter(function (q) { return (q.area || 0) === viewArea; }).sort(function (a, b) { return a.y - b.y; });
   for (var pi = 0; pi < sorted.length; pi++) drawDog(sorted[pi], night);
   /* 吹雪・雪 */
   if (W.weather === "雪" || W.weather === "吹雪" || season === "冬") {
@@ -659,6 +724,98 @@ function draw() {
     ctx.stroke();
   }
 }
+function drawAreaScenery(area, night, season) {
+  var i, x, y;
+  if (area === 1) { /* しんじゅの森：深い針葉樹とキノコと小屋 */
+    for (i = 0; i < 16; i++) {
+      x = CW * (0.03 + (i * 0.061) % 0.95); y = CH * (0.52 + (i % 4) * 0.10);
+      var ts = 0.8 + (i % 3) * 0.25;
+      ctx.fillStyle = "#5a4230"; ctx.fillRect(x - 2, y, 4, 12 * ts);
+      ctx.fillStyle = night ? "#0d4023" : "#17663a";
+      for (var lv = 0; lv < 3; lv++) {
+        ctx.beginPath();
+        ctx.moveTo(x - 15 * ts + lv * 3, y - lv * 10 * ts); ctx.lineTo(x + 15 * ts - lv * 3, y - lv * 10 * ts); ctx.lineTo(x, y - 18 * ts - lv * 10 * ts); ctx.fill();
+      }
+      if (season === "冬") { ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.fillRect(x - 6, y - 32 * ts, 12, 3); }
+    }
+    ctx.fillStyle = "#c0392b";
+    for (i = 0; i < 5; i++) { x = CW * (0.15 + i * 0.17); y = CH * 0.90; ctx.beginPath(); ctx.arc(x, y, 3.4, Math.PI, 0); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillRect(x - 0.8, y, 1.6, 3); ctx.fillStyle = "#c0392b"; }
+    ctx.fillStyle = night ? "#5d4630" : "#a9743f"; ctx.fillRect(CW * 0.82, CH * 0.60, 34, 22);
+    ctx.fillStyle = "#7a4a26"; ctx.beginPath(); ctx.moveTo(CW * 0.82 - 4, CH * 0.60); ctx.lineTo(CW * 0.82 + 38, CH * 0.60); ctx.lineTo(CW * 0.82 + 17, CH * 0.60 - 14); ctx.fill();
+  } else if (area === 2) { /* こおりの湖：全面の湖と釣り穴と葦 */
+    ctx.fillStyle = season === "夏" ? "#6db7e8" : "#d7ecfa";
+    ctx.beginPath(); ctx.ellipse(CW * 0.5, CH * 0.74, CW * 0.47, CH * 0.27, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    for (i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(CW * (0.25 + i * 0.17), CH * (0.66 + (i % 2) * 0.1), 16, 4.5, 0.3, 0, 7); ctx.stroke(); }
+    ctx.fillStyle = "#2c3e50";
+    for (i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(CW * (0.3 + i * 0.2), CH * (0.7 + (i % 2) * 0.12), 3, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = "#7a9a4d";
+    for (i = 0; i < 8; i++) { x = CW * (0.06 + i * 0.12); ctx.beginPath(); ctx.moveTo(x, CH * 0.52); ctx.lineTo(x + 2, CH * 0.44); ctx.stroke(); }
+  } else if (area === 3) { /* たかねの山：大きな斜面とケルンと鷲 */
+    var mg = ctx.createLinearGradient(0, CH * 0.3, 0, CH);
+    mg.addColorStop(0, night ? "#5a6a86" : "#9db2cc"); mg.addColorStop(1, night ? "#33415c" : "#7186a3");
+    ctx.fillStyle = mg;
+    ctx.beginPath(); ctx.moveTo(CW * 0.30, CH); ctx.lineTo(CW * 0.72, CH * 0.30); ctx.lineTo(CW * 1.02, CH); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.moveTo(CW * 0.655, CH * 0.415); ctx.lineTo(CW * 0.72, CH * 0.30); ctx.lineTo(CW * 0.785, CH * 0.415); ctx.lineTo(CW * 0.72, CH * 0.375); ctx.fill();
+    ctx.fillStyle = "#8d99ae"; /* ケルン */
+    for (i = 0; i < 4; i++) ctx.fillRect(CW * 0.47 - i * 1.2, CH * 0.80 - i * 5, 13 - i * 2.4, 4.4);
+    var eg = (Date.now() / 26000) % 1.3 - 0.15; /* 鷲が旋回 */
+    ctx.strokeStyle = night ? "#aab" : "#445"; ctx.beginPath();
+    ctx.arc(eg * CW, CH * 0.18, 5, 0.2, 2.2); ctx.arc(eg * CW + 9, CH * 0.18, 5, 0.9, 2.9); ctx.stroke();
+  } else if (area === 4) { /* はなばたけ平原：花畑と蝶 */
+    if (season !== "冬") {
+      var fc = ["#fd79a8", "#fdcb6e", "#e17055", "#a29bfe", "#ffffff"];
+      for (i = 0; i < 70; i++) {
+        x = CW * ((i * 37 % 97) / 100); y = CH * (0.55 + (i * 53 % 43) / 100);
+        ctx.fillStyle = fc[i % fc.length]; ctx.beginPath(); ctx.arc(x, y, 2.1, 0, 7); ctx.fill();
+      }
+    }
+    for (i = 0; i < 2; i++) { /* 蝶 */
+      var bt = Date.now() / 900 + i * 2.4;
+      x = CW * (0.3 + i * 0.35) + Math.sin(bt) * 22; y = CH * 0.6 + Math.cos(bt * 1.3) * 10;
+      ctx.fillStyle = "#fdcb6e";
+      var wf = Math.abs(Math.sin(Date.now() / 90 + i)) * 3.4;
+      ctx.beginPath(); ctx.ellipse(x - 2.4, y, 2.6, 1.4 + wf * 0.3, -0.5, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x + 2.4, y, 2.6, 1.4 + wf * 0.3, 0.5, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = "#a9743f"; ctx.fillRect(CW * 0.86, CH * 0.56, 3, 14); /* 小さな看板 */
+    ctx.fillStyle = "#e9d8a6"; ctx.fillRect(CW * 0.86 - 6, CH * 0.52, 16, 8);
+  } else if (area === 5) { /* うみべ：海と舟と貝 */
+    var sg = ctx.createLinearGradient(0, CH * 0.40, 0, CH * 0.78);
+    sg.addColorStop(0, "#2e6fb7"); sg.addColorStop(1, "#7ec3e8");
+    ctx.fillStyle = sg; ctx.fillRect(0, CH * 0.40, CW, CH * 0.38);
+    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    for (i = 0; i < 3; i++) {
+      var wy2 = CH * (0.72 + i * 0.035) + Math.sin(Date.now() / 800 + i * 2) * 1.6;
+      ctx.beginPath(); ctx.moveTo(0, wy2);
+      for (x = 0; x <= CW; x += 16) ctx.lineTo(x, wy2 + Math.sin(x * 0.05 + i) * 1.8);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#6e4230"; /* 舟 */
+    var bt2 = CW * 0.68 + Math.sin(Date.now() / 1500) * 4, by3 = CH * 0.55 + Math.sin(Date.now() / 900) * 1.6;
+    ctx.beginPath(); ctx.moveTo(bt2 - 16, by3); ctx.lineTo(bt2 + 16, by3); ctx.lineTo(bt2 + 10, by3 + 7); ctx.lineTo(bt2 - 10, by3 + 7); ctx.fill();
+    ctx.fillRect(bt2 - 1, by3 - 13, 2, 13); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(bt2 + 1, by3 - 13); ctx.lineTo(bt2 + 1, by3 - 1); ctx.lineTo(bt2 + 10, by3 - 1); ctx.fill();
+    ctx.fillStyle = "#f5e0e6";
+    for (i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(CW * (0.12 + i * 0.14), CH * (0.86 + (i % 2) * 0.05), 2.6, Math.PI, 0); ctx.fill(); }
+  } else if (area === 6) { /* いにしえの遺跡：石柱と発掘現場 */
+    ctx.fillStyle = night ? "#6a7386" : "#9aa5b1";
+    var pil = [[0.16, 0.52, 46], [0.30, 0.50, 34], [0.68, 0.51, 40], [0.83, 0.53, 28]];
+    for (i = 0; i < pil.length; i++) {
+      x = CW * pil[i][0]; y = CH * pil[i][1];
+      ctx.fillRect(x, y, 11, pil[i][2]);
+      ctx.fillRect(x - 2.4, y - 5, 16, 5.4);
+    }
+    ctx.fillRect(CW * 0.16, CH * 0.475, CW * 0.185, 6); /* 倒れた横柱 */
+    ctx.fillStyle = "rgba(90,64,32,0.85)"; /* 発掘の穴 */
+    ctx.beginPath(); ctx.ellipse(CW * 0.48, CH * 0.84, 26, 8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#e8e2d2"; /* 骨 */
+    ctx.fillRect(CW * 0.465, CH * 0.825, 16, 3); ctx.beginPath(); ctx.arc(CW * 0.465, CH * 0.833, 2.6, 0, 7); ctx.arc(CW * 0.50, CH * 0.833, 2.6, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(87,215,255,0.35)"; /* 石の文字がほのかに光る */
+    ctx.strokeRect(CW * 0.30 + 2, CH * 0.52, 7, 9);
+  }
+}
+
 function drawDog(p, night) {
   if (p.inside) return;
   var B = BREEDS[p.breed] || BREEDS["柴犬"];
@@ -757,7 +914,7 @@ function drawDog(p, night) {
     ctx.fillStyle = "rgba(90,64,32,0.8)"; ctx.beginPath(); ctx.ellipse(x + f * 6 * s, y + 4.4, 6 * s, 2 * s, 0, 0, 7); ctx.fill();
   }
   if (p.state === "howl") { ctx.fillStyle = "#fff"; ctx.font = (11 * s + 3) + "px sans-serif"; ctx.fillText("♪", hx2 + 6, hy2 - 9 * s + Math.sin(Date.now() / 300) * 1.5); }
-  if (p.sick) { ctx.font = (11 * s + 2) + "px sans-serif"; ctx.fillText("💤", x + 6, byy - 6 * s); }
+  if (p.sick || p.state === "sleepout") { ctx.font = (11 * s + 2) + "px sans-serif"; ctx.fillText("💤", x + 6, byy - 6 * s); }
   if (p.state === "fetch") { /* ボール */
     var bx2 = x + f * 20 * s + Math.sin(Date.now() / 240) * 7 * s;
     ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.arc(bx2, y + 2 - Math.abs(Math.sin(Date.now() / 240)) * 5, 2.6 * s, 0, 7); ctx.fill();
@@ -803,7 +960,7 @@ function renderInfo() {
     (p.sick ? " 🤒療養中" : "") + "<br>" +
     "天命 <b style='color:#9fffc9'>" + tenmeiPct + "%</b>" +
     "<div id='tenmeiBar'><div id='tenmeiFill' style='width:" + tenmeiPct + "%'></div></div>" +
-    "いま：" + p.act + (fam.length ? "　｜　" + fam.join("　") : "") +
+    "いま：" + p.act + "（📍" + AREAS[p.area || 0].name + "）" + (fam.length ? "　｜　" + fam.join("　") : "") +
     "<br><span class='mem'>大切な思い出：「" + p.memory + "」</span>";
 }
 function renderLog() {
@@ -815,8 +972,12 @@ function renderLog() {
 }
 function renderHead() {
   var h = Math.floor(W.hour);
+  var va = W.view || 0;
   worldEl.innerHTML = "<b>" + yearOf(W.day) + "年 " + ((W.day - 1) % DAYS_PER_YEAR + 1) + "日</b> " +
-    seasonOf(W.day) + "・" + W.weather + " " + h + "時ごろ ｜ 文明 <b>" + ERAS[W.era || 0] + "</b> ｜ 頭数 <b>" + W.people.length + "</b> ｜ 墓地の石 <b>" + W.graves + "</b>";
+    seasonOf(W.day) + "・" + W.weather + " " + h + "時ごろ ｜ 文明 <b>" + ERAS[W.era || 0] + "</b> ｜ 頭数 <b>" + W.people.length + "</b> ｜ 墓地の石 <b>" + W.graves + "</b>" +
+    "<br>📍観察中：<b>" + AREAS[va].name + "</b>（発見エリア " + (W.areas || 1) + " / " + AREAS.length + "）";
+  document.getElementById("prevA").disabled = va <= 0;
+  document.getElementById("nextA").disabled = va >= (W.areas || 1) - 1;
 }
 
 /* ---------- 操作 ---------- */
@@ -826,6 +987,7 @@ cv.addEventListener("click", function (ev) {
   var best = null, bd = 0.09;
   for (var i = 0; i < W.people.length; i++) {
     var p = W.people[i]; if (p.inside) continue;
+    if ((p.area || 0) !== (W.view || 0)) continue;
     var d = Math.sqrt((p.x - mx) * (p.x - mx) + (p.y - my) * (p.y - my));
     if (d < bd) { bd = d; best = p; }
   }
@@ -854,6 +1016,12 @@ document.getElementById("giftBtn").addEventListener("click", function () {
   else addLog("🎁 そらから " + p.name + " へ差し入れが降ってきた");
   showBubble(p, pick(GIFT_LINES));
   renderLog(); save();
+});
+document.getElementById("prevA").addEventListener("click", function () {
+  if ((W.view || 0) > 0) { W.view--; selected = null; renderInfo(); renderHead(); save(); }
+});
+document.getElementById("nextA").addEventListener("click", function () {
+  if ((W.view || 0) < (W.areas || 1) - 1) { W.view++; selected = null; renderInfo(); renderHead(); save(); }
 });
 var pauseBtn = document.getElementById("pauseBtn");
 pauseBtn.addEventListener("click", function () {
@@ -885,6 +1053,7 @@ function tick() {
           var souvenir = pick(["光る石","遠くの村の鈴","大きな松ぼっくり","見たことのない種","旅先の地図"]);
           p.memory = "旅先で「" + souvenir + "」を持ち帰った日";
           addLog("🎒 " + p.name + " が旅から帰ってきた。土産は「" + souvenir + "」");
+          if (Math.random() < 0.4) discoverArea(p.name, false);
           addCiv(4, false); renderLog();
         } else { continue; }
       }
@@ -894,9 +1063,20 @@ function tick() {
       }
       if (p.timer <= 0 && !p.inside) chooseTarget(p);
       if (p.timer <= 0 && p.inside && W.hour >= 6 && W.hour < 21) { p.inside = false; chooseTarget(p); }
-      if (p.state === "hunt" && prey.length) { /* いちばん近い獲物を追い続ける */
+      if (p.state === "exitArea" && (p.x >= 1.02 || p.x <= -0.02)) { /* エリア移動 */
+        var exitedRight = p.x >= 1.02;
+        p.area = p.destArea || 0;
+        p.x = exitedRight ? -0.02 : 1.02;
+        p.state = "walk"; p.timer = 1;
+        p.tx = 0.3 + Math.random() * 0.4; p.ty = 0.62 + Math.random() * 0.2;
+        p.act = AREAS[p.area].name + "に着いた";
+        if ((W.view || 0) === p.area) renderInfo();
+        continue;
+      }
+      if (p.state === "hunt" && prey.length) { /* 同じエリアの獲物を追い続ける */
         var np = null, nd = 9;
         for (var qi = 0; qi < prey.length; qi++) {
+          if ((prey[qi].area || 0) !== (p.area || 0)) continue;
           var qd = Math.abs(prey[qi].x - p.x) + Math.abs(prey[qi].y - p.y);
           if (qd < nd) { nd = qd; np = prey[qi]; }
         }
@@ -935,7 +1115,7 @@ function tick() {
       pr.x = clamp(pr.x + pr.vx * dt * 3, 0.02, 0.34); pr.y = clamp(pr.y + pr.vy * dt * 3, 0.6, 0.88);
       if (Math.random() < dt * 0.02) prey.splice(pi2, 1); /* 森の奥へ消える */
     }
-    if (Math.random() < dt * 0.05) spawnPrey();
+    if (Math.random() < dt * 0.05) spawnPrey(W.view || 0);
     draw();
     renderHead();
   }
@@ -960,11 +1140,14 @@ if (load() && W.people) {
 }
 /* 旧セーブ（人バージョン）からの移行：犬種と天職と文明を引き継ぐ */
 if (typeof W.civ !== "number") { W.civ = 0; W.era = 0; W.inventions = []; }
+if (!W.areas) W.areas = 1;
+if (typeof W.view !== "number") W.view = 0;
 for (var mi = 0; mi < W.people.length; mi++) {
   var mp = W.people[mi];
   if (!mp.breed) mp.breed = BREED_NAMES[hash(mp.name) % BREED_NAMES.length];
   if (mp.name.indexOf("こゆき") === 0) mp.breed = "ダックスフント";
   if (OLD_JOB_MAP[mp.job]) mp.job = OLD_JOB_MAP[mp.job];
+  if (typeof mp.area !== "number") mp.area = 0;
   if (mp.traveling) { mp.traveling = false; mp.inside = false; }
 }
 for (var li = 0; li < W.people.length; li++) { W.people[li].inside = false; chooseTarget(W.people[li]); }
