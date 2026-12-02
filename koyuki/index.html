@@ -961,6 +961,10 @@ function chooseTarget(p) {
       if (wcand) { p.tx = wcand.x - 0.03; p.ty = wcand.y + 0.02; p.state = "chop"; p.chopTree = wcand; p.act = "木を切る（村の木材が少ない）"; p.think = "木材が足りない。切ってこよう"; p.timer = 16; return; }
     }
   }
+  /* 大会の日：みんな森へキノコ狩りに */
+  if (W.contestDay === W.day && (p.area || 0) === 0 && ageYears(p) >= 2 && Math.random() < 0.35) {
+    p.state = "travelout"; p.tx = 1.04; p.ty = 0.6; p.act = "キノコ狩り大会へ"; p.think = "優勝するぞ！"; p.timer = 6; return;
+  }
   /* 森の罠：狩人が仕掛ける */
   if ((p.area || 0) === 1 && p.job === "狩人" && !W.trap && ageYears(p) >= 4 && Math.random() < 0.20) {
     W.trap = { x: rnd(0.2, 0.8), y: rnd(0.55, 0.8), day: W.day };
@@ -1087,6 +1091,14 @@ function onNewDay() {
   W.rainbow = (/(雨|嵐)/.test(W.weatherPrev || "") && W.weather === "晴れ") ? 1 : 0;
   if (W.rainbow) addLog("🌈 雨上がりの空に、大きな虹がかかった");
   W.weatherPrev = W.weather;
+  /* キノコ狩り大会（秋の行事）：前日の結果発表と、今日の開催 */
+  if (W.contestDay != null && W.day === W.contestDay + 1) {
+    var win = null, winS = 0;
+    for (var cwi = 0; cwi < W.people.length; cwi++) { if ((W.people[cwi].contestScore || 0) > winS) { winS = W.people[cwi].contestScore; win = W.people[cwi]; } W.people[cwi].contestScore = 0; }
+    if (win && winS > 0) { W.contestWinner = win.id; W.contestWinDay = W.day; addLog("🏆 キノコ狩り大会の優勝は " + win.name + "（" + winS + " 個）！ 頭に花の冠"); }
+    W.contestDay = null;
+  }
+  if (seasonOf(W.day) === "秋" && (W.day % 48) === 30) { W.contestDay = W.day; addLog("🍄 今日はキノコ狩り大会！ 森でキノコをたくさん集めた犬が優勝だ"); }
   if (W.weather === "嵐") { /* 嵐の日：家が傷み、木が倒れる */
     addLog("🌀 嵐が村を襲っている！ みんな家に避難だ");
     if (W.houseWear) { var sti = Math.floor(Math.random() * 5); W.houseWear[sti] = Math.min(100, W.houseWear[sti] + 10); }
@@ -2643,6 +2655,12 @@ function drawDog(p, night) {
     for (var fpi2 = 0; fpi2 < 3; fpi2++) { ctx.beginPath(); ctx.arc(flx + Math.cos(fpi2 * 2.1) * 1.7 * s, fly + Math.sin(fpi2 * 2.1) * 1.7 * s, 1.5 * s, 0, 7); ctx.fill(); }
     ctx.fillStyle = "#ffeaa7"; ctx.beginPath(); ctx.arc(flx, fly, 1.1 * s, 0, 7); ctx.fill();
   }
+  if (W.contestWinner === p.id && W.day === W.contestWinDay) { /* 大会優勝の花冠 */
+    for (var cci = -1; cci <= 1; cci++) {
+      ctx.fillStyle = cci === 0 ? "#fd79a8" : "#ffeaa7";
+      ctx.beginPath(); ctx.arc(hx2 + cci * 3.6 * s, hy2 - 6.4 * s - Math.abs(cci) * -0.6, 1.7 * s, 0, 7); ctx.fill();
+    }
+  }
   if (W.leaderId === p.id) { /* 群れのリーダーの星印 */
     ctx.fillStyle = "rgba(255,205,60," + (0.75 + Math.sin(Date.now() / 400) * 0.25) + ")";
     ctx.font = (10 * s + 3) + "px sans-serif"; ctx.fillText("★", hx2 - 4, hy2 - 11 * s);
@@ -2883,6 +2901,15 @@ function tick() {
               renderLog(); p.state = "walk"; p.healChanted = false;
             }
           }
+        }
+      }
+      if ((p.area || 0) === 1 && p.state === "idle" && Math.random() < dt * 0.045) { /* 森の恵み：キノコや木の実 */
+        if (Math.random() < 0.5) {
+          W.food = (W.food || 0) + 1;
+          if (W.contestDay === W.day) { p.contestScore = (p.contestScore || 0) + 1; if (p.contestScore % 3 === 0) showBubble(p, "🍄 " + p.contestScore + " 個目！"); }
+          else if (Math.random() < 0.25) addLog("🍄 " + p.name + " が森でキノコを採ってきた（食料+1）");
+          fx.push({ x: p.x, y: p.y - 0.04, t: 0.7, dur: 0.7, kind: "leaf", area: 1 });
+          renderLog();
         }
       }
       /* 記憶の樹：着いたら、眠っている誰かの思い出が聞こえる */
