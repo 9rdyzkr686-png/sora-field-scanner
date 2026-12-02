@@ -124,7 +124,7 @@ var DAYS_PER_YEAR = 48;      /* 1年 = 48日(4季×12日) */
 var SEASONS = ["春", "夏", "秋", "冬"];
 
 /* ---------- ユーティリティ ---------- */
-function rnd(n) { return Math.floor(Math.random() * n); }
+function rnd(n, m) { if (m === undefined) return Math.floor(Math.random() * n); return n + Math.random() * (m - n); }
 function pick(a) { return a[rnd(a.length)]; }
 function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; } return Math.abs(h); }
@@ -738,6 +738,21 @@ function jobSpot(p) {
   }
 }
 
+function renderBoardInfo() {
+  var el = document.getElementById("info");
+  var doy = (W.day - 1) % 48 + 1;
+  var fests = [[18, "夏祭り"], [30, "収穫祭"], [42, "降雪祭"]], festTxt = "";
+  var bestD = 999;
+  for (var fi3 = 0; fi3 < 3; fi3++) { var dd = (fests[fi3][0] - doy + 48) % 48; if (dd < bestD) { bestD = dd; festTxt = fests[fi3][1]; } }
+  var marketTxt = (W.era || 0) >= 2 ? "｜市まであと" + ((12 - (W.day % 12)) % 12) + "日" : "";
+  var contestTxt = "｜キノコ大会まであと" + ((30 - (W.day % 48) + 48) % 48) + "日";
+  var champ = null;
+  if (W.contestWinner) for (var ci3 = 0; ci3 < W.people.length; ci3++) if (W.people[ci3].id === W.contestWinner) champ = W.people[ci3];
+  el.innerHTML = "📌 <b>村の掲示板</b><br>【掟】「" + (W.boardRule || "") + "」<br>" +
+    "【村の様子】" + ERAS[W.era || 0] + "の時代｜犬 " + W.people.length + "頭｜家 " + HOUSES.length + "軒｜お墓 " + (W.graves || 0) + "｜宝の石 " + (W.crystals || 0) + "個" + (champ ? "｜大会の覇者：" + champ.name.split(" ")[0] : "") + "<br>" +
+    "【近日の行事】" + festTxt + "まであと" + bestD + "日" + marketTxt + contestTxt + "<br>" +
+    "【今日の空】" + W.weather + (W.weather === "嵐" ? "（嵐！ 家の傷みと倒木に注意）" : W.meteorNight ? "（今夜は流星群）" : W.storyNight ? "（今夜は昔話の夜）" : "");
+}
 function renderHouseInfo(hi) {
   var res = W.people.filter(function (q) { return !q.visitor && q.home === hi; });
   var el = document.getElementById("info");
@@ -782,7 +797,7 @@ function chooseTarget(p) {
   if (myArea > 0) {
     if (h < 5.5 || h >= 21) { p.state = "sleepout"; p.act = AREAS[myArea].name + "で丸くなって眠る"; p.tx = p.x; p.ty = p.y; p.timer = 6; return; }
     p.inside = false;
-    if (Math.random() < 0.08) { /* 村へ帰る */
+    if ((p.awayT || 0) <= 0 && Math.random() < 0.06) { /* 村へ帰る */
       p.state = "exitArea"; p.destArea = 0; p.tx = -0.06; p.ty = p.y; p.act = "ゆきむらへ帰る"; p.timer = 40; return;
     }
     if (myArea === 5 && (W.era || 0) >= 2 && !boat && !p.visitor && ageYears(p) >= 4 && Math.random() < 0.13) { /* 小舟で海へ */
@@ -805,8 +820,9 @@ function chooseTarget(p) {
     return;
   }
   /* 村にいる犬が、発見済みエリアへ出かける */
-  if ((W.areas || 1) > 1 && h >= 6 && h < 16 && ageYears(p) >= 2 && Math.random() < ((p.job === "探検家" || p.goal === "世界を旅したい") ? 0.35 : 0.16)) {
+  if ((W.areas || 1) > 1 && h >= 6 && h < 16 && ageYears(p) >= 2 && Math.random() < ((p.job === "探検家" || p.goal === "世界を旅したい") ? 0.5 : 0.30)) {
     p.destArea = 1 + rnd((W.areas || 1) - 1);
+    p.awayT = 26; /* しばらくは向こうで暮らす */
     p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 40;
     p.act = AREAS[p.destArea].name + "へ出発";
     return;
@@ -1139,7 +1155,7 @@ function onNewDay() {
   else if (season === "春") W.weather = r < 0.3 ? "雪どけ雨" : "晴れ";
   else if (season === "夏") W.weather = r < 0.07 ? "嵐" : (r < 0.18 ? "雷雨" : (r < 0.38 ? "雨" : "晴れ"));
   else W.weather = r < 0.05 ? "嵐" : (r < 0.38 ? "雨" : "晴れ");
-  if (Math.random() < 0.12) addLog("📜 村の掲示板に掟が貼り直された。「" + pick(OKITE) + "」");
+  if (Math.random() < 0.12) { W.boardRule = pick(OKITE); addLog("📜 村の掲示板に掟が貼り直された。「" + W.boardRule + "」"); }
   /* 雨上がりの虹：前日が雨で今日が晴れなら、空に虹がかかる */
   W.rainbow = (/(雨|嵐)/.test(W.weatherPrev || "") && W.weather === "晴れ") ? 1 : 0;
   if (W.rainbow) addLog("🌈 雨上がりの空に、大きな虹がかかった");
@@ -1718,6 +1734,8 @@ function draw() {
     ctx.fillStyle = "#6e5233"; ctx.fillRect(nbx - 11, nby - 12, 2.6, 14); ctx.fillRect(nbx + 8.4, nby - 12, 2.6, 14);
     ctx.fillStyle = "#8a6844"; ctx.fillRect(nbx - 13, nby - 16, 26, 15);
     ctx.fillStyle = "#a9743f"; ctx.beginPath(); ctx.moveTo(nbx - 15, nby - 16); ctx.lineTo(nbx + 15, nby - 16); ctx.lineTo(nbx, nby - 22); ctx.fill();
+    ctx.fillStyle = "rgba(255,230,150," + (0.45 + Math.sin(Date.now() / 420) * 0.35) + ")";
+    ctx.beginPath(); ctx.arc(nbx + 14.6, nby - 21, 1.7, 0, 7); ctx.fill();
     var papers = ["#f5efdd", "#eef3ff", "#ffeef2"];
     for (var npi = 0; npi < 3; npi++) {
       ctx.save(); ctx.translate(nbx - 7.4 + npi * 7.4, nby - 12.4); ctx.rotate((npi - 1) * 0.07);
@@ -2945,6 +2963,7 @@ cv.addEventListener("click", function (ev) {
   var mx = (ev.clientX - rect.left) / rect.width, my = (ev.clientY - rect.top) / rect.height;
   if (houseView >= 0) { houseView = -1; renderInfo(); return; }
   if ((W.view || 0) === 0) {
+    if (Math.abs(mx - 0.605) < 0.034 && my > 0.565 && my < 0.65) { selected = null; renderBoardInfo(); return; }
     for (var ch = 0; ch < HOUSES.length; ch++) {
       var hh2 = HOUSES[ch];
       if (Math.abs(mx - hh2.x) < 0.052 && my > hh2.y - 0.062 && my < hh2.y + 0.035) { houseView = ch; selected = null; renderHouseInfo(ch); return; }
@@ -3232,6 +3251,7 @@ function tick() {
           }
         }
       }
+      if ((p.awayT || 0) > 0) p.awayT -= dt;
       if (p.timer <= 0 && !p.inside) chooseTarget(p);
       if (p.timer <= 0 && p.inside && W.hour >= 6 && W.hour < 21) { p.inside = false; p.stretchT = 1.2; chooseTarget(p); }
       if (p.state === "exitArea" && (p.x >= 1.02 || p.x <= -0.02)) { /* エリア移動 */
@@ -3491,6 +3511,7 @@ if (W.caveDepth == null) W.caveDepth = 0;
 if (!W.extraHouses) W.extraHouses = 0;
 for (var ehi = 0; ehi < (W.extraHouses || 0); ehi++) if (HOUSES.length < 5 + (W.extraHouses || 0)) HOUSES.push(HOUSE_PLOTS[ehi]);
 if (W.building === undefined) W.building = 0;
+if (!W.boardRule) W.boardRule = pick(OKITE);
 if (!W.farmPlots) {
   W.farmPlots = [];
   for (var fpi = 0; fpi < 6; fpi++) W.farmPlots.push({ x: 0.615 + (fpi % 3) * 0.042, y: 0.878 + Math.floor(fpi / 3) * 0.036, stage: Math.random() * 2 });
