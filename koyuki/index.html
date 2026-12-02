@@ -51,7 +51,8 @@
   #info {
     margin-top: 6px; border: 1px solid #33507e; border-radius: 8px;
     background: rgba(16,28,54,0.85); padding: 6px 9px;
-    font-size: 13px; line-height: 1.5; min-height: 74px;
+    font-size: 13px; line-height: 1.5; min-height: 70px; max-height: 126px;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 0 1 auto;
   }
   #info .nm { font-size: 15.5px; font-weight: bold; color: #fff; }
   #info .job { color: #9fd8ff; }
@@ -59,14 +60,14 @@
   #tenmeiBar { height: 7px; background: #22345c; border-radius: 4px; margin: 3px 0 2px 0; overflow: hidden; }
   #tenmeiFill { height: 100%; background: linear-gradient(90deg,#57d7ff,#9fffc9); width: 100%; }
   #log {
-    flex: 1 1 auto; overflow: hidden; margin-top: 6px;
+    flex: 1 1 auto; min-height: 0; overflow: hidden; margin-top: 6px;
     border-top: 1px dashed #33507e; padding-top: 5px;
     font-size: 12.5px; line-height: 1.55; color: #b9cdec;
   }
   #log .ev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #log .ev:first-child { color: #fff; }
   #log .day { color: #ffd98a; }
-  #btns { display: flex; gap: 6px; margin-top: 6px; }
+  #btns { display: flex; gap: 6px; margin-top: 6px; flex: 0 0 auto; }
   #btns button {
     flex: 1; min-height: 46px; font-size: 15px; font-family: inherit;
     background: #12264a; color: #dfe9ff; border: 1px solid #4d74ad; border-radius: 8px;
@@ -1810,7 +1811,7 @@ function renderInfo() {
   var p = selected;
   if (!p || W.people.indexOf(p) < 0) {
     infoEl.innerHTML = "<span class='nm'>村のようす</span><br>犬をタップすると、その子の人生が見られます。" +
-      "みんな名前と天命を持って生きていて、子犬は育ち、大犬は天職に励み、やがて天命が尽きます。暮らしの積み重ねで文明が原始から未来へ育ちます。" +
+      "みんな天命を持って生き、暮らしの積み重ねで文明が育ちます。" +
       "<br><span class='mem'>観察者は神ではありません。声と差し入れだけが、そらから届けられます。</span>";
     return;
   }
