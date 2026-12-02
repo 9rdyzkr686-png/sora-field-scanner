@@ -429,7 +429,12 @@ function addCiv(n, silent) {
   for (var i = 0; i < pool.length; i++) {
     if (W.inventions.indexOf(pool[i]) < 0 && W.civ >= ERA_NEED[W.era] + (i + 1) * 14 && Math.random() < 0.5) {
       W.inventions.push(pool[i]);
-      if (!silent) addLog("💡 発明：「" + pool[i] + "」が村に広まった");
+      var invs = W.people.filter(function (q) { return !q.visitor && ageYears(q) >= 3; });
+      var inv = null;
+      for (var ivi = 0; ivi < invs.length; ivi++) if (invs[ivi].goal === "新しい発明をしたい" || invs[ivi].job === "道具職人") { inv = invs[ivi]; break; }
+      if (!inv && invs.length) inv = pick(invs);
+      if (inv) { inv.crafts = (inv.crafts || 0) + 1; inv.sparkleT = 1.6; if (!inv.memory) inv.memory = "「" + pool[i] + "」を発明した"; }
+      if (!silent) addLog(inv ? "💡 " + inv.name + " が「" + pool[i] + "」を思いついた！ 村に広まっていく" : "💡 発明：「" + pool[i] + "」が村に広まった");
       break;
     }
   }
@@ -1893,6 +1898,23 @@ function draw() {
     var fgg = ctx.createLinearGradient(0, CH * 0.45, 0, CH * 0.95);
     fgg.addColorStop(0, "rgba(240,246,255,0)"); fgg.addColorStop(1, "rgba(240,246,255," + foga + ")");
     ctx.fillStyle = fgg; ctx.fillRect(0, CH * 0.45, CW, CH * 0.5);
+  }
+  /* 拠点：2頭以上が暮らす土地には、いつのまにかテントと焚き火ができている */
+  if (viewArea > 0) {
+    var resN = 0;
+    for (var rni = 0; rni < W.people.length; rni++) if ((W.people[rni].area || 0) === viewArea && !W.people[rni].visitor) resN++;
+    if (resN >= 2) {
+      var txp = CW * 0.15, typ = CH * 0.60;
+      ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(txp, typ + 2, 17, 4.5, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#c8b28a"; ctx.beginPath(); ctx.moveTo(txp - 16, typ + 1); ctx.lineTo(txp, typ - 19); ctx.lineTo(txp + 16, typ + 1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#6e5638"; ctx.beginPath(); ctx.moveTo(txp - 5, typ + 1); ctx.lineTo(txp, typ - 9); ctx.lineTo(txp + 5, typ + 1); ctx.closePath(); ctx.fill();
+      var fxx = txp + 25, fyy = typ + 1;
+      ctx.fillStyle = "#7a7f8a"; ctx.beginPath(); ctx.arc(fxx - 4, fyy, 1.8, 0, 7); ctx.arc(fxx + 4, fyy, 1.8, 0, 7); ctx.fill();
+      ctx.fillStyle = "#ff9a3c"; ctx.beginPath(); ctx.ellipse(fxx, fyy - 3.4 - Math.sin(Date.now() / 120) * 0.7, 2.6, 4.4 + Math.sin(Date.now() / 120) * 1.1, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#ffd76a"; ctx.beginPath(); ctx.ellipse(fxx, fyy - 2.2, 1.3, 2.2, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.font = "8px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("みんなの拠点", txp, typ - 23);
+    }
   }
   /* 住人の犬たち */
   var sorted = W.people.filter(function (q) { return (q.area || 0) === viewArea; }).sort(function (a, b) { return a.y - b.y; });
@@ -3507,6 +3529,26 @@ function tick() {
       else if (wp.wet) { wp.wet = 0; wp.shakeT = 0.7; }
       if (wp.shakeT > 0) wp.shakeT -= dt;
       if ((W.quake || 0) > 0) wp.crouchT = 0.4; else if (wp.crouchT > 0) wp.crouchT -= dt;
+    }
+    /* 教え合い：上手な犬が近くの若い犬に技を教える。誰の指示でもない */
+    for (var tci = 0; tci < W.people.length; tci++) {
+      var tc = W.people[tci];
+      if ((tc.teachCd || 0) > 0) tc.teachCd -= dt;
+      if (tc.inside || tc.visitor || (tc.teachCd || 0) > 0 || (tc.skill || 0) < 45 || ageYears(tc) < 4) continue;
+      if (Math.random() < dt * 0.010) {
+        var pupil = null;
+        for (var tpi = 0; tpi < W.people.length; tpi++) {
+          var tp = W.people[tpi];
+          if (tp !== tc && !tp.inside && !tp.visitor && (tp.area || 0) === (tc.area || 0) && ageYears(tp) < ageYears(tc) && (tp.skill || 0) < (tc.skill || 0) - 5 && Math.abs(tp.x - tc.x) + Math.abs(tp.y - tc.y) < 0.07) { pupil = tp; break; }
+        }
+        if (pupil) {
+          pupil.skill = Math.min(100, (pupil.skill || 0) + 4);
+          pupil.sparkleT = 1.2;
+          tc.teachCd = 25;
+          showBubble(pupil, pick(["💡 わかった！", "なるほど…！", "すごい、もう一回見せて！"]));
+          if (Math.random() < 0.3) addLog("🎓 " + tc.name.split(" ")[0] + " が " + pupil.name.split(" ")[0] + " に技を教えていた");
+        }
+      }
     }
     if (nightFactor(W.hour) > 0.6 && Math.random() < dt * (W.meteorNight ? 0.55 : 0.06)) meteors.push({ x: 0.25 + Math.random() * 0.65, y: 0.04 + Math.random() * 0.12, t: 0.9 });
     for (var mei2 = meteors.length - 1; mei2 >= 0; mei2--) { var mm2 = meteors[mei2]; mm2.t -= dt; mm2.x += dt * 0.25; mm2.y += dt * 0.09; if (mm2.t <= 0) meteors.splice(mei2, 1); }
