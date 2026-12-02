@@ -222,6 +222,7 @@ var TRAITS = ["明るい","おっとり","がんばり屋","夢見がち","し�
 var COLORS = ["#e74c3c","#3498db","#f39c12","#2ecc71","#9b59b6","#e67e22","#1abc9c","#fd79a8","#6c5ce7","#00b894"];
 
 /* 住人どうしの他愛ない会話 */
+var DREAMS = ["💤 ゆめ…大きな骨が空から…", "💤 ゆめの中で走ってる…", "💤 ゆめ…お母さんの声がする", "💤 ゆめ…海を泳いでいる", "💤 ゆめ…雪原をどこまでも…", "💤 ゆめ…ごはんが山ほど…", "💤 ゆめ…子どものころの村だ"];
 var CHAT_LINES = [
   "今年の雪はふわふわだね","昨日のパン、すごくおいしかった","天命、大事にしないとね",
   "そらの声って、本当にいるのかな","明日の天気はどうだろう","子どもの頃、この池で遊んだな",
@@ -391,7 +392,7 @@ function toast(text) {
 function addLog(text) {
   W.log.unshift({ day: W.day, text: text });
   if (W.log.length > 40) W.log.length = 40;
-  if (/🏛️|🌑|🗺️|🛡️|🎯|💍|⚔️|⛵|🤝|💎|🌾|🫨|⚡/.test(text)) toast(text);
+  if (/🏛️|🌑|🗺️|🛡️|🎯|💍|⚔️|⛵|🤝|💎|🌾|🫨|⚡|⚖️|🏺/.test(text)) toast(text);
 }
 /* 文明の成長：暮らしの積み重ねで時代が進む（％表示はしない） */
 function addCiv(n, silent) {
@@ -444,6 +445,10 @@ function advanceDays(n, silent) {
         if (p.sickDays > 5) cureP *= 0.7;                                    /* 長引くと重くなる */
         if (Math.random() < cureP) { p.sick = 0; p.sickDays = 0; p.sickKind = ""; }
         else if (p.sickDays >= 7 && Math.random() < (ageYears(p) > 55 ? 0.10 : 0.035)) { killPerson(i, "病気（" + (p.sickKind || "熱") + "）に倒れた"); continue; }
+        if (!p.chronic && ageYears(p) >= 56 && Math.random() < 0.006) { /* 老いの持病 */
+          p.chronic = pick(["足腰が弱い", "目が霞む", "咳が続く"]);
+          if (!silent) addLog("🩺 " + p.name + " は年を重ねて、" + p.chronic + "ようになった。若い犬たちが気づかっている");
+        }
       }
       if (p.tenmei <= 0 || ageYears(p) > p.lifespan) {
         var dcause = p.sick ? "病気で天命が尽きた" : (ageYears(p) >= p.lifespan - 6 ? "老衰で天命が尽きた" : "天命が尽きた");
@@ -509,6 +514,16 @@ function advanceDays(n, silent) {
 }
 function killPerson(idx, cause) {
   var p = W.people[idx];
+  if (p.tool) { /* 愛用の道具は、子どもや伴侶が受け継ぐ */
+    var heir = null;
+    for (var hi2 = 0; hi2 < W.people.length; hi2++) { var hp2 = W.people[hi2]; if (hp2 !== p && (hp2.father === p.name || hp2.mother === p.name) && ageYears(hp2) >= 4) { heir = hp2; break; } }
+    if (!heir && p.partner) for (var hi3 = 0; hi3 < W.people.length; hi3++) if (W.people[hi3].name === p.partner) { heir = W.people[hi3]; break; }
+    if (heir && !heir.tool) {
+      heir.tool = p.tool; heir.toolDur = Math.max(25, p.toolDur || 80); heir.toolName = p.toolName || null;
+      heir.memory = p.name.split(" ")[0] + "の形見の道具を受け継いだ日";
+      addLog("🏺 " + p.name + " の愛用の道具" + (p.toolName ? p.toolName : "") + "は、" + heir.name + " が受け継いだ");
+    } else { if (!W.tools) W.tools = []; W.tools.push(p.tool); }
+  }
   W.people.splice(idx, 1);
   W.graves++;
   if (!W.memorial) W.memorial = [];
@@ -895,6 +910,11 @@ function chooseTarget(p) {
       if (wcand) { p.tx = wcand.x - 0.03; p.ty = wcand.y + 0.02; p.state = "chop"; p.chopTree = wcand; p.act = "木を切る（村の木材が少ない）"; p.think = "木材が足りない。切ってこよう"; p.timer = 16; return; }
     }
   }
+  /* 雪かき：雪が深いと、犬たちが道をあける */
+  if ((W.snowDepth || 0) > 0.45 && h >= 7 && h < 16 && ageYears(p) >= 4 && Math.random() < 0.22) {
+    p.tx = SPOTS.shovel.x + rnd(-0.03, 0.03); p.ty = SPOTS.shovel.y + rnd(-0.02, 0.02);
+    p.state = "work"; p.act = "雪かき"; p.think = "雪が深い。道をあけないと"; p.timer = 8; return;
+  }
   /* 畑仕事：農家や手の空いた犬が、育ち具合を見て世話や収穫をする */
   if (h >= 6 && h < 17 && (W.era || 0) >= 1 && (W.farmPlots || []).length && ageYears(p) >= 4 && Math.random() < (p.job === "農家" ? 0.55 : 0.16)) {
     var ripe2 = null, tend2 = null;
@@ -941,11 +961,28 @@ function onNewDay() {
   addCiv(1 + Math.floor(W.people.length / 4), false);
   var r = Math.random();
   var season = seasonOf(W.day);
-  if (season === "冬") W.weather = r < 0.45 ? "雪" : (r < 0.6 ? "吹雪" : "晴れ");
+  if (season === "冬") W.weather = r < 0.34 ? "雪" : (r < 0.45 ? "大雪" : (r < 0.6 ? "吹雪" : "晴れ"));
   else if (season === "春") W.weather = r < 0.3 ? "雪どけ雨" : "晴れ";
   else if (season === "夏") W.weather = r < 0.12 ? "雷雨" : (r < 0.34 ? "雨" : "晴れ");
   else W.weather = r < 0.35 ? "雨" : "晴れ";
   if (Math.random() < 0.12) addLog("📜 村の掲示板に掟が貼り直された。「" + pick(OKITE) + "」");
+  /* 積雪：大雪で積もり、晴れると溶ける。深い雪は足を取る */
+  if (typeof W.snowDepth !== "number") W.snowDepth = 0;
+  if (W.weather === "大雪") W.snowDepth = Math.min(1, W.snowDepth + 0.38);
+  else if (W.weather === "吹雪") W.snowDepth = Math.min(1, W.snowDepth + 0.2);
+  else if (W.weather === "晴れ") W.snowDepth = Math.max(0, W.snowDepth - 0.17);
+  else W.snowDepth = Math.max(0, W.snowDepth - 0.07);
+  if (W.weather === "大雪") addLog("🌨️ 大雪が降り積もった。村の道が雪に埋もれている");
+  /* 掟破り：まれに、蓄えをこっそり食べてしまう犬がいる */
+  if (Math.random() < 0.03 && (W.food || 0) > 6) {
+    var tb = W.people.filter(function (q) { return ageYears(q) >= 6 && !q.guardian && !q.visitor; });
+    if (tb.length) {
+      var td = pick(tb);
+      W.food -= 2; td.mood = clamp((td.mood || 60) - 22, 0, 100);
+      td.memory = "村の掟を破って蓄えを食べてしまい、みんなに謝った日";
+      addLog("⚖️ " + td.name + " が村の掟を破り、蓄えをこっそり食べてしまった。長老に諭され、深く反省している");
+    }
+  }
   /* 病気：季節で種類が変わり、近くの犬にうつることもある */
   var sickKindNow = season === "冬" ? "冬の風邪" : season === "夏" ? "夏の熱" : "熱";
   var onsetP = season === "冬" ? 0.10 : season === "夏" ? 0.08 : 0.045;
@@ -1318,6 +1355,11 @@ function draw() {
     var gx = CW * 0.925 + (gi % 4) * 11, gy = CH * 0.40 + Math.floor(gi / 4) * 11;
     ctx.fillRect(gx, gy - 8, 7, 9); ctx.beginPath(); ctx.arc(gx + 3.5, gy - 8, 3.5, 0, 7); ctx.fill();
   }
+  /* 積雪の深さ：地面が白く沈んで見える */
+  if ((W.snowDepth || 0) > 0.03) {
+    ctx.fillStyle = "rgba(255,255,255," + (0.10 + W.snowDepth * 0.20).toFixed(3) + ")";
+    ctx.fillRect(0, CH * 0.56, CW, CH * 0.44);
+  }
   /* 雪だるま */
   for (var sni = 0; sni < Math.min(W.snowmen, 4); sni++) {
     var snx = CW * (0.40 + sni * 0.05), sny = CH * 0.86;
@@ -1528,7 +1570,7 @@ function draw() {
     }
   }
   /* 吹雪・雪 */
-  if (W.weather === "雪" || W.weather === "吹雪" || season === "冬") {
+  if (W.weather === "雪" || W.weather === "吹雪" || W.weather === "大雪" || season === "冬") {
     ctx.fillStyle = "rgba(255,255,255,0.9)";
     var wind = W.weather === "吹雪" ? 0.012 : 0.003;
     for (var fi = 0; fi < snow.length; fi++) {
@@ -1932,6 +1974,13 @@ function drawDog(p, night) {
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(7 * s, 4.6 * s); ctx.stroke();
     }
     ctx.restore(); ctx.lineWidth = 1;
+    if (p.toolDur != null && p.toolDur < 30) { /* すり減った道具のヒビ */
+      ctx.strokeStyle = "rgba(30,20,10,0.75)"; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(handX + 2 * s, handY + 1 * s); ctx.lineTo(handX + 4.4 * s, handY + 3.4 * s); ctx.lineTo(handX + 3.4 * s, handY + 5.4 * s); ctx.stroke(); ctx.lineWidth = 1;
+    }
+    if (p.toolName && Math.random() < 0.3) { /* 銘入りの道具はときどき光る */
+      ctx.fillStyle = "rgba(255,235,160,0.9)"; ctx.fillRect(handX + 5 * s, handY - 2 * s, 1.4, 1.4);
+    }
     if (p.state === "craft") { /* 火花 */
       ctx.fillStyle = "#ffd76b";
       for (var sp2 = 0; sp2 < 3; sp2++) {
@@ -2058,7 +2107,7 @@ function renderInfo() {
     (p.sick ? " 🤒療養中（" + (p.sickKind || "熱") + (p.sickDays >= 4 ? "・長引いている" : "") + "）" : "") + "<br>" +
     "天命 <b style='color:#9fffc9'>" + tenmeiPct + "%</b>" +
     "<div id='tenmeiBar'><div id='tenmeiFill' style='width:" + tenmeiPct + "%'></div></div>" +
-    "いま：" + p.act + "（📍" + AREAS[p.area || 0].name + "）" + (p.tool ? "　｜　🔨愛用の道具：「" + p.tool + "」" : "") + (fam.length ? "　｜　" + fam.join("　") : "") +
+    "いま：" + p.act + "（📍" + AREAS[p.area || 0].name + "）" + (p.tool ? "　｜　🔨愛用の道具：「" + p.tool + "」" + (p.toolName ? p.toolName : "") + (p.toolDur != null && p.toolDur < 30 ? "（ヒビが入っている）" : "") : "") + (p.chronic ? "　🩺持病：" + p.chronic : "") + (fam.length ? "　｜　" + fam.join("　") : "") +
     "<br>💭考えていること：「" + (p.think || "ぼんやりしている") + "」" + (p.goal ? "　🎯願い：「" + p.goal + "」" : "") +
     "　天職の熟練度：" + Math.floor(p.skill || 0) + (p.master ? "（🏅匠）" : "") + (p.guardian ? "（🛡️守護犬）" : "") + (p.injured ? "　🩹ケガ療養中" : "") +
     (epithetOf(p) ? "<br>二つ名：「" + epithetOf(p) + "」" : "") +
@@ -2171,6 +2220,16 @@ function tick() {
         if (p.stretchT > 0) p.stretchT -= dt;
         if (["work","craft","hunt","chop","dig"].indexOf(p.state) >= 0) {
           p.skill = Math.min(120, (p.skill || 0) + dt * 0.13);
+          if (p.tool && p.state !== "craft") { /* 道具にも寿命がある：使えばすり減り、いつか壊れる */
+            if (typeof p.toolDur !== "number") p.toolDur = 100;
+            p.toolDur -= dt * 0.16;
+            if (p.toolDur <= 0) {
+              addLog("🔨 " + p.name + " の道具「" + p.tool + "」" + (p.toolName ? p.toolName : "") + "が、ついに壊れてしまった。長い間よく働いてくれた");
+              p.memory = "愛用の道具が壊れるまで使い切った日";
+              p.tool = null; p.toolName = null; p.toolDur = null;
+              renderLog();
+            }
+          }
           if (p.skill >= 100 && !p.master) { p.master = true; addLog("🏅 " + p.name + " が天職の「匠」になった。若い犬たちが見学に集まる"); checkGoal(p, false); renderLog(); }
         }
       } else { p.mind.e = clamp(p.mind.e - dt * 5, 0, 100); }
@@ -2265,7 +2324,9 @@ function tick() {
         W.tools.push(p.craftItem);
         p.crafts = (p.crafts || 0) + 1; checkGoal(p, false);
         var oldTool = p.tool;
-        p.tool = p.craftItem;
+        p.tool = p.craftItem; p.toolDur = 100;
+        p.toolName = (p.master || Math.random() < 0.10) ? "《" + pick(["雪割り", "月光", "風鳴り", "星屑", "氷牙", "朝露", "雷鳴", "木霊", "白銀", "夕凪"]) + "》" : null;
+        if (p.toolName) addLog("🏺 " + p.name + " の道具に銘が刻まれた！" + p.toolName + " ― 長く語り継がれる一品になりそうだ");
         p.memory = "自分の手で「" + p.tool + "」を作った日";
         addLog("🔨 " + p.name + " が道具「" + p.tool + "」を作った" + (oldTool ? "（前は" + oldTool + "）" : ""));
         if ((W.wood || 0) > 0) W.wood--; if ((W.stone || 0) > 0 && (W.era || 0) < 2) W.stone--;
@@ -2348,7 +2409,7 @@ function tick() {
       }
       if (!p.inside) {
         var dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.sqrt(dx * dx + dy * dy);
-        var sp = 0.055 * dt * (ageYears(p) >= 60 ? 0.6 : 1);
+        var sp = 0.055 * dt * (ageYears(p) >= 60 ? 0.6 : 1) * (1 - 0.38 * (W.snowDepth || 0)) * (p.chronic === "足腰が弱い" ? 0.68 : 1);
         if (p.state === "hunt" && toolKind(p.tool) === "spear") sp *= 1.5; /* 槍や弓があると速い */
         if (p.state === "hunt") sp *= 1.25;
         if (dist > 0.004) {
@@ -2366,8 +2427,11 @@ function tick() {
         } else if (p.state === "walk") { p.state = p.act === "家へ帰る" ? "gohome" : "idle"; }
         /* おしゃべりの吹き出し */
         if (p.state === "chat" && Math.random() < dt * 0.25) showBubble(p, pick(CHAT_LINES));
+        /* 眠っている犬は夢を見る */
+        if ((p.state === "sleep" || p.state === "sleepout" || p.state === "nap") && Math.random() < dt * 0.05) showBubble(p, pick(DREAMS));
         /* 働くと少しずつ天命がすり減る…が、充実もする */
         if (p.state === "work") p.mood = clamp(p.mood + dt * 0.4, 0, 100);
+        if (p.state === "work" && p.act === "雪かき") W.snowDepth = Math.max(0, (W.snowDepth || 0) - dt * 0.006);
       }
     }
     /* 犬どうしも体がぶつかる（重ならない） */
