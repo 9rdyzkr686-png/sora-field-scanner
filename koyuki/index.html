@@ -97,6 +97,19 @@
     background: rgba(7,13,28,0.97); border: 1px solid #57d7ff; border-radius: 10px;
     padding: 12px; font-size: 14px; line-height: 1.65; margin-top: 0;
   }
+  /* キャラ詳細を大きく見るモード：情報欄が画面いっぱいに広がり、スクロールなしで全部見える */
+  #charClose {
+    display: none; position: fixed; top: 16px; right: 16px; z-index: 31;
+    background: #12264a; color: #dfe9ff; border: 1px solid #57d7ff; border-radius: 8px;
+    font-size: 13px; font-family: inherit; padding: 7px 12px;
+  }
+  body.charOpen #charClose { display: block; }
+  body.charOpen #info {
+    position: fixed; top: 10px; left: 8px; right: 8px; bottom: 76px; z-index: 29;
+    max-height: none; background: rgba(7,13,28,0.97); border: 1px solid #57d7ff; border-radius: 10px;
+    padding: 12px; font-size: 14.5px; line-height: 1.6; margin-top: 0;
+  }
+  body.charOpen #info .nm { font-size: 18px; }
   /* 横画面・タブレット（iPadなど）：左に世界、右に情報と記録の2段組み */
   @media (min-width: 760px) {
     body {
@@ -129,6 +142,7 @@
 <div id="info"></div>
 <div id="log"></div>
 <button id="logClose" type="button">✕ 閉じる</button>
+<button id="charClose" type="button">✕ 閉じる</button>
 <div id="btns">
   <button id="voiceBtn" type="button">✨ そらから声をかける</button>
   <button id="giftBtn" type="button">🎁 差し入れ</button>
@@ -3027,6 +3041,7 @@ function showBubble(p, text) {
 function renderInfo() {
   var p = selected;
   if (!p || W.people.indexOf(p) < 0) {
+    document.body.classList.remove("charOpen");
     infoEl.innerHTML = "<span class='nm'>村のようす</span><br>犬をタップすると、その子の人生が見られます。" +
       "みんな天命を持って生き、暮らしの積み重ねで文明が育ちます。" +
       "<br><span class='mem'>観察者は神ではありません。声と差し入れだけが、そらから届けられます。</span>";
@@ -3062,7 +3077,7 @@ function renderHead() {
   worldEl.innerHTML = "<b>" + yearOf(W.day) + "年 " + ((W.day - 1) % DAYS_PER_YEAR + 1) + "日</b> " +
     seasonOf(W.day) + "・" + W.weather + " " + h + "時ごろ ｜ 文明 <b>" + ERAS[W.era || 0] + "</b> ｜ 頭数 <b>" + W.people.length + "</b> ｜ 墓地の石 <b>" + W.graves + "</b>" +
     "<br>📍観察中：<b>" + AREAS[va].name + "</b>（発見エリア " + (W.areas || 1) + " / " + AREAS.length + "）" +
-    " ｜ 🪵木材 <b>" + Math.floor(W.wood || 0) + "</b> 🪨石 <b>" + Math.floor(W.stone || 0) + "</b> 🍖食料 <b>" + Math.floor(W.food || 0) + "</b>" + ((W.meals || 0) >= 1 ? " 🍲料理 <b>" + Math.floor(W.meals) + "</b>" : "") + " 🔨道具 <b>" + (W.tools || []).length + "</b>本" + crystalText();
+    " ｜ 🌲木材 <b>" + Math.floor(W.wood || 0) + "</b> 石 <b>" + Math.floor(W.stone || 0) + "</b> 🍖食料 <b>" + Math.floor(W.food || 0) + "</b>" + ((W.meals || 0) >= 1 ? " 🍲料理 <b>" + Math.floor(W.meals) + "</b>" : "") + " 🔨道具 <b>" + (W.tools || []).length + "</b>本" + crystalText();
   document.getElementById("prevA").disabled = va <= 0;
   document.getElementById("nextA").disabled = va >= (W.areas || 1) - 1;
 }
@@ -3089,6 +3104,7 @@ cv.addEventListener("click", function (ev) {
     if (d < bd) { bd = d; best = p; }
   }
   selected = best;
+  if (best) { document.body.classList.add("charOpen"); document.body.classList.remove("logOpen"); }
   renderInfo();
 });
 document.getElementById("voiceBtn").addEventListener("click", function () {
@@ -3118,10 +3134,12 @@ document.getElementById("giftBtn").addEventListener("click", function () {
   renderLog(); save();
 });
 document.getElementById("logBtn").addEventListener("click", function () {
+  document.body.classList.remove("charOpen");
   document.body.classList.toggle("logOpen");
   var lg = document.getElementById("log"); if (lg) lg.scrollTop = 0;
 });
 document.getElementById("logClose").addEventListener("click", function () { document.body.classList.remove("logOpen"); });
+document.getElementById("charClose").addEventListener("click", function () { document.body.classList.remove("charOpen"); });
 document.getElementById("prevA").addEventListener("click", function () {
   if ((W.view || 0) > 0) { W.view--; transT = 0.45; selected = null; houseView = -1; renderInfo(); renderHead(); save(); }
 });
