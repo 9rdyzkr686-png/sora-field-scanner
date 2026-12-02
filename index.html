@@ -4509,18 +4509,22 @@ function drawProp(c, a, hx2, by, W) {
 }
 function x0Of(a) { return a.x; }
 function drawTopSprite(c, a) {
-  var sp = a.sp, pal = sp.pal, x = a.x, y = a.y;
+  var sp = a.sp, x = a.x, y = a.y;
   var moving = Math.abs(a.tx - a.x) > 1.5 || Math.abs(a.ty - a.y) > 1.5;
   var bob = moving ? Math.abs(Math.sin(frameN * 0.5 + a.seed)) * 1.6 : (a.act === "play" ? Math.abs(Math.sin(frameN * 0.45 + a.seed)) * 3 : 0);
   var isKuu = a.kind === "kuu";
-  var W = isKuu ? 23 : 15, H = 11;
-  if (a.ageSt === 0) { W = Math.round(W * 0.74); H = Math.round(H * 0.78); }
+  var spr = sprCanvas(sp.map, sp.pal, sp);
+  var dw = isKuu ? 30 : 20, dh = dw * sp.map.length / sp.map[0].length;
+  if (a.ageSt === 0) { dw = Math.round(dw * 0.74); dh = Math.round(dh * 0.78); }
   var elder = a.ageSt === 2;
-  c.fillStyle = "rgba(15,56,15,.25)"; c.fillRect(x - W / 2 + 1, y - 1, W - 2, 3);
+  var dir = (a.dir < 0) ? -1 : 1;
+  c.fillStyle = "rgba(15,56,15,.25)"; c.fillRect(x - dw / 2 + 1, y - 1, dw - 2, 3);
   if (a.act === "rest" || a.act === "ill") {
-    R2(c, x - W / 2, y - 6, W, 5, pal.M);
-    R2(c, x + W / 2 - 6, y - 7, 6, 5, pal.S);
-    if (a.act === "ill") { R2(c, x + W / 2 - 6, y - 8, 6, 2, "#ffffff"); R2(c, x + W / 2 - 4, y - 8, 2, 2, "#b3e5fc"); }
+    var lw = dw, lh = Math.round(dh * 0.82), ly = y - lh + 2;
+    R2(c, dir > 0 ? x + lw / 2 - 6 : x - lw / 2 - 1, y - 3, 7, 3, "#f5f0e0");
+    if (dir < 0) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(spr, -lw / 2, ly, lw, lh); c.restore(); }
+    else c.drawImage(spr, x - lw / 2, ly, lw, lh);
+    if (a.act === "ill") { R2(c, x + dir * (lw / 2 - 8), ly - 1, 6, 2, "#ffffff"); R2(c, x + dir * (lw / 2 - 6), ly - 1, 2, 2, "#b3e5fc"); }
     if (isKuu) { c.fillStyle = "#ffe082"; c.fillRect(x + 2, y - 5, 3, 3); drawGenMarks(c, x + 2, y - 1); }
     return;
   }
@@ -4529,31 +4533,26 @@ function drawTopSprite(c, a) {
     bob = Math.abs(Math.sin(frameN * 0.38 + a.seed)) * 4.5;
     x += Math.sin(frameN * 0.19 + a.seed) * 2.2;
     if (Math.floor(frameN / 7 + a.seed) % 2 === 0) a.dir = 1; else a.dir = -1;
+    dir = a.dir >= 0 ? 1 : -1;
   }
   var bend = (a.act === "farm") ? (Math.sin(frameN * 0.3 + a.seed) > 0.4 ? 1.6 : 0) : 0;
-  var by = y - H - bob + bend + (elder ? 1 : 0);
-  if (a.pack) R2(c, x - (a.dir >= 0 ? W / 2 + 1 : -3), by + 4, 4, 6, "#8d6e63");
-  R2(c, x - W / 2, by + 3, W, H - 3, pal.M);
-  if (sp.pattern === 2) { R2(c, x - 2, by + 4, 2, H - 5, pal.P); R2(c, x + 3, by + 4, 2, H - 5, pal.P); }
-  else if (sp.pattern === 1) { R2(c, x - 4, by + 5, 3, 2, pal.P); R2(c, x + 2, by + 7, 3, 2, pal.P); }
-  if (sp.belly) R2(c, x - W / 2 + 2, by + H - 3, W - 4, 2, shadeOf(pal.M, 1.25));
-  if (elder) { c.fillStyle = "rgba(238,238,225,.38)"; c.fillRect(x - W / 2, by + 3, W, H - 3); }
-  if (a.ref && a.ref.sick > 0) { c.fillStyle = "rgba(255,255,255,.30)"; c.fillRect(x - W / 2, by + 3, W, H - 3); }
-  var hx = x + (a.dir >= 0 ? W / 2 - 4 : -W / 2 - 3) + (elder ? (a.dir >= 0 ? 1 : -1) : 0);
-  R2(c, hx, by + (elder ? 1 : 0), 7, 7, pal.M);
-  R2(c, hx + (a.dir >= 0 ? 3 : 1), by + 1 + (elder ? 1 : 0), 3, 5, pal.S);
-  c.fillStyle = "#0f380f"; c.fillRect(hx + (a.dir >= 0 ? 5 : 1), by + 3 + (elder ? 1 : 0), 1.6, 1.6);
-  if (a.band) { R2(c, hx - 1, by + (elder ? 1 : 0), 9, 2, "#ffffff"); R2(c, hx + 2, by + (elder ? 1 : 0), 2, 2, "#e57373"); }
-  if (a.muff) R2(c, hx + (a.dir >= 0 ? 0 : 1), by + 6 + (elder ? 1 : 0), 6, 2, a.muff);
-  if (elder) R2(c, x + (a.dir >= 0 ? W / 2 + 2 : -W / 2 - 3), by + 4, 1.6, 9, "#8d6e63");
-  if (isKuu) { c.fillStyle = "#ffe082"; c.fillRect(x + (a.dir >= 0 ? 2 : -5), by + 4, 3, 3); c.fillStyle = "rgba(255,224,130,.4)"; c.fillRect(x + (a.dir >= 0 ? 1 : -6), by + 3, 5, 5); drawGenMarks(c, x, by + H + 1); }
-  drawProp(c, a, hx, by, W);
+  var top = y - dh - bob + bend + (elder ? 1 : 0);
+  if (a.pack) R2(c, x - dir * (dw / 2) - (dir > 0 ? 4 : 0), top + dh * 0.3, 4, 6, "#8d6e63");
+  if (dir < 0) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(spr, -dw / 2, top, dw, dh); c.restore(); }
+  else c.drawImage(spr, x - dw / 2, top, dw, dh);
+  if (elder) { c.fillStyle = "rgba(238,238,225,.30)"; c.fillRect(x - dw / 2, top, dw, dh); }
+  if (a.ref && a.ref.sick > 0) { c.fillStyle = "rgba(255,255,255,.30)"; c.fillRect(x - dw / 2, top, dw, dh); }
+  if (a.band) { R2(c, x + dir * (dw / 2 - 9), top + 1, 9, 2, "#ffffff"); R2(c, x + dir * (dw / 2 - 6), top + 1, 2, 2, "#e57373"); }
+  if (a.muff) R2(c, x + dir * (dw / 2 - 10), top + dh * 0.42, 6, 2, a.muff);
+  if (elder) R2(c, x + dir * (dw / 2 + 1), top + dh * 0.35, 1.6, 9, "#8d6e63");
+  if (isKuu) { c.fillStyle = "#ffe082"; c.fillRect(x + dir * 2, top + dh * 0.45, 3, 3); c.fillStyle = "rgba(255,224,130,.4)"; c.fillRect(x + dir * 2 - 1, top + dh * 0.45 - 1, 5, 5); drawGenMarks(c, x, y + 2); }
+  drawProp(c, a, x + dir * (dw / 2 - 4), top, dw);
   if (a.umb) {
-    c.fillStyle = "#3f9fd8"; c.beginPath(); if (c.arc) c.arc(x, by - 3, 11, 3.14, 6.28); c.fill();
-    R2(c, x, by - 3, 1.4, 7, "#37474f");
+    c.fillStyle = "#3f9fd8"; c.beginPath(); if (c.arc) c.arc(x, top - 2, dw * 0.62, 3.14, 6.28); c.fill();
+    R2(c, x, top - 2, 1.4, 7, "#37474f");
   }
-  if (a.emo === "tear") { c.fillStyle = "#4fc3f7"; var td = (frameN % 12) / 12; c.fillRect(x - W / 2 - 2, by + 2 + td * 4, 2, 3); c.fillRect(x + W / 2 + 1, by + 3 + td * 3, 2, 3); }
-  if (a.emo === "anger") { c.fillStyle = "#d23c2a"; var ax = x + W / 2 - 1, ay = by - 5; c.fillRect(ax, ay, 2, 5); c.fillRect(ax - 1.5, ay + 1.5, 5, 2); c.fillRect(ax - 3, ay - 1, 2, 5); c.fillRect(ax - 4.5, ay + 0.5, 5, 2); }
+  if (a.emo === "tear") { c.fillStyle = "#4fc3f7"; var td = (frameN % 12) / 12; c.fillRect(x - dw / 2 - 2, top + 2 + td * 4, 2, 3); c.fillRect(x + dw / 2 + 1, top + 3 + td * 3, 2, 3); }
+  if (a.emo === "anger") { c.fillStyle = "#d23c2a"; var ax = x + dw / 2 - 1, ay = top - 5; c.fillRect(ax, ay, 2, 5); c.fillRect(ax - 1.5, ay + 1.5, 5, 2); c.fillRect(ax - 3, ay - 1, 2, 5); c.fillRect(ax - 4.5, ay + 0.5, 5, 2); }
 }
 function placeBubble(c, x, y, glyph) {
   c.fillStyle = "#fff"; c.fillRect(x - 1, y - 12, 15, 13);
