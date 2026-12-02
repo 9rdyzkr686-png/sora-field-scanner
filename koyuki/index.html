@@ -738,6 +738,15 @@ function jobSpot(p) {
   }
 }
 
+function renderHouseInfo(hi) {
+  var res = W.people.filter(function (q) { return !q.visitor && q.home === hi; });
+  var el = document.getElementById("info");
+  if (!res.length) { el.innerHTML = "🏠 <b>家の中</b>：この家は空き家。いつか誰かが住むかも"; return; }
+  el.innerHTML = "🏠 <b>家の中</b>（住人" + res.length + "頭）：" + res.map(function (q) {
+    var isIn = q.inside || q.state === "sleep" || q.state === "rest" || q.state === "nap";
+    return "<b>" + q.name.split(" ")[0] + "</b> " + (isIn ? "（" + (q.act || "家にいる") + "）" : "（外出中）");
+  }).join("／");
+}
 /* ---------- 住人の行動決定 ---------- */
 function isFestival() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy === 18 || doy === 30 || doy === 42; }
 function festivalName() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy === 18 ? "夏祭り" : doy === 30 ? "収穫祭" : "降雪祭"; }
@@ -1245,6 +1254,7 @@ function spawnPrey(area) {
     vx: 0, vy: 0, deer: Math.random() < 0.25, hop: Math.random() * 6 });
 }
 var selected = null, paused = false, beamT = 0, giftT = 0, giftPerson = null;
+var houseView = -1; /* 家の中を覗く（-1=閉じている） */
 
 var SKY_KEYS = [ /* [hour, top, bottom] 夜→朝焼け→昼→夕焼け→夜をなめらかに */
   [0, "#070d24", "#16233f"], [4.5, "#0a1230", "#1b2b52"], [6, "#3a4a7d", "#c97b4a"],
@@ -2065,6 +2075,85 @@ function draw() {
   var vg = ctx.createRadialGradient(CW / 2, CH * 0.46, CH * 0.40, CW / 2, CH * 0.52, CH * 0.98);
   vg.addColorStop(0, "rgba(2,6,18,0)"); vg.addColorStop(1, "rgba(2,6,18,0.30)");
   ctx.fillStyle = vg; ctx.fillRect(0, 0, CW, CH);
+  if (houseView >= 0 && (W.view || 0) === 0) drawHouseInterior();
+}
+/* 家の中：タップした家の断面。中の犬は本人の今の状態そのまま */
+function drawHouseInterior() {
+  var hi = houseView, era = W.era || 0;
+  var night = nightFactor(W.hour) > 0.5;
+  ctx.fillStyle = "rgba(4,6,14,0.52)"; ctx.fillRect(0, 0, CW, CH);
+  var x0 = CW * 0.05, y0 = CH * 0.13, pw = CW * 0.90, ph = CH * 0.66;
+  var floorY = y0 + ph * 0.74;
+  ctx.fillStyle = era >= 4 ? "#cfd6dd" : era >= 2 ? "#a0855f" : "#7d6244";
+  ctx.fillRect(x0, y0, pw, ph);
+  ctx.fillStyle = "#6e5233"; ctx.fillRect(x0, floorY, pw, y0 + ph - floorY);
+  ctx.strokeStyle = "rgba(0,0,0,0.18)";
+  for (var fli = 1; fli < 4; fli++) { ctx.beginPath(); ctx.moveTo(x0 + pw * fli / 4, floorY); ctx.lineTo(x0 + pw * fli / 4 - 6, y0 + ph); ctx.stroke(); }
+  ctx.strokeStyle = "#3a2c1c"; ctx.lineWidth = 2.4; ctx.strokeRect(x0, y0, pw, ph); ctx.lineWidth = 1;
+  /* 窓：外の空が見える */
+  var wx = x0 + pw * 0.06, wy = y0 + ph * 0.10, ww = pw * 0.17, wh = ph * 0.30;
+  ctx.fillStyle = night ? "#16233d" : "#a8d4f0"; ctx.fillRect(wx, wy, ww, wh);
+  if (night) { ctx.fillStyle = "#ffeeb0"; ctx.beginPath(); ctx.arc(wx + ww * 0.72, wy + wh * 0.3, 3.4, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.fillRect(wx + 3, wy + 4, 1.4, 1.4); ctx.fillRect(wx + 9, wy + 9, 1.2, 1.2); }
+  else { ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.beginPath(); ctx.ellipse(wx + ww * 0.4, wy + wh * 0.36, 6, 2.6, 0, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = "#5d4630"; ctx.strokeRect(wx, wy, ww, wh);
+  ctx.beginPath(); ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.stroke();
+  /* ランプ */
+  var lx = x0 + pw * 0.5;
+  ctx.strokeStyle = "#4a3b2c"; ctx.beginPath(); ctx.moveTo(lx, y0); ctx.lineTo(lx, y0 + 9); ctx.stroke();
+  ctx.fillStyle = night ? "#ffd76b" : "#e8e2d2"; ctx.beginPath(); ctx.moveTo(lx - 6, y0 + 15); ctx.lineTo(lx + 6, y0 + 15); ctx.lineTo(lx + 3, y0 + 9); ctx.lineTo(lx - 3, y0 + 9); ctx.fill();
+  if (night) { ctx.fillStyle = "rgba(255,205,90,0.13)"; ctx.beginPath(); ctx.arc(lx, y0 + 16, 21, 0, 7); ctx.fill(); }
+  /* 暖炉（近代まで）／画面（現代から） */
+  if (era <= 3) {
+    var fx2 = x0 + pw * 0.80, fy2 = floorY;
+    ctx.fillStyle = "#7e6a58"; ctx.fillRect(fx2, fy2 - 20, 26, 20);
+    ctx.fillStyle = "#3a2c1c"; ctx.fillRect(fx2 + 5, fy2 - 14, 16, 14);
+    if (night || seasonOf(W.day) === "冬") {
+      var ff = 3.6 + Math.sin(Date.now() / 130) * 1.1;
+      ctx.fillStyle = "#ff8c3a"; ctx.beginPath(); ctx.arc(fx2 + 13, fy2 - 3, ff, 0, 7); ctx.fill();
+      ctx.fillStyle = "#ffd76b"; ctx.beginPath(); ctx.arc(fx2 + 13, fy2 - 2, ff * 0.55, 0, 7); ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = "#2c3440"; ctx.fillRect(x0 + pw * 0.80, floorY - 19, 25, 15);
+    ctx.fillStyle = "rgba(140,200,255,0.75)"; ctx.fillRect(x0 + pw * 0.80 + 2.4, floorY - 17, 20, 11);
+  }
+  /* ベッド2つとテーブルとラグ */
+  var beds = [[x0 + pw * 0.07, floorY], [x0 + pw * 0.60, floorY]];
+  ctx.fillStyle = "rgba(120,70,90,0.5)"; ctx.beginPath(); ctx.ellipse(x0 + pw * 0.47, floorY + 9, pw * 0.13, 4.6, 0, 0, 7); ctx.fill();
+  for (var bdi = 0; bdi < 2; bdi++) {
+    ctx.fillStyle = "#8a6844"; ctx.fillRect(beds[bdi][0], beds[bdi][1] - 3, 44, 5);
+    ctx.fillStyle = "#e8e2d2"; ctx.fillRect(beds[bdi][0] + 1, beds[bdi][1] - 5.4, 42, 3.4);
+    ctx.fillStyle = "#fff"; ctx.fillRect(beds[bdi][0] + 2, beds[bdi][1] - 5.4, 9, 3.4);
+  }
+  var tbx = x0 + pw * 0.435, tby = floorY;
+  ctx.fillStyle = "#8a6844"; ctx.fillRect(tbx, tby - 8, 34, 3); ctx.fillRect(tbx + 3, tby - 5, 3, 6); ctx.fillRect(tbx + 28, tby - 5, 3, 6);
+  /* 中にいる犬たち（本人の状態のまま、場所だけ部屋の中） */
+  var inside = W.people.filter(function (q) { return !q.visitor && q.home === hi && (q.area || 0) === 0 && (q.inside || q.state === "sleep" || q.state === "rest" || q.state === "nap"); });
+  var bedSlot = 0;
+  for (var idi = 0; idi < inside.length; idi++) {
+    var q = inside[idi], cp = null;
+    if (q.state === "sleep" || q.state === "rest" || q.state === "nap" || q.inside) {
+      if (bedSlot < 2) { cp = Object.assign({}, q, { x: (beds[bedSlot][0] + 22) / CW, y: (beds[bedSlot][1] + 1) / CH, inside: false }); bedSlot++; }
+      else cp = Object.assign({}, q, { x: (x0 + pw * (0.3 + idi * 0.13)) / CW, y: (floorY + 7) / CH, inside: false });
+      if (!(q.state === "sleep" || q.state === "rest" || q.state === "nap")) cp.state = "sleep";
+    } else if (q.state === "eat") {
+      cp = Object.assign({}, q, { x: (tbx + 17) / CW, y: (tby + 4) / CH, inside: false, state: "idle" });
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(tbx + 10, tby - 8.6, 2.6, 0, 7); ctx.arc(tbx + 22, tby - 8.6, 2.6, 0, 7); ctx.fill();
+    } else {
+      cp = Object.assign({}, q, { x: (x0 + pw * (0.36 + idi * 0.12)) / CW + Math.sin(Date.now() / 2800 + hash(q.id)) * 0.008, y: (floorY + 6) / CH, inside: false, state: "idle" });
+    }
+    cp.face = cp.x * CW < x0 + pw * 0.5 ? 1 : -1;
+    drawDog(cp, night);
+  }
+  if (!inside.length) {
+    ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("いまは誰もいない（みんな外に出ている）", x0 + pw / 2, y0 + ph * 0.52); ctx.textAlign = "left";
+  }
+  /* タイトル */
+  ctx.fillStyle = "rgba(10,14,24,0.55)"; ctx.fillRect(x0, y0, pw, 17);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif";
+  ctx.fillText("🏠 家の中", x0 + 7, y0 + 12.4);
+  ctx.font = "10px sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.textAlign = "right";
+  ctx.fillText("タップで閉じる", x0 + pw - 7, y0 + 12.4); ctx.textAlign = "left";
 }
 function drawTrees(area, night, season) {
   if (area !== 0 && area !== 1) return;
@@ -2837,6 +2926,13 @@ function renderHead() {
 cv.addEventListener("click", function (ev) {
   var rect = cv.getBoundingClientRect();
   var mx = (ev.clientX - rect.left) / rect.width, my = (ev.clientY - rect.top) / rect.height;
+  if (houseView >= 0) { houseView = -1; renderInfo(); return; }
+  if ((W.view || 0) === 0) {
+    for (var ch = 0; ch < HOUSES.length; ch++) {
+      var hh2 = HOUSES[ch];
+      if (Math.abs(mx - hh2.x) < 0.052 && my > hh2.y - 0.062 && my < hh2.y + 0.035) { houseView = ch; selected = null; renderHouseInfo(ch); return; }
+    }
+  }
   var best = null, bd = 0.09;
   for (var i = 0; i < W.people.length; i++) {
     var p = W.people[i]; if (p.inside) continue;
@@ -2871,10 +2967,10 @@ document.getElementById("giftBtn").addEventListener("click", function () {
   renderLog(); save();
 });
 document.getElementById("prevA").addEventListener("click", function () {
-  if ((W.view || 0) > 0) { W.view--; transT = 0.45; selected = null; renderInfo(); renderHead(); save(); }
+  if ((W.view || 0) > 0) { W.view--; transT = 0.45; selected = null; houseView = -1; renderInfo(); renderHead(); save(); }
 });
 document.getElementById("nextA").addEventListener("click", function () {
-  if ((W.view || 0) < (W.areas || 1) - 1) { W.view++; transT = 0.45; selected = null; renderInfo(); renderHead(); save(); }
+  if ((W.view || 0) < (W.areas || 1) - 1) { W.view++; transT = 0.45; selected = null; houseView = -1; renderInfo(); renderHead(); save(); }
 });
 /* ---------- メインループ ---------- */
 var prevT = Date.now();
