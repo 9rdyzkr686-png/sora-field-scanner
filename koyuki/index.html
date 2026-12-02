@@ -259,6 +259,8 @@ function epithetOf(p) {
   if ((p.hunts || 0) >= 8) return "影を狩る者";
   if ((p.trips || 0) >= 3) return "風来の旅犬";
   if ((p.crafts || 0) >= 4) return "物作りの名手";
+  if ((p.champCount || 0) >= 2) return "大会連覇の覇者";
+  if ((p.champCount || 0) >= 1) return "キノコ狩りの覇者";
   if (ageYears(p) >= 70) return "長老";
   return "";
 }
@@ -985,6 +987,18 @@ function chooseTarget(p) {
     p.tx = 0.50 + rnd(-0.06, 0.06); p.ty = 0.66 + rnd(-0.015, 0.03);
     p.state = "howl"; p.act = "夕日の合唱"; p.think = "みんなで歌おう"; p.timer = 6; return;
   }
+  /* 昔話の夜：長老が焚き火で昔話を語り、みんなが聞き入る */
+  if (W.storyNight && h >= 17.5 && h < 20.5 && ageYears(p) >= 2) {
+    var elder = null, elderAge = -1;
+    for (var eli = 0; eli < W.people.length; eli++) { var ea = ageYears(W.people[eli]); if (!W.people[eli].visitor && ea > elderAge) { elderAge = ea; elder = W.people[eli]; } }
+    if (elder && p === elder) {
+      p.tx = 0.50; p.ty = 0.665; p.state = "chat"; p.act = "昔話を語る"; p.think = "若いもんに聞かせよう"; p.timer = 8; return;
+    }
+    if (elder && Math.random() < 0.45) {
+      p.tx = 0.50 + rnd(-0.075, 0.075); p.ty = 0.70 + rnd(0.02, 0.055);
+      p.state = "chat"; p.act = "昔話を聞く"; p.think = "どんな話かな"; p.timer = 8; p.chatWith = elder; return;
+    }
+  }
   /* 夕方の焚き火：日が落ちると、みんな自然と火のまわりに集まる */
   if (h >= 17.5 && h < 20.5 && Math.random() < 0.30 && ageYears(p) >= 2) {
     p.tx = 0.50 + rnd(-0.055, 0.055); p.ty = 0.70 + rnd(0.015, 0.05);
@@ -1100,7 +1114,7 @@ function onNewDay() {
   if (W.contestDay != null && W.day === W.contestDay + 1) {
     var win = null, winS = 0;
     for (var cwi = 0; cwi < W.people.length; cwi++) { if ((W.people[cwi].contestScore || 0) > winS) { winS = W.people[cwi].contestScore; win = W.people[cwi]; } W.people[cwi].contestScore = 0; }
-    if (win && winS > 0) { W.contestWinner = win.id; W.contestWinDay = W.day; addLog("🏆 キノコ狩り大会の優勝は " + win.name + "（" + winS + " 個）！ 頭に花の冠"); }
+    if (win && winS > 0) { W.contestWinner = win.id; W.contestWinDay = W.day; win.champCount = (win.champCount || 0) + 1; addLog("🏆 キノコ狩り大会の優勝は " + win.name + "（" + winS + " 個）！ 頭に花の冠"); }
     W.contestDay = null;
   }
   if (seasonOf(W.day) === "秋" && (W.day % 48) === 30) { W.contestDay = W.day; addLog("🍄 今日はキノコ狩り大会！ 森でキノコをたくさん集めた犬が優勝だ"); }
@@ -1112,6 +1126,8 @@ function onNewDay() {
   }
   W.meteorNight = Math.random() < 0.12;
   if (W.meteorNight) addLog("🌠 今夜は流星群の夜。星がたくさん流れそうだ");
+  W.storyNight = Math.random() < 0.12;
+  if (W.storyNight) addLog("📖 今夜は昔話の夜。焚き火のまわりに集まって、長老の話を聞く");
   /* 積雪：大雪で積もり、晴れると溶ける。深い雪は足を取る */
   if (typeof W.snowDepth !== "number") W.snowDepth = 0;
   if (W.weather === "大雪") W.snowDepth = Math.min(1, W.snowDepth + 0.38);
@@ -2861,6 +2877,7 @@ function tick() {
         if (p.hopT > 0) p.hopT -= dt;
         if (p.sparkleT > 0) p.sparkleT -= dt;
         if (p.sick && Math.random() < dt * 0.8) fx.push({ x: p.x + (p.face || 1) * 0.018, y: p.y - 0.085, t: 0.8, kind: "cough", area: p.area || 0 });
+        if (p.act === "昔話を語る" && Math.random() < dt * 0.14) showBubble(p, pick(["昔々、大雪の日に…", "月の向こうには銀の川が…", "初代の犬たちは星を追って…", "この村の最初の冬は…", "影の獣も、昔は村の犬だった…"]));
         if (p.act === "水たまりでバシャバシャ" && Math.random() < dt * 2.2) fx.push({ x: p.x + rnd(-0.015, 0.015), y: p.y + 0.005, t: 0.5, dur: 0.5, kind: "drop", area: 0 }); /* 水しぶき */
         if (W.celebrateId === p.id && W.day === W.celebrateDay && Math.random() < dt * 0.8) fx.push({ x: p.x + rnd(-0.02, 0.02), y: p.y - 0.06, t: 1, dur: 1, kind: "heart", area: p.area || 0 }); /* 長寿祝いのハート */
         if (p.act === "学校でお勉強" && Math.random() < dt * 0.25) p.skill = Math.min(120, (p.skill || 0) + 0.6); /* 学校で少しずつ賢くなる */
