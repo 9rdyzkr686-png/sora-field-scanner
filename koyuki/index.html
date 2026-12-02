@@ -564,6 +564,8 @@ function fitCanvas() {
 }
 var snow = [];
 for (var si = 0; si < 60; si++) snow.push({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random(), r: 1 + Math.random() * 1.8 });
+/* 足あと：雪や砂に残って、少しずつ消える */
+var prints = [];
 /* 獲物（ウサギ・たまにシカ）：森に現れて逃げ回る */
 var prey = [];
 function spawnPrey(area) {
@@ -573,12 +575,32 @@ function spawnPrey(area) {
 }
 var selected = null, paused = false, beamT = 0, giftT = 0, giftPerson = null;
 
+var SKY_KEYS = [ /* [hour, top, bottom] 夜→朝焼け→昼→夕焼け→夜をなめらかに */
+  [0, "#070d24", "#16233f"], [4.5, "#0a1230", "#1b2b52"], [6, "#3a4a7d", "#c97b4a"],
+  [7.5, "#5f97d6", "#bcd9f5"], [12, "#4a90d9", "#cfe7fa"], [16.5, "#5f97d6", "#bcd9f5"],
+  [18, "#4a5a9d", "#e08a4e"], [19.5, "#141c3d", "#3a3a5e"], [21, "#0a1230", "#1b2b52"], [24, "#070d24", "#16233f"]
+];
+function hexLerp(a, b, t) {
+  function pv(hx, i) { return parseInt(hx.substr(i, 2), 16); }
+  var r = Math.round(pv(a, 1) + (pv(b, 1) - pv(a, 1)) * t);
+  var g = Math.round(pv(a, 3) + (pv(b, 3) - pv(a, 3)) * t);
+  var bl = Math.round(pv(a, 5) + (pv(b, 5) - pv(a, 5)) * t);
+  return "rgb(" + r + "," + g + "," + bl + ")";
+}
 function skyColor(h) {
-  if (h < 5 || h >= 19.5) return ["#0a1230", "#1b2b52"];
-  if (h < 7) return ["#3a4a7d", "#c97b4a"];
-  if (h < 17) return ["#5f97d6", "#bcd9f5"];
-  if (h < 19.5) return ["#4a5a9d", "#e08a4e"];
+  for (var i = 0; i < SKY_KEYS.length - 1; i++) {
+    if (h >= SKY_KEYS[i][0] && h <= SKY_KEYS[i + 1][0]) {
+      var t = (h - SKY_KEYS[i][0]) / (SKY_KEYS[i + 1][0] - SKY_KEYS[i][0] || 1);
+      return [hexLerp(SKY_KEYS[i][1], SKY_KEYS[i + 1][1], t), hexLerp(SKY_KEYS[i][2], SKY_KEYS[i + 1][2], t)];
+    }
+  }
   return ["#0a1230", "#1b2b52"];
+}
+function nightFactor(h) { /* 0=昼 1=真夜中 */
+  if (h < 5 || h >= 20) return 1;
+  if (h < 7) return 1 - (h - 5) / 2;
+  if (h > 18) return (h - 18) / 2;
+  return 0;
 }
 function draw() {
   var h = W.hour, season = seasonOf(W.day);
@@ -748,6 +770,17 @@ function draw() {
         var sm = (Date.now() / 900 + hi * 2) % 3;
         ctx.beginPath(); ctx.arc(hx + 13, hy - 34 - sm * 6, 3 + sm * 1.6, 0, 7); ctx.fill();
       }
+      if (era === 1 || era === 2) { /* 板の継ぎ目・石の質感 */
+        ctx.strokeStyle = "rgba(0,0,0,0.14)";
+        for (var pl = -1; pl <= 1; pl++) { ctx.beginPath(); ctx.moveTo(hx + pl * 12, hy - 15); ctx.lineTo(hx + pl * 12, hy + 9); ctx.stroke(); }
+      }
+      if (season === "冬" && era >= 1 && era <= 3) { /* つらら */
+        ctx.fillStyle = "rgba(220,240,255,0.9)";
+        for (var ic = 0; ic < 4; ic++) {
+          var ix = hx - 18 + ic * 11;
+          ctx.beginPath(); ctx.moveTo(ix, hy - 15); ctx.lineTo(ix + 3.4, hy - 15); ctx.lineTo(ix + 1.7, hy - 15 + 4 + (ic % 3) * 1.6); ctx.fill();
+        }
+      }
       ctx.fillStyle = night ? "#ffd76b" : "#bfe3ff"; ctx.fillRect(hx - 12, hy - 8, 9, 8); ctx.fillRect(hx + 4, hy - 8, 9, 8);
       ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.strokeRect(hx - 12, hy - 8, 9, 8); ctx.strokeRect(hx + 4, hy - 8, 9, 8);
     }
@@ -799,9 +832,63 @@ function draw() {
       ctx.fillRect(px + 4.6, py - 11 - hopY, 2, 6); ctx.fillRect(px + 7, py - 11 - hopY, 2, 6);
     }
   }
+  /* 小道（村：みんなが歩いてできた道） */
+  if (viewArea === 0) {
+    ctx.strokeStyle = season === "冬" ? "rgba(190,205,225,0.5)" : "rgba(160,130,90,0.35)";
+    ctx.lineWidth = 7; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(CW * 0.5, CH * 0.98); ctx.quadraticCurveTo(CW * 0.48, CH * 0.8, CW * 0.5, CH * 0.68);
+    ctx.moveTo(CW * 0.5, CH * 0.72); ctx.quadraticCurveTo(CW * 0.3, CH * 0.62, CW * 0.14, CH * 0.56);
+    ctx.moveTo(CW * 0.5, CH * 0.72); ctx.quadraticCurveTo(CW * 0.7, CH * 0.6, CW * 0.9, CH * 0.58);
+    ctx.stroke(); ctx.lineWidth = 1;
+  }
+  /* 足あと */
+  for (var pqi = 0; pqi < prints.length; pqi++) {
+    var pp = prints[pqi];
+    if (pp.area !== viewArea) continue;
+    var pa = clamp(pp.life / 26, 0, 1) * 0.5;
+    ctx.fillStyle = season === "夏" && viewArea !== 5 ? "rgba(120,95,60," + pa + ")" : "rgba(165,185,210," + pa + ")";
+    ctx.beginPath(); ctx.ellipse(pp.x * CW - 2, pp.y * CH, 1.7, 1.1, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(pp.x * CW + 2, pp.y * CH + 1.4, 1.7, 1.1, 0, 0, 7); ctx.fill();
+  }
+  /* 朝もや */
+  var nf = nightFactor(h);
+  if (h >= 5.2 && h < 8.6) {
+    var foga = 0.16 * Math.sin((h - 5.2) / 3.4 * Math.PI);
+    var fgg = ctx.createLinearGradient(0, CH * 0.45, 0, CH * 0.95);
+    fgg.addColorStop(0, "rgba(240,246,255,0)"); fgg.addColorStop(1, "rgba(240,246,255," + foga + ")");
+    ctx.fillStyle = fgg; ctx.fillRect(0, CH * 0.45, CW, CH * 0.5);
+  }
   /* 住人の犬たち */
   var sorted = W.people.filter(function (q) { return (q.area || 0) === viewArea; }).sort(function (a, b) { return a.y - b.y; });
   for (var pi = 0; pi < sorted.length; pi++) drawDog(sorted[pi], night);
+  /* 雨の波紋（水面のあるエリア） */
+  if (W.weather === "雨" || W.weather === "雪どけ雨") {
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    var wcx = viewArea === 0 ? 0.80 : 0.5, wcy = viewArea === 0 ? 0.78 : viewArea === 5 ? 0.55 : 0.74;
+    for (var rpi = 0; rpi < 6; rpi++) {
+      var rp = ((Date.now() / 1400 + rpi * 0.37) % 1);
+      var rx2 = CW * (wcx + ((rpi * 41 % 30) - 15) / 100), ry2 = CH * (wcy + ((rpi * 29 % 14) - 7) / 100);
+      ctx.globalAlpha = 1 - rp;
+      ctx.beginPath(); ctx.ellipse(rx2, ry2, 3 + rp * 9, (3 + rp * 9) * 0.36, 0, 0, 7); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  /* 夜の闇と灯りのにじみ */
+  if (nf > 0.03) {
+    ctx.fillStyle = "rgba(8,12,36," + (nf * 0.30) + ")";
+    ctx.fillRect(0, 0, CW, CH);
+    var glows = [];
+    if (viewArea === 0) {
+      for (var gi2 = 0; gi2 < HOUSES.length; gi2++) glows.push([HOUSES[gi2].x * CW, HOUSES[gi2].y * CH - 4, 17]);
+      if ((W.era || 0) < 4) glows.push([CW * 0.5, CH * 0.70, 30]);
+      if ((W.era || 0) >= 3) for (var gl2 = 0; gl2 < 3; gl2++) glows.push([CW * (0.38 + gl2 * 0.14), CH * 0.64 - 18, 13]);
+    }
+    for (var gw = 0; gw < glows.length; gw++) {
+      var grd2 = ctx.createRadialGradient(glows[gw][0], glows[gw][1], 1, glows[gw][0], glows[gw][1], glows[gw][2]);
+      grd2.addColorStop(0, "rgba(255,196,100," + (0.34 * nf) + ")"); grd2.addColorStop(1, "rgba(255,196,100,0)");
+      ctx.fillStyle = grd2; ctx.beginPath(); ctx.arc(glows[gw][0], glows[gw][1], glows[gw][2], 0, 7); ctx.fill();
+    }
+  }
   /* 吹雪・雪 */
   if (W.weather === "雪" || W.weather === "吹雪" || season === "冬") {
     ctx.fillStyle = "rgba(255,255,255,0.9)";
@@ -842,9 +929,11 @@ function drawTrees(area, night, season) {
     fg.addColorStop(0, night ? "#1d6a41" : "#2e9e5b"); fg.addColorStop(1, night ? "#0d4023" : "#17663a");
     ctx.fillStyle = fg;
     var layers = tr.size < 0.6 ? 2 : 3;
+    var sway = Math.sin(Date.now() / 1100 + tr.x * 23) * (0.7 + tr.size * 0.35); /* 風で揺れる */
     for (var lv = 0; lv < layers; lv++) {
       var lw = (17 - lv * 3.6) * sc * 1.35, ly = y - 4 - lv * 10 * sc * 1.3;
-      ctx.beginPath(); ctx.moveTo(x - lw, ly); ctx.lineTo(x + lw, ly); ctx.lineTo(x, ly - 15 * sc * 1.3); ctx.fill();
+      var ox = sway * (lv + 1) * 0.45;
+      ctx.beginPath(); ctx.moveTo(x - lw + ox * 0.4, ly); ctx.lineTo(x + lw + ox * 0.4, ly); ctx.lineTo(x + ox, ly - 15 * sc * 1.3); ctx.fill();
     }
     if (season === "冬") {
       ctx.fillStyle = "rgba(255,255,255,0.85)";
@@ -965,9 +1054,10 @@ function drawDog(p, night) {
     x = CW * (0.08 + ph * 0.18); y = CH * (0.74 + ph * 0.16);
     ctx.fillStyle = "#c0392b"; ctx.fillRect(x - 11 * s, y + 3, 22 * s, 3);
   }
-  /* 影 */
+  /* 影（太陽の位置で向きが変わる） */
+  var shx = clamp((12 - W.hour) * 0.8, -7, 7) * s;
   ctx.fillStyle = "rgba(20,30,50,0.22)";
-  ctx.beginPath(); ctx.ellipse(x, y + 5, 13 * s * B.body * 0.62, 3.2 * s, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + shx, y + 5, 13 * s * B.body * 0.62, 3.2 * s, 0, 0, 7); ctx.fill();
   if (selected === p) {
     ctx.strokeStyle = "#ffd98a"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(x, y + 5, 15 * s * B.body * 0.62, 5, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
@@ -997,6 +1087,7 @@ function drawDog(p, night) {
   bg.addColorStop(0, B.fur); bg.addColorStop(0.75, B.fur); bg.addColorStop(1, "rgba(0,0,0,0.28)");
   ctx.fillStyle = bg;
   ctx.beginPath(); ctx.ellipse(x, byy + bodyH * 0.5, bodyL * 0.52, bodyH * 0.55, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = "rgba(30,20,10,0.20)"; ctx.stroke();
   ctx.fillStyle = B.fur2; /* 胸・腹の差し色 */
   ctx.beginPath(); ctx.ellipse(x + f * bodyL * 0.18, byy + bodyH * 0.62, bodyL * 0.30, bodyH * 0.34, 0, 0, 7); ctx.fill();
   if (p.breed === "プードル") { /* もこもこ */
@@ -1073,11 +1164,38 @@ function drawDog(p, night) {
   } else { /* flop */
     ctx.beginPath(); ctx.ellipse(hx2 - f * 3.6 * s, hy2 + 1.2 * s, 2.1 * s, 3.9 * s, f * 0.3, 0, 7); ctx.fill();
   }
-  /* 鼻づらと鼻 */
+  /* 犬種ごとの顔の模様 */
+  if (p.breed === "ハスキー") { /* 白いマスク */
+    ctx.fillStyle = B.fur2; ctx.beginPath(); ctx.ellipse(hx2 + f * 1.2 * s, hy2 + 1.8 * s, 4.4 * s, 3.2 * s, 0, 0, 7); ctx.fill();
+  } else if (p.breed === "ボーダーコリー" || p.breed === "コーギー") { /* 額の白いブレイズ */
+    ctx.fillStyle = B.fur2; ctx.fillRect(hx2 + f * 0.6 * s - 0.9 * s, hy2 - 5.2 * s, 1.8 * s, 5 * s);
+  } else if (p.breed === "ダックスフント") { /* タンの眉点 */
+    ctx.fillStyle = "#d9a05a";
+    ctx.beginPath(); ctx.arc(hx2 + f * 2.3 * s, hy2 - 2.9 * s, 0.85 * s, 0, 7); ctx.fill();
+  } else if (p.breed === "プードル") { /* 頭のポンポン */
+    ctx.fillStyle = B.fur; ctx.beginPath(); ctx.arc(hx2 - f * 0.6 * s, hy2 - 5.6 * s, 3.1 * s, 0, 7); ctx.fill();
+  } else if (p.breed === "柴犬" || p.breed === "秋田犬") { /* 頬の白（裏白） */
+    ctx.fillStyle = B.fur2; ctx.beginPath(); ctx.ellipse(hx2 - f * 1.6 * s, hy2 + 2.6 * s, 3.4 * s, 2.2 * s, 0, 0, 7); ctx.fill();
+  }
+  /* 鼻づらと鼻（鼻はツヤあり） */
   ctx.fillStyle = B.fur2; ctx.beginPath(); ctx.ellipse(hx2 + f * 4.6 * s, hy2 + 1.6 * s, 3.4 * s, 2.3 * s, 0, 0, 7); ctx.fill();
   ctx.fillStyle = "#22252b"; ctx.beginPath(); ctx.arc(hx2 + f * 7.4 * s, hy2 + 0.9 * s, 1.25 * s, 0, 7); ctx.fill();
-  /* 目 */
-  ctx.beginPath(); ctx.arc(hx2 + f * 2.2 * s, hy2 - 0.8 * s, 0.95 * s, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.beginPath(); ctx.arc(hx2 + f * 7.1 * s, hy2 + 0.5 * s, 0.42 * s, 0, 7); ctx.fill();
+  /* 目（まばたきする） */
+  ctx.fillStyle = "#22252b";
+  if (((Date.now() + hash(p.id) * 137) % 3600) < 130) {
+    ctx.fillRect(hx2 + f * 1.4 * s, hy2 - 0.9 * s, 1.9 * s, 0.55 * s);
+  } else {
+    ctx.beginPath(); ctx.arc(hx2 + f * 2.2 * s, hy2 - 0.8 * s, 0.95 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.arc(hx2 + f * 2.5 * s, hy2 - 1.1 * s, 0.3 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#22252b";
+  }
+  /* ハアハア（夏・運動のあと） */
+  if ((seasonOf(W.day) === "夏" || p.state === "hunt") && ageYears(p) >= 1) {
+    var pant = Math.sin(Date.now() / 130) * 0.7;
+    ctx.fillStyle = "#ef8fa8";
+    ctx.fillRect(hx2 + f * 5.6 * s, hy2 + 3.2 * s, 2.2 * s, (2.6 + pant) * s);
+  }
   /* 首のスカーフ（個体識別の色） */
   ctx.fillStyle = p.color; ctx.fillRect(hx2 - f * 4.4 * s - (f < 0 ? 2.4 * s : 0), hy2 + 3.4 * s, 4.6 * s, 2.2 * s);
   if (age >= 60) { ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.beginPath(); ctx.ellipse(x, byy + 2, bodyL * 0.3, 2.2 * s, 0, 0, 7); ctx.fill(); }
@@ -1307,6 +1425,11 @@ function tick() {
         if (p.state === "hunt") sp *= 1.25;
         if (dist > 0.004) {
           p.x += dx / dist * Math.min(sp, dist); p.y += dy / dist * Math.min(sp, dist);
+          p.printT = (p.printT || 0) - dt;
+          if (p.printT <= 0 && prints.length < 130) { /* 歩くたび小さな足あと */
+            p.printT = 0.34;
+            prints.push({ x: p.x, y: p.y + 0.012, area: p.area || 0, life: 26, f: p.face || 1 });
+          }
           if (["work","play","chat","hunt","dig","howl","fetch","travelout"].indexOf(p.state) < 0) p.state = "walk";
           p.face = dx >= 0 ? 1 : -1;
         } else if (p.state === "walk") { p.state = p.act === "家へ帰る" ? "gohome" : "idle"; }
@@ -1325,6 +1448,7 @@ function tick() {
       if (Math.random() < dt * 0.02) prey.splice(pi2, 1); /* 森の奥へ消える */
     }
     if (Math.random() < dt * 0.05) spawnPrey(W.view || 0);
+    for (var pti = prints.length - 1; pti >= 0; pti--) { prints[pti].life -= dt; if (prints[pti].life <= 0) prints.splice(pti, 1); }
     draw();
     renderHead();
   }
