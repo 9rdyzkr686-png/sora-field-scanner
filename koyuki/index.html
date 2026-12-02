@@ -110,6 +110,7 @@
     padding: 12px; font-size: 14.5px; line-height: 1.6; margin-top: 0;
   }
   body.charOpen #info .nm { font-size: 18px; }
+  #ecoBtn.on { background: #1d4d2e; border-color: #57ff9a; color: #c9ffe0; }
   /* 横画面・タブレット（iPadなど）：左に世界、右に情報と記録の2段組み */
   @media (min-width: 760px) {
     body {
@@ -147,6 +148,7 @@
   <button id="voiceBtn" type="button">✨ そらから声をかける</button>
   <button id="giftBtn" type="button">🎁 差し入れ</button>
   <button id="logBtn" type="button">📖 記録</button>
+  <button id="ecoBtn" type="button">🔋 省電力</button>
 </div>
 <script>
 "use strict";
@@ -1377,6 +1379,7 @@ function spawnPrey(area) {
     vx: 0, vy: 0, deer: Math.random() < 0.25, hop: Math.random() * 6 });
 }
 var selected = null, paused = false, beamT = 0, giftT = 0, giftPerson = null;
+var ecoLast = 0;
 var houseView = -1; /* 家の中を覗く（-1=閉じている） */
 
 var SKY_KEYS = [ /* [hour, top, bottom] 夜→朝焼け→昼→夕焼け→夜をなめらかに */
@@ -3140,6 +3143,14 @@ document.getElementById("logBtn").addEventListener("click", function () {
 });
 document.getElementById("logClose").addEventListener("click", function () { document.body.classList.remove("logOpen"); });
 document.getElementById("charClose").addEventListener("click", function () { document.body.classList.remove("charOpen"); });
+document.getElementById("ecoBtn").addEventListener("click", function () {
+  W.eco = W.eco ? 0 : 1;
+  RS = W.eco ? 1.25 : 2;
+  fitCanvas();
+  this.classList.toggle("on", !!W.eco);
+  addLog(W.eco ? "🔋 省電力モードにした。動きは少しゆっくり、バッテリー長持ち" : "🔋 省電力モードを切った。なめらか表示に戻った");
+  renderLog(); save();
+});
 document.getElementById("prevA").addEventListener("click", function () {
   if ((W.view || 0) > 0) { W.view--; transT = 0.45; selected = null; houseView = -1; renderInfo(); renderHead(); save(); }
 });
@@ -3149,6 +3160,7 @@ document.getElementById("nextA").addEventListener("click", function () {
 /* ---------- メインループ ---------- */
 var prevT = Date.now();
 function tick() {
+  if (W.eco) { var nt = Date.now(); if (nt - ecoLast < 33) { requestAnimationFrame(tick); return; } ecoLast = nt; } /* 省電力：描画を約半分に間引く（dtは実時間で積算するので世界の速さは同じ） */
   OBS_CACHE = {};
   var now = Date.now();
   var dt = Math.min((now - prevT) / 1000, 1); prevT = now;
@@ -3684,6 +3696,7 @@ if (load() && W.people) {
   addLog("🌅 小雪ワールドが始まった。雪の村に " + W.people.length + " 頭の犬たちが暮らしている");
   addLog("📜 村の掟が掲示された。「" + OKITE[0] + "」");
 }
+if (W.eco) { RS = 1.25; fitCanvas(); document.getElementById("ecoBtn").classList.add("on"); } /* 省電力は次回も引き継ぐ */
 /* 旧セーブ（人バージョン）からの移行：犬種と天職と文明を引き継ぐ */
 if (typeof W.civ !== "number") { W.civ = 0; W.era = 0; W.inventions = []; }
 if (!W.areas) W.areas = 1;
