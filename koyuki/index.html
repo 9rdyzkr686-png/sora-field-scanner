@@ -383,7 +383,9 @@ if (!W.memorial) W.memorial = [];
   if (season === "春" || season === "夏") W.flowers = Math.min(90, (W.flowers || 26) + rnd(4));
   else W.flowers = Math.max(6, (W.flowers || 26) - rnd(3));
   /* 食料の消費と畑の実り */
-  W.food = Math.max(0, (W.food || 0) - W.people.length * 0.3 + ((W.era || 0) >= 1 ? 1.4 : 0));
+  var needF = W.people.length * 0.3, fromMeal = 0;
+  if ((W.meals || 0) > 0) { fromMeal = Math.min(W.meals, needF / 1.5); W.meals -= fromMeal; if (fromMeal > 0.5 && !silent && Math.random() < 0.3) addLog("🍲 温かい料理を食べて、みんなほっとした"); }
+  W.food = Math.max(0, (W.food || 0) - (needF - fromMeal * 1.5) + ((W.era || 0) >= 1 ? 1.4 : 0));
   if (W.food <= 0 && !silent && Math.random() < 0.5) addLog("🍖 食料が心もとない。狩りや釣りが必要だ");
 }
 var toastTimer = null;
@@ -435,6 +437,12 @@ function load() {
 function advanceDays(n, silent) {
   for (var d = 0; d < n; d++) {
     W.day++;
+    /* 家の傷み：日々少しずつ。雨の日は進みやすい */
+    if (W.houseWear) for (var hwi3 = 0; hwi3 < 5; hwi3++) {
+      var before = W.houseWear[hwi3];
+      W.houseWear[hwi3] = Math.min(100, before + rnd(0.4, 1.6) + (/雨/.test(W.weather || "") ? 2.0 : 0));
+      if (!silent && before < 85 && W.houseWear[hwi3] >= 85) addLog("🏚️ 村の家がかなり傷んできた。誰か修理しないと…");
+    }
     /* 群れのリーダー：腕と絆で自然と決まる */
     var bestL = null, bestS = 40;
     for (var li4 = 0; li4 < W.people.length; li4++) {
@@ -957,6 +965,18 @@ function chooseTarget(p) {
     if (ot2.length) p.chatWith = pick(ot2);
     return;
   }
+  /* 家の修理：傷んだ家を見つけたら、木材を使って直す */
+  var hwi9 = -1, hwMax9 = 55;
+  if (W.houseWear) for (var hw9 = 0; hw9 < 5; hw9++) if ((W.houseWear[hw9] || 0) > hwMax9) { hwMax9 = W.houseWear[hw9]; hwi9 = hw9; }
+  if (hwi9 >= 0 && (W.wood || 0) >= 2 && ageYears(p) >= 4 && (p.job === "大工" || p.tool || Math.random() < 0.4)) {
+    p.tx = HOUSES[hwi9].x + 0.032; p.ty = HOUSES[hwi9].y + 0.038;
+    p.state = "work"; p.act = "家を直す"; p.think = "家が傷んできた。直さないと"; p.repairHouse = hwi9; p.timer = 8; return;
+  }
+  /* 料理：材料があれば、温かい料理を作ってふるまう */
+  if ((W.food || 0) >= 5 && Math.random() < 0.13 && ageYears(p) >= 4 && (p.job === "パン屋" || Math.random() < 0.35)) {
+    p.tx = SPOTS.bakery.x + 0.02; p.ty = SPOTS.bakery.y + 0.032;
+    p.state = "work"; p.act = "料理する"; p.think = "みんなに温かいごはんを"; p.cooking = 1; p.timer = 8; return;
+  }
   /* 雪かき：雪が深いと、犬たちが道をあける */
   if ((W.snowDepth || 0) > 0.45 && h >= 7 && h < 16 && ageYears(p) >= 4 && Math.random() < 0.22) {
     p.tx = SPOTS.shovel.x + rnd(-0.03, 0.03); p.ty = SPOTS.shovel.y + rnd(-0.02, 0.02);
@@ -1070,7 +1090,7 @@ function onNewDay() {
   if (W.dryDays === 5) addLog("☀️ 干ばつだ。池の水が減って、畑がカラカラになっている");
   if (W.dryDays === 5) W.water = Math.min(W.water || 1, 0.72);
   /* 地震：まれに大地が揺れる */
-  if (Math.random() < 0.022) { W.quake = 2.4; addLog("🫨 地震だ！ 大地が揺れて、みんな身をかがめた"); }
+  if (Math.random() < 0.022) { W.quake = 2.4; addLog("🫨 地震だ！ 大地が揺れて、みんな身をかがめた"); if (W.houseWear) { var qi2 = Math.floor(Math.random() * 5); W.houseWear[qi2] = Math.min(100, W.houseWear[qi2] + 14); addLog("🏚️ 地震で家の壁にひびが入った！"); } }
   if (isFestival()) addLog("🎆 今日は「" + festivalName() + "」！ 村中が広場に集まって踊る");
   if (seasonOf(W.day) === "冬" && (W.day - 1) % DAYS_PER_YEAR === 36 && !W.blueRose) {
     W.blueRose = 1;
@@ -1424,6 +1444,19 @@ function draw() {
       ctx.fillStyle = "#d9b380"; ctx.fillRect(hx + 1.6, hy + 4, 1.4, 1.4);
       ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(hx - 5, hy + 10, 10, 1.6); /* 戸口の影 */
       ctx.fillStyle = night ? "rgba(255,215,107," + (0.82 + Math.sin(Date.now() / 340 + hi * 2.3) * 0.18).toFixed(3) + ")" : "#bfe3ff"; ctx.fillRect(hx - 12, hy - 8, 9, 8); ctx.fillRect(hx + 4, hy - 8, 9, 8);
+      /* 家の傷み：ひび・汚れ・屋根の補修跡で見える化 */
+      var hwear = (W.houseWear || [])[hi] || 0;
+      if (hwear >= 30) {
+        ctx.strokeStyle = "rgba(40,30,20,0.55)"; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(hx - 14 + hi * 3, hy - 2); ctx.lineTo(hx - 11 + hi * 3, hy + 3); ctx.lineTo(hx - 13 + hi * 3, hy + 7); ctx.stroke();
+        if (hwear >= 55) { ctx.beginPath(); ctx.moveTo(hx + 12, hy - 4); ctx.lineTo(hx + 9, hy + 2); ctx.lineTo(hx + 11, hy + 6); ctx.stroke(); }
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "rgba(58,48,36," + (hwear >= 85 ? 0.30 : 0.15) + ")"; ctx.fillRect(hx - 17, hy - 10, 34, 19);
+        if (hwear >= 60) { /* 屋根の補修板 */
+          ctx.fillStyle = "#8d99ae"; ctx.fillRect(hx + 3, hy - 19, 9, 5);
+          ctx.fillStyle = "rgba(70,60,45,0.8)"; ctx.fillRect(hx - 16, hy + 7.4, 7, 2.4);
+        }
+      }
       ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.strokeRect(hx - 12, hy - 8, 9, 8); ctx.strokeRect(hx + 4, hy - 8, 9, 8);
     }
   }
@@ -1503,6 +1536,19 @@ function draw() {
       ctx.beginPath(); ctx.ellipse(CW * pads[lpi][0], CH * pads[lpi][1], 5.4, 2.2, 0.2, 0, 7); ctx.fill();
       if (lpi === 1) { ctx.fillStyle = "#fd79a8"; ctx.beginPath(); ctx.arc(CW * pads[lpi][0], CH * pads[lpi][1] - 2.6, 2.2, 0, 7); ctx.fill(); }
     }
+  }
+  /* 料理中：パン屋前に大鍋と湯気 */
+  if (viewArea === 0 && W.people.some(function (q) { return q.cooking && (q.area || 0) === 0; })) {
+    var potx = CW * (SPOTS.bakery.x + 0.02), poty = CH * (SPOTS.bakery.y + 0.035);
+    ctx.fillStyle = "#3b3b46"; ctx.beginPath(); ctx.ellipse(potx, poty, 6.4, 4.4, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#e67e22"; ctx.beginPath(); ctx.ellipse(potx, poty - 1.2, 5.6, 2.2, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    for (var smi = 0; smi < 3; smi++) {
+      var smp = ((Date.now() / 1300 + smi * 0.36) % 1);
+      ctx.globalAlpha = (1 - smp) * 0.8;
+      ctx.beginPath(); ctx.arc(potx + Math.sin(smp * 6 + smi * 2.2) * 2.4, poty - 5 - smp * 11, 1.5 + smp * 1.6, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
   /* 村の掲示板：掟や知らせの紙が貼られる */
   if (viewArea === 0) {
@@ -2573,7 +2619,7 @@ function renderHead() {
   worldEl.innerHTML = "<b>" + yearOf(W.day) + "年 " + ((W.day - 1) % DAYS_PER_YEAR + 1) + "日</b> " +
     seasonOf(W.day) + "・" + W.weather + " " + h + "時ごろ ｜ 文明 <b>" + ERAS[W.era || 0] + "</b> ｜ 頭数 <b>" + W.people.length + "</b> ｜ 墓地の石 <b>" + W.graves + "</b>" +
     "<br>📍観察中：<b>" + AREAS[va].name + "</b>（発見エリア " + (W.areas || 1) + " / " + AREAS.length + "）" +
-    " ｜ 🪵木材 <b>" + Math.floor(W.wood || 0) + "</b> 🪨石 <b>" + Math.floor(W.stone || 0) + "</b> 🍖食料 <b>" + Math.floor(W.food || 0) + "</b> 🔨道具 <b>" + (W.tools || []).length + "</b>本" + crystalText();
+    " ｜ 🪵木材 <b>" + Math.floor(W.wood || 0) + "</b> 🪨石 <b>" + Math.floor(W.stone || 0) + "</b> 🍖食料 <b>" + Math.floor(W.food || 0) + "</b>" + ((W.meals || 0) >= 1 ? " 🍲料理 <b>" + Math.floor(W.meals) + "</b>" : "") + " 🔨道具 <b>" + (W.tools || []).length + "</b>本" + crystalText();
   document.getElementById("prevA").disabled = va <= 0;
   document.getElementById("nextA").disabled = va >= (W.areas || 1) - 1;
 }
@@ -2809,6 +2855,24 @@ function tick() {
           p.skill = Math.min(120, (p.skill || 0) + 1);
         }
         p.farmPlot = null; p.state = "walk"; renderLog();
+      }
+      if (p.state === "work" && p.repairHouse != null && p.timer <= 0) { /* 家の修理の成果 */
+        var rhi2 = p.repairHouse, rh2 = HOUSES[rhi2];
+        if (Math.abs(p.x - rh2.x) < 0.07 && Math.abs(p.y - rh2.y) < 0.07 && W.houseWear && (W.wood || 0) >= 2) {
+          W.houseWear[rhi2] = Math.max(0, W.houseWear[rhi2] - 55); W.wood -= 2;
+          addLog("🔨 " + p.name + " が傷んだ家を修理した（木材-2）。家が息を吹き返した");
+          p.skill = Math.min(120, (p.skill || 0) + 2); p.memory = "村の家を修理した日";
+        }
+        p.repairHouse = null; p.state = "walk"; renderLog();
+      }
+      if (p.state === "work" && p.cooking && p.timer <= 0) { /* 料理の成果 */
+        if ((W.food || 0) >= 2) {
+          W.food -= 2; W.meals = (W.meals || 0) + 2;
+          fx.push({ x: p.x, y: p.y - 0.05, t: 0.9, dur: 0.9, kind: "heart", area: 0 });
+          addLog("🍲 " + p.name + " が温かい料理を作った（食料-2 → 料理2人前）");
+          p.memory = "みんなに料理をふるまった日"; p.skill = Math.min(120, (p.skill || 0) + 1);
+        }
+        p.cooking = 0; p.state = "walk"; renderLog();
       }
       if (p.state === "chop" && p.chopTree && !p.chopTree.stump) { /* 斧が木に食い込む */
         var ctr = p.chopTree;
@@ -3080,6 +3144,8 @@ if (typeof W.view !== "number") W.view = 0;
 if (typeof W.wood !== "number") W.wood = 6;
 if (typeof W.stone !== "number") W.stone = 3;
 if (typeof W.food !== "number") W.food = 24;
+if (!W.houseWear) W.houseWear = [12, 26, 6, 31, 16];
+if (W.meals == null) W.meals = 0;
 if (!W.farmPlots) {
   W.farmPlots = [];
   for (var fpi = 0; fpi < 6; fpi++) W.farmPlots.push({ x: 0.615 + (fpi % 3) * 0.042, y: 0.878 + Math.floor(fpi / 3) * 0.036, stage: Math.random() * 2 });
