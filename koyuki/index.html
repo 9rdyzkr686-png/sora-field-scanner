@@ -941,6 +941,10 @@ function chooseTarget(p) {
   }
   if (p.job === "赤ちゃん") { p.inside = true; p.act = "家で眠る"; return; }
   if (h < 5.5 || h >= 21) { /* 夜は家で眠る。たまに月に遠吠え */
+    if (p.guardian && Math.random() < 0.45) { /* 守護犬は夜の見回りをする */
+      var pw = pick([[0.16, 0.55], [0.84, 0.55], [0.5, 0.86], [0.16, 0.84], [0.84, 0.84]]);
+      p.tx = pw[0]; p.ty = pw[1]; p.state = "walk"; p.act = "村を見回り"; p.think = "みんなが寝てる間は、わたしが見てる"; p.timer = 9; return;
+    }
     if (Math.random() < 0.18) {
       p.tx = 0.5 + (Math.random() - 0.5) * 0.2; p.ty = 0.62;
       p.state = "howl"; p.act = "月に遠吠え"; p.timer = 5; return;
@@ -1377,6 +1381,7 @@ var prey = [];
 var beast = null;
 var boat = null;
 var flock = null;
+var fireflies = [];
 var quakeCd = 0;
 var fx = [];
 var meteors = [];
@@ -1671,6 +1676,13 @@ function draw() {
   for (var hi = 0; hi < HOUSES.length; hi++) {
     var hx = HOUSES[hi].x * CW, hy = HOUSES[hi].y * CH;
     ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.ellipse(hx, hy + 11, 24, 4.5, 0, 0, 7); ctx.fill();
+    if (era >= 1 && era <= 3 && (night || season === "冬")) { /* 煙突の煙：暖炉のある家から */
+      for (var smi = 0; smi < 3; smi++) {
+        var smp = (Date.now() / 3600 + hi * 0.37 + smi / 3) % 1;
+        ctx.fillStyle = "rgba(200,205,215," + (0.34 * (1 - smp)) + ")";
+        ctx.beginPath(); ctx.arc(hx + 9 + smp * 7 + Math.sin(smp * 5 + hi) * 1.6, hy - 30 - smp * 17, 2 + smp * 3.6, 0, 7); ctx.fill();
+      }
+    }
     if (era === 0) { /* テント */
       var tg = ctx.createLinearGradient(hx, hy - 30, hx, hy + 10);
       tg.addColorStop(0, "#d9c49a"); tg.addColorStop(1, "#a98f5f");
@@ -2058,6 +2070,16 @@ function draw() {
       var grd2 = ctx.createRadialGradient(glows[gw][0], glows[gw][1], 1, glows[gw][0], glows[gw][1], glows[gw][2]);
       grd2.addColorStop(0, "rgba(255,196,100," + (0.34 * nf) + ")"); grd2.addColorStop(1, "rgba(255,196,100,0)");
       ctx.fillStyle = grd2; ctx.beginPath(); ctx.arc(glows[gw][0], glows[gw][1], glows[gw][2], 0, 7); ctx.fill();
+    }
+  }
+  /* 蛍（夏の夜） */
+  if (night && season === "夏") {
+    for (var ffi = 0; ffi < fireflies.length; ffi++) {
+      var ff9 = fireflies[ffi]; if (ff9.area !== viewArea) continue;
+      var ffx = (ff9.x + Math.sin(Date.now() / 2400 + ff9.ph) * 0.02) * CW, ffy = (ff9.y + Math.cos(Date.now() / 3100 + ff9.ph * 1.7) * 0.03) * CH;
+      var ffa = 0.35 + Math.abs(Math.sin(Date.now() / 900 + ff9.ph * 2.3)) * 0.6;
+      ctx.fillStyle = "rgba(190,255,150," + (ffa * 0.18) + ")"; ctx.beginPath(); ctx.arc(ffx, ffy, 5.5, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(190,255,150," + ffa + ")"; ctx.beginPath(); ctx.arc(ffx, ffy, 1.6, 0, 7); ctx.fill();
     }
   }
   /* 蝶（春〜秋の昼、花のあるエリア） */
@@ -2775,6 +2797,10 @@ function drawDog(p, night) {
       var skx = x + Math.cos(Date.now() / 340 + ski * 2.1) * 10 * s, sky = y - 8 * s + Math.sin(Date.now() / 340 + ski * 2.1) * 5 * s;
       ctx.fillRect(skx, sky, 1.8, 1.8);
     }
+  }
+  if (p.master && (p.state === "work" || p.state === "craft" || p.state === "chop")) { /* 匠の集中：足元に金色の気配 */
+    ctx.fillStyle = "rgba(255,210,90," + (0.22 + Math.sin(Date.now() / 240) * 0.13) + ")";
+    ctx.beginPath(); ctx.ellipse(x, y + 4.6, 9 * s, 2.6 * s, 0, 0, 7); ctx.fill();
   }
   var f = p.face || 1;
   var groundY = y + 5;
@@ -3691,6 +3717,15 @@ function tick() {
           if (Math.random() < 0.3) addLog("🎓 " + tc.name.split(" ")[0] + " が " + pupil.name.split(" ")[0] + " に技を教えていた");
         }
       }
+    }
+    /* 蛍：夏の夜にだけ、村と森と平原に光が集まる */
+    if (nightFactor(W.hour) > 0.5 && seasonOf(W.day) === "夏") {
+      if (fireflies.length < 14 && Math.random() < dt * 0.6) fireflies.push({ x: Math.random(), y: 0.55 + Math.random() * 0.38, area: pick([0, 1, 4].filter(function (a) { return a < (W.areas || 1); })), ph: Math.random() * 7 });
+    } else if (fireflies.length) fireflies = [];
+    /* ふいの鳴き声：静かな世界に、ときどき犬の声が響く */
+    if (Math.random() < dt * 0.03) {
+      var bk = pick(W.people.filter(function (q) { return !q.inside && !q.visitor && !q.sailing; }));
+      if (bk) { showBubble(bk, pick(["ワン！", "わんっ", "クゥーン…", "♪"])); if (Math.random() < 0.5) bk.hopT = 0.45; }
     }
     if (nightFactor(W.hour) > 0.6 && Math.random() < dt * (W.meteorNight ? 0.55 : 0.06)) meteors.push({ x: 0.25 + Math.random() * 0.65, y: 0.04 + Math.random() * 0.12, t: 0.9 });
     for (var mei2 = meteors.length - 1; mei2 >= 0; mei2--) { var mm2 = meteors[mei2]; mm2.t -= dt; mm2.x += dt * 0.25; mm2.y += dt * 0.09; if (mm2.t <= 0) meteors.splice(mei2, 1); }
