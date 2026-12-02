@@ -5342,7 +5342,7 @@ function buildHouseActors() {
     }
   } else {
     var rs = S.regions[region], pool = rs ? rs.sp : [];
-    var n = hh.kind === "grand" ? 3 : (hh.n || 0);
+    var n = hh.kind === "grand" ? 3 : (hh.kind === "shop" ? 1 : (hh.n || 0));
     var acts = ["sit", "cook", "eat", "play"];
     for (var gi = 0; gi < n; gi++) {
       var gsp = spFromKey(pool.length ? pool[((hh.seedN || 0) + gi) % pool.length] : "Lmori");
@@ -5353,6 +5353,14 @@ function buildHouseActors() {
       else if (stt === "eat") addA(gsp, "meet", anchors.eat[0] + gi * 20 - 10, anchors.eat[1], "");
       else if (stt === "play") addA(gsp, "play", anchors.play[0] + gi * 16, anchors.play[1], "");
       else addA(gsp, "meet", anchors.sit[0] + gi * 18 - 9, anchors.sit[1], "");
+      var la10 = houseActors[houseActors.length - 1];
+      if (la10) {
+        var rn10 = RNG(hashStr("hnm:" + region + ":" + (hh.seedN || 0) + ":" + gi) + 5);
+        la10.gname = (hh.kind === "shop" && gi === 0 && hh.master) ? hh.master : (NAME_A[Math.floor(rn10() * NAME_A.length)] + NAME_B[Math.floor(rn10() * NAME_B.length)]);
+        la10.gocc = hh.occ || "住人";
+        la10.gkey = "h" + region + "_" + (hh.seedN || 0) + "_" + gi;
+        la10.gtrait = ["いつも空を見ている", "おやつ好きで、よく何か摘んでいる", "手先が器用で、直し物が得意", "歌うような話し方をする", "拾い物を見せてくれる", "朝が早く、夜は静か", "旅人の話を聞くのが好き", "窓辺に花を欠かさない"][Math.floor(rn10() * 8)];
+      }
     }
   }
   _houseSig = houseSig();
@@ -5743,10 +5751,22 @@ function openKuuCard() {
   h += "</div></div>";
   openPersonCard("クー" + S.gen + "世", h, "p", "kuu");
 }
-function openGenericCard(region, seedN) {
+function openResidentCard(a) {
+  var region = house ? house.region : (peek ? peek.region : S.loc);
+  personDesc = { kind: "generic", region: region };
+  var actTx = { rest: "休んでいる", ill: "休んでいる（病気）", cook: "料理をしている", meet: "座って過ごしている", teach: "働いている", play: "遊んでいる", sit: "座っている" };
+  var h = '<div class="card" style="width:200px">' + (a.sp ? svgPortrait(a.sp.map, a.sp.pal, 72) : "");
+  h += '<div class="nm">「' + esc(a.gname) + '」</div>';
+  h += '<div class="small">' + esc(a.sp ? a.sp.name : "") + "／" + esc(a.gocc || "住人") + '</div>';
+  h += '<div class="small">⌂ ' + esc(locName(region)) + "／今は：" + (actTx[a.act] || "過ごしている") + '</div>';
+  if (a.gtrait) h += '<div class="small dim">' + esc(a.gtrait) + '</div>';
+  h += '</div>';
+  openPersonCard("「" + a.gname + "」", h, "p", a.gkey || "");
+}
+function openGenericCard(region, seedN, spOwn) {
   personDesc = { kind: "generic", region: region };
   var rs = S.regions[region], pool = rs ? rs.sp : [];
-  var sp = pool.length ? spFromKey(pool[Math.abs(seedN || 0) % pool.length]) : spFromKey("Lmori");
+  var sp = spOwn || (pool.length ? spFromKey(pool[Math.abs(seedN || 0) % pool.length]) : spFromKey("Lmori"));
   var r = RNG(hashStr("gen:" + region + ":" + (seedN || 0)) + 3);
   var occs = ["農夫", "大工", "薬師", "星見", "漁師", "商人", "織り手", "住人"];
   var h = '<div class="card" style="width:200px">' + (sp ? svgPortrait(sp.map, sp.pal, 72) : "");
@@ -5786,7 +5806,8 @@ function openActorCard(a) {
   if (a.kind === "kuu") { openKuuCard(); return; }
   if (a.ref && typeof a.ref.uid === "number" && a.ref.name) { openPersonCardFor(a.ref); return; }
   if (a.ref && typeof a.ref.uid === "number") { openFriendCardFor(a.ref); return; }
-  openGenericCard(house ? house.region : (peek ? peek.region : S.loc), a.seed || 0);
+  if (a.gname) { openResidentCard(a); return; }
+  openGenericCard(house ? house.region : (peek ? peek.region : S.loc), a.seed || 0, a.sp);
 }
 function placeActorAt(lx, ly) {
   var i;
