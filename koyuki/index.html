@@ -17,15 +17,17 @@
     display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
     padding: 2px 2px 5px 2px;
   }
-  #head .title { font-size: 20px; font-weight: bold; color: #fff; letter-spacing: 2px; }
+  #head .title { font-size: 20px; font-weight: bold; color: #fff; letter-spacing: 2px; text-shadow: 0 0 12px rgba(87,215,255,0.55); }
   #head .title .yuki { color: #9fd8ff; }
   #worldInfo { font-size: 12.5px; color: #a9c3ee; }
   #worldInfo b { color: #ffd98a; font-weight: bold; }
   #sceneWrap { position: relative; flex: 0 0 auto; }
   canvas {
     display: block; width: 100%; border: 1px solid #33507e; border-radius: 8px;
-    background: #0d1830;
+    background: #0d1830; box-shadow: 0 4px 18px rgba(0,0,0,0.5);
   }
+  @keyframes fadein { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; } }
+  #log .ev:first-child { animation: fadein 0.5s; }
   #bubble {
     position: absolute; display: none; max-width: 62%;
     background: rgba(255,255,255,0.96); color: #20304d;
@@ -71,6 +73,17 @@
   }
   #btns button:active { background: #1d3a6e; }
   #btns button:disabled { opacity: 0.4; }
+  #toast {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%) translateY(-6px);
+    background: rgba(8,16,36,0.88); color: #bfe3ff; border: 1px solid #57d7ff;
+    font-size: 12.5px; padding: 6px 12px; border-radius: 6px; white-space: nowrap;
+    opacity: 0; transition: opacity 0.35s, transform 0.35s; pointer-events: none; z-index: 5;
+    max-width: 94%; overflow: hidden; text-overflow: ellipsis;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #info { transition: background 0.3s; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+  #btns button { transition: transform 0.08s, background 0.15s; }
+  #btns button:active { transform: scale(0.96); }
 </style>
 </head>
 <body>
@@ -83,6 +96,7 @@
   <div id="bubble"></div>
   <button id="prevA" class="areaBtn" type="button" style="left:6px;">←</button>
   <button id="nextA" class="areaBtn" type="button" style="right:6px;">→</button>
+  <div id="toast"></div>
 </div>
 <div id="info"></div>
 <div id="log"></div>
@@ -173,7 +187,8 @@ var AREAS = [
   { name: "たかねの山", acts: ["山登り", "遠吠え", "石積み", "風の匂いを嗅ぐ"] },
   { name: "はなばたけ平原", acts: ["かけっこ", "花の匂いを嗅ぐ", "蝶を追う", "ごろごろ転がる"] },
   { name: "うみべ", acts: ["貝拾い", "波打ち際ダッシュ", "砂掘り", "潮の匂いを嗅ぐ"] },
-  { name: "いにしえの遺跡", acts: ["発掘", "石の文字を眺める", "古代の匂いを嗅ぐ", "柱の影で昼寝"] }
+  { name: "いにしえの遺跡", acts: ["発掘", "石の文字を眺める", "古代の匂いを嗅ぐ", "柱の影で昼寝"] },
+  { name: "世界の果ての氷壁", acts: ["氷壁を眺める", "オーロラを見る", "果ての風に吠える", "氷の音を聞く"] }
 ];
 function discoverArea(byName, silent) {
   if ((W.areas || 1) >= AREAS.length) return false;
@@ -217,6 +232,15 @@ var FANG_SKILLS = ["月影斬", "雪牙突", "旋風牙", "雷鳴牙", "氷結�
 function assignGoal(p) {
   if (ageYears(p) < 15) { p.goal = ""; return; }
   p.goal = pick(GOAL_LIST);
+}
+function epithetOf(p) {
+  if (p.guardian) return "白銀の守り手";
+  if (p.master) return "村の匠";
+  if ((p.hunts || 0) >= 8) return "影を狩る者";
+  if ((p.trips || 0) >= 3) return "風来の旅犬";
+  if ((p.crafts || 0) >= 4) return "物作りの名手";
+  if (ageYears(p) >= 70) return "長老";
+  return "";
 }
 function checkGoal(p, silent) {
   if (!p.goal) return;
@@ -321,9 +345,19 @@ if (!W.memorial) W.memorial = [];
   W.food = Math.max(0, (W.food || 0) - W.people.length * 0.3 + ((W.era || 0) >= 1 ? 1.4 : 0));
   if (W.food <= 0 && !silent && Math.random() < 0.5) addLog("🍖 食料が心もとない。狩りや釣りが必要だ");
 }
+var toastTimer = null;
+function toast(text) {
+  var el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = text;
+  el.className = "show";
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.className = ""; }, 3600);
+}
 function addLog(text) {
   W.log.unshift({ day: W.day, text: text });
   if (W.log.length > 40) W.log.length = 40;
+  if (/🏛️|🌑|🗺️|🛡️|🎯|💍|⚔️/.test(text)) toast(text);
 }
 /* 文明の成長：暮らしの積み重ねで時代が進む（％表示はしない） */
 function addCiv(n, silent) {
@@ -387,6 +421,18 @@ function advanceDays(n, silent) {
         if (!silent) addLog("🛡️ 任命の儀：" + cand[0].name + "（" + cand[0].breed + "）が村の守護犬になった。金の首輪が授けられた");
         checkGoal(cand[0], silent);
       }
+    }
+    /* 継承の儀：天命の尽きかけた長老が、若い犬へ技と記憶を託す */
+    for (var ii2 = 0; ii2 < W.people.length; ii2++) {
+      var elder = W.people[ii2];
+      if (elder.inherited || (elder.skill || 0) < 30 || ageYears(elder) < elder.lifespan - 4) continue;
+      var young = null;
+      for (var yi2 = 0; yi2 < W.people.length; yi2++) { var yq = W.people[yi2]; if (yq !== elder && ageYears(yq) >= 5 && ageYears(yq) < 25) { young = yq; break; } }
+      if (!young) continue;
+      elder.inherited = true;
+      young.skill = Math.min(120, (young.skill || 0) + 22);
+      young.memory = elder.name + " から継承の儀で技を託された日";
+      if (!silent) addLog("🕊️ 継承の儀：" + elder.name + " が " + young.name + " へ技と記憶を託した");
     }
     /* 絆が深まった二頭が伴侶になる（誓いの儀） */
     for (var bi = 0; bi < W.people.length; bi++) {
@@ -695,6 +741,11 @@ function onNewDay() {
   }
   if (W.day % 12 === 1) addLog("🌱 季節が「" + season + "」になった（" + yearOf(W.day) + "年）");
   if (isFestival()) addLog("🎆 今日は「" + festivalName() + "」！ 村中が広場に集まって踊る");
+  if (seasonOf(W.day) === "冬" && (W.day - 1) % DAYS_PER_YEAR === 36 && !W.blueRose) {
+    W.blueRose = 1;
+    addLog("💙 記憶の樹に『青い薔薇』が咲いた。冬のあいだだけの奇跡だ");
+  }
+  if (seasonOf(W.day) !== "冬") W.blueRose = 0;
   save();
 }
 
@@ -716,6 +767,8 @@ var prints = [];
 var prey = [];
 var beast = null;
 var fx = [];
+var meteors = [];
+var transT = 0;
 function spawnPrey(area) {
   if (prey.length >= 4) return;
   prey.push({ area: area || 0, x: 0.05 + Math.random() * 0.25, y: 0.64 + Math.random() * 0.2,
@@ -776,8 +829,15 @@ function draw() {
         ctx.lineTo(CW, 0); ctx.lineTo(0, 0); ctx.fill();
       }
     }
-    /* 月 */
-    ctx.fillStyle = "#f4f1d8"; ctx.beginPath(); ctx.arc(CW * 0.86, CH * 0.13, 13, 0, 7); ctx.fill();
+    /* 月（満ち欠けする） */
+    var mph = ((W.day - 1) % 8) / 8; /* 0=新月 0.5=満月 */
+    ctx.fillStyle = "rgba(244,241,216,0.22)"; ctx.beginPath(); ctx.arc(CW * 0.86, CH * 0.13, 17, 0, 7); ctx.fill();
+    ctx.fillStyle = "#f4f1d8"; ctx.beginPath(); ctx.arc(CW * 0.86, CH * 0.13, 12, 0, 7); ctx.fill();
+    if (mph !== 0.5) {
+      ctx.fillStyle = sc[0];
+      var moff = (mph < 0.5 ? -1 : 1) * (Math.abs(mph - 0.5) * 2) * 13;
+      ctx.beginPath(); ctx.arc(CW * 0.86 + moff, CH * 0.13, 11.4, 0, 7); ctx.fill();
+    }
   } else {
     /* 太陽 */
     var sunX = CW * (0.08 + 0.84 * clamp((h - 6) / 13, 0, 1));
@@ -796,6 +856,12 @@ function draw() {
       ctx.ellipse(clx, cly, 26, 7.5, 0, 0, 7); ctx.ellipse(clx + 14, cly + 1.5, 18, 6, 0, 0, 7); ctx.ellipse(clx - 15, cly + 2, 15, 5.4, 0, 0, 7);
       ctx.fill();
     }
+  }
+  /* 流れ星 */
+  for (var mei = meteors.length - 1; mei >= 0; mei--) {
+    var me = meteors[mei];
+    ctx.strokeStyle = "rgba(255,255,255," + clamp(me.t, 0, 1) + ")"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(me.x * CW, me.y * CH); ctx.lineTo(me.x * CW - 26, me.y * CH + 10); ctx.stroke(); ctx.lineWidth = 1;
   }
   /* 遠くの山と森 */
   ctx.fillStyle = night ? "#16233f" : "#7d9cc4";
@@ -826,17 +892,17 @@ function draw() {
   }
   var era = W.era || 0;
   /* 広場：原始〜近代は焚き火、現代以降は噴水広場 */
-  var fx = CW * 0.50, fy = CH * 0.70;
+  var fxp = CW * 0.50, fyp = CH * 0.70;
   if (era < 4) {
     ctx.fillStyle = "#6e5233";
-    ctx.fillRect(fx - 10, fy + 2, 20, 4); ctx.fillRect(fx - 3, fy - 2, 5, 9);
+    ctx.fillRect(fxp - 10, fyp + 2, 20, 4); ctx.fillRect(fxp - 3, fyp - 2, 5, 9);
     var fl = 5 + Math.sin(Date.now() / 120) * 1.6;
-    ctx.fillStyle = "#ff8c3a"; ctx.beginPath(); ctx.arc(fx, fy - fl * 0.4, fl, 0, 7); ctx.fill();
-    ctx.fillStyle = "#ffd76b"; ctx.beginPath(); ctx.arc(fx, fy - 2, fl * 0.55, 0, 7); ctx.fill();
-    if (night) { ctx.fillStyle = "rgba(255,160,60,0.13)"; ctx.beginPath(); ctx.arc(fx, fy, 44, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#ff8c3a"; ctx.beginPath(); ctx.arc(fxp, fyp - fl * 0.4, fl, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffd76b"; ctx.beginPath(); ctx.arc(fxp, fyp - 2, fl * 0.55, 0, 7); ctx.fill();
+    if (night) { ctx.fillStyle = "rgba(255,160,60,0.13)"; ctx.beginPath(); ctx.arc(fxp, fyp, 44, 0, 7); ctx.fill(); }
   } else {
-    ctx.fillStyle = "#9fb6c9"; ctx.beginPath(); ctx.ellipse(fx, fy + 3, 20, 6, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = "rgba(160,220,255,0.8)"; ctx.beginPath(); ctx.moveTo(fx, fy + 2); ctx.lineTo(fx, fy - 12 - Math.sin(Date.now() / 300) * 2); ctx.stroke();
+    ctx.fillStyle = "#9fb6c9"; ctx.beginPath(); ctx.ellipse(fxp, fyp + 3, 20, 6, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(160,220,255,0.8)"; ctx.beginPath(); ctx.moveTo(fxp, fyp + 2); ctx.lineTo(fxp, fyp - 12 - Math.sin(Date.now() / 300) * 2); ctx.stroke();
   }
   /* 鐘楼は中世から（天職の儀の場所）。原始・古代は立石 */
   var bx = CW * 0.50, by = CH * 0.44;
@@ -944,6 +1010,11 @@ function draw() {
     var ox = mtx + Math.cos(oa) * 13, oy = mty - 18 + Math.sin(oa) * 8;
     ctx.fillStyle = "rgba(160,230,255," + (0.55 + Math.sin(Date.now() / 400 + oi * 2) * 0.3) + ")";
     ctx.beginPath(); ctx.arc(ox, oy, 2.1, 0, 7); ctx.fill();
+  }
+  if (W.blueRose) { /* 青い薔薇 */
+    ctx.strokeStyle = "#2e7a46"; ctx.beginPath(); ctx.moveTo(mtx + 9, mty + 4); ctx.lineTo(mtx + 10, mty - 3); ctx.stroke();
+    ctx.fillStyle = "#3b6fe0"; ctx.beginPath(); ctx.arc(mtx + 10, mty - 5, 3.2, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(120,170,255,0.5)"; ctx.beginPath(); ctx.arc(mtx + 10, mty - 5, 5.6 + Math.sin(Date.now() / 500) * 0.8, 0, 7); ctx.fill();
   }
   if (isFestival()) { /* 祭りの旗と提灯 */
     ctx.strokeStyle = "rgba(255,255,255,0.65)";
@@ -1080,7 +1151,9 @@ function draw() {
   }
   /* エフェクト（神聖術の光・牙技・音符） */
   for (var fdi = 0; fdi < fx.length; fdi++) {
-    var fe = fx[fdi], fex = fe.x * CW, fey = fe.y * CH;
+    var fe = fx[fdi];
+    if (typeof fe.area === "number" && fe.area !== viewArea) continue;
+    var fex = fe.x * CW, fey = fe.y * CH;
     if (fe.kind === "heal") {
       ctx.fillStyle = "rgba(150,255,190," + clamp(fe.t, 0, 1) + ")";
       ctx.beginPath(); ctx.arc(fex, fey - (0.9 - fe.t) * 14, 1.9, 0, 7); ctx.fill();
@@ -1091,9 +1164,43 @@ function draw() {
       ctx.strokeStyle = "rgba(255,240,170," + clamp(fe.t * 1.6, 0, 1) + ")"; ctx.lineWidth = 3.4;
       ctx.beginPath(); ctx.arc(fex, fey, 24, -0.9, 1.4); ctx.stroke();
       ctx.beginPath(); ctx.arc(fex, fey, 16, 2.2, 4.2); ctx.stroke(); ctx.lineWidth = 1;
+    } else if (fe.kind === "release") {
+      var rg = ctx.createRadialGradient(fex, fey, 2, fex, fey, 46);
+      rg.addColorStop(0, "rgba(255,250,210," + clamp(fe.t, 0, 1) + ")"); rg.addColorStop(1, "rgba(255,215,0,0)");
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(fex, fey, 46, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(255,240,170," + clamp(fe.t, 0, 1) + ")"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(fex, fey - 44); ctx.lineTo(fex, fey + 10); ctx.stroke(); ctx.lineWidth = 1;
+    } else if (fe.kind === "breath") {
+      ctx.fillStyle = "rgba(255,255,255," + clamp(fe.t * 0.5, 0, 0.5) + ")";
+      ctx.beginPath(); ctx.arc(fex + (0.9 - fe.t) * 6, fey, 1 + (0.9 - fe.t) * 2.6, 0, 7); ctx.fill();
+    } else if (fe.kind === "puff") {
+      ctx.fillStyle = "rgba(240,246,255," + clamp(fe.t * 0.8, 0, 0.8) + ")";
+      ctx.beginPath(); ctx.arc(fex, fey, 1.6 + (0.55 - fe.t) * 3, 0, 7); ctx.fill();
+    } else if (fe.kind === "heart") {
+      ctx.fillStyle = "rgba(255,110,150," + clamp(fe.t, 0, 1) + ")";
+      ctx.font = "10px sans-serif"; ctx.fillText("♥", fex, fey - (1.1 - fe.t) * 10);
     } else if (fe.kind === "note") {
       ctx.fillStyle = "rgba(255,255,255," + clamp(fe.t, 0, 1) + ")";
       ctx.font = "11px sans-serif"; ctx.fillText("♪", fex, fey - (1.1 - fe.t) * 12);
+    }
+  }
+  /* 季節の粒子：春は花びら、秋は落ち葉、夏の夜はホタル */
+  var seas2 = seasonOf(W.day);
+  if (seas2 === "春" || seas2 === "秋") {
+    for (var spi = 0; spi < 13; spi++) {
+      var spx = ((spi * 0.217 + Date.now() / (26000 + spi * 1700)) % 1.1 - 0.05) * CW;
+      var spy = CH * (0.25 + ((spi * 0.31 + Date.now() / (11000 + spi * 900)) % 0.65));
+      ctx.fillStyle = seas2 === "春" ? "rgba(255,183,213,0.85)" : "rgba(230,150,60,0.85)";
+      ctx.beginPath(); ctx.ellipse(spx, spy, 2.6, 1.5, Date.now() / 500 + spi, 0, 7); ctx.fill();
+    }
+  }
+  if (seas2 === "夏" && night) {
+    for (var ffi2 = 0; ffi2 < 12; ffi2++) {
+      var ffx2 = CW * (0.08 + (ffi2 * 0.173) % 0.86) + Math.sin(Date.now() / 1300 + ffi2 * 2.2) * 7;
+      var ffy2 = CH * (0.62 + (ffi2 * 0.29) % 0.3) + Math.cos(Date.now() / 1700 + ffi2) * 4;
+      var blink = 0.35 + Math.abs(Math.sin(Date.now() / 600 + ffi2 * 1.7)) * 0.6;
+      ctx.fillStyle = "rgba(190,255,120," + blink + ")";
+      ctx.beginPath(); ctx.arc(ffx2, ffy2, 1.7, 0, 7); ctx.fill();
     }
   }
   /* 吹雪・雪 */
@@ -1106,6 +1213,12 @@ function draw() {
       if (f.y > 1) { f.y = 0; f.x = Math.random(); }
       if (f.x > 1) f.x = 0;
       ctx.beginPath(); ctx.arc(f.x * CW, f.y * CH, f.r, 0, 7); ctx.fill();
+    }
+    if (transT > 0) { /* エリア移動の白いワイプ */
+      var tw = clamp(transT / 0.45, 0, 1);
+      var tg2 = ctx.createLinearGradient(0, 0, CW, 0);
+      tg2.addColorStop(0, "rgba(240,248,255,0)"); tg2.addColorStop(0.5, "rgba(240,248,255," + (Math.sin(tw * Math.PI) * 0.85) + ")"); tg2.addColorStop(1, "rgba(240,248,255,0)");
+      ctx.fillStyle = tg2; ctx.fillRect(0, 0, CW, CH);
     }
   } else if (W.weather === "雨" || W.weather === "雪どけ雨") {
     ctx.strokeStyle = "rgba(160,200,255,0.6)"; ctx.beginPath();
@@ -1241,6 +1354,34 @@ function drawAreaScenery(area, night, season) {
     ctx.fillRect(CW * 0.465, CH * 0.825, 16, 3); ctx.beginPath(); ctx.arc(CW * 0.465, CH * 0.833, 2.6, 0, 7); ctx.arc(CW * 0.50, CH * 0.833, 2.6, 0, 7); ctx.fill();
     ctx.strokeStyle = "rgba(87,215,255,0.35)"; /* 石の文字がほのかに光る */
     ctx.strokeRect(CW * 0.30 + 2, CH * 0.52, 7, 9);
+  } else if (area === 7) { /* 世界の果ての氷壁：巨大な氷の壁と常時のオーロラ */
+    var wg2 = ctx.createLinearGradient(0, CH * 0.18, 0, CH * 0.95);
+    wg2.addColorStop(0, "#cfeaff"); wg2.addColorStop(0.6, "#8fc3e8"); wg2.addColorStop(1, "#5d8fc0");
+    ctx.fillStyle = wg2;
+    ctx.beginPath();
+    ctx.moveTo(CW * 0.06, CH * 0.95); ctx.lineTo(CW * 0.13, CH * 0.30); ctx.lineTo(CW * 0.30, CH * 0.20);
+    ctx.lineTo(CW * 0.55, CH * 0.26); ctx.lineTo(CW * 0.78, CH * 0.18); ctx.lineTo(CW * 0.94, CH * 0.34);
+    ctx.lineTo(CW * 0.97, CH * 0.95); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    for (i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.moveTo(CW * (0.2 + i * 0.15), CH * 0.24);
+      ctx.lineTo(CW * (0.23 + i * 0.15), CH * (0.5 + (i % 3) * 0.12));
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath(); ctx.moveTo(CW * 0.13, CH * 0.30); ctx.lineTo(CW * 0.30, CH * 0.20); ctx.lineTo(CW * 0.33, CH * 0.30); ctx.lineTo(CW * 0.22, CH * 0.26); ctx.fill();
+    for (var au = 0; au < 3; au++) { /* 果てでは昼でもオーロラが揺れる */
+      ctx.fillStyle = "rgba(80,255,170," + (0.13 - au * 0.035) + ")";
+      ctx.beginPath();
+      for (x = 0; x <= CW; x += 8) {
+        y = CH * 0.07 + Math.sin(x * 0.02 + Date.now() / 1600 + au) * 7 + au * 11;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.lineTo(CW, 0); ctx.lineTo(0, 0); ctx.fill();
+    }
+    ctx.fillStyle = "#8d99ae"; /* 到達記念のケルン */
+    for (i = 0; i < 5; i++) ctx.fillRect(CW * 0.47 - i * 1.1, CH * 0.90 - i * 5, 14 - i * 2.2, 4.4);
   }
 }
 
@@ -1270,7 +1411,8 @@ function drawDog(p, night) {
     ctx.strokeStyle = "#ffd98a"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(x, y + 5, 15 * s * B.body * 0.62, 5, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
   }
-  var bodyL = 15 * B.body * s, bodyH = 8.5 * s, legL = 7 * B.leg * s;
+  var stretchK = p.stretchT > 0 ? Math.sin(clamp((1.2 - p.stretchT) / 1.2, 0, 1) * Math.PI) : 0;
+  var bodyL = 15 * B.body * s * (1 + stretchK * 0.20), bodyH = 8.5 * s, legL = 7 * B.leg * s;
   var byy = y - legL - bodyH + bob * 0.4;
   /* しっぽ（よく振る） */
   var wag = Math.sin(Date.now() / (p.mood > 60 ? 110 : 200) + hash(p.id)) * (moving ? 3 : 5);
@@ -1357,7 +1499,7 @@ function drawDog(p, night) {
     }
   }
   /* 頭 */
-  var hx2 = x + f * bodyL * 0.52, hy2 = byy - 1.5 * s + (p.state === "dig" ? 3.4 * s : 0) + (p.state === "howl" ? -2.4 * s : 0);
+  var hx2 = x + f * bodyL * 0.52, hy2 = byy - 1.5 * s + (p.state === "dig" ? 3.4 * s : 0) + (p.state === "howl" ? -2.4 * s : 0) + stretchK * 2.2 * s;
   ctx.fillStyle = B.fur; ctx.beginPath(); ctx.arc(hx2, hy2, 5.6 * s, 0, 7); ctx.fill();
   /* 耳（犬種で形が違う） */
   ctx.fillStyle = B.fur;
@@ -1471,6 +1613,7 @@ function renderInfo() {
     "いま：" + p.act + "（📍" + AREAS[p.area || 0].name + "）" + (p.tool ? "　｜　🔨愛用の道具：「" + p.tool + "」" : "") + (fam.length ? "　｜　" + fam.join("　") : "") +
     "<br>💭考えていること：「" + (p.think || "ぼんやりしている") + "」" + (p.goal ? "　🎯願い：「" + p.goal + "」" : "") +
     "　天職の熟練度：" + Math.floor(p.skill || 0) + (p.master ? "（🏅匠）" : "") + (p.guardian ? "（🛡️守護犬）" : "") + (p.injured ? "　🩹ケガ療養中" : "") +
+    (epithetOf(p) ? "<br>二つ名：「" + epithetOf(p) + "」" : "") +
     "<br><span class='mem'>大切な思い出：「" + p.memory + "」</span>";
 }
 function renderLog() {
@@ -1529,10 +1672,10 @@ document.getElementById("giftBtn").addEventListener("click", function () {
   renderLog(); save();
 });
 document.getElementById("prevA").addEventListener("click", function () {
-  if ((W.view || 0) > 0) { W.view--; selected = null; renderInfo(); renderHead(); save(); }
+  if ((W.view || 0) > 0) { W.view--; transT = 0.45; selected = null; renderInfo(); renderHead(); save(); }
 });
 document.getElementById("nextA").addEventListener("click", function () {
-  if ((W.view || 0) < (W.areas || 1) - 1) { W.view++; selected = null; renderInfo(); renderHead(); save(); }
+  if ((W.view || 0) < (W.areas || 1) - 1) { W.view++; transT = 0.45; selected = null; renderInfo(); renderHead(); save(); }
 });
 var pauseBtn = document.getElementById("pauseBtn");
 pauseBtn.addEventListener("click", function () {
@@ -1563,7 +1706,11 @@ function tick() {
         p.mind.f = clamp(p.mind.f + dt * 0.27, 0, 100);
         if (p.state === "chat") { p.mind.s = clamp(p.mind.s - dt * 5, 0, 100); if (p.chatWith) { if (!p.bonds) p.bonds = {}; var bid = p.chatWith.id; p.bonds[bid] = Math.min(100, (p.bonds[bid] || 0) + dt * 1.6); } }
         if (p.state === "play" || p.state === "fetch" || p.state === "dance") p.mind.f = clamp(p.mind.f - dt * 5, 0, 100);
-        if (p.state === "dance" && Math.random() < dt * 0.25) fx.push({ x: p.x, y: p.y - 0.06, t: 1.1, kind: "note" });
+        if (p.state === "dance" && Math.random() < dt * 0.25) fx.push({ x: p.x, y: p.y - 0.06, t: 1.1, kind: "note", area: p.area || 0 });
+        if ((seasonOf(W.day) === "冬" || W.hour < 8) && Math.random() < dt * 0.8) fx.push({ x: p.x + (p.face || 1) * 0.018, y: p.y - 0.028, t: 0.9, kind: "breath", area: p.area || 0 });
+        if ((p.state === "hunt" || p.state === "fight") && Math.random() < dt * 5) fx.push({ x: p.x - (p.face || 1) * 0.012, y: p.y + 0.014, t: 0.55, kind: "puff", area: p.area || 0 });
+        if (p.state === "chat" && p.chatWith && (p.bonds || {})[p.chatWith.id] > 45 && Math.random() < dt * 0.35) fx.push({ x: (p.x + p.chatWith.x) / 2, y: p.y - 0.05, t: 1.1, kind: "heart", area: p.area || 0 });
+        if (p.stretchT > 0) p.stretchT -= dt;
         if (["work","craft","hunt","chop","dig"].indexOf(p.state) >= 0) {
           p.skill = Math.min(120, (p.skill || 0) + dt * 0.13);
           if (p.skill >= 100 && !p.master) { p.master = true; addLog("🏅 " + p.name + " が天職の「匠」になった。若い犬たちが見学に集まる"); checkGoal(p, false); renderLog(); }
@@ -1598,9 +1745,17 @@ function tick() {
         }
       }
       /* 記憶の樹：着いたら、眠っている誰かの思い出が聞こえる */
-      if (p.state === "visitmem" && Math.abs(p.x - 0.635) + Math.abs(p.y - 0.50) < 0.05 && (W.memorial || []).length) {
-        var mm = pick(W.memorial);
-        showBubble(p, "（" + mm.name + "の記憶）「" + mm.memory + "」");
+      if (p.state === "visitmem" && Math.abs(p.x - 0.635) + Math.abs(p.y - 0.50) < 0.05) {
+        if (W.blueRose) {
+          W.blueRose = 0;
+          p.memory = "記憶の樹で青い薔薇を見つけた日";
+          showBubble(p, "青い薔薇…！ 奇跡みたいだ");
+          addLog("💙 " + p.name + " が青い薔薇を見つけた。その記憶は一生ものになる");
+          renderLog();
+        } else if ((W.memorial || []).length) {
+          var mm = pick(W.memorial);
+          showBubble(p, "（" + mm.name + "の記憶）「" + mm.memory + "」");
+        }
         p.state = "idle"; p.timer = 5;
       }
       if (p.state === "gohome") {
@@ -1652,7 +1807,7 @@ function tick() {
         }
       }
       if (p.timer <= 0 && !p.inside) chooseTarget(p);
-      if (p.timer <= 0 && p.inside && W.hour >= 6 && W.hour < 21) { p.inside = false; chooseTarget(p); }
+      if (p.timer <= 0 && p.inside && W.hour >= 6 && W.hour < 21) { p.inside = false; p.stretchT = 1.2; chooseTarget(p); }
       if (p.state === "exitArea" && (p.x >= 1.02 || p.x <= -0.02)) { /* エリア移動 */
         var exitedRight = p.x >= 1.02;
         p.area = p.destArea || 0;
@@ -1733,6 +1888,14 @@ function tick() {
           if (fd < 0.055) {
             beast.hp -= dt * (1.6 + (fp.skill || 0) * 0.05);
             if (Math.random() < dt * 2.2) fx.push({ x: beast.x, y: beast.y - 0.03, t: 0.4, kind: "slash" });
+            if (fp.guardian && !beast.released && beast.hp > 10 && beast.hp < 22 && fp.tenmei > 30) {
+              beast.released = true;
+              beast.hp -= 18;
+              fp.tenmei = clamp(fp.tenmei - 10, 5, fp.tenmeiMax);
+              fx.push({ x: beast.x, y: beast.y - 0.05, t: 1.2, kind: "release" });
+              addLog("🌟 武装完全支配術：" + fp.name + " の《白銀の咆哮》が炸裂！ 天命を削って放つ守護犬の奥義だ");
+              renderLog();
+            }
             if (!beast.fang && beast.hp < 13) {
               beast.fang = true;
               var fs2 = pick(FANG_SKILLS);
@@ -1757,6 +1920,10 @@ function tick() {
       }
     }
     for (var fxi = fx.length - 1; fxi >= 0; fxi--) { fx[fxi].t -= dt; if (fx[fxi].t <= 0) fx.splice(fxi, 1); }
+    if (fx.length > 90) fx.splice(0, fx.length - 90);
+    if (nightFactor(W.hour) > 0.6 && Math.random() < dt * 0.06) meteors.push({ x: 0.25 + Math.random() * 0.65, y: 0.04 + Math.random() * 0.12, t: 0.9 });
+    for (var mei2 = meteors.length - 1; mei2 >= 0; mei2--) { var mm2 = meteors[mei2]; mm2.t -= dt; mm2.x += dt * 0.25; mm2.y += dt * 0.09; if (mm2.t <= 0) meteors.splice(mei2, 1); }
+    if (transT > 0) transT -= dt;
     /* 獲物は森の中を逃げ回る */
     for (var pi2 = prey.length - 1; pi2 >= 0; pi2--) {
       var pr = prey[pi2];
