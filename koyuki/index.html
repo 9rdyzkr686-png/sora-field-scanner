@@ -947,7 +947,12 @@ function chooseTarget(p) {
     }
     if (Math.random() < 0.18) {
       p.tx = 0.5 + (Math.random() - 0.5) * 0.2; p.ty = 0.62;
-      p.state = "howl"; p.act = "月に遠吠え"; p.timer = 5; return;
+      p.state = "howl"; p.act = "月に遠吠え"; p.timer = 5;
+      for (var hci = 0; hci < W.people.length; hci++) { /* 遠吠えは伝わる：近くの犬もつられて鳴く */
+        var hc = W.people[hci];
+        if (hc !== p && !hc.inside && !hc.visitor && (hc.area || 0) === 0 && hc.state !== "howl" && Math.random() < 0.3) { hc.tx = hc.x; hc.ty = hc.y; hc.state = "howl"; hc.act = "月に遠吠え"; hc.timer = 5; }
+      }
+      return;
     }
     p.tx = HOUSES[p.home].x; p.ty = HOUSES[p.home].y + 0.06;
     p.state = "gohome"; p.act = "家へ帰る"; return;
@@ -1220,6 +1225,13 @@ function chooseTarget(p) {
   if ((W.food || 0) >= 5 && Math.random() < 0.13 && ageYears(p) >= 4 && (p.job === "パン屋" || Math.random() < 0.35)) {
     p.tx = SPOTS.bakery.x + 0.02; p.ty = SPOTS.bakery.y + 0.032;
     p.state = "work"; p.act = "料理する"; p.think = "みんなに温かいごはんを"; p.cooking = 1; p.timer = 8; return;
+  }
+  /* 見舞い：パートナーや親友が病気だと、家の前まで会いに行く */
+  var sickMate = null;
+  for (var smi2 = 0; smi2 < W.people.length; smi2++) { var q9 = W.people[smi2]; if (q9.sick && (q9.name === p.partner || q9.id === p.bestFriend) && (q9.area || 0) === 0) { sickMate = q9; break; } }
+  if (sickMate && Math.random() < 0.35) {
+    p.tx = HOUSES[sickMate.home].x + 0.055; p.ty = HOUSES[sickMate.home].y + 0.105;
+    p.state = "walk"; p.act = sickMate.name + "を見舞う"; p.think = "早く元気になってほしい"; p.timer = 8; return;
   }
   /* 雪かき：雪が深いと、犬たちが道をあける */
   if ((W.snowDepth || 0) > 0.45 && h >= 7 && h < 16 && ageYears(p) >= 4 && Math.random() < 0.22) {
@@ -2801,6 +2813,29 @@ function drawDog(p, night) {
   if (p.master && (p.state === "work" || p.state === "craft" || p.state === "chop")) { /* 匠の集中：足元に金色の気配 */
     ctx.fillStyle = "rgba(255,210,90," + (0.22 + Math.sin(Date.now() / 240) * 0.13) + ")";
     ctx.beginPath(); ctx.ellipse(x, y + 4.6, 9 * s, 2.6 * s, 0, 0, 7); ctx.fill();
+  }
+  if (p.state === "pray") { /* 祈りの光：細い光の柱が空から降りる */
+    var pbg = ctx.createLinearGradient(0, 0, 0, y);
+    pbg.addColorStop(0, "rgba(255,246,200,0)"); pbg.addColorStop(1, "rgba(255,246,200," + (0.20 + Math.sin(Date.now() / 500) * 0.07) + ")");
+    ctx.fillStyle = pbg; ctx.fillRect(x - 7 * s, 0, 14 * s, y);
+  }
+  if (!p.visitor && p.tenmei < 12) { /* 命の灯が小さくなった犬は、淡い光に包まれる */
+    ctx.fillStyle = "rgba(240,248,255," + (0.16 + Math.sin(Date.now() / 700 + p.id) * 0.08) + ")";
+    ctx.beginPath(); ctx.arc(x, y - 6 * s, 11 * s, 0, 7); ctx.fill();
+  }
+  if (p.state === "heal") { /* 神聖術の詠唱：足元から広がる金の輪 */
+    for (var hri = 0; hri < 2; hri++) {
+      var hrp = ((Date.now() / 900 + hri * 0.5 + p.id * 0.13) % 1);
+      ctx.strokeStyle = "rgba(255,220,120," + (0.55 * (1 - hrp)) + ")";
+      ctx.beginPath(); ctx.ellipse(x, y + 4.5, (4 + hrp * 13) * s, (1.5 + hrp * 4.5) * s, 0, 0, 7); ctx.stroke();
+    }
+  }
+  if (p.state === "soak") { /* 温泉の湯気 */
+    for (var sti = 0; sti < 3; sti++) {
+      var stp = (Date.now() / 2400 + sti / 3 + p.id * 0.21) % 1;
+      ctx.fillStyle = "rgba(255,255,255," + (0.30 * (1 - stp)) + ")";
+      ctx.beginPath(); ctx.arc(x + Math.sin(stp * 6 + sti * 2) * 2.4, y - 8 * s - stp * 13, 1.8 + stp * 3.2, 0, 7); ctx.fill();
+    }
   }
   var f = p.face || 1;
   var groundY = y + 5;
