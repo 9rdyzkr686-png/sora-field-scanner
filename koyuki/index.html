@@ -211,6 +211,30 @@ var OKITE = [
   "掟その五：旅人は三日もてなす"
 ];
 
+/* 長期の願い（フラクトライトの「心の目標」）と牙技 */
+var GOAL_LIST = ["匠になりたい", "世界を旅したい", "家族を築きたい", "村の守護犬になりたい", "新しい発明をしたい", "大木を育てたい", "一番の狩人になりたい"];
+var FANG_SKILLS = ["月影斬", "雪牙突", "旋風牙", "雷鳴牙", "氷結牙"];
+function assignGoal(p) {
+  if (ageYears(p) < 15) { p.goal = ""; return; }
+  p.goal = pick(GOAL_LIST);
+}
+function checkGoal(p, silent) {
+  if (!p.goal) return;
+  var done = false;
+  if (p.goal === "匠になりたい" && p.skill >= 100) done = true;
+  if (p.goal === "世界を旅したい" && p.trips >= 3) done = true;
+  if (p.goal === "家族を築きたい" && p.partner) done = true;
+  if (p.goal === "村の守護犬になりたい" && p.guardian) done = true;
+  if (p.goal === "新しい発明をしたい" && p.crafts >= 3) done = true;
+  if (p.goal === "一番の狩人になりたい" && (p.hunts || 0) >= 12) done = true;
+  if (done) {
+    if (!silent) addLog("🎯 " + p.name + " の願い「" + p.goal + "」が叶った！ 本人の顔が誇らしげだ");
+    p.memory = "願い「" + p.goal + "」が叶った日";
+    p.mood = 100;
+    assignGoal(p);
+  }
+}
+
 /* ---------- 世界の状態 ---------- */
 var W = null;   /* {day, hour, year offset..., people:[], log:[], graves, snowmen, festival} */
 
@@ -226,7 +250,10 @@ function newPerson(name, ageYears, job, trait, color, home, father, mother, bree
     job: job, trait: trait, color: color, home: home,
     father: father || "", mother: mother || "",
     partner: "", memory: "まだ何もない、まっさらな日々",
-    mood: 50, sick: 0,
+    mood: 50, sick: 0, injured: 0,
+    skill: 0, title: "", tool: "", goal: "", trips: 0, crafts: 0, guardian: false,
+    mind: { h: 25 + rnd(25), e: 15 + rnd(20), s: 25 + rnd(25), f: 25 + rnd(25) },
+    bonds: {}, think: "村の様子を眺めている", healT: 0,
     area: 0,
     x: 0.5, y: 0.72, tx: 0.5, ty: 0.72, state: "walk", timer: 2 + rnd(4),
     act: "歩く", face: 1, bubble: "", bubbleT: 0, inside: false, sled: 0
@@ -243,6 +270,7 @@ function firstWorld() {
   p.push(newPerson("れん ゆきみ", 27, "狩人", "おっとり", COLORS[0], 2, "", "", "ボーダーコリー"));
   p.push(newPerson("ほのか ほしの", 63, "お世話係", "しっかり者", COLORS[4], 3, "", "", "プードル"));
   p.push(newPerson("とわ ふゆもり", 8, "子ども", "いたずら好き", COLORS[5], 2, "", "", "柴犬"));
+  for (var gi3 = 0; gi3 < p.length; gi3++) assignGoal(p[gi3]);
   p[1].partner = p[2].name; p[2].partner = p[1].name;
   p[0].father = p[1].name; p[0].mother = p[2].name;
   p[4].father = p[3].name;
@@ -253,7 +281,7 @@ function firstWorld() {
     weather: "雪", savedAt: Date.now(), births: 0, ceremonies: 0,
     civ: 0, era: 0, inventions: [], areas: 1, view: 0,
     wood: 6, stone: 3, food: 24, tools: [], flowers: 26,
-    trees: initTrees()
+    trees: initTrees(), memorial: []
   };
 }
 
@@ -267,6 +295,7 @@ function initTrees() {
 }
 function growNature(silent) {
   if (!W.trees) W.trees = initTrees();
+if (!W.memorial) W.memorial = [];
   var season = seasonOf(W.day);
   var grow = season === "春" ? 0.06 : season === "夏" ? 0.045 : 0.02;
   if (W.weather === "雨" || W.weather === "雪どけ雨") grow *= 1.6;
@@ -334,7 +363,8 @@ function advanceDays(n, silent) {
     for (var i = W.people.length - 1; i >= 0; i--) {
       var p = W.people[i];
       p.ageDays++;
-      p.tenmei -= (1000 / (p.lifespan * DAYS_PER_YEAR)) * (p.sick ? 3 : 1);
+      p.tenmei -= (1000 / (p.lifespan * DAYS_PER_YEAR)) * (p.sick ? 3 : 1) * (p.injured ? 2.2 : 1);
+      if (p.injured) p.injured--;
       if (p.sick && Math.random() < 0.4) p.sick = 0;
       if (p.tenmei <= 0 || ageYears(p) > p.lifespan) { killPerson(i, "天命が尽きた"); continue; }
       /* 天職の儀：15歳になったら */
@@ -348,6 +378,33 @@ function advanceDays(n, silent) {
     maybeBirth(silent);
     maybeMigrant(silent);
     growNature(silent);
+    /* 守護犬の任命：不在なら、熟練と人望のある大犬が選ばれる */
+    if (!W.people.some(function (q) { return q.guardian; }) && W.people.length >= 5) {
+      var cand = W.people.filter(function (q) { return ageYears(q) >= 15 && ageYears(q) <= 55; });
+      cand.sort(function (a, b) { return (b.skill || 0) - (a.skill || 0); });
+      if (cand.length && ((cand[0].skill || 0) >= 15 || Math.random() < 0.2)) {
+        cand[0].guardian = true; cand[0].title = "守護犬";
+        if (!silent) addLog("🛡️ 任命の儀：" + cand[0].name + "（" + cand[0].breed + "）が村の守護犬になった。金の首輪が授けられた");
+        checkGoal(cand[0], silent);
+      }
+    }
+    /* 絆が深まった二頭が伴侶になる（誓いの儀） */
+    for (var bi = 0; bi < W.people.length; bi++) {
+      var bp = W.people[bi];
+      if (bp.partner || ageYears(bp) < 18 || ageYears(bp) > 45) continue;
+      for (var bk2 in (bp.bonds || {})) {
+        if (bp.bonds[bk2] < 55) continue;
+        var bq = null;
+        for (var bj = 0; bj < W.people.length; bj++) if (W.people[bj].id === bk2) bq = W.people[bj];
+        if (bq && !bq.partner && ageYears(bq) >= 18) {
+          bp.partner = bq.name; bq.partner = bp.name;
+          bp.memory = bq.name + " と誓いを交わした日"; bq.memory = bp.name + " と誓いを交わした日";
+          if (!silent) addLog("💍 誓いの儀：" + bp.name + " と " + bq.name + " が伴侶になった。村中が祝福した");
+          checkGoal(bp, silent); checkGoal(bq, silent);
+          break;
+        }
+      }
+    }
     if ((W.areas || 1) < AREAS.length && Math.random() < 0.035 && W.people.length) {
       var ex = null;
       for (var ei = 0; ei < W.people.length; ei++) if (W.people[ei].job === "探検家") ex = W.people[ei];
@@ -360,6 +417,10 @@ function killPerson(idx, cause) {
   var p = W.people[idx];
   W.people.splice(idx, 1);
   W.graves++;
+  if (!W.memorial) W.memorial = [];
+  W.memorial.unshift({ name: p.name, breed: p.breed, memory: p.memory, age: ageYears(p), job: p.job });
+  if (W.memorial.length > 30) W.memorial.length = 30;
+  if (p.guardian) addLog("🛡️ 守護犬 " + p.name + " が天命を全うした。次の守護犬は村が選ぶだろう");
   addLog("🕯️ " + p.name + "（" + ageYears(p) + "歳・" + p.job + "）の天命が尽きた。" + cause + "。墓地に新しい石が立った");
   for (var i = 0; i < W.people.length; i++) {
     if (W.people[i].partner === p.name) { W.people[i].partner = ""; W.people[i].memory = "伴侶の" + p.name + "を見送った日"; }
@@ -425,6 +486,8 @@ function jobSpot(p) {
 }
 
 /* ---------- 住人の行動決定 ---------- */
+function isFestival() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy === 24 || doy === 48; }
+function festivalName() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy === 24 ? "夏祭り" : "降雪祭"; }
 function chooseTarget(p) {
   p.carry = 0;
   var h = W.hour;
@@ -468,7 +531,89 @@ function chooseTarget(p) {
   p.inside = false;
   var r = Math.random();
   if (p.sick) { p.tx = HOUSES[p.home].x; p.ty = HOUSES[p.home].y + 0.06; p.state = "rest"; p.act = "家で休む"; p.timer = 4; return; }
-  if (ageYears(p) < 15) { /* 子どもは遊ぶ */
+  /* 神聖術の看病：お世話係は病気の仲間を放っておけない */
+  if (p.job === "お世話係" || p.trait === "優しい") {
+    var sickP = null;
+    for (var si2 = 0; si2 < W.people.length; si2++) if (W.people[si2].sick && W.people[si2] !== p && (W.people[si2].area || 0) === (p.area || 0)) sickP = W.people[si2];
+    if (sickP) {
+      p.tx = sickP.x + 0.03; p.ty = sickP.y; p.state = "heal"; p.healId = sickP.id; p.healT = 0;
+      p.act = sickP.name.split(" ")[0] + "を神聖術で看病"; p.think = sickP.name.split(" ")[0] + "が心配…神聖術で治してあげたい"; p.timer = 9;
+      return;
+    }
+  }
+  /* ---- 心の声：欲求と考えで自分で決める ---- */
+  if (!p.mind) p.mind = { h: 30, e: 20, s: 30, f: 30 };
+  var md = p.mind;
+  if (md.h > 62) { /* お腹がすいた→食べに行く */
+    var fs = (W.era || 0) >= 1 ? SPOTS.bakery : SPOTS.plaza;
+    p.tx = fs.x + (Math.random() - 0.5) * 0.05; p.ty = fs.y + 0.03;
+    p.state = "eat"; p.act = "ごはんを食べる"; p.think = "お腹がすいた…ごはんにしよう"; p.timer = 7;
+    if (Math.random() < 0.35) showBubble(p, "💭お腹すいた…");
+    return;
+  }
+  if (md.e > 76 && ageYears(p) >= 2) { /* 眠い→昼寝 */
+    p.tx = HOUSES[p.home].x + 0.04; p.ty = HOUSES[p.home].y + 0.08;
+    p.state = "nap"; p.act = "昼寝"; p.think = "眠い…少し寝よう"; p.timer = 8;
+    return;
+  }
+  if (md.s > 62) { /* 誰かに会いたい→絆の深い相手を探す */
+    var bestB = null, bestV = -1;
+    for (var bkk in (p.bonds || {})) {
+      for (var bjj = 0; bjj < W.people.length; bjj++) {
+        if (W.people[bjj].id === bkk && !W.people[bjj].inside && (W.people[bjj].area || 0) === (p.area || 0) && p.bonds[bkk] > bestV) { bestV = p.bonds[bkk]; bestB = W.people[bjj]; }
+      }
+    }
+    if (!bestB) { var candB = W.people.filter(function (q) { return q !== p && !q.inside && (q.area || 0) === (p.area || 0); }); if (candB.length) bestB = pick(candB); }
+    if (bestB) {
+      p.tx = bestB.x + 0.04; p.ty = bestB.y + 0.01; p.state = "chat"; p.chatWith = bestB;
+      p.act = bestB.name.split(" ")[0] + "に会いに行く"; p.think = bestB.name.split(" ")[0] + "に会いたいな"; p.timer = 6;
+      if (Math.random() < 0.3) showBubble(p, "💭" + bestB.name.split(" ")[0] + "に会いたい");
+      return;
+    }
+  }
+  if (isFestival() && Math.random() < 0.55) { /* 祭りの日は広場で踊る */
+    p.tx = SPOTS.plaza.x + (Math.random() - 0.5) * 0.16; p.ty = SPOTS.plaza.y + (Math.random() - 0.5) * 0.08;
+    p.state = "dance"; p.act = "祭りで踊る"; p.think = "今日は祭りだ！ 踊ろう"; p.timer = 7 + rnd(5);
+    return;
+  }
+  if (p.guardian && Math.random() < 0.4) { /* 守護犬の見回り */
+    var patrol = pick([SPOTS.trees, SPOTS.grave, SPOTS.plaza, SPOTS.pond]);
+    p.tx = patrol.x; p.ty = patrol.y; p.state = "walk"; p.act = "村を見回る（守護犬）"; p.think = "村の平和は私が守る"; p.timer = 8;
+    return;
+  }
+  if (p.goal && Math.random() < 0.22) { /* 願いに向かって行動する */
+    if (p.goal === "匠になりたい" || p.goal === "新しい発明をしたい") {
+      p.tx = SPOTS.bench.x; p.ty = SPOTS.bench.y; p.state = "craft";
+      p.craftItem = p.craftItem || pick(TOOL_SETS[W.era || 0]); p.act = "道具作り（" + p.craftItem + "）"; p.think = "願いは「" + p.goal + "」。腕を磨こう"; p.timer = 11; return;
+    }
+    if (p.goal === "大木を育てたい" && (W.trees || []).length) {
+      var yt = null; for (var yi = 0; yi < W.trees.length; yi++) if (!W.trees[yi].stump && W.trees[yi].size < 1.2) { yt = W.trees[yi]; break; }
+      if (yt) { p.tx = yt.x + 0.03; p.ty = yt.y + 0.02; p.state = "work"; p.act = "苗木に水をやる"; p.think = "この苗を大木に育てたい"; p.timer = 7; yt.size = Math.min(3.2, yt.size + 0.05); return; }
+    }
+    if (p.goal === "一番の狩人になりたい" && ageYears(p) >= 2) {
+      p.state = "hunt"; p.act = "狩り（獲物を追う）"; p.think = "一番の狩人になるんだ"; p.timer = 14;
+      p.tx = 0.08 + Math.random() * 0.2; p.ty = 0.66 + Math.random() * 0.14; spawnPrey(p.area || 0); return;
+    }
+  }
+  if (Math.random() < 0.07 && (W.memorial || []).length) { /* 記憶の樹を訪ねる */
+    p.tx = 0.635; p.ty = 0.50; p.state = "visitmem"; p.act = "記憶の樹を訪ねる"; p.think = "あの子のことを思い出そう"; p.timer = 9;
+    return;
+  }
+  if (Math.random() < 0.05 && (W.era || 0) >= 2) { /* 鐘楼で祈る */
+    p.tx = 0.50; p.ty = 0.50; p.state = "pray"; p.act = "鐘楼で祈る"; p.think = "みんなの天命が長くありますように"; p.timer = 7;
+    return;
+  }
+  if (ageYears(p) < 15) { /* 子犬は遊ぶ。たまに匠の仕事を見学して学ぶ */
+    if (ageYears(p) >= 5 && Math.random() < 0.35) {
+      var master = null, msk = -1;
+      for (var mmi = 0; mmi < W.people.length; mmi++) { var mq = W.people[mmi]; if (mq !== p && !mq.inside && (mq.skill || 0) > msk) { msk = mq.skill || 0; master = mq; } }
+      if (master && msk > 10) {
+        p.tx = master.x - 0.045; p.ty = master.y + 0.02; p.state = "chat"; p.chatWith = master;
+        p.act = master.name.split(" ")[0] + "の仕事を見学"; p.think = master.name.split(" ")[0] + "みたいになりたい"; p.timer = 7;
+        p.skill = Math.min(60, (p.skill || 0) + 2);
+        return;
+      }
+    }
     var s = pick([SPOTS.hill, SPOTS.snowman, SPOTS.plaza, SPOTS.pond]);
     p.tx = s.x + (Math.random() - 0.5) * 0.08; p.ty = s.y + (Math.random() - 0.5) * 0.05;
     p.state = "play"; p.act = s.act; p.timer = 5 + rnd(6); return;
@@ -549,6 +694,7 @@ function onNewDay() {
     if (!p.sick && ageYears(p) > 3) { p.sick = 1; p.memory = "熱を出して寝込んだ日。薬屋さんが来てくれた"; addLog("🤒 " + p.name + " が熱を出した。薬屋の看病で休んでいる"); }
   }
   if (W.day % 12 === 1) addLog("🌱 季節が「" + season + "」になった（" + yearOf(W.day) + "年）");
+  if (isFestival()) addLog("🎆 今日は「" + festivalName() + "」！ 村中が広場に集まって踊る");
   save();
 }
 
@@ -568,6 +714,8 @@ for (var si = 0; si < 60; si++) snow.push({ x: Math.random(), y: Math.random(), 
 var prints = [];
 /* 獲物（ウサギ・たまにシカ）：森に現れて逃げ回る */
 var prey = [];
+var beast = null;
+var fx = [];
 function spawnPrey(area) {
   if (prey.length >= 4) return;
   prey.push({ area: area || 0, x: 0.05 + Math.random() * 0.25, y: 0.64 + Math.random() * 0.2,
@@ -785,6 +933,28 @@ function draw() {
       ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.strokeRect(hx - 12, hy - 8, 9, 8); ctx.strokeRect(hx + 4, hy - 8, 9, 8);
     }
   }
+  /* 記憶の樹：亡くなった犬たちの記憶が光の実になって宿る */
+  var mtx = CW * 0.635, mty = CH * 0.47;
+  ctx.fillStyle = "#5a4230"; ctx.fillRect(mtx - 3.4, mty - 12, 6.8, 16);
+  ctx.fillStyle = night ? "#14532d" : "#1e7a46";
+  ctx.beginPath(); ctx.arc(mtx, mty - 20, 17, 0, 7); ctx.arc(mtx - 13, mty - 13, 11, 0, 7); ctx.arc(mtx + 13, mty - 13, 11, 0, 7); ctx.fill();
+  var orbs = Math.min((W.memorial || []).length, 12);
+  for (var oi = 0; oi < orbs; oi++) {
+    var oa = oi * 2.4 + Math.sin(Date.now() / 700 + oi) * 0.14;
+    var ox = mtx + Math.cos(oa) * 13, oy = mty - 18 + Math.sin(oa) * 8;
+    ctx.fillStyle = "rgba(160,230,255," + (0.55 + Math.sin(Date.now() / 400 + oi * 2) * 0.3) + ")";
+    ctx.beginPath(); ctx.arc(ox, oy, 2.1, 0, 7); ctx.fill();
+  }
+  if (isFestival()) { /* 祭りの旗と提灯 */
+    ctx.strokeStyle = "rgba(255,255,255,0.65)";
+    ctx.beginPath(); ctx.moveTo(CW * 0.30, CH * 0.40); ctx.quadraticCurveTo(CW * 0.5, CH * 0.47, CW * 0.70, CH * 0.40); ctx.stroke();
+    var flc = ["#e74c3c", "#fdcb6e", "#3498db", "#2ecc71", "#fd79a8"];
+    for (var ffi = 0; ffi < 9; ffi++) {
+      var ffx = CW * (0.315 + ffi * 0.046), ffy = CH * 0.40 + Math.sin(ffi / 8 * Math.PI) * CH * 0.032;
+      ctx.fillStyle = flc[ffi % 5];
+      ctx.beginPath(); ctx.moveTo(ffx, ffy); ctx.lineTo(ffx + 8, ffy); ctx.lineTo(ffx + 4, ffy + 7); ctx.fill();
+    }
+  }
   /* 墓地（石は死んだ人の数だけ増える） */
   ctx.fillStyle = "rgba(120,130,150,0.9)";
   for (var gi = 0; gi < Math.min(W.graves, 12); gi++) {
@@ -861,6 +1031,25 @@ function draw() {
   /* 住人の犬たち */
   var sorted = W.people.filter(function (q) { return (q.area || 0) === viewArea; }).sort(function (a, b) { return a.y - b.y; });
   for (var pi = 0; pi < sorted.length; pi++) drawDog(sorted[pi], night);
+  /* 影の獣 */
+  if (beast && beast.area === viewArea) {
+    var bsx = beast.x * CW, bsy = beast.y * CH;
+    ctx.fillStyle = "rgba(60,20,90,0.30)"; ctx.beginPath(); ctx.ellipse(bsx, bsy + 6, 24, 6, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#101018";
+    ctx.beginPath(); ctx.ellipse(bsx, bsy - 4, 21, 9, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(bsx + 19, bsy - 10, 7.4, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bsx + 14, bsy - 15); ctx.lineTo(bsx + 17, bsy - 22); ctx.lineTo(bsx + 20, bsy - 15); ctx.fill();
+    ctx.fillRect(bsx - 14, bsy + 2, 4.4, 9); ctx.fillRect(bsx + 9, bsy + 2, 4.4, 9);
+    ctx.strokeStyle = "#101018"; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(bsx - 20, bsy - 6); ctx.quadraticCurveTo(bsx - 30, bsy - 12 + Math.sin(Date.now() / 200) * 2.4, bsx - 33, bsy - 4); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = "#ff3b30";
+    ctx.beginPath(); ctx.arc(bsx + 21.4, bsy - 11, 1.7, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,59,48,0.35)"; ctx.beginPath(); ctx.arc(bsx + 21.4, bsy - 11, 4, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillRect(bsx + 22.4, bsy - 5.4, 1.6, 3); ctx.fillRect(bsx + 25, bsy - 5.4, 1.6, 3);
+    var bhp = clamp(beast.hp / 40, 0, 1);
+    ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(bsx - 16, bsy - 30, 32, 4.4);
+    ctx.fillStyle = "#b388ff"; ctx.fillRect(bsx - 16, bsy - 30, 32 * bhp, 4.4);
+  }
   /* 雨の波紋（水面のあるエリア） */
   if (W.weather === "雨" || W.weather === "雪どけ雨") {
     ctx.strokeStyle = "rgba(255,255,255,0.5)";
@@ -887,6 +1076,24 @@ function draw() {
       var grd2 = ctx.createRadialGradient(glows[gw][0], glows[gw][1], 1, glows[gw][0], glows[gw][1], glows[gw][2]);
       grd2.addColorStop(0, "rgba(255,196,100," + (0.34 * nf) + ")"); grd2.addColorStop(1, "rgba(255,196,100,0)");
       ctx.fillStyle = grd2; ctx.beginPath(); ctx.arc(glows[gw][0], glows[gw][1], glows[gw][2], 0, 7); ctx.fill();
+    }
+  }
+  /* エフェクト（神聖術の光・牙技・音符） */
+  for (var fdi = 0; fdi < fx.length; fdi++) {
+    var fe = fx[fdi], fex = fe.x * CW, fey = fe.y * CH;
+    if (fe.kind === "heal") {
+      ctx.fillStyle = "rgba(150,255,190," + clamp(fe.t, 0, 1) + ")";
+      ctx.beginPath(); ctx.arc(fex, fey - (0.9 - fe.t) * 14, 1.9, 0, 7); ctx.fill();
+    } else if (fe.kind === "slash") {
+      ctx.strokeStyle = "rgba(200,230,255," + clamp(fe.t * 2.2, 0, 1) + ")"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(fex, fey, 13, -0.6, 1.1); ctx.stroke(); ctx.lineWidth = 1;
+    } else if (fe.kind === "fang") {
+      ctx.strokeStyle = "rgba(255,240,170," + clamp(fe.t * 1.6, 0, 1) + ")"; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.arc(fex, fey, 24, -0.9, 1.4); ctx.stroke();
+      ctx.beginPath(); ctx.arc(fex, fey, 16, 2.2, 4.2); ctx.stroke(); ctx.lineWidth = 1;
+    } else if (fe.kind === "note") {
+      ctx.fillStyle = "rgba(255,255,255," + clamp(fe.t, 0, 1) + ")";
+      ctx.font = "11px sans-serif"; ctx.fillText("♪", fex, fey - (1.1 - fe.t) * 12);
     }
   }
   /* 吹雪・雪 */
@@ -1043,11 +1250,12 @@ function drawDog(p, night) {
   var x = p.x * CW, y = p.y * CH;
   var age = ageYears(p);
   var s = B.size * (age < 1 ? 0.45 : age < 4 ? 0.65 : age < 15 ? 0.85 : 1);
-  var moving = (p.state === "walk" || p.state === "gohome" || p.state === "hunt" || p.state === "travelout" || p.state === "fetch");
+  var moving = (p.state === "walk" || p.state === "gohome" || p.state === "hunt" || p.state === "travelout" || p.state === "fetch" || p.state === "fight");
   var run = (p.state === "hunt");
   var t = Date.now() / (run ? 90 : 170) + hash(p.id) % 7;
   var legSwing = moving ? Math.sin(t) * 4 * s : 0;
   var bob = moving ? Math.abs(Math.sin(t)) * 1.6 * s : Math.sin(Date.now() / 600 + hash(p.id)) * 0.4;
+  if (p.state === "dance") bob = Math.abs(Math.sin(Date.now() / 170 + hash(p.id))) * 3.4 * s;
   var f = p.face || 1;
   if (p.act === "そり遊び" && p.state === "play") { /* そり滑り */
     var ph = ((Date.now() / 1600 + hash(p.id) % 10 / 10) % 1);
@@ -1196,8 +1404,13 @@ function drawDog(p, night) {
     ctx.fillStyle = "#ef8fa8";
     ctx.fillRect(hx2 + f * 5.6 * s, hy2 + 3.2 * s, 2.2 * s, (2.6 + pant) * s);
   }
-  /* 首のスカーフ（個体識別の色） */
+  /* 首のスカーフ（個体識別の色）。守護犬は金の首輪と胸当て */
   ctx.fillStyle = p.color; ctx.fillRect(hx2 - f * 4.4 * s - (f < 0 ? 2.4 * s : 0), hy2 + 3.4 * s, 4.6 * s, 2.2 * s);
+  if (p.guardian) {
+    ctx.fillStyle = "#ffd94d"; ctx.fillRect(hx2 - f * 4.4 * s - (f < 0 ? 2.4 * s : 0), hy2 + 3.2 * s, 4.6 * s, 1.1 * s);
+    ctx.fillStyle = "rgba(255,217,77,0.9)"; ctx.beginPath(); ctx.ellipse(x + f * bodyL * 0.30, byy + bodyH * 0.52, 4.6 * s, 3.6 * s, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(146,110,20,0.8)"; ctx.stroke();
+  }
   if (age >= 60) { ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.beginPath(); ctx.ellipse(x, byy + 2, bodyL * 0.3, 2.2 * s, 0, 0, 7); ctx.fill(); }
   /* 状態の絵 */
   if (p.state === "dig") { /* 土が後ろへ飛ぶ */
@@ -1256,6 +1469,8 @@ function renderInfo() {
     "天命 <b style='color:#9fffc9'>" + tenmeiPct + "%</b>" +
     "<div id='tenmeiBar'><div id='tenmeiFill' style='width:" + tenmeiPct + "%'></div></div>" +
     "いま：" + p.act + "（📍" + AREAS[p.area || 0].name + "）" + (p.tool ? "　｜　🔨愛用の道具：「" + p.tool + "」" : "") + (fam.length ? "　｜　" + fam.join("　") : "") +
+    "<br>💭考えていること：「" + (p.think || "ぼんやりしている") + "」" + (p.goal ? "　🎯願い：「" + p.goal + "」" : "") +
+    "　天職の熟練度：" + Math.floor(p.skill || 0) + (p.master ? "（🏅匠）" : "") + (p.guardian ? "（🛡️守護犬）" : "") + (p.injured ? "　🩹ケガ療養中" : "") +
     "<br><span class='mem'>大切な思い出：「" + p.memory + "」</span>";
 }
 function renderLog() {
@@ -1339,6 +1554,55 @@ function tick() {
       var p = W.people[i];
       p.timer -= dt;
       if (p.bubbleT > 0) { p.bubbleT -= dt; if (p.bubbleT <= 0) bubbleEl.style.display = "none"; }
+      /* 心の動き：欲求が少しずつ溜まり、行動で満たされる */
+      if (!p.mind) p.mind = { h: 30, e: 20, s: 30, f: 30 };
+      if (!p.inside) {
+        p.mind.h = clamp(p.mind.h + dt * 0.55, 0, 100);
+        p.mind.e = clamp(p.mind.e + dt * 0.38, 0, 100);
+        p.mind.s = clamp(p.mind.s + dt * 0.30, 0, 100);
+        p.mind.f = clamp(p.mind.f + dt * 0.27, 0, 100);
+        if (p.state === "chat") { p.mind.s = clamp(p.mind.s - dt * 5, 0, 100); if (p.chatWith) { if (!p.bonds) p.bonds = {}; var bid = p.chatWith.id; p.bonds[bid] = Math.min(100, (p.bonds[bid] || 0) + dt * 1.6); } }
+        if (p.state === "play" || p.state === "fetch" || p.state === "dance") p.mind.f = clamp(p.mind.f - dt * 5, 0, 100);
+        if (p.state === "dance" && Math.random() < dt * 0.25) fx.push({ x: p.x, y: p.y - 0.06, t: 1.1, kind: "note" });
+        if (["work","craft","hunt","chop","dig"].indexOf(p.state) >= 0) {
+          p.skill = Math.min(120, (p.skill || 0) + dt * 0.13);
+          if (p.skill >= 100 && !p.master) { p.master = true; addLog("🏅 " + p.name + " が天職の「匠」になった。若い犬たちが見学に集まる"); checkGoal(p, false); renderLog(); }
+        }
+      } else { p.mind.e = clamp(p.mind.e - dt * 5, 0, 100); }
+      /* 行動の完了で欲求が満たされる */
+      if (p.timer <= 0 && !p.inside) {
+        if (p.state === "eat") { p.mind.h = 8; if ((W.food || 0) > 0) W.food--; p.mood = clamp(p.mood + 8, 0, 100); }
+        if (p.state === "nap") { p.mind.e = 10; }
+        if (p.state === "pray") { p.tenmei = clamp(p.tenmei + 14, 0, p.tenmeiMax); if (Math.random() < 0.4) addLog("🔔 " + p.name + " が鐘楼で祈った。天命が少し回復した"); }
+      }
+      /* 神聖術の看病（近づいて詠唱→光→回復） */
+      if (p.state === "heal") {
+        var hp2 = null;
+        for (var hi3 = 0; hi3 < W.people.length; hi3++) if (W.people[hi3].id === p.healId) hp2 = W.people[hi3];
+        if (!hp2 || !hp2.sick) { p.state = "walk"; }
+        else {
+          p.tx = hp2.x + 0.035; p.ty = hp2.y;
+          var hd = Math.abs(p.x - hp2.x) + Math.abs(p.y - hp2.y);
+          if (hd < 0.06) {
+            if (!p.healChanted) { p.healChanted = true; showBubble(p, "システム・コール…ルミナス・エレメント！"); }
+            p.healT += dt;
+            if (Math.random() < dt * 6) fx.push({ x: hp2.x + (Math.random() - 0.5) * 0.03, y: hp2.y - Math.random() * 0.04, t: 0.9, kind: "heal" });
+            if (p.healT > 2.6) {
+              hp2.sick = 0; hp2.tenmei = clamp(hp2.tenmei + 45, 0, hp2.tenmeiMax);
+              hp2.memory = p.name + " の神聖術に救われた日";
+              p.skill = Math.min(120, (p.skill || 0) + 6);
+              addLog("✨ 神聖術：" + p.name + " の詠唱で " + hp2.name + " の熱が下がった");
+              renderLog(); p.state = "walk"; p.healChanted = false;
+            }
+          }
+        }
+      }
+      /* 記憶の樹：着いたら、眠っている誰かの思い出が聞こえる */
+      if (p.state === "visitmem" && Math.abs(p.x - 0.635) + Math.abs(p.y - 0.50) < 0.05 && (W.memorial || []).length) {
+        var mm = pick(W.memorial);
+        showBubble(p, "（" + mm.name + "の記憶）「" + mm.memory + "」");
+        p.state = "idle"; p.timer = 5;
+      }
       if (p.state === "gohome") {
         if (Math.abs(p.x - p.tx) < 0.01 && Math.abs(p.y - p.ty) < 0.01) { p.inside = true; p.act = "家で眠る"; }
       }
@@ -1346,6 +1610,7 @@ function tick() {
         if (W.day >= (p.travelBack || 0) && W.hour >= 7 && W.hour <= 18) {
           p.traveling = false; p.inside = false; p.x = -0.02; p.y = 0.68;
           p.tx = SPOTS.plaza.x; p.ty = SPOTS.plaza.y; p.state = "walk"; p.act = "旅から帰る"; p.timer = 8;
+          p.trips = (p.trips || 0) + 1; checkGoal(p, false);
           var souvenir = pick(["光る石","遠くの村の鈴","大きな松ぼっくり","見たことのない種","旅先の地図"]);
           p.memory = "旅先で「" + souvenir + "」を持ち帰った日";
           addLog("🎒 " + p.name + " が旅から帰ってきた。土産は「" + souvenir + "」");
@@ -1360,6 +1625,7 @@ function tick() {
       if (p.state === "craft" && p.timer <= 0 && p.craftItem) { /* 道具が完成した */
         if (!W.tools) W.tools = [];
         W.tools.push(p.craftItem);
+        p.crafts = (p.crafts || 0) + 1; checkGoal(p, false);
         var oldTool = p.tool;
         p.tool = p.craftItem;
         p.memory = "自分の手で「" + p.tool + "」を作った日";
@@ -1412,6 +1678,7 @@ function tick() {
             p.tx = SPOTS.plaza.x; p.ty = SPOTS.plaza.y; p.timer = 8;
             p.mood = clamp(p.mood + 20, 0, 100);
             W.food = (W.food || 0) + (np.deer ? 6 : 3);
+            p.hunts = (p.hunts || 0) + 1; checkGoal(p, false);
             p.memory = "狩りで" + (np.deer ? "シカ" : "ウサギ") + "を仕留めた日";
             addLog("🏹 " + p.name + "（" + p.breed + "）が狩りで" + (np.deer ? "シカ" : "ウサギ") + "を仕留めた！ 村のごちそうになる");
             addCiv(2, false); renderLog();
@@ -1439,6 +1706,57 @@ function tick() {
         if (p.state === "work") p.mood = clamp(p.mood + dt * 0.4, 0, 100);
       }
     }
+    /* 影の獣：夜、森や村に現れる脅威。守護犬と狩人が自分で判断して迎え撃つ */
+    if (!beast && (W.hour >= 20 || W.hour < 4) && Math.random() < dt * 0.006 && W.people.length >= 4) {
+      beast = { area: ((W.areas || 1) > 1 && Math.random() < 0.5) ? 1 : 0, x: 1.05, y: 0.70, hp: 26 + (W.era || 0) * 5, fang: false, flee: false };
+      addLog("🌑 森の影から『影の獣』が現れた…！ 村の犬たちが吠え立てている");
+      renderLog();
+    }
+    if (beast) {
+      var btx = beast.area === 0 ? 0.53 : 0.5, bty = 0.70;
+      if (beast.flee) { btx = 1.08; }
+      var bdx = btx - beast.x, bdy = bty - beast.y, bd2 = Math.sqrt(bdx * bdx + bdy * bdy) || 1;
+      beast.x += bdx / bd2 * 0.045 * dt; beast.y += bdy / bd2 * 0.045 * dt;
+      if (!beast.flee && beast.area === 0 && beast.x <= 0.55) {
+        W.food = Math.max(0, (W.food || 0) - 6);
+        addLog("🌑 影の獣が食料を奪って森へ逃げた…"); renderLog();
+        beast.flee = true;
+      }
+      if (beast.flee && beast.x > 1.04) beast = null;
+      if (beast && !beast.flee) {
+        for (var fi3 = 0; fi3 < W.people.length; fi3++) {
+          var fp = W.people[fi3];
+          if ((fp.area || 0) !== beast.area || fp.inside || fp.sick || ageYears(fp) < 4) continue;
+          if (!fp.guardian && fp.job !== "狩人" && fp.job !== "番犬" && Math.random() < 0.6) continue;
+          fp.tx = beast.x; fp.ty = beast.y; fp.state = "fight"; fp.think = "影の獣から村を守る！";
+          var fd = Math.abs(fp.x - beast.x) + Math.abs(fp.y - beast.y);
+          if (fd < 0.055) {
+            beast.hp -= dt * (1.6 + (fp.skill || 0) * 0.05);
+            if (Math.random() < dt * 2.2) fx.push({ x: beast.x, y: beast.y - 0.03, t: 0.4, kind: "slash" });
+            if (!beast.fang && beast.hp < 13) {
+              beast.fang = true;
+              var fs2 = pick(FANG_SKILLS);
+              beast.hp -= 8;
+              fx.push({ x: beast.x, y: beast.y - 0.02, t: 0.7, kind: "fang" });
+              addLog("⚔️ " + fp.name + " の牙技《" + fs2 + "》！ 光の牙が影の獣を切り裂いた");
+              renderLog();
+            }
+            if (Math.random() < dt * 0.05 && !fp.injured) {
+              fp.injured = 3; fp.tenmei = clamp(fp.tenmei - 16, 5, fp.tenmeiMax);
+              fp.memory = "影の獣との戦いで傷を負った日";
+              addLog("🩹 " + fp.name + " が影の獣に傷を負わされた…（数日は天命の減りが速い）");
+              renderLog();
+            }
+          }
+        }
+        if (beast && beast.hp <= 0) {
+          addLog("🌅 影の獣は退散した！ 村に朝の静けさが戻る（ごちそうの肉 +4）");
+          W.food = (W.food || 0) + 4; addCiv(4, false); renderLog();
+          beast = null;
+        }
+      }
+    }
+    for (var fxi = fx.length - 1; fxi >= 0; fxi--) { fx[fxi].t -= dt; if (fx[fxi].t <= 0) fx.splice(fxi, 1); }
     /* 獲物は森の中を逃げ回る */
     for (var pi2 = prey.length - 1; pi2 >= 0; pi2--) {
       var pr = prey[pi2];
