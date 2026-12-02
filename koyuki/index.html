@@ -969,7 +969,10 @@ function chooseTarget(p) {
   }
   /* 流星群の夜：星に吠える */
   if (W.meteorNight && h >= 19 && Math.random() < 0.13 && ageYears(p) >= 2) {
-    p.state = "howl"; p.act = "流星に吠える"; p.think = "星が流れた！"; p.tx = p.x; p.ty = p.y; p.timer = 5;
+    p.state = "howl"; p.act = "流星に吠える"; p.think = "星が流れた！";
+    if (Math.random() < 0.5 && (p.area || 0) === 0) { p.tx = 0.44 + (hash(p.id) % 6) * 0.02; p.ty = 0.405; p.act = "星空観測会"; }
+    else { p.tx = p.x; p.ty = p.y; }
+    p.timer = 5;
     if (Math.random() < 0.4) showBubble(p, pick(["🌠 お願い…！", "星に願いを…", "叶いますように"]));
     return;
   }
@@ -1602,6 +1605,21 @@ function draw() {
       ctx.beginPath(); ctx.arc(potx + Math.sin(smp * 6 + smi * 2.2) * 2.4, poty - 5 - smp * 11, 1.5 + smp * 1.6, 0, 7); ctx.fill();
     }
     ctx.globalAlpha = 1;
+  }
+  /* 村の記念碑：文明の節目に建てられた石碑（中世から） */
+  if (viewArea === 0 && (W.era || 0) >= 3) {
+    var stx = CW * 0.655, sty = CH * 0.615;
+    ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.beginPath(); ctx.ellipse(stx, sty + 9, 8, 2.2, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#8d99ae"; ctx.fillRect(stx - 4.6, sty - 8, 9.2, 17);
+    ctx.beginPath(); ctx.arc(stx, sty - 8, 4.6, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = "#6e7a8a"; ctx.fillRect(stx - 6.4, sty + 7.6, 12.8, 2.6);
+    /* 肉球の刻印 */
+    ctx.fillStyle = "rgba(52,62,74,0.85)";
+    ctx.beginPath(); ctx.ellipse(stx, sty + 0.6, 1.9, 1.5, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(stx - 2.3, sty - 1.9, 0.85, 0, 7); ctx.arc(stx + 2.3, sty - 1.9, 0.85, 0, 7); ctx.arc(stx, sty - 2.9, 0.85, 0, 7); ctx.fill();
+    /* 碑のふもとの小さな花 */
+    ctx.fillStyle = "#fd79a8"; ctx.beginPath(); ctx.arc(stx - 6.8, sty + 8.6, 1.3, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffeaa7"; ctx.beginPath(); ctx.arc(stx + 7.2, sty + 9.2, 1.2, 0, 7); ctx.fill();
   }
   /* 村の掲示板：掟や知らせの紙が貼られる */
   if (viewArea === 0) {
