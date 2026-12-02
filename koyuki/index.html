@@ -60,11 +60,11 @@
   #tenmeiBar { height: 7px; background: #22345c; border-radius: 4px; margin: 3px 0 2px 0; overflow: hidden; }
   #tenmeiFill { height: 100%; background: linear-gradient(90deg,#57d7ff,#9fffc9); width: 100%; }
   #log {
-    flex: 1 1 auto; min-height: 0; overflow: hidden; margin-top: 6px;
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-top: 6px;
     border-top: 1px dashed #33507e; padding-top: 5px;
     font-size: 12.5px; line-height: 1.55; color: #b9cdec;
   }
-  #log .ev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #log .ev { white-space: normal; word-break: break-all; padding: 1px 0; border-bottom: 1px solid rgba(70,100,150,0.16); }
   #log .ev:first-child { color: #fff; }
   #log .day { color: #ffd98a; }
   #btns { display: flex; gap: 6px; margin-top: 6px; flex: 0 0 auto; }
@@ -391,7 +391,7 @@ function toast(text) {
 }
 function addLog(text) {
   W.log.unshift({ day: W.day, text: text });
-  if (W.log.length > 40) W.log.length = 40;
+  if (W.log.length > 80) W.log.length = 80;
   if (/🏛️|🌑|🗺️|🛡️|🎯|💍|⚔️|⛵|🤝|💎|🌾|🫨|⚡|⚖️|🏺/.test(text)) toast(text);
 }
 /* 文明の成長：暮らしの積み重ねで時代が進む（％表示はしない） */
@@ -2232,7 +2232,7 @@ function renderInfo() {
 }
 function renderLog() {
   var html = "";
-  for (var i = 0; i < Math.min(W.log.length, 7); i++) {
+  for (var i = 0; i < W.log.length; i++) {
     html += "<div class='ev'><span class='day'>" + yearOf(W.log[i].day) + "年" + ((W.log[i].day - 1) % DAYS_PER_YEAR + 1) + "日</span> " + W.log[i].text + "</div>";
   }
   logEl.innerHTML = html || "<div class='ev'>まだ何も起きていません。世界はこれから動き出します。</div>";
