@@ -15,7 +15,7 @@
   }
   #head {
     display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
-    padding: 2px 2px 5px 2px;
+    padding: 2px 2px 5px 2px; flex: 0 0 auto;
   }
   #head .title { font-size: 20px; font-weight: bold; color: #fff; letter-spacing: 2px; text-shadow: 0 0 12px rgba(87,215,255,0.55); }
   #head .title .yuki { color: #9fd8ff; }
@@ -51,7 +51,7 @@
   #info {
     margin-top: 6px; border: 1px solid #33507e; border-radius: 8px;
     background: rgba(16,28,54,0.85); padding: 6px 9px;
-    font-size: 13px; line-height: 1.5; min-height: 70px; max-height: 126px;
+    font-size: 13px; line-height: 1.5; min-height: 48px; max-height: 126px;
     overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 0 1 auto;
   }
   #info .nm { font-size: 15.5px; font-weight: bold; color: #fff; }
@@ -117,7 +117,7 @@
 <div id="info"></div>
 <div id="log"></div>
 <div id="btns">
-  <button id="voiceBtn" type="button">🌌 そらから声をかける</button>
+  <button id="voiceBtn" type="button">✨ そらから声をかける</button>
   <button id="giftBtn" type="button">🎁 差し入れ</button>
 </div>
 <script>
@@ -416,7 +416,7 @@ function toast(text) {
 function addLog(text) {
   W.log.unshift({ day: W.day, text: text });
   if (W.log.length > 80) W.log.length = 80;
-  if (/🏛️|🌑|🗺️|🛡️|🎯|💍|⚔️|⛵|🤝|💎|🌾|🫨|⚡|⚖️|🏺/.test(text)) toast(text);
+  if (/🏛️|🌑|🗺️|🛡️|🎯|💍|⚔️|⛵|🤝|💎|🌾|💥|⚡|⚖️|🏺/.test(text)) toast(text);
 }
 /* 文明の成長：暮らしの積み重ねで時代が進む（％表示はしない） */
 function addCiv(n, silent) {
@@ -1267,7 +1267,7 @@ function onNewDay() {
   if (W.dryDays === 5) addLog("☀️ 干ばつだ。池の水が減って、畑がカラカラになっている");
   if (W.dryDays === 5) W.water = Math.min(W.water || 1, 0.72);
   /* 地震：まれに大地が揺れる */
-  if (Math.random() < 0.022) { W.quake = 2.4; addLog("🫨 地震だ！ 大地が揺れて、みんな身をかがめた"); if (W.houseWear) { var qi2 = Math.floor(Math.random() * HOUSES.length); W.houseWear[qi2] = Math.min(100, W.houseWear[qi2] + 14); addLog("🏚️ 地震で家の壁にひびが入った！"); } }
+  if (Math.random() < 0.022) { W.quake = 2.4; addLog("💥 地震だ！ 大地が揺れて、みんな身をかがめた"); if (W.houseWear) { var qi2 = Math.floor(Math.random() * HOUSES.length); W.houseWear[qi2] = Math.min(100, W.houseWear[qi2] + 14); addLog("🏚️ 地震で家の壁にひびが入った！"); } }
   if (isFestival()) addLog("🎆 今日は「" + festivalName() + "」！ 村中が広場に集まって踊る");
   if (seasonOf(W.day) === "冬" && (W.day - 1) % DAYS_PER_YEAR === 36 && !W.blueRose) {
     W.blueRose = 1;
@@ -1285,6 +1285,7 @@ function fitCanvas() {
   var w = cv.parentNode.clientWidth - 2;
   CW = w; CH = Math.round(w * 0.62);
   if (window.innerWidth > window.innerHeight) { var maxH = window.innerHeight - 92; if (CH > maxH) CH = Math.max(230, maxH); } /* 横画面では画面の高さに収める */
+  else if (window.innerHeight < 640) CH = Math.round(w * 0.55); /* 背の低い画面では少し低くして、頭の表示を守る */
   cv.width = w * RS; cv.height = CH * RS;
   ctx.setTransform(RS, 0, 0, RS, 0, 0);
 }
@@ -3038,14 +3039,14 @@ cv.addEventListener("click", function (ev) {
 });
 document.getElementById("voiceBtn").addEventListener("click", function () {
   if (!selected || W.people.indexOf(selected) < 0) { /* 誰も選んでなければ村全体へ */
-    addLog("🌌 そらから村全体へ声が届いた。住人たちが空を見上げた");
+    addLog("✨ そらから村全体へ声が届いた。住人たちが空を見上げた");
     if (W.people.length) { var p0 = pick(W.people); showBubble(p0, pick(VOICE_LINES)); }
   } else {
     beamT = 2.2;
     selected.mood = clamp(selected.mood + 15, 0, 100);
     selected.memory = "そらから声が届いた日";
     showBubble(selected, pick(VOICE_LINES));
-    addLog("🌌 そらの声が " + selected.name + " に届いた。本人は空を見上げている");
+    addLog("✨ そらの声が " + selected.name + " に届いた。本人は空を見上げている");
   }
   renderLog(); save();
 });
@@ -3508,12 +3509,12 @@ function tick() {
     if ((W.quake || 0) <= 0 && quakeCd <= 0 && Math.random() < dt * 0.0035) {
       var bigQ = Math.random() < 0.3;
       W.quake = bigQ ? 5 : 2.8; quakeCd = 150;
-      addLog(bigQ ? "🫨 大地震だ！ みんな広場に集まれ！" : "🫨 地震だ！ 大地が揺れている");
+      addLog(bigQ ? "💥 大地震だ！ みんな広場に集まれ！" : "💥 地震だ！ 大地が揺れている");
       if (bigQ && W.houseWear) { var bqi = Math.floor(Math.random() * HOUSES.length); W.houseWear[bqi] = Math.min(100, W.houseWear[bqi] + 10); addLog("🏚️ 大地震で家の壁にひびが入った！"); }
       var shouters = W.people.filter(function (q) { return !q.inside && !q.visitor; });
       for (var shi2 = 0; shi2 < Math.min(3, shouters.length); shi2++) {
         var shp = shouters[Math.floor(Math.random() * shouters.length)];
-        if (shp) showBubble(shp, pick(["🫨 地震だ！", "わわっ、揺れてる…！", "伏せて！", "地面が揺れてる！"]));
+        if (shp) showBubble(shp, pick(["💥 地震だ！", "わわっ、揺れてる…！", "伏せて！", "地面が揺れてる！"]));
       }
       if (bigQ) for (var evi = 0; evi < W.people.length; evi++) {
         var evp = W.people[evi];
@@ -3588,7 +3589,7 @@ if (load() && W.people) {
     var advD = Math.min(elapsedDays, 60);
     advanceDays(advD, true);
     addLog("📖 留守のあいだに " + advD + "日が過ぎた（人口 " + before + "→" + W.people.length + "）");
-    if ((W.graves || 0) > gravesB) addLog("🪦 そのあいだに " + ((W.graves || 0) - gravesB) + " 頭が天命を終え、お墓に眠った");
+    if ((W.graves || 0) > gravesB) addLog("🗿 そのあいだに " + ((W.graves || 0) - gravesB) + " 頭が天命を終え、お墓に眠った");
     if ((W.areas || 1) > areasB) addLog("🗺️ そのあいだに、新しい土地が見つかっていた");
     if ((W.era || 0) > eraB) addLog("🏛️ そのあいだに文明が「" + ERAS[W.era || 0] + "」へ進んでいた");
     if (HOUSES.length > housesB) addLog("🏠 そのあいだに、新しい家が建っていた");
