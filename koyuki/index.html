@@ -1701,6 +1701,10 @@ function draw() {
     }
     ctx.stroke();
   }
+  /* ビネット：画面の縁を落として奥行きを出す */
+  var vg = ctx.createRadialGradient(CW / 2, CH * 0.46, CH * 0.40, CW / 2, CH * 0.52, CH * 0.98);
+  vg.addColorStop(0, "rgba(2,6,18,0)"); vg.addColorStop(1, "rgba(2,6,18,0.30)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, CW, CH);
 }
 function drawTrees(area, night, season) {
   if (area !== 0 && area !== 1) return;
