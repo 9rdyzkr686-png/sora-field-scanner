@@ -1307,7 +1307,20 @@ function draw() {
     ctx.fillStyle = night ? "#4a3b2c" : "#8a6b4a"; ctx.fillRect(bx - 9, by - 34, 18, 34);
     ctx.fillStyle = "#5d6d7e"; ctx.fillRect(bx - 9, by - 6, 18, 6);
     ctx.fillStyle = "#b03a2e"; ctx.beginPath(); ctx.moveTo(bx - 13, by - 34); ctx.lineTo(bx + 13, by - 34); ctx.lineTo(bx, by - 48); ctx.fill();
-    ctx.fillStyle = "#ffd98a"; ctx.beginPath(); ctx.arc(bx, by - 26, 4, 0, 7); ctx.fill();
+    var bellSwing = Math.sin(Date.now() / 900) * 0.8 + (W.people.some(function (q) { return q.state === "pray"; }) ? Math.sin(Date.now() / 260) * 2.2 : 0);
+    ctx.fillStyle = "#ffd98a"; ctx.beginPath(); ctx.arc(bx + bellSwing, by - 26, 4, 0, 7); ctx.fill();
+    /* 鐘楼の旗：風にたなびく村の旗（肉球の紋） */
+    ctx.strokeStyle = "#5d4630"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(bx, by - 48); ctx.lineTo(bx, by - 60); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = "#b03a2e";
+    ctx.beginPath();
+    ctx.moveTo(bx, by - 60);
+    ctx.quadraticCurveTo(bx + 7, by - 61 + Math.sin(Date.now() / 300) * 1.4, bx + 13, by - 59 + Math.sin(Date.now() / 300 + 1) * 1.8);
+    ctx.quadraticCurveTo(bx + 7, by - 55.4 + Math.sin(Date.now() / 300 + 2) * 1.4, bx, by - 53.4);
+    ctx.fill();
+    ctx.fillStyle = "#ffe9c9";
+    ctx.beginPath(); ctx.ellipse(bx + 6, by - 56.8, 1.9, 1.5, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx + 3.6, by - 59, 0.8, 0, 7); ctx.arc(bx + 8.4, by - 59, 0.8, 0, 7); ctx.fill();
   } else {
     ctx.fillStyle = "#8d99ae";
     ctx.fillRect(bx - 14, by - 16, 7, 16); ctx.fillRect(bx + 7, by - 20, 7, 20); ctx.fillRect(bx - 3, by - 12, 6, 12);
@@ -1425,6 +1438,18 @@ function draw() {
     var ox = mtx + Math.cos(oa) * 13, oy = mty - 18 + Math.sin(oa) * 8;
     ctx.fillStyle = "rgba(160,230,255," + (0.55 + Math.sin(Date.now() / 400 + oi * 2) * 0.3) + ")";
     ctx.beginPath(); ctx.arc(ox, oy, 2.1, 0, 7); ctx.fill();
+  }
+  /* 宝物棚：洞窟で見つけた「きらめく石」を村の宝物として飾る */
+  if ((W.crystals || 0) > 0) {
+    var shx = CW * 0.578, shy = CH * 0.505;
+    ctx.fillStyle = "#7e8a99"; ctx.fillRect(shx - 9, shy, 18, 3); ctx.fillRect(shx - 7, shy + 3, 2.6, 5); ctx.fillRect(shx + 4.4, shy + 3, 2.6, 5);
+    for (var cri = 0; cri < Math.min(W.crystals, 6); cri++) {
+      var crx2 = shx - 6.4 + cri * 2.7, cry3 = shy - 2.2;
+      ctx.fillStyle = "rgba(140,220,255,0.95)";
+      ctx.beginPath(); ctx.moveTo(crx2, cry3 - 2.6); ctx.lineTo(crx2 + 1.2, cry3); ctx.lineTo(crx2, cry3 + 0.8); ctx.lineTo(crx2 - 1.2, cry3); ctx.fill();
+      ctx.fillStyle = "rgba(200,245,255," + (0.4 + Math.abs(Math.sin(Date.now() / 550 + cri * 1.9)) * 0.55) + ")";
+      ctx.fillRect(crx2 - 0.5, cry3 - 2, 1, 1);
+    }
   }
   if (W.blueRose) { /* 青い薔薇 */
     ctx.strokeStyle = "#2e7a46"; ctx.beginPath(); ctx.moveTo(mtx + 9, mty + 4); ctx.lineTo(mtx + 10, mty - 3); ctx.stroke();
