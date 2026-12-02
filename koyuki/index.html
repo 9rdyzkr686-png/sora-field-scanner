@@ -1276,6 +1276,7 @@ var prey = [];
 var beast = null;
 var boat = null;
 var flock = null;
+var quakeCd = 0;
 var fx = [];
 var meteors = [];
 var birds = [];
@@ -3317,7 +3318,7 @@ function tick() {
         var sp = 0.055 * dt * (ageYears(p) >= 60 ? 0.6 : 1) * (1 - 0.38 * (W.snowDepth || 0)) * (p.chronic === "足腰が弱い" ? 0.68 : 1);
         if (p.state === "hunt" && toolKind(p.tool) === "spear") sp *= 1.5; /* 槍や弓があると速い */
         if (p.state === "hunt") sp *= 1.25;
-        if (dist > 0.004) {
+        if (dist > 0.004 && !((p.crouchT || 0) > 0.25 && (W.quake || 0) > 0.8)) {
           var mvx = p.x + dx / dist * Math.min(sp, dist), mvy = p.y + dy / dist * Math.min(sp, dist);
           var moved = collideMove(p, mvx, mvy);
           p.x = moved[0]; p.y = moved[1];
@@ -3464,6 +3465,24 @@ function tick() {
         renderLog();
       }
     }
+    /* 地震は昼にも起きる：揺れたら伏せる。大きな揺れなら広場へ逃げる */
+    if (quakeCd > 0) quakeCd -= dt;
+    if ((W.quake || 0) <= 0 && quakeCd <= 0 && Math.random() < dt * 0.0035) {
+      var bigQ = Math.random() < 0.3;
+      W.quake = bigQ ? 5 : 2.8; quakeCd = 150;
+      addLog(bigQ ? "🫨 大地震だ！ みんな広場に集まれ！" : "🫨 地震だ！ 大地が揺れている");
+      if (bigQ && W.houseWear) { var bqi = Math.floor(Math.random() * HOUSES.length); W.houseWear[bqi] = Math.min(100, W.houseWear[bqi] + 10); addLog("🏚️ 大地震で家の壁にひびが入った！"); }
+      var shouters = W.people.filter(function (q) { return !q.inside && !q.visitor; });
+      for (var shi2 = 0; shi2 < Math.min(3, shouters.length); shi2++) {
+        var shp = shouters[Math.floor(Math.random() * shouters.length)];
+        if (shp) showBubble(shp, pick(["🫨 地震だ！", "わわっ、揺れてる…！", "伏せて！", "地面が揺れてる！"]));
+      }
+      if (bigQ) for (var evi = 0; evi < W.people.length; evi++) {
+        var evp = W.people[evi];
+        if (!evp.inside && !evp.visitor && (evp.area || 0) === 0 && evp.state !== "fight") { evp.tx = 0.5 + rnd(-0.05, 0.05); evp.ty = 0.72 + rnd(0, 0.04); evp.state = "walk"; evp.act = "地震！広場に避難"; evp.timer = 7; }
+      }
+      renderLog();
+    }
     /* 雨に濡れて、晴れたらブルブルッと水を振る */
     for (var wti = 0; wti < W.people.length; wti++) {
       var wp = W.people[wti];
@@ -3504,11 +3523,21 @@ function tick() {
 fitCanvas();
 window.addEventListener("resize", fitCanvas);
 if (load() && W.people) {
-  var elapsedDays = Math.floor((Date.now() - (W.savedAt || Date.now())) / 1000 / DAY_SEC);
+  var elapsedSec = (Date.now() - (W.savedAt || Date.now())) / 1000;
+  var elapsedDays = Math.floor(elapsedSec / DAY_SEC);
   if (elapsedDays > 0) {
-    var before = W.people.length;
-    advanceDays(Math.min(elapsedDays, 30), true);
-    addLog("📖 留守のあいだに " + Math.min(elapsedDays, 30) + "日が過ぎた（人口 " + before + "→" + W.people.length + "）");
+    var before = W.people.length, gravesB = W.graves || 0, areasB = W.areas || 1, eraB = W.era || 0, housesB = HOUSES.length;
+    var advD = Math.min(elapsedDays, 60);
+    advanceDays(advD, true);
+    addLog("📖 留守のあいだに " + advD + "日が過ぎた（人口 " + before + "→" + W.people.length + "）");
+    if ((W.graves || 0) > gravesB) addLog("🪦 そのあいだに " + ((W.graves || 0) - gravesB) + " 頭が天命を終え、お墓に眠った");
+    if ((W.areas || 1) > areasB) addLog("🗺️ そのあいだに、新しい土地が見つかっていた");
+    if ((W.era || 0) > eraB) addLog("🏛️ そのあいだに文明が「" + ERAS[W.era || 0] + "」へ進んでいた");
+    if (HOUSES.length > housesB) addLog("🏠 そのあいだに、新しい家が建っていた");
+    if (elapsedDays <= 60) { /* 端数のぶん、時計も進める */
+      W.hour += (elapsedSec / DAY_SEC - elapsedDays) * 24;
+      if (W.hour >= 24) { W.hour -= 24; advanceDays(1, true); }
+    }
   }
   if (!W.people.length) { var nw = firstWorld(); nw.day = W.day; W = nw; addLog("🌅 村の人々が移り住んできて、新しい暮らしが始まった"); }
 } else {
@@ -3550,6 +3579,8 @@ for (var li = 0; li < W.people.length; li++) { W.people[li].inside = false; choo
 selected = W.people[0] || null;
 renderInfo(); renderLog(); renderHead();
 setInterval(save, 15000);
+window.addEventListener("pagehide", save);
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") save(); });
 tick();
 </script>
 </body>
