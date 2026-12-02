@@ -961,7 +961,7 @@ function chooseTarget(p) {
   var r = Math.random();
   if (p.sick) { p.tx = HOUSES[p.home].x; p.ty = HOUSES[p.home].y + 0.06; p.state = "gohome"; p.homeRest = 1; p.act = "家で療養"; p.timer = 16; return; }
   /* 家でくつろぐ：昼でもときどき家に帰って休む。長老はとくに家が好き */
-  if (h >= 8 && h < 18 && ageYears(p) >= 1 && Math.random() < (ageYears(p) >= 22 ? 0.24 : 0.12)) {
+  if (h >= 8 && h < 18 && ageYears(p) >= 1 && Math.random() < (ageYears(p) >= 22 ? 0.24 : 0.12) * ((W.weather === "雨" || W.weather === "雷雨" || W.weather === "雪") ? 2.1 : 1)) { /* 雨や雪の日は家にいる子が増える */
     p.tx = HOUSES[p.home].x; p.ty = HOUSES[p.home].y + 0.06;
     p.state = "gohome"; p.homeRest = 1; p.act = "家でくつろぐ"; p.timer = 20 + rnd(10); return;
   }
@@ -2110,6 +2110,17 @@ function draw() {
       var ffa = 0.35 + Math.abs(Math.sin(Date.now() / 900 + ff9.ph * 2.3)) * 0.6;
       ctx.fillStyle = "rgba(190,255,150," + (ffa * 0.18) + ")"; ctx.beginPath(); ctx.arc(ffx, ffy, 5.5, 0, 7); ctx.fill();
       ctx.fillStyle = "rgba(190,255,150," + ffa + ")"; ctx.beginPath(); ctx.arc(ffx, ffy, 1.6, 0, 7); ctx.fill();
+    }
+  }
+  /* 星座：晴れた夜、星と星がうっすら結ばれる */
+  if (night && viewArea !== 8 && (W.weather === "晴れ" || W.weather === "快晴")) {
+    var consts = [[[0.10, 0.09], [0.19, 0.15], [0.29, 0.11], [0.37, 0.19], [0.46, 0.14]], [[0.62, 0.08], [0.70, 0.14], [0.79, 0.10], [0.86, 0.17]]];
+    for (var coi = 0; coi < consts.length; coi++) {
+      ctx.strokeStyle = "rgba(200,220,255,0.30)"; ctx.beginPath();
+      for (var coj = 0; coj < consts[coi].length; coj++) { var cop = consts[coi][coj]; if (coj === 0) ctx.moveTo(cop[0] * CW, cop[1] * CH); else ctx.lineTo(cop[0] * CW, cop[1] * CH); }
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      for (var cok = 0; cok < consts[coi].length; cok++) { ctx.beginPath(); ctx.arc(consts[coi][cok][0] * CW, consts[coi][cok][1] * CH, 1.4, 0, 7); ctx.fill(); }
     }
   }
   /* 蝶（春〜秋の昼、花のあるエリア） */
