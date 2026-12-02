@@ -348,9 +348,9 @@ function growNature(silent) {
   W.water = clamp((typeof W.water === "number" ? W.water : 1) + (wTarget - (W.water || 1)) * 0.25, 0.68, 1.22);
   /* 夏の傷み：蓄えが多すぎると暑さで傷む（保存の知恵はこれから） */
   if (seasonOf(W.day) === "夏" && (W.food || 0) > 20) {
-    var spoil = Math.ceil(W.food * 0.035);
+    var spoil = Math.ceil(W.food * ((W.era || 0) >= 3 ? 0.012 : 0.035));
     W.food -= spoil;
-    if (!silent && Math.random() < 0.4) addLog("🥵 暑さで蓄えの食料が少し傷んでしまった（-" + spoil + "）。干物作りを覚えれば防げそうだ");
+    if (!silent && Math.random() < 0.4) addLog((W.era || 0) >= 3 ? "🧂 干物と塩蔵のおかげで、暑さの傷みは少しで済んだ（-" + spoil + "）" : "🥵 暑さで蓄えの食料が少し傷んでしまった（-" + spoil + "）。干物作りを覚えれば防げそうだ");
   }
   /* 畑の作物：水がある季節に育つ。冬は休む */
   if (W.farmPlots && seasonOf(W.day) !== "冬") {
@@ -945,6 +945,10 @@ function chooseTarget(p) {
       if (wcand) { p.tx = wcand.x - 0.03; p.ty = wcand.y + 0.02; p.state = "chop"; p.chopTree = wcand; p.act = "木を切る（村の木材が少ない）"; p.think = "木材が足りない。切ってこよう"; p.timer = 16; return; }
     }
   }
+  /* 流星群の夜：星に吠える */
+  if (W.meteorNight && h >= 19 && Math.random() < 0.13 && ageYears(p) >= 2) {
+    p.state = "howl"; p.act = "流星に吠える"; p.think = "星が流れた！"; p.tx = p.x; p.ty = p.y; p.timer = 5; return;
+  }
   /* 夕方の焚き火：日が落ちると、みんな自然と火のまわりに集まる */
   if (h >= 17.5 && h < 20.5 && Math.random() < 0.30 && ageYears(p) >= 2) {
     p.tx = 0.50 + rnd(-0.055, 0.055); p.ty = 0.70 + rnd(0.015, 0.05);
@@ -1438,6 +1442,23 @@ function draw() {
       ctx.beginPath(); ctx.ellipse(CW * pud[pdi][0], CH * pud[pdi][1], 13 + Math.sin(Date.now() / 700 + pdi * 2) * 1.6, 3.4, 0, 0, 7); ctx.fill();
     }
   }
+  /* 村の掲示板：掟や知らせの紙が貼られる */
+  if (viewArea === 0) {
+    var nbx = CW * 0.605, nby = CH * 0.628;
+    ctx.fillStyle = "#6e5233"; ctx.fillRect(nbx - 11, nby - 12, 2.6, 14); ctx.fillRect(nbx + 8.4, nby - 12, 2.6, 14);
+    ctx.fillStyle = "#8a6844"; ctx.fillRect(nbx - 13, nby - 16, 26, 15);
+    ctx.fillStyle = "#a9743f"; ctx.beginPath(); ctx.moveTo(nbx - 15, nby - 16); ctx.lineTo(nbx + 15, nby - 16); ctx.lineTo(nbx, nby - 22); ctx.fill();
+    var papers = ["#f5efdd", "#eef3ff", "#ffeef2"];
+    for (var npi = 0; npi < 3; npi++) {
+      ctx.save(); ctx.translate(nbx - 7.4 + npi * 7.4, nby - 12.4); ctx.rotate((npi - 1) * 0.07);
+      ctx.fillStyle = papers[npi]; ctx.fillRect(-2.9, 0, 5.8, 7.6);
+      ctx.strokeStyle = "rgba(90,90,90,0.6)"; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(-1.8, 2.2); ctx.lineTo(1.8, 2.2); ctx.moveTo(-1.8, 4.2); ctx.lineTo(1.4, 4.2); ctx.stroke();
+      ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(0, 0.9, 0.9, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    ctx.lineWidth = 1;
+  }
   /* 晴れた日：洗濯物がはためき、干物が揺れる（暮らしの小物） */
   if (viewArea === 0 && !night && W.weather === "晴れ") {
     ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1;
@@ -1852,10 +1873,14 @@ function drawAreaScenery(area, night, season) {
     ctx.globalAlpha = 1;
     var brx = CW * 0.50, bry = CH * 0.77;
     ctx.save(); ctx.translate(brx, bry); ctx.rotate(-0.205);
-    ctx.fillStyle = "#8a6844"; ctx.fillRect(-17, -4.4, 34, 8.8);
+    ctx.fillStyle = (W.era || 0) >= 3 ? "#9aa5b1" : "#8a6844"; ctx.fillRect(-17, -4.4, 34, 8.8);
     ctx.strokeStyle = "rgba(0,0,0,0.3)";
     for (var bpl = -2; bpl <= 2; bpl++) { ctx.beginPath(); ctx.moveTo(bpl * 6.4, -4.4); ctx.lineTo(bpl * 6.4, 4.4); ctx.stroke(); }
     ctx.restore();
+    if ((W.era || 0) >= 3) { /* 石橋の橋脚 */
+      ctx.fillStyle = "#7e8a99";
+      ctx.fillRect(brx - 13, bry + 2, 6, 9); ctx.fillRect(brx + 7, bry + 2, 6, 9);
+    }
     ctx.fillStyle = night ? "#5d4630" : "#a9743f"; ctx.fillRect(CW * 0.82, CH * 0.60, 34, 22);
     ctx.fillStyle = "#7a4a26"; ctx.beginPath(); ctx.moveTo(CW * 0.82 - 4, CH * 0.60); ctx.lineTo(CW * 0.82 + 38, CH * 0.60); ctx.lineTo(CW * 0.82 + 17, CH * 0.60 - 14); ctx.fill();
   } else if (area === 2) { /* こおりの湖：全面の湖と釣り穴と葦 */
@@ -2381,6 +2406,12 @@ function drawDog(p, night) {
     ctx.fillStyle = "rgba(90,64,32,0.8)"; ctx.beginPath(); ctx.ellipse(x + f * 7 * s, groundY - 0.4, 6.4 * s, 2 * s, 0, 0, 7); ctx.fill();
   }
   if (p.state === "howl") { ctx.fillStyle = "#fff"; ctx.font = (11 * s + 3) + "px sans-serif"; ctx.fillText("♪", hx2 + 7, hy2 - 10 * s + Math.sin(Date.now() / 300) * 1.5); }
+  if (p.partner) { /* 伴侶の印：耳元の小さな花 */
+    var flx = hx2 + f * 4.8 * s, fly = hy2 - 5.0 * s;
+    ctx.fillStyle = "#fd79a8";
+    for (var fpi2 = 0; fpi2 < 3; fpi2++) { ctx.beginPath(); ctx.arc(flx + Math.cos(fpi2 * 2.1) * 1.7 * s, fly + Math.sin(fpi2 * 2.1) * 1.7 * s, 1.5 * s, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#ffeaa7"; ctx.beginPath(); ctx.arc(flx, fly, 1.1 * s, 0, 7); ctx.fill();
+  }
   if (W.leaderId === p.id) { /* 群れのリーダーの星印 */
     ctx.fillStyle = "rgba(255,205,60," + (0.75 + Math.sin(Date.now() / 400) * 0.25) + ")";
     ctx.font = (10 * s + 3) + "px sans-serif"; ctx.fillText("★", hx2 - 4, hy2 - 11 * s);
