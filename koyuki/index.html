@@ -506,7 +506,7 @@ function advanceDays(n, silent) {
       cand.sort(function (a, b) { return (b.skill || 0) - (a.skill || 0); });
       if (cand.length && ((cand[0].skill || 0) >= 15 || Math.random() < 0.2)) {
         cand[0].guardian = true; cand[0].title = "守護犬";
-        if (!silent) addLog("🛡️ 任命の儀：" + cand[0].name + "（" + cand[0].breed + "）が村の守護犬になった。金の首輪が授けられた");
+        if (!silent) { addLog("🛡️ 任命の儀：" + cand[0].name + "（" + cand[0].breed + "）が村の守護犬になった。金の首輪が授けられた"); W.bellRing = 4; }
         checkGoal(cand[0], silent);
       }
     }
@@ -533,7 +533,7 @@ function advanceDays(n, silent) {
         if (bq && !bq.partner && ageYears(bq) >= 18) {
           bp.partner = bq.name; bq.partner = bp.name;
           bp.memory = bq.name + " と誓いを交わした日"; bq.memory = bp.name + " と誓いを交わした日";
-          if (!silent) addLog("💍 誓いの儀：" + bp.name + " と " + bq.name + " が伴侶になった。村中が祝福した");
+          if (!silent) { addLog("💍 誓いの儀：" + bp.name + " と " + bq.name + " が伴侶になった。村中が祝福した"); W.bellRing = 4; }
           checkGoal(bp, silent); checkGoal(bq, silent);
           break;
         }
@@ -1003,6 +1003,11 @@ function chooseTarget(p) {
       return;
     }
   }
+  /* 雨上がり：子犬は水たまりでバシャバシャ */
+  if (W.rainbow && ageYears(p) < 5 && Math.random() < 0.30) {
+    p.tx = 0.30 + (hash(p.id) % 4) * 0.13; p.ty = 0.80;
+    p.state = "play"; p.act = "水たまりでバシャバシャ"; p.think = "つめたくて楽しい！"; p.timer = 6; return;
+  }
   /* 子犬の学校：朝、鐘楼のそばで長老が子犬たちに教える（中世から） */
   if ((W.era || 0) >= 2 && h >= 7.5 && h < 10.5) {
     var pupAge = ageYears(p);
@@ -1395,7 +1400,16 @@ function draw() {
     ctx.fillStyle = night ? "#4a3b2c" : "#8a6b4a"; ctx.fillRect(bx - 9, by - 34, 18, 34);
     ctx.fillStyle = "#5d6d7e"; ctx.fillRect(bx - 9, by - 6, 18, 6);
     ctx.fillStyle = "#b03a2e"; ctx.beginPath(); ctx.moveTo(bx - 13, by - 34); ctx.lineTo(bx + 13, by - 34); ctx.lineTo(bx, by - 48); ctx.fill();
-    var bellSwing = Math.sin(Date.now() / 900) * 0.8 + (W.people.some(function (q) { return q.state === "pray"; }) ? Math.sin(Date.now() / 260) * 2.2 : 0);
+    var bellSwing = Math.sin(Date.now() / 900) * 0.8 + (W.people.some(function (q) { return q.state === "pray"; }) ? Math.sin(Date.now() / 260) * 2.2 : 0) + ((W.bellRing || 0) > 0 ? Math.sin(Date.now() / 130) * 3 : 0);
+    if ((W.bellRing || 0) > 0) { /* 鐘の音の輪が広がる */
+      ctx.strokeStyle = "rgba(255,230,150,0.55)"; ctx.lineWidth = 1.2;
+      for (var bri = 0; bri < 2; bri++) {
+        var brp = ((Date.now() / 900 + bri * 0.5) % 1);
+        ctx.globalAlpha = (1 - brp) * 0.7;
+        ctx.beginPath(); ctx.arc(bx + bellSwing, by - 26, 4 + brp * 15, 0, 7); ctx.stroke();
+      }
+      ctx.globalAlpha = 1; ctx.lineWidth = 1;
+    }
     ctx.fillStyle = "#ffd98a"; ctx.beginPath(); ctx.arc(bx + bellSwing, by - 26, 4, 0, 7); ctx.fill();
     /* 鐘楼の旗：風にたなびく村の旗（肉球の紋） */
     ctx.strokeStyle = "#5d4630"; ctx.lineWidth = 1.6;
@@ -2847,6 +2861,7 @@ function tick() {
         if (p.hopT > 0) p.hopT -= dt;
         if (p.sparkleT > 0) p.sparkleT -= dt;
         if (p.sick && Math.random() < dt * 0.8) fx.push({ x: p.x + (p.face || 1) * 0.018, y: p.y - 0.085, t: 0.8, kind: "cough", area: p.area || 0 });
+        if (p.act === "水たまりでバシャバシャ" && Math.random() < dt * 2.2) fx.push({ x: p.x + rnd(-0.015, 0.015), y: p.y + 0.005, t: 0.5, dur: 0.5, kind: "drop", area: 0 }); /* 水しぶき */
         if (W.celebrateId === p.id && W.day === W.celebrateDay && Math.random() < dt * 0.8) fx.push({ x: p.x + rnd(-0.02, 0.02), y: p.y - 0.06, t: 1, dur: 1, kind: "heart", area: p.area || 0 }); /* 長寿祝いのハート */
         if (p.act === "学校でお勉強" && Math.random() < dt * 0.25) p.skill = Math.min(120, (p.skill || 0) + 0.6); /* 学校で少しずつ賢くなる */
         if (p.state === "play" && seasonOf(W.day) === "冬" && Math.random() < dt * 1.1) fx.push({ x: p.x, y: p.y - 0.05, t: 0.55, dur: 0.55, kind: "snow", dir: p.face || 1, area: p.area || 0 }); /* 雪合戦 */
@@ -3253,6 +3268,7 @@ function tick() {
     if (nightFactor(W.hour) > 0.6 && Math.random() < dt * (W.meteorNight ? 0.55 : 0.06)) meteors.push({ x: 0.25 + Math.random() * 0.65, y: 0.04 + Math.random() * 0.12, t: 0.9 });
     for (var mei2 = meteors.length - 1; mei2 >= 0; mei2--) { var mm2 = meteors[mei2]; mm2.t -= dt; mm2.x += dt * 0.25; mm2.y += dt * 0.09; if (mm2.t <= 0) meteors.splice(mei2, 1); }
     if (transT > 0) transT -= dt;
+    if ((W.bellRing || 0) > 0) W.bellRing -= dt;
     /* 渡り鳥の群れ（春と秋） */
     if (!flock && (seasonOf(W.day) === "春" || seasonOf(W.day) === "秋") && Math.random() < dt * 0.010) {
       flock = { x: -0.18, y: 0.10 + Math.random() * 0.10 };
