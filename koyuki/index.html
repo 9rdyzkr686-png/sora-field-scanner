@@ -514,6 +514,7 @@ function advanceDays(n, silent) {
 }
 function killPerson(idx, cause) {
   var p = W.people[idx];
+  fx.push({ x: 0.93, y: 0.44, t: 2.2, dur: 2.2, kind: "orb", area: 0 }); /* 魂の光が墓地から昇る */
   if (p.tool) { /* 愛用の道具は、子どもや伴侶が受け継ぐ */
     var heir = null;
     for (var hi2 = 0; hi2 < W.people.length; hi2++) { var hp2 = W.people[hi2]; if (hp2 !== p && (hp2.father === p.name || hp2.mother === p.name) && ageYears(hp2) >= 4) { heir = hp2; break; } }
@@ -551,6 +552,7 @@ function maybeBirth(silent) {
     Math.random() < 0.5 ? f.color : m.color, f.home, "", "");
   child.father = (f.name < m.name ? f.name : m.name); child.mother = (f.name < m.name ? m.name : f.name);
   child.memory = "生まれた日。村中が集まって名前を呼んでくれた";
+  child.sparkleT = 9; /* しばらく生まれたてのきらめきに包まれる */
   child.breed = Math.random() < 0.5 ? f.breed : (m ? m.breed : child.breed);
   if (m) child.lifespan = clamp(Math.round((f.lifespan + m.lifespan) / 2 + (Math.random() * 12 - 6)), 45, 105); /* 寿命は親から受け継ぐ */
   f.tenmei = Math.max(60, f.tenmei - 22); /* 出産は体に負担がかかる */
@@ -1370,6 +1372,14 @@ function draw() {
     var gx = CW * 0.925 + (gi % 4) * 11, gy = CH * 0.40 + Math.floor(gi / 4) * 11;
     ctx.fillRect(gx, gy - 8, 7, 9); ctx.beginPath(); ctx.arc(gx + 3.5, gy - 8, 3.5, 0, 7); ctx.fill();
   }
+  /* 雨の日：地面に水たまりができて光る */
+  if (viewArea === 0 && (W.weather === "雨" || W.weather === "雷雨" || W.weather === "雪どけ雨")) {
+    ctx.fillStyle = "rgba(170,205,240,0.35)";
+    var pud = [[0.22, 0.78], [0.47, 0.88], [0.70, 0.76], [0.86, 0.90]];
+    for (var pdi = 0; pdi < pud.length; pdi++) {
+      ctx.beginPath(); ctx.ellipse(CW * pud[pdi][0], CH * pud[pdi][1], 13 + Math.sin(Date.now() / 700 + pdi * 2) * 1.6, 3.4, 0, 0, 7); ctx.fill();
+    }
+  }
   /* 市の日：広場に店が並ぶ */
   if (W.day % 12 === 6 && (W.era || 0) >= 2) {
     var stCols = ["#e17055", "#0984e3", "#00b894"];
@@ -1580,6 +1590,40 @@ function draw() {
     } else if (fe.kind === "heart") {
       ctx.fillStyle = "rgba(255,110,150," + clamp(fe.t, 0, 1) + ")";
       ctx.font = "10px sans-serif"; ctx.fillText("♥", fex, fey - (1.1 - fe.t) * 10);
+    } else if (fe.kind === "chip") { /* 木くず・欠片：放物線で飛んで落ちる */
+      var cage = (fe.dur || 0.7) - fe.t;
+      for (var ci2 = 0; ci2 < 3; ci2++) {
+        var cxx = fex + (ci2 - 1) * cage * 26 + (fe.seed || 0) * ci2 * 3, cyy = fey - cage * 12 + cage * cage * 46;
+        ctx.fillStyle = fe.col || "#a9805a"; ctx.fillRect(cxx, cyy, 2.2, 1.8);
+      }
+    } else if (fe.kind === "snap") { /* 道具が折れる瞬間の破裂 */
+      var sage = (fe.dur || 0.55) - fe.t;
+      ctx.strokeStyle = "rgba(255,220,130," + clamp(fe.t * 1.8, 0, 1) + ")"; ctx.lineWidth = 1.8;
+      for (var si2 = 0; si2 < 6; si2++) {
+        var sang = si2 * 1.05 + 0.4, sr2 = 3 + sage * 22;
+        ctx.beginPath(); ctx.moveTo(fex + Math.cos(sang) * sr2 * 0.4, fey + Math.sin(sang) * sr2 * 0.4); ctx.lineTo(fex + Math.cos(sang) * sr2, fey + Math.sin(sang) * sr2); ctx.stroke();
+      }
+      ctx.lineWidth = 1;
+    } else if (fe.kind === "orb") { /* 旅立つ魂の光：墓地から静かに昇る */
+      var oage = (fe.dur || 2.2) - fe.t;
+      var og = ctx.createRadialGradient(fex, fey - oage * 16, 1, fex, fey - oage * 16, 13);
+      og.addColorStop(0, "rgba(255,246,200," + clamp(fe.t / 2.2, 0, 1) * 0.95 + ")"); og.addColorStop(1, "rgba(255,246,200,0)");
+      ctx.fillStyle = og; ctx.beginPath(); ctx.arc(fex, fey - oage * 16, 13, 0, 7); ctx.fill();
+    } else if (fe.kind === "drop") { /* 水やり・しずく */
+      var dage = (fe.dur || 0.6) - fe.t;
+      ctx.fillStyle = "rgba(120,190,255," + clamp(fe.t * 1.4, 0, 1) + ")";
+      for (var di3 = 0; di3 < 3; di3++) { ctx.beginPath(); ctx.arc(fex + (di3 - 1) * 4.4, fey + dage * 16 - di3 * 2.4, 1.3, 0, 7); ctx.fill(); }
+    } else if (fe.kind === "leaf") { /* 収穫のはっぱ：舞い上がってひらひら落ちる */
+      var lage = (fe.dur || 0.9) - fe.t;
+      ctx.fillStyle = "rgba(120,200,80," + clamp(fe.t, 0, 1) + ")";
+      for (var li3 = 0; li3 < 3; li3++) { ctx.beginPath(); ctx.arc(fex + Math.sin(lage * 6 + li3 * 2.1) * 5 + (li3 - 1) * 5, fey - lage * 10 + lage * lage * 22, 1.9, 0, 7); ctx.fill(); }
+    } else if (fe.kind === "fish") { /* 魚が跳ねる */
+      var fage = (fe.dur || 0.7) - fe.t, fpr = clamp(fage / (fe.dur || 0.7), 0, 1);
+      ctx.fillStyle = "rgba(200,225,240,0.95)";
+      ctx.beginPath(); ctx.ellipse(fex + (fpr - 0.5) * 16, fey - Math.sin(fpr * Math.PI) * 11, 3.6, 1.7, (fpr - 0.5) * 1.6, 0, 7); ctx.fill();
+    } else if (fe.kind === "cough") { /* 病気の咳：灰色の息 */
+      ctx.fillStyle = "rgba(170,175,160," + clamp(fe.t * 0.6, 0, 0.55) + ")";
+      ctx.beginPath(); ctx.arc(fex + (0.8 - fe.t) * 7, fey, 1.4 + (0.8 - fe.t) * 3.4, 0, 7); ctx.fill();
     } else if (fe.kind === "note") {
       ctx.fillStyle = "rgba(255,255,255," + clamp(fe.t, 0, 1) + ")";
       ctx.font = "11px sans-serif"; ctx.fillText("♪", fex, fey - (1.1 - fe.t) * 12);
@@ -1880,6 +1924,14 @@ function drawDog(p, night) {
   var legSwing = moving ? Math.sin(t) * 3.6 * s : 0;
   var bob = moving ? Math.abs(Math.sin(t)) * 1.3 * s : Math.sin(Date.now() / 600 + hash(p.id)) * 0.35;
   if (p.state === "dance") bob = Math.abs(Math.sin(Date.now() / 170 + hash(p.id))) * 3.2 * s;
+  if (p.hopT > 0) bob += Math.sin(clamp((0.45 - p.hopT) / 0.45, 0, 1) * Math.PI) * 4.6 * s; /* 驚いて跳ぶ */
+  if (p.sparkleT > 0) { /* 生まれたてのきらめき */
+    ctx.fillStyle = "rgba(255,240,170," + (0.5 + Math.sin(Date.now() / 130) * 0.4) + ")";
+    for (var ski = 0; ski < 3; ski++) {
+      var skx = x + Math.cos(Date.now() / 340 + ski * 2.1) * 10 * s, sky = y - 8 * s + Math.sin(Date.now() / 340 + ski * 2.1) * 5 * s;
+      ctx.fillRect(skx, sky, 1.8, 1.8);
+    }
+  }
   var f = p.face || 1;
   var groundY = y + 5;
   if (p.act === "そり遊び" && p.state === "play") { /* そり滑り */
@@ -1994,6 +2046,7 @@ function drawDog(p, night) {
   var tk = toolKind(p.tool);
   if (tk && !p.carry) {
     var ang = using ? Math.sin(Date.now() / 150) * 0.75 : 0.15;
+    if (p.toolDur != null && p.toolDur < 30) ang += Math.sin(Date.now() / 90) * 0.08; /* 劣化した道具はガタつく */
     ctx.save(); ctx.translate(handX, handY); ctx.rotate(f * ang); ctx.scale(f, 1);
     ctx.strokeStyle = "#6e5233"; ctx.lineWidth = 1.9 * s;
     if (tk === "axe") {
@@ -2020,6 +2073,10 @@ function drawDog(p, night) {
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(7 * s, 4.6 * s); ctx.stroke();
     }
     ctx.restore(); ctx.lineWidth = 1;
+    if (p.toolDur != null && p.toolDur < 60) { /* 劣化の色：くすんで汚れていく */
+      ctx.fillStyle = "rgba(74,50,26," + ((60 - p.toolDur) / 60 * 0.38).toFixed(3) + ")";
+      ctx.beginPath(); ctx.ellipse(handX + f * 4.4 * s, handY + 2.4 * s, 6.4 * s, 3.6 * s, 0, 0, 7); ctx.fill();
+    }
     if (p.toolDur != null && p.toolDur < 30) { /* すり減った道具のヒビ */
       ctx.strokeStyle = "rgba(30,20,10,0.75)"; ctx.lineWidth = 0.8;
       ctx.beginPath(); ctx.moveTo(handX + 2 * s, handY + 1 * s); ctx.lineTo(handX + 4.4 * s, handY + 3.4 * s); ctx.lineTo(handX + 3.4 * s, handY + 5.4 * s); ctx.stroke(); ctx.lineWidth = 1;
@@ -2034,6 +2091,11 @@ function drawDog(p, night) {
         ctx.fillRect(handX + f * (4 + spa * 6) * s, handY - spa * 5 * s, 1.3, 1.3);
       }
     }
+  }
+  if (!tk && !p.carry && age > p.lifespan * 0.72 && p.state !== "sleep" && p.state !== "soak") { /* 長老の杖 */
+    ctx.strokeStyle = "#7a5c38"; ctx.lineWidth = 1.8 * s;
+    ctx.beginPath(); ctx.moveTo(x + f * 6.4 * s, torsoCY + torsoH * 0.30); ctx.lineTo(x + f * 8.2 * s, groundY - 0.5); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = "#7a5c38"; ctx.beginPath(); ctx.arc(x + f * 6.2 * s, torsoCY + torsoH * 0.28, 1.7 * s, 0, 7); ctx.fill();
   }
   /* 頭 */
   var hx2 = headX, hy2 = headY;
@@ -2271,12 +2333,23 @@ function tick() {
         if ((p.state === "hunt" || p.state === "fight") && Math.random() < dt * 5) fx.push({ x: p.x - (p.face || 1) * 0.012, y: p.y + 0.014, t: 0.55, kind: "puff", area: p.area || 0 });
         if (p.state === "chat" && p.chatWith && (p.bonds || {})[p.chatWith.id] > 45 && Math.random() < dt * 0.35) fx.push({ x: (p.x + p.chatWith.x) / 2, y: p.y - 0.105, t: 1.1, kind: "heart", area: p.area || 0 });
         if (p.stretchT > 0) p.stretchT -= dt;
+        if (p.hopT > 0) p.hopT -= dt;
+        if (p.sparkleT > 0) p.sparkleT -= dt;
+        if (p.sick && Math.random() < dt * 0.8) fx.push({ x: p.x + (p.face || 1) * 0.018, y: p.y - 0.085, t: 0.8, kind: "cough", area: p.area || 0 });
+        if (p.state === "work" && /釣り/.test(p.act || "")) { /* 釣り：波紋と、まれに魚が跳ねる */
+          if (Math.random() < dt * 1.4) fx.push({ x: p.x + (p.face || 1) * 0.045, y: p.y + 0.012, t: 0.8, kind: "ripple", area: p.area || 0 });
+          if (Math.random() < dt * 0.22) fx.push({ x: p.x + (p.face || 1) * 0.05, y: p.y + 0.012, t: 0.7, dur: 0.7, kind: "fish", area: p.area || 0 });
+        }
         if (["work","craft","hunt","chop","dig"].indexOf(p.state) >= 0) {
           p.skill = Math.min(120, (p.skill || 0) + dt * 0.13);
           if (p.tool && p.state !== "craft") { /* 道具にも寿命がある：使えばすり減り、いつか壊れる */
             if (typeof p.toolDur !== "number") p.toolDur = 100;
             p.toolDur -= dt * 0.16;
             if (p.toolDur <= 0) {
+              fx.push({ x: p.x + (p.face || 1) * 0.02, y: p.y - 0.045, t: 0.55, dur: 0.55, kind: "snap", area: p.area || 0 });
+              fx.push({ x: p.x + (p.face || 1) * 0.02, y: p.y - 0.03, t: 0.7, dur: 0.7, kind: "chip", col: "#8a8f98", seed: 1, area: p.area || 0 });
+              fx.push({ x: p.x + (p.face || 1) * 0.02, y: p.y - 0.03, t: 0.8, dur: 0.8, kind: "chip", col: "#6e5233", seed: 2, area: p.area || 0 });
+              p.hopT = 0.45; showBubble(p, "！");
               addLog("🔨 " + p.name + " の道具「" + p.tool + "」" + (p.toolName ? p.toolName : "") + "が、ついに壊れてしまった。長い間よく働いてくれた");
               p.memory = "愛用の道具が壊れるまで使い切った日";
               p.tool = null; p.toolName = null; p.toolDur = null;
@@ -2391,12 +2464,14 @@ function tick() {
       if (p.state === "farm" && p.timer <= 0 && p.farmPlot) { /* 畑仕事の成果 */
         var fpl2 = p.farmPlot;
         if (p.farmMode === "harvest" && fpl2.stage >= 3) {
+          for (var hfi = 0; hfi < 3; hfi++) fx.push({ x: fpl2.x + (hfi - 1) * 0.014, y: fpl2.y - 0.01, t: 0.9, dur: 0.9, kind: "leaf", area: 0 });
           fpl2.stage = 0;
           W.food = (W.food || 0) + 5;
           p.memory = "畑で大収穫した日";
           addLog("🌾 " + p.name + " が畑を収穫した（食料+5）");
           addCiv(1, false);
         } else {
+          fx.push({ x: fpl2.x, y: fpl2.y - 0.03, t: 0.6, dur: 0.6, kind: "drop", area: 0 });
           fpl2.stage = Math.min(3, fpl2.stage + 0.85);
           if ((W.water || 1) < 0.85) showBubble(p, "水が足りないな…");
           p.skill = Math.min(120, (p.skill || 0) + 1);
@@ -2407,6 +2482,7 @@ function tick() {
         var ctr = p.chopTree;
         if (Math.abs(p.x - (ctr.x - 0.03)) < 0.03 && Math.abs(p.y - (ctr.y + 0.02)) < 0.03) {
           ctr.hp -= dt * 0.4;
+          if (Math.random() < dt * 6) fx.push({ x: ctr.x, y: ctr.y - 0.02, t: 0.7, dur: 0.7, kind: "chip", col: "#b98d5f", seed: Math.floor(Math.random() * 3), area: p.area || 0 });
           if (ctr.hp <= 0) { /* 木が倒れた！ */
             var gain = Math.max(1, Math.round(ctr.size));
             ctr.stump = 12; ctr.size = 0; ctr.hp = 3;
