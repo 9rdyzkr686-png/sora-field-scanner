@@ -500,6 +500,84 @@ function maybeMigrant(silent) {
   W.people.push(p);
   if (!silent) addLog("🧳 旅人の " + p.name + " が村に移り住んだ（掟その五）");
 }
+/* ---------- 自然と建物は「物」：犬は通り抜けられない ---------- */
+var OBS_CACHE = {};
+function obstaclesFor(area) {
+  if (OBS_CACHE[area]) return OBS_CACHE[area];
+  var obs = [], i;
+  var winter = seasonOf(W.day) === "冬";
+  /* 生えている木は全部、幹にぶつかる */
+  var trees = W.trees || [];
+  for (i = 0; i < trees.length; i++) {
+    if (trees[i].area !== area) continue;
+    obs.push({ x: trees[i].x, y: trees[i].y - 0.004, r: trees[i].stump > 0 ? 0.009 : 0.013 + trees[i].size * 0.002 });
+  }
+  if (area === 0) {
+    for (i = 0; i < HOUSES.length; i++) obs.push({ x: HOUSES[i].x, y: HOUSES[i].y - 0.028, r: 0.047 });
+    obs.push({ x: 0.50, y: 0.415, r: 0.020 });              /* 鐘楼・立石 */
+    obs.push({ x: 0.635, y: 0.452, r: 0.019 });             /* 記憶の樹 */
+    obs.push({ x: 0.50, y: 0.70, r: 0.027 });               /* 焚き火・噴水 */
+    obs.push({ x: 0.945, y: 0.375, r: 0.028 });             /* 墓地 */
+    if ((W.era || 0) >= 2) obs.push({ x: 0.665, y: 0.478, r: 0.016 }); /* 風車 */
+    for (i = 0; i < Math.min(W.snowmen, 4); i++) obs.push({ x: 0.40 + i * 0.05, y: 0.845, r: 0.013 });
+    if (!winter) obs.push({ x: 0.80, y: 0.78, rx: 0.105, ry: 0.075, ellipse: true }); /* 池（冬は凍って歩ける） */
+  } else if (area === 1) {
+    obs.push({ x: 0.845, y: 0.578, r: 0.034 });             /* 森の小屋 */
+    obs.push({ seg: [0.0, 0.875, 1.0, 0.665], r: 0.020, gap: [0.44, 0.56] }); /* 小川（橋の所だけ渡れる） */
+  } else if (area === 2) {
+    if (!winter) obs.push({ x: 0.50, y: 0.74, rx: 0.43, ry: 0.235, ellipse: true }); /* 湖（冬は氷上OK） */
+  } else if (area === 3) {
+    obs.push({ x: 0.47, y: 0.79, r: 0.015 });               /* ケルン */
+  } else if (area === 4) {
+    obs.push({ x: 0.875, y: 0.54, r: 0.011 });              /* 看板 */
+  } else if (area === 5) {
+    obs.push({ yline: 0.745 });                              /* 海（波打ち際まで） */
+  } else if (area === 6) {
+    var pil = [[0.16, 0.52], [0.30, 0.50], [0.68, 0.51], [0.83, 0.53]];
+    for (i = 0; i < pil.length; i++) obs.push({ x: pil[i][0] + 0.008, y: pil[i][1] + 0.03, r: 0.017 });
+  } else if (area === 7) {
+    obs.push({ yline: 0.575, below: false });                /* 氷壁の根元まで */
+    obs.push({ x: 0.47, y: 0.885, r: 0.014 });               /* ケルン */
+  }
+  OBS_CACHE[area] = obs;
+  return obs;
+}
+function pointBlocked(area, nx, ny, self) {
+  var obs = obstaclesFor(area);
+  for (var i = 0; i < obs.length; i++) {
+    var o = obs[i];
+    if (o.ellipse) {
+      var ex = (nx - o.x) / o.rx, ey = (ny - o.y) / o.ry;
+      if (ex * ex + ey * ey < 1) return true;
+    } else if (o.seg) {
+      if (nx > o.gap[0] && nx < o.gap[1]) continue;         /* 橋の上は通れる */
+      var ax = o.seg[0], ay = o.seg[1], bx = o.seg[2], by = o.seg[3];
+      var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+      var tt = clamp(((nx - ax) * dx + (ny - ay) * dy) / L2, 0, 1);
+      var px = ax + dx * tt, py = ay + dy * tt;
+      var ddx = nx - px, ddy = (ny - py) * 0.62;
+      if (ddx * ddx + ddy * ddy < o.r * o.r) return true;
+    } else if (typeof o.yline === "number") {
+      if (o.below === false) { if (ny < o.yline) return true; }
+      else if (ny < o.yline) return true;
+    } else {
+      var cx = nx - o.x, cy = (ny - o.y) * 0.62;
+      if (cx * cx + cy * cy < o.r * o.r) return true;
+    }
+  }
+  return false;
+}
+function collideMove(p, nx, ny) {
+  var area = p.area || 0;
+  /* すでに物の中にいる場合は脱出を優先（塞がない） */
+  if (pointBlocked(area, p.x, p.y, p)) return [nx, ny];
+  if (!pointBlocked(area, nx, ny, p)) return [nx, ny];
+  if (!pointBlocked(area, nx, p.y, p)) return [nx, p.y];   /* 横に滑る */
+  if (!pointBlocked(area, p.x, ny, p)) return [p.x, ny];   /* 縦に滑る */
+  p.stuck = (p.stuck || 0) + 1;
+  return [p.x, p.y];                                        /* 完全に塞がれたら止まる */
+}
+
 /* ---------- 場所（割合座標 0..1） ---------- */
 var HOUSES = [
   { x: 0.13, y: 0.52 }, { x: 0.32, y: 0.47 }, { x: 0.55, y: 0.50 },
@@ -1281,6 +1359,17 @@ function drawAreaScenery(area, night, season) {
     }
     ctx.fillStyle = "#c0392b";
     for (i = 0; i < 5; i++) { x = CW * (0.15 + i * 0.17); y = CH * 0.90; ctx.beginPath(); ctx.arc(x, y, 3.4, Math.PI, 0); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillRect(x - 0.8, y, 1.6, 3); ctx.fillStyle = "#c0392b"; }
+    /* 小川と橋 */
+    ctx.strokeStyle = season === "冬" ? "#cfe6f7" : "#5ea9dd";
+    ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(0, CH * 0.875); ctx.lineTo(CW, CH * 0.665); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(0, CH * 0.862); ctx.lineTo(CW, CH * 0.652); ctx.stroke(); ctx.lineWidth = 1;
+    var brx = CW * 0.50, bry = CH * 0.77;
+    ctx.save(); ctx.translate(brx, bry); ctx.rotate(-0.205);
+    ctx.fillStyle = "#8a6844"; ctx.fillRect(-17, -4.4, 34, 8.8);
+    ctx.strokeStyle = "rgba(0,0,0,0.3)";
+    for (var bpl = -2; bpl <= 2; bpl++) { ctx.beginPath(); ctx.moveTo(bpl * 6.4, -4.4); ctx.lineTo(bpl * 6.4, 4.4); ctx.stroke(); }
+    ctx.restore();
     ctx.fillStyle = night ? "#5d4630" : "#a9743f"; ctx.fillRect(CW * 0.82, CH * 0.60, 34, 22);
     ctx.fillStyle = "#7a4a26"; ctx.beginPath(); ctx.moveTo(CW * 0.82 - 4, CH * 0.60); ctx.lineTo(CW * 0.82 + 38, CH * 0.60); ctx.lineTo(CW * 0.82 + 17, CH * 0.60 - 14); ctx.fill();
   } else if (area === 2) { /* こおりの湖：全面の湖と釣り穴と葦 */
@@ -1686,6 +1775,7 @@ pauseBtn.addEventListener("click", function () {
 /* ---------- メインループ ---------- */
 var prevT = Date.now();
 function tick() {
+  OBS_CACHE = {};
   var now = Date.now();
   var dt = Math.min((now - prevT) / 1000, 1); prevT = now;
   if (!paused) {
@@ -1846,7 +1936,10 @@ function tick() {
         if (p.state === "hunt" && toolKind(p.tool) === "spear") sp *= 1.5; /* 槍や弓があると速い */
         if (p.state === "hunt") sp *= 1.25;
         if (dist > 0.004) {
-          p.x += dx / dist * Math.min(sp, dist); p.y += dy / dist * Math.min(sp, dist);
+          var mvx = p.x + dx / dist * Math.min(sp, dist), mvy = p.y + dy / dist * Math.min(sp, dist);
+          var moved = collideMove(p, mvx, mvy);
+          p.x = moved[0]; p.y = moved[1];
+          if (p.stuck > 90) { p.stuck = 0; chooseTarget(p); } /* 行き詰まったら考え直す */
           p.printT = (p.printT || 0) - dt;
           if (p.printT <= 0 && prints.length < 130) { /* 歩くたび小さな足あと */
             p.printT = 0.34;
@@ -1859,6 +1952,21 @@ function tick() {
         if (p.state === "chat" && Math.random() < dt * 0.25) showBubble(p, pick(CHAT_LINES));
         /* 働くと少しずつ天命がすり減る…が、充実もする */
         if (p.state === "work") p.mood = clamp(p.mood + dt * 0.4, 0, 100);
+      }
+    }
+    /* 犬どうしも体がぶつかる（重ならない） */
+    for (var si4 = 0; si4 < W.people.length; si4++) {
+      for (var sj4 = si4 + 1; sj4 < W.people.length; sj4++) {
+        var a1 = W.people[si4], a2 = W.people[sj4];
+        if (a1.inside || a2.inside || (a1.area || 0) !== (a2.area || 0)) continue;
+        var ddx2 = a2.x - a1.x, ddy2 = (a2.y - a1.y) * 0.62;
+        var dd2 = Math.sqrt(ddx2 * ddx2 + ddy2 * ddy2);
+        if (dd2 > 0.0001 && dd2 < 0.016) {
+          var push = (0.016 - dd2) / 2;
+          var ux = ddx2 / dd2, uy = ddy2 / dd2 / 0.62;
+          if (!pointBlocked(a1.area || 0, a1.x - ux * push, a1.y - uy * push, a1)) { a1.x -= ux * push; a1.y -= uy * push; }
+          if (!pointBlocked(a2.area || 0, a2.x + ux * push, a2.y + uy * push, a2)) { a2.x += ux * push; a2.y += uy * push; }
+        }
       }
     }
     /* 影の獣：夜、森や村に現れる脅威。守護犬と狩人が自分で判断して迎え撃つ */
