@@ -104,7 +104,6 @@
 <div id="btns">
   <button id="voiceBtn" type="button">🌌 そらから声をかける</button>
   <button id="giftBtn" type="button">🎁 差し入れ</button>
-  <button id="pauseBtn" type="button">⏸ とめる</button>
 </div>
 <script>
 "use strict";
@@ -2708,19 +2707,13 @@ document.getElementById("prevA").addEventListener("click", function () {
 document.getElementById("nextA").addEventListener("click", function () {
   if ((W.view || 0) < (W.areas || 1) - 1) { W.view++; transT = 0.45; selected = null; renderInfo(); renderHead(); save(); }
 });
-var pauseBtn = document.getElementById("pauseBtn");
-pauseBtn.addEventListener("click", function () {
-  paused = !paused;
-  pauseBtn.textContent = paused ? "▶ うごかす" : "⏸ とめる";
-});
-
 /* ---------- メインループ ---------- */
 var prevT = Date.now();
 function tick() {
   OBS_CACHE = {};
   var now = Date.now();
   var dt = Math.min((now - prevT) / 1000, 1); prevT = now;
-  if (!paused) {
+  {
     W.hour += dt * (24 / DAY_SEC);
     if (W.hour >= 24) { W.hour -= 24; onNewDay(); }
     if (beamT > 0) beamT -= dt;
