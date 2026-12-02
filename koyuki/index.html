@@ -1283,9 +1283,23 @@ function draw() {
     ctx.fillStyle = "#ff8c3a"; ctx.beginPath(); ctx.arc(fxp, fyp - fl * 0.4, fl, 0, 7); ctx.fill();
     ctx.fillStyle = "#ffd76b"; ctx.beginPath(); ctx.arc(fxp, fyp - 2, fl * 0.55, 0, 7); ctx.fill();
     if (night) { ctx.fillStyle = "rgba(255,160,60,0.13)"; ctx.beginPath(); ctx.arc(fxp, fyp, 44, 0, 7); ctx.fill(); }
+    /* 火の粉が舞い上がる */
+    ctx.fillStyle = "rgba(255,190,90,0.9)";
+    for (var spk = 0; spk < 3; spk++) {
+      var spp = ((Date.now() / 1100 + spk * 0.37) % 1);
+      ctx.globalAlpha = 1 - spp;
+      ctx.fillRect(fxp + Math.sin(spp * 9 + spk * 2) * 3.4, fyp - 4 - spp * 17, 1.4, 1.4);
+    }
+    ctx.globalAlpha = 1;
   } else {
     ctx.fillStyle = "#9fb6c9"; ctx.beginPath(); ctx.ellipse(fxp, fyp + 3, 20, 6, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = "rgba(160,220,255,0.8)"; ctx.beginPath(); ctx.moveTo(fxp, fyp + 2); ctx.lineTo(fxp, fyp - 12 - Math.sin(Date.now() / 300) * 2); ctx.stroke();
+    /* 噴水のしぶき */
+    ctx.fillStyle = "rgba(190,230,255,0.85)";
+    for (var fdi3 = 0; fdi3 < 4; fdi3++) {
+      var fdp = ((Date.now() / 620 + fdi3 * 0.27) % 1);
+      ctx.beginPath(); ctx.arc(fxp + (fdi3 - 1.5) * 3.4, fyp - 12 + fdp * fdp * 13, 1.1, 0, 7); ctx.fill();
+    }
   }
   /* 鐘楼は中世から（天職の儀の場所）。原始・古代は立石 */
   var bx = CW * 0.50, by = CH * 0.44;
@@ -1396,7 +1410,7 @@ function draw() {
       ctx.fillStyle = "#5a4030"; ctx.fillRect(hx - 3.5, hy - 1, 7, 11); /* 玄関の扉 */
       ctx.fillStyle = "#d9b380"; ctx.fillRect(hx + 1.6, hy + 4, 1.4, 1.4);
       ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(hx - 5, hy + 10, 10, 1.6); /* 戸口の影 */
-      ctx.fillStyle = night ? "#ffd76b" : "#bfe3ff"; ctx.fillRect(hx - 12, hy - 8, 9, 8); ctx.fillRect(hx + 4, hy - 8, 9, 8);
+      ctx.fillStyle = night ? "rgba(255,215,107," + (0.82 + Math.sin(Date.now() / 340 + hi * 2.3) * 0.18).toFixed(3) + ")" : "#bfe3ff"; ctx.fillRect(hx - 12, hy - 8, 9, 8); ctx.fillRect(hx + 4, hy - 8, 9, 8);
       ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.strokeRect(hx - 12, hy - 8, 9, 8); ctx.strokeRect(hx + 4, hy - 8, 9, 8);
     }
   }
@@ -2449,6 +2463,15 @@ function drawDog(p, night) {
     ctx.font = (10 * s + 3) + "px sans-serif"; ctx.fillText("★", hx2 - 4, hy2 - 11 * s);
   }
   if (p.sick) { ctx.font = (11 * s + 2) + "px sans-serif"; ctx.fillText("💤", x + 7, torsoCY - torsoH); }
+  if (p.state === "sleep" || p.state === "sleepout" || p.state === "nap") { /* 寝息のZがゆっくり昇る */
+    ctx.fillStyle = "rgba(200,220,255,0.85)"; ctx.font = (8 * s + 2) + "px sans-serif";
+    for (var zzi = 0; zzi < 2; zzi++) {
+      var zzp = ((Date.now() / 1500 + (hash(p.id) % 5) / 5 + zzi * 0.5) % 1);
+      ctx.globalAlpha = 1 - zzp;
+      ctx.fillText("Z", x + 7 * s + zzp * 4, torsoCY - torsoH - 2 - zzp * 9);
+    }
+    ctx.globalAlpha = 1;
+  }
   if (p.state === "fetch") { /* ボール */
     var bx2 = x + f * 22 * s + Math.sin(Date.now() / 240) * 7 * s;
     ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.arc(bx2, groundY - 2 - Math.abs(Math.sin(Date.now() / 240)) * 5, 2.6 * s, 0, 7); ctx.fill();
