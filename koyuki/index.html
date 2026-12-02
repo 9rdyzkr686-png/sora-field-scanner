@@ -1844,7 +1844,7 @@ function draw() {
   }
   } else { drawAreaScenery(viewArea, night, season); }
   /* そらからの光（声をかけた時） */
-  if (beamT > 0 && selected) {
+  if (beamT > 0 && selected && (selected.area || 0) === viewArea && !selected.inside) {
     var grd = ctx.createLinearGradient(selected.x * CW, 0, selected.x * CW, selected.y * CH);
     grd.addColorStop(0, "rgba(160,220,255,0.55)"); grd.addColorStop(1, "rgba(160,220,255,0)");
     ctx.fillStyle = grd;
@@ -1853,7 +1853,7 @@ function draw() {
     ctx.lineTo(selected.x * CW + 20, selected.y * CH); ctx.lineTo(selected.x * CW - 20, selected.y * CH);
     ctx.fill();
   }
-  if (giftT > 0 && giftPerson) { /* 差し入れが降ってくる */
+  if (giftT > 0 && giftPerson && (giftPerson.area || 0) === viewArea) { /* 差し入れが降ってくる（届け先のいる土地でのみ描く） */
     var gy2 = (1 - giftT / 2.4) * giftPerson.y * CH;
     ctx.font = "16px sans-serif"; ctx.fillText("🎁", giftPerson.x * CW - 8, gy2);
   }
@@ -3042,6 +3042,7 @@ document.getElementById("voiceBtn").addEventListener("click", function () {
     addLog("✨ そらから村全体へ声が届いた。住人たちが空を見上げた");
     if (W.people.length) { var p0 = pick(W.people); showBubble(p0, pick(VOICE_LINES)); }
   } else {
+    if ((selected.area || 0) !== (W.view || 0)) { W.view = selected.area || 0; transT = 0.45; renderInfo(); renderHead(); } /* 声の届く土地へ視点を移す */
     beamT = 2.2;
     selected.mood = clamp(selected.mood + 15, 0, 100);
     selected.memory = "そらから声が届いた日";
@@ -3051,8 +3052,10 @@ document.getElementById("voiceBtn").addEventListener("click", function () {
   renderLog(); save();
 });
 document.getElementById("giftBtn").addEventListener("click", function () {
-  var p = selected && W.people.indexOf(selected) >= 0 ? selected : (W.people.length ? pick(W.people) : null);
+  var p = selected && W.people.indexOf(selected) >= 0 ? selected : null;
+  if (!p) { var here = W.people.filter(function (q) { return (q.area || 0) === (W.view || 0) && !q.visitor; }); p = here.length ? pick(here) : (W.people.length ? pick(W.people) : null); }
   if (!p) return;
+  if ((p.area || 0) !== (W.view || 0)) { W.view = p.area || 0; transT = 0.45; selected = p; renderInfo(); renderHead(); } /* 届け先のいる土地へ視点を移す */
   giftPerson = p; giftT = 2.4;
   p.mood = clamp(p.mood + 25, 0, 100); p.tenmei = clamp(p.tenmei + 12, 0, p.tenmeiMax);
   if (p.sick && Math.random() < 0.5) { p.sick = 0; p.sickDays = 0; p.sickKind = ""; addLog("🎁 差し入れの温かい飲み物で " + p.name + " の熱が下がった"); }
