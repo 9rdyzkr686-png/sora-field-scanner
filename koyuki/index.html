@@ -1281,6 +1281,17 @@ function chooseTarget(p) {
 var lastDay = 0;
 function onNewDay() {
   advanceDays(1, false);
+  /* 拠点の成長：犬たちが暮らし続ける土地は、少しずつ開けていく */
+  for (var oai = 1; oai < (W.areas || 1); oai++) {
+    var ocnt = 0;
+    for (var oci = 0; oci < W.people.length; oci++) if ((W.people[oci].area || 0) === oai && !W.people[oci].visitor) ocnt++;
+    if (ocnt >= 2) {
+      W.outpostDays[oai] = (W.outpostDays[oai] || 0) + 1;
+      var olv = W.outpostDays[oai] >= 12 ? 2 : 1;
+      if (olv === 2 && (W.outposts[oai] || 1) < 2) addLog("🏕️ " + AREAS[oai].name + " の拠点が育ってきた。テントが増え、ランタンの灯がともる");
+      W.outposts[oai] = olv;
+    }
+  }
   addCiv(1 + Math.floor(W.people.length / 4), false);
   var r = Math.random();
   var season = seasonOf(W.day);
@@ -2019,6 +2030,13 @@ function draw() {
       ctx.fillStyle = "#ffd76a"; ctx.beginPath(); ctx.ellipse(fxx, fyy - 2.2, 1.3, 2.2, 0, 0, 7); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.font = "8px sans-serif"; ctx.textAlign = "center";
       ctx.fillText("みんなの拠点", txp, typ - 23);
+      if (((W.outposts || {})[viewArea] || 1) >= 2) { /* 育った拠点：もう一張りのテントとランタン */
+        ctx.fillStyle = "#b7a67f"; ctx.beginPath(); ctx.moveTo(txp + 30, typ + 7); ctx.lineTo(txp + 42, typ - 8); ctx.lineTo(txp + 54, typ + 7); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#5d4830"; ctx.beginPath(); ctx.moveTo(txp + 39, typ + 7); ctx.lineTo(txp + 42, typ - 3); ctx.lineTo(txp + 45, typ + 7); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#5a4632"; ctx.beginPath(); ctx.moveTo(txp + 20, typ + 2); ctx.lineTo(txp + 20, typ - 12); ctx.stroke();
+        ctx.fillStyle = night ? "#ffd76a" : "#c9a86a"; ctx.fillRect(txp + 18.4, typ - 14, 3.2, 3.6);
+        if (night) { ctx.fillStyle = "rgba(255,215,106,0.20)"; ctx.beginPath(); ctx.arc(txp + 20, typ - 12, 9, 0, 7); ctx.fill(); }
+      }
     }
   }
   /* 住人の犬たち */
@@ -3819,6 +3837,8 @@ if (W.eco) { RS = 1.25; fitCanvas(); document.getElementById("ecoBtn").classList
 /* 旧セーブ（人バージョン）からの移行：犬種と天職と文明を引き継ぐ */
 if (typeof W.civ !== "number") { W.civ = 0; W.era = 0; W.inventions = []; }
 if (!W.areas) W.areas = 1;
+if (!W.outposts) W.outposts = {};
+if (!W.outpostDays) W.outpostDays = {};
 if (typeof W.view !== "number") W.view = 0;
 if (typeof W.wood !== "number") W.wood = 6;
 if (typeof W.stone !== "number") W.stone = 3;
