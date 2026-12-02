@@ -117,7 +117,27 @@ function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) { h = (h * 31 +
 
 var NAME_A = ["こゆき","はると","そら","ゆい","りく","あかり","つむぎ","かいと","ひまり","れん","すず","だいち","ほのか","しゅん","なぎさ","ゆうと","みお","こうき","さくら","とわ"];
 var NAME_B = ["しろがね","ふゆもり","かざはな","ゆきみ","ほしの","しらゆき","つらら","かまくら","そらみ","ふぶき"];
-var JOBS_ADULT = ["狩人","運び屋","見張り番","穴掘り職人","お世話係","探検家","番犬","長老の助手"];
+var JOBS_ADULT = ["狩人","木こり","運び屋","見張り番","穴掘り職人","お世話係","探検家","番犬","長老の助手","道具職人"];
+/* 道具：時代ごとに作れるものが増える。作った犬が持ち歩いて使う */
+var TOOL_SETS = [
+  ["石斧", "石槍", "木の棒"],
+  ["木の弓", "釣り竿", "木の鋤", "石のハンマー"],
+  ["鉄の斧", "鋸", "鉄のハンマー", "ツルハシ"],
+  ["スチール斧", "電動ノコ", "ドリル"],
+  ["チタン斧", "高性能釣り竿", "自動鋤マシン"],
+  ["プラズマ斧", "ドローン猟具", "ホバー鋤"]
+];
+function toolKind(name) {
+  if (!name) return "";
+  if (name.indexOf("斧") >= 0 || name.indexOf("チェーン") >= 0) return "axe";
+  if (name.indexOf("槍") >= 0 || name.indexOf("弓") >= 0 || name.indexOf("猟具") >= 0) return "spear";
+  if (name.indexOf("竿") >= 0) return "rod";
+  if (name.indexOf("ハンマー") >= 0 || name.indexOf("ドリル") >= 0) return "hammer";
+  if (name.indexOf("鋸") >= 0 || name.indexOf("ノコ") >= 0) return "saw";
+  if (name.indexOf("ツルハシ") >= 0) return "pick";
+  if (name.indexOf("鋤") >= 0) return "hoe";
+  return "stick";
+}
 /* 犬種ごとの見た目（毛色・耳・体の比率・しっぽ） */
 var BREEDS = {
   "ダックスフント": { fur:"#8a5a2b", fur2:"#5d3a17", ear:"long", body:1.55, leg:0.45, tail:"long", size:0.85 },
@@ -231,10 +251,47 @@ function firstWorld() {
   return {
     day: 1, hour: 8, people: p, log: [], graves: 0, snowmen: 0,
     weather: "雪", savedAt: Date.now(), births: 0, ceremonies: 0,
-    civ: 0, era: 0, inventions: [], areas: 1, view: 0
+    civ: 0, era: 0, inventions: [], areas: 1, view: 0,
+    wood: 6, stone: 3, food: 24, tools: [], flowers: 26,
+    trees: initTrees()
   };
 }
 
+/* 木は苗から育ち、切られれば切り株になり、また芽吹く */
+function initTrees() {
+  var t = [], i;
+  var vpos = [[0.05,0.66],[0.09,0.76],[0.16,0.60],[0.93,0.68],[0.86,0.60],[0.68,0.90],[0.24,0.90]];
+  for (i = 0; i < vpos.length; i++) t.push({ area: 0, x: vpos[i][0], y: vpos[i][1], size: 1.2 + Math.random() * 1.8, hp: 3, stump: 0 });
+  for (i = 0; i < 12; i++) t.push({ area: 1, x: 0.04 + Math.random() * 0.9, y: 0.5 + Math.random() * 0.42, size: 0.4 + Math.random() * 2.6, hp: 3, stump: 0 });
+  return t;
+}
+function growNature(silent) {
+  if (!W.trees) W.trees = initTrees();
+  var season = seasonOf(W.day);
+  var grow = season === "春" ? 0.06 : season === "夏" ? 0.045 : 0.02;
+  if (W.weather === "雨" || W.weather === "雪どけ雨") grow *= 1.6;
+  var mature = { 0: 0, 1: 0 }, count = { 0: 0, 1: 0 };
+  for (var i = 0; i < W.trees.length; i++) {
+    var tr = W.trees[i];
+    count[tr.area] = (count[tr.area] || 0) + 1;
+    if (tr.stump > 0) { tr.stump--; if (tr.stump <= 0) { tr.size = 0.25; tr.hp = 3; if (!silent && Math.random() < 0.3) addLog("🌱 切り株から新しい芽が出た"); } continue; }
+    tr.size = Math.min(3.2, tr.size + grow * (0.5 + Math.random()));
+    if (tr.size > 2.2) mature[tr.area] = (mature[tr.area] || 0) + 1;
+  }
+  /* 大木のそばに苗が増える＝森が広がる */
+  for (var a = 0; a <= 1; a++) {
+    if (mature[a] > 0 && (count[a] || 0) < (a === 0 ? 10 : 20) && Math.random() < 0.22) {
+      W.trees.push({ area: a, x: 0.04 + Math.random() * 0.9, y: 0.52 + Math.random() * 0.4, size: 0.2, hp: 3, stump: 0 });
+      if (!silent && Math.random() < 0.4) addLog("🌲 " + (a === 0 ? "村" : "森") + "に新しい苗が育ち始めた");
+    }
+  }
+  /* 花は春夏に広がり、秋冬に減る */
+  if (season === "春" || season === "夏") W.flowers = Math.min(90, (W.flowers || 26) + rnd(4));
+  else W.flowers = Math.max(6, (W.flowers || 26) - rnd(3));
+  /* 食料の消費と畑の実り */
+  W.food = Math.max(0, (W.food || 0) - W.people.length * 0.3 + ((W.era || 0) >= 1 ? 1.4 : 0));
+  if (W.food <= 0 && !silent && Math.random() < 0.5) addLog("🍖 食料が心もとない。狩りや釣りが必要だ");
+}
 function addLog(text) {
   W.log.unshift({ day: W.day, text: text });
   if (W.log.length > 40) W.log.length = 40;
@@ -290,6 +347,7 @@ function advanceDays(n, silent) {
     }
     maybeBirth(silent);
     maybeMigrant(silent);
+    growNature(silent);
     if ((W.areas || 1) < AREAS.length && Math.random() < 0.035 && W.people.length) {
       var ex = null;
       for (var ei = 0; ei < W.people.length; ei++) if (W.people[ei].job === "探検家") ex = W.people[ei];
@@ -354,7 +412,8 @@ var SPOTS = {
 };
 function jobSpot(p) {
   switch (p.job) {
-    case "狩人": return SPOTS.trees;
+    case "狩人": case "木こり": return SPOTS.trees;
+    case "道具職人": return SPOTS.bench;
     case "運び屋": return SPOTS.shovel;
     case "見張り番": case "番犬": return SPOTS.grave;
     case "穴掘り職人": return SPOTS.bench;
@@ -386,7 +445,8 @@ function chooseTarget(p) {
     p.tx = 0.08 + Math.random() * 0.84; p.ty = 0.58 + Math.random() * 0.3;
     p.state = Math.random() < 0.4 ? "play" : "walk";
     p.act = pick(aa); p.timer = 6 + rnd(6);
-    if (p.act === "発掘") { p.state = "dig"; addCiv(1, false); }
+    if (p.act === "発掘") { p.state = "dig"; addCiv(1, false); if (Math.random() < 0.4) W.stone = (W.stone || 0) + 1; }
+    if (p.act === "石積み" && Math.random() < 0.4) W.stone = (W.stone || 0) + 1;
     return;
   }
   /* 村にいる犬が、発見済みエリアへ出かける */
@@ -422,6 +482,27 @@ function chooseTarget(p) {
     p.state = "travelout"; p.act = "旅へ出発"; p.tx = 1.06; p.ty = 0.68; p.timer = 30;
     addLog("🎒 " + p.name + "（" + p.breed + "）がリュックを背負って旅に出た");
     renderLog(); return;
+  }
+  if (h >= 6 && h < 16 && r < 0.30 && ageYears(p) >= 4) { /* 道具作り：作業台でトントン */
+    var set = TOOL_SETS[W.era || 0];
+    var want = set.filter(function (tn) { return tn !== p.tool; });
+    if (want.length && (W.tools || []).length < W.people.length + 4) {
+      p.tx = SPOTS.bench.x; p.ty = SPOTS.bench.y;
+      p.state = "craft"; p.craftItem = pick(want); p.act = "道具作り（" + p.craftItem + "）"; p.timer = 11;
+      return;
+    }
+  }
+  if (h >= 6 && h < 16 && r < 0.42 && ageYears(p) >= 4 && toolKind(p.tool) === "axe") { /* 斧で木を切る */
+    var cand = null;
+    for (var ci = 0; ci < (W.trees || []).length; ci++) {
+      var ct = W.trees[ci];
+      if (ct.area === (p.area || 0) && !ct.stump && ct.size > 1.4) { cand = ct; break; }
+    }
+    if (cand) {
+      p.tx = cand.x - 0.03; p.ty = cand.y + 0.02;
+      p.state = "chop"; p.chopTree = cand; p.act = "木を切る"; p.timer = 16;
+      return;
+    }
   }
   if (h >= 6 && h < 16 && r < 0.62) { /* 昼は天職に励む */
     var js = jobSpot(p) || SPOTS.plaza;
@@ -474,10 +555,12 @@ function onNewDay() {
 /* ---------- 描画 ---------- */
 var cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 var CW = 0, CH = 0;
+var RS = 2; /* 内部解像度2倍（ピクセル密度アップ） */
 function fitCanvas() {
   var w = cv.parentNode.clientWidth - 2;
   CW = w; CH = Math.round(w * 0.62);
-  cv.width = w; cv.height = CH;
+  cv.width = w * RS; cv.height = CH * RS;
+  ctx.setTransform(RS, 0, 0, RS, 0, 0);
 }
 var snow = [];
 for (var si = 0; si < 60; si++) snow.push({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random(), r: 1 + Math.random() * 1.8 });
@@ -528,7 +611,21 @@ function draw() {
   } else {
     /* 太陽 */
     var sunX = CW * (0.08 + 0.84 * clamp((h - 6) / 13, 0, 1));
-    ctx.fillStyle = "#ffdf6b"; ctx.beginPath(); ctx.arc(sunX, CH * 0.14, 15, 0, 7); ctx.fill();
+    var sg2 = ctx.createRadialGradient(sunX, CH * 0.14, 4, sunX, CH * 0.14, 34);
+    sg2.addColorStop(0, "rgba(255,223,107,0.85)"); sg2.addColorStop(1, "rgba(255,223,107,0)");
+    ctx.fillStyle = sg2; ctx.beginPath(); ctx.arc(sunX, CH * 0.14, 34, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffdf6b"; ctx.beginPath(); ctx.arc(sunX, CH * 0.14, 14, 0, 7); ctx.fill();
+  }
+  /* ゆっくり流れる雲 */
+  if (h >= 5.5 && h < 19.5) {
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    for (var ci2 = 0; ci2 < 3; ci2++) {
+      var clx = ((Date.now() / (60000 + ci2 * 23000) + ci2 * 0.37) % 1.25 - 0.12) * CW;
+      var cly = CH * (0.08 + ci2 * 0.055);
+      ctx.beginPath();
+      ctx.ellipse(clx, cly, 26, 7.5, 0, 0, 7); ctx.ellipse(clx + 14, cly + 1.5, 18, 6, 0, 0, 7); ctx.ellipse(clx - 15, cly + 2, 15, 5.4, 0, 0, 7);
+      ctx.fill();
+    }
   }
   /* 遠くの山と森 */
   ctx.fillStyle = night ? "#16233f" : "#7d9cc4";
@@ -684,6 +781,7 @@ function draw() {
     var gy2 = (1 - giftT / 2.4) * giftPerson.y * CH;
     ctx.font = "16px sans-serif"; ctx.fillText("🎁", giftPerson.x * CW - 8, gy2);
   }
+  drawTrees(viewArea, night, season);
   /* 獲物（ウサギとシカ） */
   for (var qi2 = 0; qi2 < prey.length; qi2++) {
     if ((prey[qi2].area || 0) !== viewArea) continue;
@@ -724,6 +822,40 @@ function draw() {
     ctx.stroke();
   }
 }
+function drawTrees(area, night, season) {
+  if (area !== 0 && area !== 1) return;
+  var list = (W.trees || []).filter(function (t) { return t.area === area; });
+  list.sort(function (a, b) { return a.y - b.y; });
+  for (var i = 0; i < list.length; i++) {
+    var tr = list[i], x = tr.x * CW, y = tr.y * CH;
+    ctx.fillStyle = "rgba(20,30,50,0.20)";
+    ctx.beginPath(); ctx.ellipse(x + 3, y + 3, 10 * (0.4 + tr.size * 0.3), 2.6, 0, 0, 7); ctx.fill();
+    if (tr.stump > 0) { /* 切り株 */
+      ctx.fillStyle = "#8a6844"; ctx.fillRect(x - 4.4, y - 4, 8.8, 6);
+      ctx.fillStyle = "#d9b380"; ctx.beginPath(); ctx.ellipse(x, y - 4, 4.4, 1.8, 0, 0, 7); ctx.fill();
+      if (tr.stump <= 3) { ctx.fillStyle = "#57a773"; ctx.fillRect(x - 0.8, y - 9, 1.6, 5); ctx.beginPath(); ctx.arc(x + 1.6, y - 9, 1.8, 0, 7); ctx.fill(); }
+      continue;
+    }
+    var sc = 0.35 + tr.size * 0.30; /* size 0.2苗〜3.2大木 */
+    ctx.fillStyle = "#5a4230"; ctx.fillRect(x - 1.8 * sc * 2, y - 2, 3.6 * sc * 2, 9 * sc * 2);
+    var fg = ctx.createLinearGradient(x, y - 46 * sc, x, y);
+    fg.addColorStop(0, night ? "#1d6a41" : "#2e9e5b"); fg.addColorStop(1, night ? "#0d4023" : "#17663a");
+    ctx.fillStyle = fg;
+    var layers = tr.size < 0.6 ? 2 : 3;
+    for (var lv = 0; lv < layers; lv++) {
+      var lw = (17 - lv * 3.6) * sc * 1.35, ly = y - 4 - lv * 10 * sc * 1.3;
+      ctx.beginPath(); ctx.moveTo(x - lw, ly); ctx.lineTo(x + lw, ly); ctx.lineTo(x, ly - 15 * sc * 1.3); ctx.fill();
+    }
+    if (season === "冬") {
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.beginPath(); ctx.moveTo(x - 5 * sc, y - 4 - (layers - 1) * 10 * sc * 1.3 - 13 * sc); ctx.lineTo(x + 5 * sc, y - 4 - (layers - 1) * 10 * sc * 1.3 - 13 * sc); ctx.lineTo(x, y - 4 - (layers - 1) * 10 * sc * 1.3 - 19 * sc); ctx.fill();
+    }
+    if (tr.hp < 3 && tr.hp > 0) { /* 斧の傷 */
+      ctx.strokeStyle = "rgba(60,40,20,0.8)"; ctx.beginPath(); ctx.moveTo(x - 3, y - 3); ctx.lineTo(x + 2, y - 5.4); ctx.stroke();
+    }
+  }
+}
+
 function drawAreaScenery(area, night, season) {
   var i, x, y;
   if (area === 1) { /* しんじゅの森：深い針葉樹とキノコと小屋 */
@@ -766,7 +898,7 @@ function drawAreaScenery(area, night, season) {
   } else if (area === 4) { /* はなばたけ平原：花畑と蝶 */
     if (season !== "冬") {
       var fc = ["#fd79a8", "#fdcb6e", "#e17055", "#a29bfe", "#ffffff"];
-      for (i = 0; i < 70; i++) {
+      for (i = 0; i < (W.flowers || 26); i++) {
         x = CW * ((i * 37 % 97) / 100); y = CH * (0.55 + (i * 53 % 43) / 100);
         ctx.fillStyle = fc[i % fc.length]; ctx.beginPath(); ctx.arc(x, y, 2.1, 0, 7); ctx.fill();
       }
@@ -877,8 +1009,53 @@ function drawDog(p, night) {
     ctx.fillStyle = "#922b21"; ctx.fillRect(x - 5 * s, byy - 3.4 * s, 10 * s, 2 * s);
   }
   /* 獲物をくわえている */
-  if (p.carry) {
+  if (p.carry === 1) {
     ctx.fillStyle = "#e8e4da"; ctx.beginPath(); ctx.ellipse(x + f * (bodyL * 0.5 + 7 * s), byy + bodyH * 0.7, 4.6 * s, 2.8 * s, 0, 0, 7); ctx.fill();
+  }
+  /* 丸太を担いでいる */
+  if (p.carry === 2) {
+    ctx.fillStyle = "#8a6844"; ctx.fillRect(x - 9 * s, byy - 6.4 * s, 18 * s, 3.6 * s);
+    ctx.fillStyle = "#d9b380"; ctx.beginPath(); ctx.ellipse(x + 9 * s, byy - 4.6 * s, 1.8 * s, 1.8 * s, 0, 0, 7); ctx.fill();
+  }
+  /* 手に持った道具（仕事中は振る） */
+  var tk = toolKind(p.tool);
+  if (tk && !p.carry) {
+    var using = (p.state === "chop" || p.state === "craft" || p.state === "work" || p.state === "dig");
+    var ang = using ? Math.sin(Date.now() / 150) * 0.7 : 0.25;
+    var txp = x + f * bodyL * 0.42, typ = byy + bodyH * 0.55;
+    ctx.save(); ctx.translate(txp, typ); ctx.rotate(f * ang); ctx.scale(f, 1);
+    ctx.strokeStyle = "#6e5233"; ctx.lineWidth = 1.9 * s;
+    if (tk === "axe") {
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(6.4 * s, 5.4 * s); ctx.stroke();
+      ctx.fillStyle = "#9aa5b1"; ctx.beginPath(); ctx.moveTo(4.4 * s, 2.4 * s); ctx.lineTo(9.4 * s, 4.6 * s); ctx.lineTo(7.6 * s, 8 * s); ctx.lineTo(3.6 * s, 5.6 * s); ctx.fill();
+    } else if (tk === "spear") {
+      ctx.beginPath(); ctx.moveTo(-2 * s, 3 * s); ctx.lineTo(10 * s, -3.4 * s); ctx.stroke();
+      ctx.fillStyle = "#c8d2dc"; ctx.beginPath(); ctx.moveTo(10 * s, -3.4 * s); ctx.lineTo(13 * s, -4.6 * s); ctx.lineTo(11 * s, -1.2 * s); ctx.fill();
+    } else if (tk === "rod") {
+      ctx.beginPath(); ctx.moveTo(0, 2 * s); ctx.lineTo(11 * s, -5 * s); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(11 * s, -5 * s); ctx.lineTo(11.6 * s, 3.4 * s); ctx.stroke();
+    } else if (tk === "hammer") {
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(5 * s, 4.6 * s); ctx.stroke();
+      ctx.fillStyle = "#7d8aa0"; ctx.fillRect(3.4 * s, 0.6 * s, 5.4 * s, 3 * s);
+    } else if (tk === "saw") {
+      ctx.fillStyle = "#c8d2dc"; ctx.fillRect(1 * s, 2 * s, 9 * s, 2.2 * s);
+      ctx.fillStyle = "#6e5233"; ctx.fillRect(-1.4 * s, 0.8 * s, 3 * s, 3.4 * s);
+    } else if (tk === "pick" || tk === "hoe") {
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(6 * s, 5.6 * s); ctx.stroke();
+      ctx.strokeStyle = "#9aa5b1"; ctx.lineWidth = 1.7 * s;
+      ctx.beginPath(); ctx.moveTo(2.6 * s, 1.2 * s); ctx.quadraticCurveTo(6.4 * s, -0.8 * s, 9.4 * s, 1.6 * s); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(7 * s, 4.6 * s); ctx.stroke();
+    }
+    ctx.restore(); ctx.lineWidth = 1;
+    if (p.state === "craft") { /* 火花 */
+      ctx.fillStyle = "#ffd76b";
+      for (var sp2 = 0; sp2 < 3; sp2++) {
+        var spa = ((Date.now() / 200 + sp2 * 0.37) % 1);
+        ctx.fillRect(txp + f * (4 + spa * 6) * s, typ - spa * 5 * s, 1.3, 1.3);
+      }
+    }
   }
   /* 頭 */
   var hx2 = x + f * bodyL * 0.52, hy2 = byy - 1.5 * s + (p.state === "dig" ? 3.4 * s : 0) + (p.state === "howl" ? -2.4 * s : 0);
@@ -960,7 +1137,7 @@ function renderInfo() {
     (p.sick ? " 🤒療養中" : "") + "<br>" +
     "天命 <b style='color:#9fffc9'>" + tenmeiPct + "%</b>" +
     "<div id='tenmeiBar'><div id='tenmeiFill' style='width:" + tenmeiPct + "%'></div></div>" +
-    "いま：" + p.act + "（📍" + AREAS[p.area || 0].name + "）" + (fam.length ? "　｜　" + fam.join("　") : "") +
+    "いま：" + p.act + "（📍" + AREAS[p.area || 0].name + "）" + (p.tool ? "　｜　🔨愛用の道具：「" + p.tool + "」" : "") + (fam.length ? "　｜　" + fam.join("　") : "") +
     "<br><span class='mem'>大切な思い出：「" + p.memory + "」</span>";
 }
 function renderLog() {
@@ -975,7 +1152,8 @@ function renderHead() {
   var va = W.view || 0;
   worldEl.innerHTML = "<b>" + yearOf(W.day) + "年 " + ((W.day - 1) % DAYS_PER_YEAR + 1) + "日</b> " +
     seasonOf(W.day) + "・" + W.weather + " " + h + "時ごろ ｜ 文明 <b>" + ERAS[W.era || 0] + "</b> ｜ 頭数 <b>" + W.people.length + "</b> ｜ 墓地の石 <b>" + W.graves + "</b>" +
-    "<br>📍観察中：<b>" + AREAS[va].name + "</b>（発見エリア " + (W.areas || 1) + " / " + AREAS.length + "）";
+    "<br>📍観察中：<b>" + AREAS[va].name + "</b>（発見エリア " + (W.areas || 1) + " / " + AREAS.length + "）" +
+    " ｜ 🪵木材 <b>" + Math.floor(W.wood || 0) + "</b> 🪨石 <b>" + Math.floor(W.stone || 0) + "</b> 🍖食料 <b>" + Math.floor(W.food || 0) + "</b> 🔨道具 <b>" + (W.tools || []).length + "</b>本";
   document.getElementById("prevA").disabled = va <= 0;
   document.getElementById("nextA").disabled = va >= (W.areas || 1) - 1;
 }
@@ -1061,6 +1239,34 @@ function tick() {
         p.traveling = true; p.inside = true; p.travelBack = W.day + 1 + rnd(3);
         continue;
       }
+      if (p.state === "craft" && p.timer <= 0 && p.craftItem) { /* 道具が完成した */
+        if (!W.tools) W.tools = [];
+        W.tools.push(p.craftItem);
+        var oldTool = p.tool;
+        p.tool = p.craftItem;
+        p.memory = "自分の手で「" + p.tool + "」を作った日";
+        addLog("🔨 " + p.name + " が道具「" + p.tool + "」を作った" + (oldTool ? "（前は" + oldTool + "）" : ""));
+        if ((W.wood || 0) > 0) W.wood--; if ((W.stone || 0) > 0 && (W.era || 0) < 2) W.stone--;
+        addCiv(2, false); renderLog();
+        p.craftItem = null; p.state = "walk";
+      }
+      if (p.state === "chop" && p.chopTree && !p.chopTree.stump) { /* 斧が木に食い込む */
+        var ctr = p.chopTree;
+        if (Math.abs(p.x - (ctr.x - 0.03)) < 0.03 && Math.abs(p.y - (ctr.y + 0.02)) < 0.03) {
+          ctr.hp -= dt * 0.4;
+          if (ctr.hp <= 0) { /* 木が倒れた！ */
+            var gain = Math.max(1, Math.round(ctr.size));
+            ctr.stump = 12; ctr.size = 0; ctr.hp = 3;
+            W.wood = (W.wood || 0) + gain;
+            p.carry = 2; p.state = "walk"; p.act = "丸太を運ぶ";
+            p.tx = SPOTS.plaza.x; p.ty = SPOTS.plaza.y; p.timer = 9;
+            p.memory = "大木を切り倒した日";
+            addLog("🪓 " + p.name + " が大木を切り倒した！ 木材+" + gain + "（切り株はやがて芽吹く）");
+            addCiv(1, false); renderLog();
+            p.chopTree = null;
+          }
+        }
+      }
       if (p.timer <= 0 && !p.inside) chooseTarget(p);
       if (p.timer <= 0 && p.inside && W.hour >= 6 && W.hour < 21) { p.inside = false; chooseTarget(p); }
       if (p.state === "exitArea" && (p.x >= 1.02 || p.x <= -0.02)) { /* エリア移動 */
@@ -1087,6 +1293,7 @@ function tick() {
             p.state = "walk"; p.carry = 1; p.act = "獲物をくわえて帰る";
             p.tx = SPOTS.plaza.x; p.ty = SPOTS.plaza.y; p.timer = 8;
             p.mood = clamp(p.mood + 20, 0, 100);
+            W.food = (W.food || 0) + (np.deer ? 6 : 3);
             p.memory = "狩りで" + (np.deer ? "シカ" : "ウサギ") + "を仕留めた日";
             addLog("🏹 " + p.name + "（" + p.breed + "）が狩りで" + (np.deer ? "シカ" : "ウサギ") + "を仕留めた！ 村のごちそうになる");
             addCiv(2, false); renderLog();
@@ -1096,6 +1303,8 @@ function tick() {
       if (!p.inside) {
         var dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.sqrt(dx * dx + dy * dy);
         var sp = 0.055 * dt * (ageYears(p) >= 60 ? 0.6 : 1);
+        if (p.state === "hunt" && toolKind(p.tool) === "spear") sp *= 1.5; /* 槍や弓があると速い */
+        if (p.state === "hunt") sp *= 1.25;
         if (dist > 0.004) {
           p.x += dx / dist * Math.min(sp, dist); p.y += dy / dist * Math.min(sp, dist);
           if (["work","play","chat","hunt","dig","howl","fetch","travelout"].indexOf(p.state) < 0) p.state = "walk";
@@ -1142,6 +1351,12 @@ if (load() && W.people) {
 if (typeof W.civ !== "number") { W.civ = 0; W.era = 0; W.inventions = []; }
 if (!W.areas) W.areas = 1;
 if (typeof W.view !== "number") W.view = 0;
+if (typeof W.wood !== "number") W.wood = 6;
+if (typeof W.stone !== "number") W.stone = 3;
+if (typeof W.food !== "number") W.food = 24;
+if (!W.tools) W.tools = [];
+if (typeof W.flowers !== "number") W.flowers = 26;
+if (!W.trees) W.trees = initTrees();
 for (var mi = 0; mi < W.people.length; mi++) {
   var mp = W.people[mi];
   if (!mp.breed) mp.breed = BREED_NAMES[hash(mp.name) % BREED_NAMES.length];
