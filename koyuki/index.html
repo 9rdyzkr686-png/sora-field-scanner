@@ -517,6 +517,8 @@ if (!W.memorial) W.memorial = [];
   var needF = W.people.length * 0.3, fromMeal = 0;
   if ((W.meals || 0) > 0) { fromMeal = Math.min(W.meals, needF / 1.5); W.meals -= fromMeal; if (fromMeal > 0.5 && !silent && Math.random() < 0.3) addLog("🍲 温かい料理を食べて、みんなほっとした"); }
   W.food = Math.max(0, (W.food || 0) - (needF - fromMeal * 1.5) + ((W.era || 0) >= 1 ? 1.4 : 0));
+  if (!W.foodAlert && (W.food || 0) < W.people.length * 0.5 && W.people.length >= 6) { W.foodAlert = 1; if (!silent) addLog("🍖 食料が足りなくなってきた！ みんな、狩りと畑と釣りを増やし始めた"); }
+  else if (W.foodAlert && (W.food || 0) > W.people.length * 1.2) { W.foodAlert = 0; if (!silent) addLog("🍖 食料が戻ってきた。みんなの頑張りが実った"); }
   if (W.food <= 0 && !silent && Math.random() < 0.5) addLog("🍖 食料が心もとない。狩りや釣りが必要だ");
 }
 var toastTimer = null;
@@ -627,7 +629,10 @@ function advanceDays(n, silent) {
         if (!silent) addLog("🏠 新しい家が完成した！ 村に明かりがひとつ増えた");
         addCiv(3, false);
       }
-    } else if (!W.building && HOUSES.length < 8 && W.people.length >= HOUSES.length * 2 && (W.wood || 0) >= 6) {
+    } else if (!W.building && HOUSES.length >= 5 + HOUSE_PLOTS.length && (W.villageTents || 0) < 4 && W.people.length > HOUSES.length * 2 + (W.villageTents || 0) * 2 && (W.wood || 0) >= 3) { /* 建てる場所が尽きたら、村のはしにテントを張る */
+      W.villageTents = (W.villageTents || 0) + 1; W.wood -= 3;
+      if (!silent) addLog("⛺ 家が足りないので、村のはしにテントを張った（木材-3）。寝る場所はできた");
+    } else if (!W.building && HOUSES.length < 5 + HOUSE_PLOTS.length && W.people.length >= HOUSES.length * 2 && (W.wood || 0) >= 6) {
       W.building = { plot: HOUSES.length - 5, days: 2 };
       W.wood -= 6;
       if (!silent) addLog("🏗️ 村が手狭になってきた。みんなで新しい家を建てることになった（木材-6）");
@@ -789,7 +794,7 @@ function killPerson(idx, cause) {
   }
 }
 function maybeBirth(silent) {
-  if (W.people.length >= 24 || Math.random() > (W.people.length <= 6 ? 0.22 : W.people.length <= 14 ? 0.10 : 0.07)) return; /* 世界が広がったので、出産の上限も 14→24 に（満ちるほどゆるやかに） */
+  if (Math.random() > (W.people.length <= 6 ? 0.22 : W.people.length <= 14 ? 0.10 : W.people.length <= 30 ? 0.07 : 0.045)) return; /* 上限はない：増えたら増えたで、問題ごと暮らしていくのがこの世界 */
   var couples = [];
   for (var i = 0; i < W.people.length; i++) {
     var p = W.people[i];
@@ -916,7 +921,8 @@ var HOUSES = [
   { x: 0.76, y: 0.46 }, { x: 0.90, y: 0.55 }
 ];
 var HOUSE_PLOTS = [ /* 村が育ったら家が増える場所 */
-  { x: 0.225, y: 0.615 }, { x: 0.665, y: 0.565 }, { x: 0.415, y: 0.615 }
+  { x: 0.225, y: 0.615 }, { x: 0.665, y: 0.565 }, { x: 0.415, y: 0.615 },
+  { x: 0.115, y: 0.47 }, { x: 0.575, y: 0.605 }, { x: 0.845, y: 0.63 }, { x: 0.30, y: 0.40 }, { x: 0.76, y: 0.40 }
 ];
 var TENT_SPOTS = { 1: [0.15, 0.60], 2: [0.08, 0.52], 3: [0.13, 0.64], 4: [0.15, 0.60], 5: [0.15, 0.86], 6: [0.13, 0.68], 7: [0.15, 0.68], 8: [0.13, 0.70] }; /* 拠点の場所は土地ごとに陸の上 */
 function tentSpot(a) { return TENT_SPOTS[a] || [0.15, 0.60]; }
@@ -1035,6 +1041,7 @@ function pickDestArea(p) {
 function isFestival() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy === 18 || doy === 30 || doy === 42; }
 function festivalName() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy === 18 ? "夏祭り" : doy === 30 ? "収穫祭" : "降雪祭"; }
 function chooseTarget(p) {
+  if (!HOUSES[p.home]) p.home = 0; /* 家の番号が合わない犬は、いちばん古い家を仮の家に（世界が育って家が増減しても落ちないように） */
   if (p.enRoute && !p.sick && !p.visitor && p.destArea != null && p.destArea !== (p.area || 0)) { /* 移動中：何かに気を取られても、目的地へ歩き直す */
     var caR = p.area || 0, goEast = p.destArea > caR;
     p.state = "exitArea";
@@ -1219,7 +1226,7 @@ function chooseTarget(p) {
       }
       return;
     }
-    p.tx = HOUSES[p.home].x; p.ty = HOUSES[p.home].y + 0.06;
+    var hh9 = HOUSES[p.home] || HOUSES[0]; p.tx = hh9.x; p.ty = hh9.y + 0.06;
     p.state = "gohome"; p.act = "家へ帰る"; return;
   }
   p.inside = false;
@@ -1251,7 +1258,12 @@ function chooseTarget(p) {
     var yng = W.people.filter(function (q) { return q !== p && !q.visitor && (q.area || 0) === 0 && ageYears(q) >= 4 && ageYears(q) <= 15 && !q.toolName; });
     if (yng.length) { var yt2 = pick(yng); p.giveTo = yt2.id; p.tx = yt2.x; p.ty = yt2.y; p.state = "walk"; p.act = "道具を譲りに行く"; p.think = "あの子に譲ろう"; p.timer = 6; return; }
   }
-  if ((W.areas || 1) > 1 && (p.homeArea || 0) === 0 && ageYears(p) >= 6 && ageYears(p) <= 14 && W.people.length >= 9 && h >= 7 && h < 15 && Math.random() < 0.008) { /* 巣立ち：若い犬が新しい土地へ移り住む */
+  if ((W.food || 0) < W.people.length * 0.8 && ageYears(p) >= 2 && h >= 6 && h < 16 && Math.random() < 0.5) { /* 食料がピンチ：食べ物を獲りに出る */
+    p.destArea = Math.random() < 0.5 ? 1 : 2; if (p.destArea >= (W.areas || 1)) p.destArea = 1;
+    p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 40; p.enRoute = 1; p.awayT = 90;
+    p.act = "食料を探しに"; p.think = "みんなのお腹のために、獲物を獲らなきゃ"; return;
+  }
+  if ((W.areas || 1) > 1 && (p.homeArea || 0) === 0 && ageYears(p) >= 6 && ageYears(p) <= 14 && W.people.length >= 9 && h >= 7 && h < 15 && Math.random() < (W.people.length >= 20 || (W.food || 0) < W.people.length * 0.5 ? 0.03 : 0.008)) { /* 巣立ち：若い犬が新しい土地へ移り住む（混んできたり食料が細ると、巣立ちは早まる） */
     var candA = [];
     for (var cai = 1; cai < (W.areas || 1); cai++) { var rn = 0; for (var cri = 0; cri < W.people.length; cri++) if ((W.people[cri].homeArea || 0) === cai) rn++; if (rn < 3) candA.push({ a: cai, rn: rn, out: (W.outposts || {})[cai] ? 1 : 0 }); }
     candA.sort(function (m, n) { return (n.out - m.out) || (m.rn - n.rn); });
@@ -1775,7 +1787,7 @@ function onNewDay() {
     }
   }
   /* 移住：友好度が深まり、村に余裕があると、むこうの村の家族が移り住んでくる */
-  if ((W.foreign || {}).met && (W.foreign.relation || 0) >= 35 && (W.era || 0) >= 2 && (W.areas || 1) >= 6 && W.people.filter(function (q) { return !q.visitor; }).length < 28 && W.day - (W.lastSettlerDay || -999) >= 40 && Math.random() < 0.02) {
+  if ((W.foreign || {}).met && (W.foreign.relation || 0) >= 35 && (W.era || 0) >= 2 && (W.areas || 1) >= 6 && W.day - (W.lastSettlerDay || -999) >= 40 && Math.random() < 0.02) {
     spawnSettlers();
   }
   /* 干ばつ：夏の晴れが続くと池が干上がり、畑が枯れる */
@@ -2104,6 +2116,14 @@ function draw() {
     var proutes = [[0.50, 0.70, 0.50, 0.47], [0.50, 0.70, 0.10, 0.705], [0.50, 0.70, 0.79, 0.765], [0.50, 0.70, 0.335, 0.575], [0.50, 0.70, 0.665, 0.485]];
     for (var pri = 0; pri < proutes.length; pri++) { ctx.beginPath(); ctx.moveTo(CW * proutes[pri][0], CH * proutes[pri][1]); ctx.lineTo(CW * proutes[pri][2], CH * proutes[pri][3]); ctx.stroke(); }
     ctx.lineWidth = 1;
+  }
+  if ((W.villageTents || 0) > 0) { /* 家が足りなくて張られたテント（村のはし） */
+    var vtSpots = [[0.065, 0.86], [0.135, 0.905], [0.935, 0.87], [0.86, 0.915]];
+    for (var vti = 0; vti < Math.min(4, W.villageTents); vti++) { var vtx = CW * vtSpots[vti][0], vty = CH * vtSpots[vti][1];
+      ctx.fillStyle = "#c9b183";
+      ctx.beginPath(); ctx.moveTo(vtx - 11, vty + 5); ctx.lineTo(vtx + 11, vty + 5); ctx.lineTo(vtx, vty - 12); ctx.fill();
+      ctx.fillStyle = "#4a3520"; ctx.beginPath(); ctx.moveTo(vtx - 3.4, vty + 5); ctx.lineTo(vtx + 3.4, vty + 5); ctx.lineTo(vtx, vty - 5); ctx.fill();
+    }
   }
   /* 広場：原始〜近代は焚き火、現代以降は噴水広場 */
   var fxp = CW * 0.50, fyp = CH * 0.70;
