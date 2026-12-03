@@ -924,7 +924,7 @@ function chooseTarget(p) {
         else { p.tx = TRAIL[p.climbNext][0]; p.ty = TRAIL[p.climbNext][1]; p.climbNext--; p.state = "climb"; p.act = "下山中"; p.timer = 26; return; }
       } else if (p.climbNext >= TRAIL.length) { /* 山頂に到着 */
         p.summits = (p.summits || 0) + 1;
-        if (!W.summitFlag) { W.summitFlag = 1; addLog("🏔️ " + p.name + " が たかねの山の頂に初めて立った！ 山頂に旗が立った"); }
+        if (!W.summitFlag) { W.summitFlag = 1; W.summitFirst = p.name; W.summitFirstDay = W.day; addLog("🏔️ " + p.name + " が たかねの山の頂に初めて立った！ 山頂に旗が立った"); }
         else if (p.summits === 1) addLog("🏔️ " + p.name + " が山頂に到達！ 遠吠えが谷に響いた");
         p.memory = "たかねの山の頂に立った日。世界が小さく見えた";
         p.state = "howl"; p.act = "山頂で遠吠え"; p.timer = 6;
@@ -2699,6 +2699,7 @@ function drawAreaScenery(area, night, season) {
       var sfx = CW * 0.645, sfy = CH * 0.40;
       ctx.strokeStyle = "#5a4632"; ctx.beginPath(); ctx.moveTo(sfx, sfy); ctx.lineTo(sfx, sfy - 11); ctx.stroke();
       ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.moveTo(sfx, sfy - 11); ctx.lineTo(sfx + 7 + Math.sin(Date.now() / 300) * 1.2, sfy - 8.6); ctx.lineTo(sfx, sfy - 6.2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255," + (0.35 + Math.sin(Date.now() / 600) * 0.3) + ")"; ctx.beginPath(); ctx.arc(sfx + 9, sfy - 13, 1.6, 0, 7); ctx.fill(); /* 押せる合図のきらめき */
     }
     /* 裾野の針葉樹 */
     var pines = [[0.335, 0.945, 13], [0.415, 0.90, 10], [0.875, 0.93, 12], [0.945, 0.885, 9], [0.30, 0.975, 10], [0.79, 0.965, 11]];
@@ -2985,6 +2986,16 @@ function renderSignInfo(v) {
   var el = document.getElementById("info");
   var t = SIGN_TEXTS[v] || (AREAS[v].name + " ― 犬たちが新しく見つけた土地");
   el.innerHTML = "📋 <b>" + AREAS[v].name + "の看板</b><br>看板の文字：「" + t + "」<br><span style='opacity:0.75'>文字の下に、小さな肉球の判が押してある</span>";
+}
+function renderSummitInfo() {
+  var el = document.getElementById("info");
+  var rs = W.people.filter(function (q) { return (q.summits || 0) > 0; }).sort(function (a, b) { return (b.summits || 0) - (a.summits || 0); });
+  var total = 0; for (var si = 0; si < rs.length; si++) total += rs[si].summits;
+  var lines = rs.map(function (q, ix) { return (ix + 1) + "位 " + q.name.split(" ")[0] + " ― " + q.summits + "回" + (ix === 0 ? " 👑" : ""); });
+  el.innerHTML = "🚩 <b>たかねの山 登頂記録</b><br>" +
+    (W.summitFirst ? "最初の登頂者は " + W.summitFirst.split(" ")[0] + "（" + yearOf(W.summitFirstDay || 1) + "年）<br>" : "") +
+    (lines.length ? lines.join("<br>") : "まだ記録がない") +
+    "<br><span style='opacity:0.75'>のべ登頂 " + total + "回。旗は今も風に揺れている</span>";
 }
 function renderTentInfo(a) {
   var el = document.getElementById("info");
@@ -3528,6 +3539,7 @@ cv.addEventListener("click", function (ev) {
   if (art) { selected = null; renderArtifactInfo(art); return; }
   if (Math.abs(mx - 0.055) < 0.038 && my > 0.60 && my < 0.72) { selected = null; renderSignInfo(W.view || 0); return; } /* 入口の看板 */
   if ((W.view || 0) === 4 && Math.abs(mx - 0.875) < 0.032 && my > 0.47 && my < 0.59) { selected = null; renderSignInfo(4); return; } /* 平原の看板 */
+  if ((W.view || 0) === 3 && W.summitFlag && Math.abs(mx - 0.645) < 0.05 && my > 0.26 && my < 0.44) { selected = null; renderSummitInfo(); return; } /* 山頂の旗：登頂記録 */
   if ((W.view || 0) === 0) {
     if (Math.abs(mx - 0.605) < 0.034 && my > 0.565 && my < 0.65) { selected = null; renderBoardInfo(); return; }
     for (var ch = 0; ch < HOUSES.length; ch++) {
