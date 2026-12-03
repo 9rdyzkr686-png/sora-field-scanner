@@ -508,6 +508,7 @@ if (!W.memorial) W.memorial = [];
 var toastTimer = null;
 var toastTarget = null; /* アナウンスを押すと、その出来事の場所へ跳べる */
 function toast(text, a, d) {
+  if (CATCHING) return;
   var el = document.getElementById("toast");
   if (!el) return;
   toastTarget = (a != null && a !== undefined) ? { a: a, d: d } : null;
@@ -3958,6 +3959,7 @@ function showBubble(p, text) {
   bubbleEl.style.top = Math.max(2, p.y * CH - 100) + "px";
 }
 function renderInfo() {
+  if (CATCHING) return;
   var p = selected;
   if (!p || W.people.indexOf(p) < 0) {
     document.body.classList.remove("charOpen");
@@ -3983,6 +3985,7 @@ function renderInfo() {
     "<br><span class='mem'>大切な思い出：「" + p.memory + "」</span>";
 }
 function renderLog() {
+  if (CATCHING) return;
   var html = "";
   for (var i = 0; i < W.log.length; i++) {
     var la = logAreaOf(W.log[i]);
@@ -3993,6 +3996,7 @@ function renderLog() {
 }
 function crystalText() { return (W.crystals || 0) > 0 ? "　💎" + W.crystals : ""; }
 function renderHead() {
+  if (CATCHING) return;
   var h = Math.floor(W.hour);
   var va = W.view || 0;
   worldEl.innerHTML = "<b>" + yearOf(W.day) + "年 " + ((W.day - 1) % DAYS_PER_YEAR + 1) + "日</b> " +
@@ -4826,17 +4830,48 @@ if (!W.campBuild) W.campBuild = {};
 }
 
 /* ---------- いない間の時間：閉じていても、裏で止まっていても、世界は丸ごと進む ---------- */
+var CATCHING = false; /* 留守ぶんを回している間は、描画とアナウンスを止めて速くする */
+function offlineDayEvents(res) { /* 開いている間なら犬たちが歩いて成し遂げていたであろう発展を、日単位で進める */
+  if ((W.areas || 1) < AREAS.length && Math.random() < 0.03) { /* 遠征の成果：新しい土地の発見 */
+    var exl = W.people.filter(function (q) { return !q.visitor && !q.sick && ageYears(q) >= 4; });
+    if (exl.length) { var ex = pick(exl); ex.discovers = (ex.discovers || 0) + 1; if (discoverArea(ex.name, false)) ex.memory = "新しい土地『" + AREAS[W.areas - 1].name + "』を発見した日"; }
+  }
+  if (W.people.length >= 9 && (W.areas || 1) > 1 && Math.random() < 0.05) { /* 巣立ち：若い犬が他の土地へ移り住む */
+    var yng = W.people.filter(function (q) { return !q.visitor && !q.sick && (q.homeArea || 0) === 0 && (q.area || 0) === 0 && ageYears(q) >= 6 && ageYears(q) <= 14; });
+    if (yng.length) {
+      var candA = [];
+      for (var cai = 1; cai < (W.areas || 1); cai++) { var rn = 0; for (var cri = 0; cri < W.people.length; cri++) if ((W.people[cri].homeArea || 0) === cai) rn++; if (rn < 3) candA.push({ a: cai, rn: rn, out: (W.outposts || {})[cai] ? 1 : 0 }); }
+      candA.sort(function (m, n) { return (n.out - m.out) || (m.rn - n.rn); });
+      if (candA.length) {
+        var fd = pick(yng), ta = candA[0].a, tsp = tentSpot(ta);
+        fd.homeArea = ta; fd.area = ta; fd.x = tsp[0]; fd.y = tsp[1] + 0.03; fd.inside = false; fd.state = "walk"; fd.enRoute = 0; fd.destArea = null; fd.awayT = 9999;
+        fd.memory = AREAS[ta].name + " へ移り住んだ日";
+        if (fd.partnerId) { for (var pfi = 0; pfi < W.people.length; pfi++) { var pq = W.people[pfi]; if (pq.id === fd.partnerId && (pq.homeArea || 0) === 0 && !pq.visitor) { pq.homeArea = ta; pq.area = ta; pq.x = tsp[0] + 0.03; pq.y = tsp[1] + 0.03; pq.inside = false; pq.state = "walk"; pq.enRoute = 0; pq.destArea = null; pq.awayT = 9999; } } }
+        addLog("🏠 " + fd.name + " が " + AREAS[ta].name + " へ移り住んだ", fd);
+      }
+    }
+  }
+}
 function catchUp(elapsedSec) {
-  var res = { days: 0, deaths: 0, births: 0 };
+  var res = { days: 0, deaths: 0, births: 0, founded: 0 };
   if (!W.people || !W.people.length) return res;
   var days = Math.floor(elapsedSec / DAY_SEC);
   if (days > 20000) days = 20000; /* 安全上限（約400年ぶん） */
   var gB = W.graves || 0, bB = W.totalBirths || 0;
-  if (days > 0) { advanceDays(days, true); res.days = days; }
-  W.hour += (elapsedSec / DAY_SEC - Math.floor(elapsedSec / DAY_SEC)) * 24;
-  while (W.hour >= 24) { W.hour -= 24; advanceDays(1, true); res.days++; }
+  var resB = 0; for (var rbi = 0; rbi < W.people.length; rbi++) if ((W.people[rbi].homeArea || 0) > 0) resB++;
+  CATCHING = true;
+  try {
+    var full = Math.min(days, 1500); /* 留守中も開いている時と同じ毎日を回す（天気・災害・病気・使者・移住・発見まで） */
+    for (var di = 0; di < full; di++) { if (!W.people.length) break; onNewDay(); offlineDayEvents(res); }
+    if (days > full) advanceDays(days - full, true);
+    W.hour += (elapsedSec / DAY_SEC - Math.floor(elapsedSec / DAY_SEC)) * 24;
+    while (W.hour >= 24) { W.hour -= 24; if (!W.people.length) break; onNewDay(); offlineDayEvents(res); res.days++; }
+  } finally { CATCHING = false; }
+  res.days += days;
   res.deaths = (W.graves || 0) - gB;
   res.births = (W.totalBirths || 0) - bB;
+  var resA = 0; for (var rai = 0; rai < W.people.length; rai++) if ((W.people[rai].homeArea || 0) > 0) resA++;
+  res.founded = Math.max(0, resA - resB);
   return res;
 }
 /* ---------- 起動：保存があれば「いない間」も世界は進んでいた ---------- */
@@ -4853,6 +4888,7 @@ if (load() && W.people) {
     if ((W.areas || 1) > areasB) addLog("🗺️ そのあいだに、新しい土地が見つかっていた");
     if ((W.era || 0) > eraB) addLog("🏛️ そのあいだに文明が「" + ERAS[W.era || 0] + "」へ進んでいた");
     if (HOUSES.length > housesB) addLog("🏠 そのあいだに、新しい家が建っていた");
+    if (cu.founded > 0) addLog("🌾 そのあいだに " + cu.founded + " 頭が新しい土地へ移り住み、開拓が進んでいた");
   }
   if (!W.people.length) { var nw = firstWorld(); nw.day = W.day; W = nw; addLog("🌅 村の人々が移り住んできて、新しい暮らしが始まった"); }
 } else {
