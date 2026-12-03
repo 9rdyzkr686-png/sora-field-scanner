@@ -156,7 +156,7 @@
   <button id="voiceBtn" type="button">✨ そらから声をかける</button>
   <button id="giftBtn" type="button">🎁 差し入れ</button>
   <button id="logBtn" type="button">📖 記録</button>
-  <button id="ecoBtn" type="button">🔋 省電力</button>
+  <button id="ecoBtn" type="button">📱 端末モード</button>
 </div>
 <script>
 "use strict";
@@ -1875,6 +1875,14 @@ function onNewDay() {
 var cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 var CW = 0, CH = 0;
 var RS = 2; /* 内部解像度2倍（ピクセル密度アップ） */
+function devMode() { /* 端末モード："6"は軽さ優先、"15"はなめらか優先。古いiPhoneでは自動で"6"から始まる */
+  if (W.mode === "6" || W.mode === "15") return W.mode;
+  if (W.eco) return "6";
+  var ua = "";
+  try { ua = navigator.userAgent || ""; } catch (e) {}
+  return /iPhone OS 1[0-4]_|iPhone OS [5-9]_/.test(ua) ? "6" : "15";
+}
+function updModeBtn() { var b = document.getElementById("ecoBtn"); if (!b) return; var m = devMode(); b.textContent = m === "6" ? "📱 iPhone 6モード" : "🚀 15 Proモード"; b.classList.toggle("on", m === "6"); }
 function fitCanvas() {
   var w = cv.parentNode.clientWidth - 2;
   CW = w; CH = Math.round(w * 0.62);
@@ -4399,12 +4407,12 @@ document.getElementById("logBtn").addEventListener("click", function () {
 });
 document.getElementById("logClose").addEventListener("click", function () { document.body.classList.remove("logOpen"); });
 document.getElementById("charClose").addEventListener("click", function () { document.body.classList.remove("charOpen"); });
-document.getElementById("ecoBtn").addEventListener("click", function () {
-  W.eco = W.eco ? 0 : 1;
-  RS = W.eco ? 1.25 : 2;
-  fitCanvas();
-  this.classList.toggle("on", !!W.eco);
-  addLog(W.eco ? "🔋 省電力モードにした。動きは少しゆっくり、バッテリー長持ち" : "🔋 省電力モードを切った。なめらか表示に戻った");
+document.getElementById("ecoBtn").addEventListener("click", function () { /* 端末モード切替：iPhone 6（軽い）⇔ iPhone 15 Pro（なめらか） */
+  W.mode = devMode() === "6" ? "15" : "6";
+  W.eco = W.mode === "6" ? 1 : 0;
+  RS = W.mode === "6" ? 1.25 : 2;
+  fitCanvas(); updModeBtn();
+  addLog(W.mode === "6" ? "📱 iPhone 6モードにした。軽くて電池にやさしい表示" : "🚀 iPhone 15 Proモードにした。なめらか・くっきり表示");
   renderLog(); save();
 });
 document.getElementById("jumpA").addEventListener("click", function () { /* エリア一覧から一気に移動 */
@@ -5244,7 +5252,7 @@ if (load() && W.people) {
   addLog("🌅 小雪ワールドが始まった。雪の村に " + W.people.length + " 頭の犬たちが暮らしている");
   addLog("📜 村の掟が掲示された。「" + OKITE[0] + "」");
 }
-if (W.eco) { RS = 1.25; fitCanvas(); document.getElementById("ecoBtn").classList.add("on"); } /* 省電力は次回も引き継ぐ */
+W.mode = devMode(); W.eco = W.mode === "6" ? 1 : 0; RS = W.mode === "6" ? 1.25 : 2; fitCanvas(); updModeBtn(); /* 端末モードは次回も引き継ぐ（古いiPhoneは自動で軽い方） */
 /* 旧セーブ（人バージョン）からの移行：犬種と天職と文明を引き継ぐ */
 if (typeof W.civ !== "number") { W.civ = 0; W.era = 0; W.inventions = []; }
 if (!W.areas) W.areas = 1;
