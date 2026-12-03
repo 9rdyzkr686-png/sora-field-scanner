@@ -1403,6 +1403,13 @@ function chooseTarget(p) {
     var sickN = 0; for (var hbi = 0; hbi < W.people.length; hbi++) if (W.people[hbi].sick) sickN++;
     if (sickN >= 1 || (W.herbs || 0) < 2) { p.herbTrip = 1; p.herbCarry = 0; p.destArea = 4; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 9999; p.act = "薬草取りに平原へ"; p.think = "薬草を摘んで、みんなを治すんだ"; addLog("🌿 " + p.name + " が薬草を摘みに、はなばたけ平原へ出かけた", p); return; }
   }
+  if (h >= 17 && h < 19 && (W.food || 0) > 2 && Math.random() < 0.28) { /* 家族で晩ごはん：伴侶や親子と、家の前で一緒に食べる */
+    var fam9 = null;
+    if (p.partner) { for (var fmi = 0; fmi < W.people.length; fmi++) if (W.people[fmi].name === p.partner) fam9 = W.people[fmi]; }
+    if (!fam9 && ageYears(p) < 8) { for (var fmj = 0; fmj < W.people.length; fmj++) if (W.people[fmj].name === p.mother || W.people[fmj].name === p.father) { fam9 = W.people[fmj]; break; } }
+    if (!fam9 && ageYears(p) >= 50) { for (var fmk = 0; fmk < W.people.length; fmk++) if (W.people[fmk].father === p.name || W.people[fmk].mother === p.name) { fam9 = W.people[fmk]; break; } }
+    if (fam9 && !fam9.visitor && (fam9.area || 0) === 0) { var fh9 = HOUSES[p.home] || HOUSES[0]; p.tx = clamp(fh9.x + rnd(-0.035, 0.035), 0.04, 0.96); p.ty = fh9.y + 0.085; p.state = "eat"; p.act = "家族で晩ごはん"; p.think = "みんなで食べるとおいしいな"; p.timer = 8; return; }
+  }
   if ((W.raceDay || 0) === W.day && !W.raceDone && (p.area || 0) === 0) { /* かけっこ大会の日：スタート地点に集まる */
     if (!p.raceJoin && !W.raceStart && h >= 9 && h < 12 && ageYears(p) >= 3 && ageYears(p) <= 40 && !p.sick) { var laneN = 0; for (var rji = 0; rji < W.people.length; rji++) if (W.people[rji].raceJoin) laneN++; if (laneN < 7) { p.raceJoin = 1; p.raceLane = 0.585 + laneN * 0.038; p.tx = 0.13; p.ty = p.raceLane; p.state = "walk"; p.act = "かけっこ大会のスタート地点へ"; p.think = "今日は負けないぞ"; p.timer = 10; return; } }
     if (p.raceJoin && !W.raceStart) { p.tx = 0.13; p.ty = p.raceLane || 0.6; p.state = "walk"; p.act = "スタートを待つ"; p.timer = 4; return; }
