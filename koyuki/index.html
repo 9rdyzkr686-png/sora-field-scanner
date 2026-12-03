@@ -279,6 +279,11 @@ var TRAILS = { /* 村からそれぞれの土地へ、道が伸びていく */
   4: [[0.0, 0.79], [0.3, 0.72], [0.55, 0.66], [0.8, 0.60]],
   5: [[0.0, 0.80], [0.15, 0.79], [0.30, 0.775]]
 };
+function crowded() { /* 村が手狭かどうか：家とテントの寝場所に対して、犬が多い */
+  var cap = HOUSES.length * 2 + (W.villageTents || 0) * 2;
+  var n = 0; for (var ci9 = 0; ci9 < W.people.length; ci9++) if (!W.people[ci9].visitor) n++;
+  return n >= 14 || n > cap;
+}
 var WISH_DEFS = [ /* 住人が自分で出し合う「みんなの願い」：叶うと、村に新しいものが残る */
   { id: "flowers", era: 1, title: "広場に花壇を作りたい", site: [0.50, 0.72], need: 6 },
   { id: "pier", era: 1, title: "池に桟橋をかけたい", site: [0.715, 0.76], need: 6 },
@@ -669,6 +674,13 @@ function advanceDays(n, silent) {
     if (W.trap && W.day > W.trap.day) {
       if (Math.random() < 0.55) { W.food = (W.food || 0) + 4; addLog("🪤 森の罠に獲物がかかっていた！（食料+4）"); W.trap = null; }
       else if (W.day - W.trap.day >= 3) { W.trap = null; addLog("🪤 森の罠は空っぽだった…"); }
+    }
+    /* 新しい住処の森：誰かが住み始めた土地には、切り開くべき木々が待っている */
+    if (!W.groveAreas) W.groveAreas = {};
+    for (var gai = 1; gai < (W.areas || 1); gai++) {
+      if (W.groveAreas[gai] || gai === 2 || gai === 5) continue;
+      var resN = 0; for (var gri2 = 0; gri2 < W.people.length; gri2++) if ((W.people[gri2].homeArea || 0) === gai && !W.people[gri2].visitor) resN++;
+      if (resN >= 1) { var tspG = tentSpot(gai); for (var gti2 = 0; gti2 < 5; gti2++) { var gax = clamp(tspG[0] + 0.10 + (gti2 % 3) * 0.055 + rnd(-0.012, 0.012), 0.05, 0.94), gay = clamp(tspG[1] - 0.05 + Math.floor(gti2 / 3) * 0.075 + rnd(-0.01, 0.01), 0.40, 0.93); W.trees.push({ area: gai, x: gax, y: gay, size: rnd(1.3, 2.2), hp: 3, stump: 0 }); } W.groveAreas[gai] = 1; if (!silent) addLog("🌲 " + AREAS[gai].name + " の拠点のまわりは木が生い茂っている。住人が少しずつ切り開いていくだろう", gai); }
     }
     /* みんなの願い：住人が自分で願いを出し、自分たちで叶えていく */
     if (!W.wish && Math.random() < 0.10) {
@@ -1148,7 +1160,7 @@ function chooseTarget(p) {
   var h = W.hour;
   var myArea = p.area || 0;
   /* 遠征：いちばん新しい土地にいる犬が、その先へ歩いて行って初めて「発見」になる */
-  if (!W.people.some(function (q) { return q.expedition; }) && myArea === (W.areas || 1) - 1 && (W.areas || 1) < AREAS.length && h >= 7 && h < 17 && ageYears(p) >= 4 && !p.sick && Math.random() < (p.job === "探検家" ? 0.16 : 0.03)) {
+  if (!W.people.some(function (q) { return q.expedition; }) && myArea === (W.areas || 1) - 1 && (W.areas || 1) < AREAS.length && h >= 7 && h < 17 && ageYears(p) >= 4 && !p.sick && Math.random() < (p.job === "探検家" ? 0.16 : 0.03) * (crowded() ? 3 : 1)) { /* 混んでいるほど、未知への一歩は早まる */
     p.expedition = 1; p.expStage = myArea === 1 ? 1 : 0; p.expBridgeX = 0.50; /* 森の川は橋でしか渡れない */
     p.state = "exitArea"; p.destArea = W.areas;
     if (p.expStage === 1) { p.tx = 0.50; p.ty = 0.775; p.act = "橋を渡って遠征へ"; }
@@ -1198,6 +1210,12 @@ function chooseTarget(p) {
       p.state = "sail"; p.act = "船で海へ出る"; p.think = "海のむこうを見てみたい"; p.tx = 0.30; p.ty = 0.775; p.timer = 40; return;
     }
     if (isResident && h >= 7 && h < 17 && ageYears(p) >= 3) { /* 移住した犬の開拓：畑を作り、実らせ、苗木を植える */
+      var tspC = tentSpot(myArea), clrT = null; /* 土地を切り開く：拠点の近くの木を倒して、場所を整える */
+      for (var cli = 0; cli < (W.trees || []).length; cli++) { var ct9 = W.trees[cli]; if (ct9.area === myArea && !ct9.stump && Math.abs(ct9.x - tspC[0]) < 0.15 && Math.abs(ct9.y - tspC[1]) < 0.13) { clrT = ct9; break; } }
+      if (clrT && Math.random() < 0.34) {
+        if (toolKind(p.tool) !== "axe" && toolKind(p.tool) !== "saw") { for (var cbi = 0; cbi < (W.tools || []).length; cbi++) { var ck9 = toolKind(W.tools[cbi]); if (ck9 === "axe" || ck9 === "saw") { p.tool = W.tools.splice(cbi, 1)[0]; p.toolDur = 70; break; } } }
+        if (toolKind(p.tool) === "axe" || toolKind(p.tool) === "saw") { p.tx = clrT.x - 0.03; p.ty = clrT.y + 0.02; p.state = "chop"; p.chopTree = clrT; p.act = "土地を切り開く"; p.think = "ここを開けば、もっと暮らしやすくなる"; p.timer = 16; return; }
+      }
       if (!W.areaFarms) W.areaFarms = {};
       var afl = W.areaFarms[myArea]; if (!afl) afl = W.areaFarms[myArea] = [];
       var tspF = tentSpot(myArea);
@@ -1320,6 +1338,12 @@ function chooseTarget(p) {
   if (myArea === 0 && ageYears(p) >= p.lifespan * 0.68 && p.toolName && !p.gaveTool && Math.random() < 0.05) { /* 銘入りの道具は、生きているうちに次の世代へ */
     var yng = W.people.filter(function (q) { return q !== p && !q.visitor && (q.area || 0) === 0 && ageYears(q) >= 4 && ageYears(q) <= 15 && !q.toolName; });
     if (yng.length) { var yt2 = pick(yng); p.giveTo = yt2.id; p.tx = yt2.x; p.ty = yt2.y; p.state = "walk"; p.act = "道具を譲りに行く"; p.think = "あの子に譲ろう"; p.timer = 6; return; }
+  }
+  if (crowded() && (W.areas || 1) > 1 && (p.homeArea || 0) === 0 && ageYears(p) >= 4 && ageYears(p) <= 40 && h >= 7 && h < 15 && Math.random() < 0.06) { /* 混んできた村を出て、新しい土地を探しに行く */
+    var frA = (W.areas || 1) - 1;
+    if (frA > 0) { p.destArea = frA; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 200; p.act = "新しい土地を探しに（最前線へ）"; p.think = "村が手狭だ。新しい土地を見つけなきゃ";
+      if ((W.scoutDay || 0) !== W.day) { W.scoutDay = W.day; addLog("🏕️ 村が混んできた。" + p.name + " が新しい土地を探しに、最前線の " + AREAS[frA].name + " へ出発した", p); }
+      return; }
   }
   if (W.wish && (p.area || 0) === 0 && ageYears(p) >= 3 && Math.random() < (p.job === "大工" || (p.crafts || 0) >= 3 ? 0.30 : 0.10)) { /* 掲示板の願いに、手を貸しに行く */
     var wd9 = wishDef(W.wish.id);
