@@ -2156,7 +2156,9 @@ function draw() {
     }
   }
   /* 住人の犬たち */
-  var sorted = W.people.filter(function (q) { return (q.area || 0) === viewArea; }).sort(function (a, b) { return a.y - b.y; });
+  var tentHide = {}; /* テントの中を覗いている間、その犬たちは外の画面には出さない（同じ犬が中と外に同時に出ないように） */
+  if (tentView === viewArea && viewArea > 0) { var tdl = W.people.filter(function (q) { return (q.area || 0) === viewArea && !q.visitor; }).slice(0, 8); for (var thi = 0; thi < tdl.length; thi++) tentHide[tdl[thi].id] = 1; }
+  var sorted = W.people.filter(function (q) { return (q.area || 0) === viewArea && !tentHide[q.id]; }).sort(function (a, b) { return a.y - b.y; });
   for (var pi = 0; pi < sorted.length; pi++) drawDog(sorted[pi], night);
   /* 影の獣 */
   if (beast && beast.area === viewArea) {
@@ -2988,7 +2990,7 @@ function drawTentInterior() {
     ctx.fillStyle = "#ffd76a"; ctx.fillRect(x0 + pw * 0.5 - 2.4, y0 + 12, 4.8, 5.6);
     if (night) { ctx.fillStyle = "rgba(255,215,106,0.20)"; ctx.beginPath(); ctx.arc(x0 + pw * 0.5, y0 + 15, 13, 0, 7); ctx.fill(); }
   }
-  var rs = W.people.filter(function (q) { return (q.area || 0) === a && !q.visitor; }).slice(0, 6);
+  var rs = W.people.filter(function (q) { return (q.area || 0) === a && !q.visitor; }).slice(0, 8);
   for (var tdi = 0; tdi < rs.length; tdi++) {
     var q2 = rs[tdi], ang2 = (tdi / Math.max(1, rs.length)) * Math.PI * 2 + 0.6;
     var sleeping = q2.state === "sleepout" || q2.state === "sleep" || q2.state === "rest" || q2.state === "nap";
