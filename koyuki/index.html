@@ -1451,6 +1451,7 @@ function spawnPrey(area) {
 var selected = null, paused = false, beamT = 0, giftT = 0, giftPerson = null;
 var ecoLast = 0;
 var houseView = -1; /* 家の中を覗く（-1=閉じている） */
+var tentView = -1; /* 拠点のテントの中を覗く（-1=閉じている） */
 
 var SKY_KEYS = [ /* [hour, top, bottom] 夜→朝焼け→昼→夕焼け→夜をなめらかに */
   [0, "#070d24", "#16233f"], [4.5, "#0a1230", "#1b2b52"], [6, "#3a4a7d", "#c97b4a"],
@@ -2070,6 +2071,13 @@ function draw() {
       }
     }
   }
+  /* 入口の看板（タップで読める） */
+  { var sgnX = CW * 0.055, sgnY = CH * 0.70;
+    ctx.fillStyle = "#6e5233"; ctx.fillRect(sgnX - 1.2, sgnY - 12, 2.4, 12);
+    ctx.fillStyle = "#a0855f"; ctx.fillRect(sgnX - 14, sgnY - 17.5, 28, 9.5);
+    ctx.strokeStyle = "#6e5233"; ctx.strokeRect(sgnX - 14, sgnY - 17.5, 28, 9.5);
+    ctx.fillStyle = "#3a2c1c"; ctx.font = "6.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(AREAS[viewArea].name, sgnX, sgnY - 10.4); ctx.textAlign = "left"; }
   /* 雪の足あと（冬だけ、しばらく残って消えていく） */
   if (season === "冬") {
     for (var fpi3 = footprints.length - 1; fpi3 >= 0; fpi3--) {
@@ -2336,6 +2344,7 @@ function draw() {
   vg.addColorStop(0, "rgba(2,6,18,0)"); vg.addColorStop(1, "rgba(2,6,18,0.30)");
   ctx.fillStyle = vg; ctx.fillRect(0, 0, CW, CH);
   if (houseView >= 0 && (W.view || 0) === 0) drawHouseInterior();
+  if (tentView >= 0 && (W.view || 0) === tentView) drawTentInterior();
 }
 /* 家の中：タップした家の断面。中の犬は本人の今の状態そのまま */
 function drawHouseInterior() {
@@ -2865,6 +2874,66 @@ function drawAreaScenery(area, night, season) {
   }
 }
 
+var SIGN_TEXTS = [
+  "ゆきむら ― 雪と犬と、焚き火の村。旅の犬も歓迎",
+  "しんじゅの森 ― 狩りと木切りの森。切った木は、ちゃんと植え直すこと",
+  "こおりの湖 ― 冬は氷の上を歩ける。魚は氷の下で寝ている",
+  "たかねの山 ― 登山道あり。頂の旗を目指せ。温泉は下の方",
+  "はなばたけ平原 ― 花と畑の土地。蝶を追い回さないこと",
+  "うみべ ― 船着き場あり。向こう岸は、まだ見ぬ世界",
+  "いにしえの遺跡 ― 発掘中。石柱にむやみに触らないこと",
+  "世界の果ての氷壁 ― ここより先、地図はない",
+  "くらやみ洞窟 ― 明かりを忘れずに。奥は深い"
+];
+function renderSignInfo(v) {
+  var el = document.getElementById("info");
+  var t = SIGN_TEXTS[v] || (AREAS[v].name + " ― 犬たちが新しく見つけた土地");
+  el.innerHTML = "📋 <b>" + AREAS[v].name + "の看板</b><br>看板の文字：「" + t + "」<br><span style='opacity:0.75'>文字の下に、小さな肉球の判が押してある</span>";
+}
+function renderTentInfo(a) {
+  var el = document.getElementById("info");
+  var rs = W.people.filter(function (q) { return (q.area || 0) === a && !q.visitor; });
+  var lines = rs.map(function (q) { return q.name.split(" ")[0] + "（" + q.act + "）"; });
+  el.innerHTML = "⛺ <b>" + AREAS[a].name + "の拠点の中</b><br>いまこの土地にいる犬：" + rs.length + "頭<br>" + lines.join("、") + "<br><span style='opacity:0.75'>焚き火を囲む、土地の暮らしの拠点</span>";
+}
+function drawTentInterior() {
+  var a = tentView, night = nightFactor(W.hour) > 0.5;
+  ctx.fillStyle = "rgba(4,6,14,0.52)"; ctx.fillRect(0, 0, CW, CH);
+  var x0 = CW * 0.05, y0 = CH * 0.13, pw = CW * 0.90, ph = CH * 0.66;
+  var floorY = y0 + ph * 0.78;
+  var cg = ctx.createLinearGradient(0, y0, 0, y0 + ph);
+  cg.addColorStop(0, "#c8b28a"); cg.addColorStop(1, "#9a7f56");
+  ctx.fillStyle = cg; ctx.fillRect(x0, y0, pw, ph);
+  ctx.strokeStyle = "rgba(90,64,32,0.35)";
+  for (var tli = 1; tli < 5; tli++) { ctx.beginPath(); ctx.moveTo(x0 + pw * tli / 5, y0 + 4); ctx.lineTo(x0 + pw * tli / 5, y0 + ph); ctx.stroke(); }
+  ctx.fillStyle = "#6e5638"; ctx.fillRect(x0, floorY, pw, y0 + ph - floorY);
+  ctx.strokeStyle = "#3a2c1c"; ctx.lineWidth = 2.4; ctx.strokeRect(x0, y0, pw, ph); ctx.lineWidth = 1;
+  var fx2 = x0 + pw * 0.5, fy2 = floorY + 2;
+  ctx.fillStyle = "rgba(255,170,60,0.16)"; ctx.beginPath(); ctx.arc(fx2, fy2 - 6, 30 + Math.sin(Date.now() / 300) * 3, 0, 7); ctx.fill();
+  ctx.fillStyle = "#7a7f8a"; ctx.beginPath(); ctx.arc(fx2 - 6, fy2, 2.4, 0, 7); ctx.arc(fx2 + 6, fy2, 2.4, 0, 7); ctx.arc(fx2, fy2 + 2, 2.4, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#5d4030"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(fx2 - 6, fy2 + 1); ctx.lineTo(fx2 + 6, fy2 - 2); ctx.moveTo(fx2 + 6, fy2 + 1); ctx.lineTo(fx2 - 6, fy2 - 2); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = "#ff9a3c"; ctx.beginPath(); ctx.ellipse(fx2, fy2 - 5 - Math.sin(Date.now() / 120) * 0.8, 3.4, 5.8 + Math.sin(Date.now() / 120) * 1.3, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#ffd76a"; ctx.beginPath(); ctx.ellipse(fx2, fy2 - 3.4, 1.7, 2.9, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#8a6844"; for (var lgi = 0; lgi < 3; lgi++) ctx.fillRect(x0 + 8 + (lgi % 2) * 3, floorY - 3 - lgi * 3.4, 15, 2.8);
+  ctx.fillStyle = "#b08954"; ctx.beginPath(); ctx.ellipse(x0 + pw - 14, floorY - 3, 6.5, 4.6, 0, 0, 7); ctx.fill();
+  if (((W.outposts || {})[a] || 1) >= 2) {
+    ctx.strokeStyle = "#5a4632"; ctx.beginPath(); ctx.moveTo(x0 + pw * 0.5, y0); ctx.lineTo(x0 + pw * 0.5, y0 + 12); ctx.stroke();
+    ctx.fillStyle = "#ffd76a"; ctx.fillRect(x0 + pw * 0.5 - 2.4, y0 + 12, 4.8, 5.6);
+    if (night) { ctx.fillStyle = "rgba(255,215,106,0.20)"; ctx.beginPath(); ctx.arc(x0 + pw * 0.5, y0 + 15, 13, 0, 7); ctx.fill(); }
+  }
+  var rs = W.people.filter(function (q) { return (q.area || 0) === a && !q.visitor; }).slice(0, 6);
+  for (var tdi = 0; tdi < rs.length; tdi++) {
+    var q2 = rs[tdi], ang2 = (tdi / Math.max(1, rs.length)) * Math.PI * 2 + 0.6;
+    var sleeping = q2.state === "sleepout" || q2.state === "sleep" || q2.state === "rest" || q2.state === "nap";
+    var cp2 = Object.assign({}, q2, { x: (fx2 + Math.cos(ang2) * pw * 0.30) / CW, y: (fy2 - 2 + Math.sin(ang2) * ph * 0.13) / CH, inside: false, state: sleeping ? "sleep" : "idle" });
+    cp2.face = cp2.x * CW < fx2 ? 1 : -1;
+    drawDog(cp2, night);
+  }
+  if (!rs.length) { ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.font = "12px sans-serif"; ctx.textAlign = "center"; ctx.fillText("いまは誰もいない（みんな土地に出ている）", x0 + pw / 2, y0 + ph * 0.52); ctx.textAlign = "left"; }
+  ctx.fillStyle = "rgba(10,14,24,0.55)"; ctx.fillRect(x0, y0, pw, 17);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif";
+  ctx.fillText("⛺ " + AREAS[a].name + "の拠点の中（タップで閉じる）", x0 + 8, y0 + 12.5);
+}
 function drawDog(p, night) {
   if (p.inside) return;
   var B = BREEDS[p.breed] || BREEDS["柴犬"];
@@ -3285,8 +3354,15 @@ cv.addEventListener("click", function (ev) {
   var rect = cv.getBoundingClientRect();
   var mx = (ev.clientX - rect.left) / rect.width, my = (ev.clientY - rect.top) / rect.height;
   if (houseView >= 0) { houseView = -1; renderInfo(); return; }
+  if (tentView >= 0) { tentView = -1; renderInfo(); return; }
+  if ((W.view || 0) > 0 && Math.abs(mx - 0.15) < 0.055 && my > 0.50 && my < 0.65) { /* 拠点のテント：中を覗く */
+    var rn2 = 0; for (var ti2 = 0; ti2 < W.people.length; ti2++) if ((W.people[ti2].area || 0) === (W.view || 0) && !W.people[ti2].visitor) rn2++;
+    if (rn2 >= 2) { tentView = W.view || 0; selected = null; renderTentInfo(tentView); return; }
+  }
   var art = artifactAt(mx, my);
   if (art) { selected = null; renderArtifactInfo(art); return; }
+  if (Math.abs(mx - 0.055) < 0.038 && my > 0.60 && my < 0.72) { selected = null; renderSignInfo(W.view || 0); return; } /* 入口の看板 */
+  if ((W.view || 0) === 4 && Math.abs(mx - 0.875) < 0.032 && my > 0.47 && my < 0.59) { selected = null; renderSignInfo(4); return; } /* 平原の看板 */
   if ((W.view || 0) === 0) {
     if (Math.abs(mx - 0.605) < 0.034 && my > 0.565 && my < 0.65) { selected = null; renderBoardInfo(); return; }
     for (var ch = 0; ch < HOUSES.length; ch++) {
@@ -3347,10 +3423,10 @@ document.getElementById("ecoBtn").addEventListener("click", function () {
   renderLog(); save();
 });
 document.getElementById("prevA").addEventListener("click", function () {
-  if ((W.view || 0) > 0) { W.view--; transT = 0.45; selected = null; houseView = -1; renderInfo(); renderHead(); save(); }
+  if ((W.view || 0) > 0) { W.view--; transT = 0.45; selected = null; houseView = -1; tentView = -1; renderInfo(); renderHead(); save(); }
 });
 document.getElementById("nextA").addEventListener("click", function () {
-  if ((W.view || 0) < (W.areas || 1) - 1) { W.view++; transT = 0.45; selected = null; houseView = -1; renderInfo(); renderHead(); save(); }
+  if ((W.view || 0) < (W.areas || 1) - 1) { W.view++; transT = 0.45; selected = null; houseView = -1; tentView = -1; renderInfo(); renderHead(); save(); }
 });
 /* ---------- メインループ ---------- */
 var prevT = Date.now();
