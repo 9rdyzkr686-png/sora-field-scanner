@@ -223,10 +223,12 @@ var BREEDS = {
   "チワワ":         { fur:"#d9b380", fur2:"#f7ecd9", ear:"point", body:0.85, leg:0.7, tail:"curl", size:0.6 },
   "ボーダーコリー": { fur:"#2e2e33", fur2:"#ffffff", ear:"point", body:1.15, leg:1.0, tail:"long", size:1.05 },
   "フレンチブル":   { fur:"#b8a88f", fur2:"#8f8168", ear:"bat", body:1.0, leg:0.6, tail:"none", size:0.8 },
-  "秋田犬":         { fur:"#b5542a", fur2:"#f2e3d3", ear:"point", body:1.2, leg:1.05, tail:"curl", size:1.2 }
+  "秋田犬":         { fur:"#b5542a", fur2:"#f2e3d3", ear:"point", body:1.2, leg:1.05, tail:"curl", size:1.2 },
+  "サルーキ":       { fur:"#e3c188", fur2:"#f7ecd4", ear:"long", body:0.95, leg:1.1, tail:"long", size:1.05 }
 };
 var BREED_NAMES = [];
 for (var bk in BREEDS) BREED_NAMES.push(bk);
+BREED_NAMES = BREED_NAMES.filter(function (b) { return b !== "サルーキ"; }); /* サルーキは海のむこうの犬種：地元の子犬には生まれない */
 /* 文明の時代（進捗％は出さない。時代の名前だけが変わっていく） */
 var ERAS = ["原始時代","古代","中世","近代","現代","未来"];
 var ERA_NEED = [0, 40, 120, 260, 450, 700];
@@ -261,6 +263,35 @@ function discoverArea(byName, silent) {
   return true;
 }
 var FOREIGN_FIRST = ["なぎ", "しおん", "かいと", "ゆら", "そらと"];
+var SETTLER_FIRST = ["ルカ", "ミロ", "レオ", "ティナ", "サラ", "ライラ", "ゼノ", "アミン", "ソル", "ルナ", "マルコ", "ニノ", "メイラ", "オト", "カイ"];
+var SETTLER_LAST = ["うみむこう", "すなはら", "たいよう", "はるかうみ", "みなと"];
+function spawnSettlers() { /* 友好が深まると、むこうの村から移住者が船でやってくる */
+  var fam = pick(SETTLER_LAST);
+  var n = Math.random() < 0.5 ? 1 : Math.random() < 0.7 ? 2 : 3;
+  var made = [], usedN = {};
+  for (var si = 0; si < n; si++) {
+    var fn = pick(SETTLER_FIRST);
+    for (var st = 0; st < 8 && usedN[fn]; st++) fn = pick(SETTLER_FIRST);
+    usedN[fn] = 1;
+    var isChild = si === 2;
+    var sp = newPerson(fn + " " + fam, isChild ? 1 + Math.floor(Math.random() * 3) : 18 + Math.floor(Math.random() * 24), isChild ? "子ども" : pick(JOBS_ADULT), pick(TRAITS), pick(["#e67e22", "#f39c12", "#fd79a8", "#a29bfe"]), rnd(5));
+    sp.breed = "サルーキ"; /* 砂の土地の犬種 */
+    sp.fromForeign = 1;
+    sp.area = 5; sp.x = 0.28 + si * 0.035; sp.y = 0.79; sp.inside = false;
+    sp.state = "exitArea"; sp.destArea = 0; sp.tx = 1.06; sp.ty = 0.79; sp.timer = 60;
+    sp.act = "移住の旅（村へ向かう）"; sp.think = "あの村で暮らすんだ";
+    sp.memory = "海のむこうの村から、船で移り住んだ日";
+    if (!isChild) { var wk = Math.random() < 0.5 ? "shirt" : "shell"; sp.wear = { kind: wk, col: wk === "shirt" ? pick(["#e67e22", "#f39c12", "#e74c3c", "#fd79a8"]) : null, dur: 80 + Math.random() * 20 }; }
+    W.people.push(sp); made.push(sp);
+  }
+  if (n >= 2) { made[0].partner = made[1].name; made[1].partner = made[0].name; }
+  if (n === 3) { made[2].father = made[0].name; made[2].mother = made[1].name; }
+  W.lastSettlerDay = W.day;
+  W.foreign.relation = Math.min(100, (W.foreign.relation || 0) + 3);
+  W.food = (W.food || 0) + 4; /* むこうの村の果物のお土産 */
+  addLog("⛵ 海のむこうの村から、" + made.map(function (q) { return q.name; }).join(" と ") + " が移住してきた！ 砂色のサルーキ、遠い土地の犬たちだ（お土産の果物 食料+4）");
+  addCiv(3, false); renderLog();
+}
 function spawnVisitor(first) {
   var v = newPerson(pick(FOREIGN_FIRST) + " うみむこう", 18 + Math.floor(Math.random() * 22), "むこうの村の使者", "物静か", "#a29bfe", 0, "", "");
   v.visitor = 1; v.visitDays = 1; v.area = 5; v.x = 0.30; v.y = 0.79; v.inside = false;
@@ -1602,6 +1633,10 @@ function onNewDay() {
     } else if (W.foreign.met && Math.random() < 0.10) {
       spawnVisitor(false);
     }
+  }
+  /* 移住：友好度が深まり、村に余裕があると、むこうの村の家族が移り住んでくる */
+  if ((W.foreign || {}).met && (W.foreign.relation || 0) >= 35 && (W.era || 0) >= 2 && (W.areas || 1) >= 6 && W.people.filter(function (q) { return !q.visitor; }).length < 22 && W.day - (W.lastSettlerDay || -999) >= 40 && Math.random() < 0.02) {
+    spawnSettlers();
   }
   /* 干ばつ：夏の晴れが続くと池が干上がり、畑が枯れる */
   if (season === "夏" && W.weather === "晴れ") W.dryDays = (W.dryDays || 0) + 1; else W.dryDays = 0;
@@ -3734,7 +3769,7 @@ function renderInfo() {
     "<div id='tenmeiBar'><div id='tenmeiFill' style='width:" + tenmeiPct + "%'></div></div>" +
     "いま：" + p.act + "（📍" + AREAS[p.area || 0].name + "）" + (p.tool ? "　｜　🔨愛用の道具：「" + p.tool + "」" + (p.toolName ? p.toolName : "") + (p.toolDur != null && p.toolDur < 30 ? "（ヒビが入っている）" : "") : "") + (p.chronic ? "　🩺持病：" + p.chronic : "") + (fam.length ? "　｜　" + fam.join("　") : "") +
     "<br>💭考えていること：「" + (p.think || "ぼんやりしている") + "」" + (p.goal ? "　🎯願い：「" + p.goal + "」" : "") +
-    "　天職の熟練度：" + Math.floor(p.skill || 0) + (p.master ? "（🏅匠）" : "") + (p.guardian ? "（🛡️守護犬）" : "") + (W.leaderId === p.id ? "（👑群れのリーダー）" : "") + (W.travelerId === p.id ? "（🧳旅犬）" : "") + (p.starMark ? "（🧬星の印）" : "") + (p.summits ? "（🏔️登頂" + p.summits + "回）" : "") + (p.fish ? "（🐟釣果" + p.fish + "匹）" : "") + (p.sumoWins ? "（🤼相撲" + p.sumoWins + "勝）" : "") + (p.gameWins ? "（🎲盤" + p.gameWins + "勝）" : "") + (p.discovers ? "（🗺️発見" + p.discovers + "）" : "") + (p.wear ? "（👕" + WEAR_NAMES[p.wear.kind] + ((p.wear.dur || 100) < 35 ? "・ボロボロ" : "") + "）" : "") + (p.treasure ? "（🎁宝物：" + p.treasure + "）" : "") + (p.injured ? "　🩹ケガ療養中" : "") +
+    "　天職の熟練度：" + Math.floor(p.skill || 0) + (p.master ? "（🏅匠）" : "") + (p.guardian ? "（🛡️守護犬）" : "") + (W.leaderId === p.id ? "（👑群れのリーダー）" : "") + (W.travelerId === p.id ? "（🧳旅犬）" : "") + (p.starMark ? "（🧬星の印）" : "") + (p.fromForeign ? "（🌍海のむこう出身）" : "") + (p.summits ? "（🏔️登頂" + p.summits + "回）" : "") + (p.fish ? "（🐟釣果" + p.fish + "匹）" : "") + (p.sumoWins ? "（🤼相撲" + p.sumoWins + "勝）" : "") + (p.gameWins ? "（🎲盤" + p.gameWins + "勝）" : "") + (p.discovers ? "（🗺️発見" + p.discovers + "）" : "") + (p.wear ? "（👕" + WEAR_NAMES[p.wear.kind] + ((p.wear.dur || 100) < 35 ? "・ボロボロ" : "") + "）" : "") + (p.treasure ? "（🎁宝物：" + p.treasure + "）" : "") + (p.injured ? "　🩹ケガ療養中" : "") +
     (epithetOf(p) ? "<br>二つ名：「" + epithetOf(p) + "」" : "") +
     "<br><span class='mem'>大切な思い出：「" + p.memory + "」</span>";
 }
