@@ -874,7 +874,7 @@ function killPerson(idx, cause) {
       addLog("🏺 " + p.name + " の愛用の道具" + (p.toolName ? p.toolName : "") + "は、" + heir.name + " が受け継いだ", heir);
     } else { if (!W.tools) W.tools = []; W.tools.push(p.tool); }
   }
-  if (p.wear && (p.wear.dur || 0) > 25 && (p.wear.kind === "cloak" || p.wear.kind === "shirt" || p.wear.kind === "hat")) { /* 服も形見として村に残る */
+  if (p.wear && (p.wear.dur || 0) > 25 && (p.wear.kind === "cloak" || p.wear.kind === "shirt" || p.wear.kind === "hat" || p.wear.kind === "gem")) { /* 服も形見として村に残る */
     if (!W.wardrobe) W.wardrobe = { cloak: 0, shirt: 0, hat: 0 };
     W.wardrobe[p.wear.kind] = (W.wardrobe[p.wear.kind] || 0) + 1;
   }
@@ -1005,7 +1005,8 @@ function pointBlocked(area, nx, ny, self) {
       var ddx = nx - px, ddy = (ny - py) * 0.62;
       if (ddx * ddx + ddy * ddy < o.r * o.r) return true;
     } else if (typeof o.yline === "number") {
-      if (o.below === false) { if (ny < o.yline) return true; }
+      if (self && self.iceClimb) { /* 氷壁クライミング中は、壁そのものを登れる */ }
+      else if (o.below === false) { if (ny < o.yline) return true; }
       else if (ny < o.yline) return true;
     } else {
       var cx = nx - o.x, cy = (ny - o.y) * 0.62;
@@ -1036,7 +1037,7 @@ var HOUSE_PLOTS = [ /* 村が育ったら家が増える場所 */
 ];
 var TENT_SPOTS = { 1: [0.15, 0.60], 2: [0.08, 0.52], 3: [0.13, 0.64], 4: [0.15, 0.60], 5: [0.15, 0.86], 6: [0.13, 0.68], 7: [0.15, 0.68], 8: [0.13, 0.70] }; /* 拠点の場所は土地ごとに陸の上 */
 function tentSpot(a) { return TENT_SPOTS[a] || [0.15, 0.60]; }
-var WEAR_NAMES = { cloak: "毛皮のマント", shirt: "布の服", hat: "麦わら帽子", flower: "花の首飾り", shell: "貝の首飾り" };
+var WEAR_NAMES = { cloak: "毛皮のマント", shirt: "布の服", hat: "麦わら帽子", flower: "花の首飾り", shell: "貝の首飾り", gem: "鉱石の首飾り" };
 function patternOf(p) { /* 生まれつきの模様：0なし 1ぶち 2ハチワレ 3靴下 4まゆげ 5背線 6しっぽ白。旧セーブの犬にも名前から付く */
   if (typeof p.pattern === "number") return p.pattern;
   return hash((p.name || "") + "|pat") % 7;
@@ -1280,6 +1281,35 @@ function chooseTarget(p) {
       if (myArea === 3 && p.tx > 0.26 && p.tx < 0.80 && p.ty < 0.66) p.ty = 0.66; /* 山肌の高い所には入らない */
       spawnPrey(myArea); return;
     }
+    if (p.iceClimb && myArea !== 7) p.iceClimb = 0; /* 壁から離れたらクライミングは終わり */
+    if (myArea === 7 && p.iceClimb) { /* 氷壁クライミングの続き：目印をたどって登り、頂で景色を眺めて下りる */
+      if (p.iceDown) {
+        if (p.iceNext < 0) { p.iceClimb = 0; p.iceDown = 0; }
+        else { p.tx = ICE_ROUTE[p.iceNext][0]; p.ty = ICE_ROUTE[p.iceNext][1]; p.iceNext--; p.state = "climb"; p.act = "氷壁を下りる"; p.timer = 26; return; }
+      } else if (p.iceNext >= ICE_ROUTE.length) { /* 壁の上に到着 */
+        p.iceTops = (p.iceTops || 0) + 1;
+        p.memory = "氷壁を登りきって、世界の果てを見渡した日";
+        addLog("🧗 " + p.name + " が氷壁を登りきった！ 果ての景色は格別らしい", p);
+        p.state = "howl"; p.act = "氷壁の上から世界を見渡す"; p.timer = 6;
+        p.iceDown = 1; p.iceNext = ICE_ROUTE.length - 2;
+        return;
+      } else if (Math.random() < 0.05) { /* たまに滑ってふもとへ（けがはしない） */
+        p.iceClimb = 0; p.y = 0.615; p.jumpT = 1; p.state = "idle"; p.act = "滑って落ちた"; p.memory = "氷壁で滑って、ふもとまで落ちた日"; p.timer = 4;
+        if (Math.random() < 0.5) addLog("🧊 " + p.name + " が氷壁で滑ってふもとに落ちた（無事）", p);
+        return;
+      } else {
+        p.tx = ICE_ROUTE[p.iceNext][0]; p.ty = ICE_ROUTE[p.iceNext][1]; p.iceNext++;
+        p.state = "climb"; p.act = "氷壁クライミング"; p.timer = 26; return;
+      }
+    }
+    if (myArea === 7 && !p.iceClimb && ageYears(p) >= 3 && ageYears(p) <= 45 && Math.random() < 0.16) { /* 氷壁クライミングに挑戦 */
+      p.iceClimb = 1; p.iceDown = 0; p.iceNext = 1;
+      p.tx = ICE_ROUTE[1][0]; p.ty = ICE_ROUTE[1][1]; p.state = "climb"; p.act = "氷壁クライミング"; p.think = "あの壁、登れるはずだ"; p.timer = 26; return;
+    }
+    if (myArea === 7 && h >= 7 && h < 17 && ageYears(p) >= 4 && Math.random() < 0.30) { /* 氷壁のふもとで鉱物を掘る */
+      if (toolKind(p.tool) !== "pick" && toolKind(p.tool) !== "axe") { for (var mni = 0; mni < (W.tools || []).length; mni++) { var mk7 = toolKind(W.tools[mni]); if (mk7 === "pick" || mk7 === "axe") { p.tool = W.tools.splice(mni, 1)[0]; p.toolDur = 70; break; } } }
+      if (toolKind(p.tool) === "pick" || toolKind(p.tool) === "axe") { p.tx = rnd(0.18, 0.85); p.ty = 0.608; p.state = "dig"; p.mineWall = 1; p.act = "氷壁で鉱物を掘る"; p.think = "この壁、何か眠ってそうだ"; p.timer = 9; return; }
+    }
     if (myArea === 3 && !p.climbing && ageYears(p) >= 3 && (W.snowLoad || 0) < 0.7 && Math.random() < 0.30) { /* 登山に挑戦（雪が重い日は犬たちも登らない） */
       p.climbing = 1; p.climbDown = 0; p.climbNext = 1;
       p.tx = TRAIL[1][0]; p.ty = TRAIL[1][1]; p.state = "climb"; p.act = "登山中"; p.think = "今日こそ頂上まで行くぞ"; p.timer = 26; return;
@@ -1518,10 +1548,11 @@ function chooseTarget(p) {
     if ((W.pelts || 0) >= 2 && W.wardrobe.cloak < 2 && Math.random() < 0.30) wantCraft = "wear:cloak";
     else if ((W.era || 0) >= 1 && (W.cotton || 0) >= 2 && W.wardrobe.shirt < 2 && Math.random() < 0.30) wantCraft = "wear:shirt";
     else if ((W.era || 0) >= 1 && (W.straw || 0) >= 1 && W.wardrobe.hat < 2 && Math.random() < 0.30) wantCraft = "wear:hat";
+    else if ((W.era || 0) >= 2 && (W.ore || 0) >= 1 && (W.wardrobe.gem || 0) < 2 && Math.random() < 0.30) wantCraft = "wear:gem"; /* 氷壁の鉱石で首飾り */
     if (wantCraft) { p.tx = p.x + rnd(-0.02, 0.02); p.ty = p.y + rnd(-0.015, 0.015); p.state = "craft"; p.craftItem = wantCraft; p.act = "服づくり"; p.think = "みんなの服を作ろう"; p.timer = 14; return; }
     if (!p.wear) { /* 仕上がった服があれば、着に行く */
-      var wkinds = ["cloak", "shirt", "hat"];
-      for (var wdi = 0; wdi < 3; wdi++) if ((W.wardrobe[wkinds[wdi]] || 0) > 0 && Math.random() < 0.5) {
+      var wkinds = ["cloak", "shirt", "hat", "gem"];
+      for (var wdi = 0; wdi < wkinds.length; wdi++) if ((W.wardrobe[wkinds[wdi]] || 0) > 0 && Math.random() < 0.5) {
         p.tx = 0.485 + rnd(-0.02, 0.02); p.ty = 0.695 + rnd(-0.015, 0.015); p.state = "dress"; p.dressKind = wkinds[wdi]; p.act = "着替えに行く"; p.think = "新しい服がある！"; p.timer = 22; return;
       }
     }
@@ -2196,6 +2227,7 @@ var flock = null;
 var fireflies = [];
 var footprints = [];
 var TRAIL = [[0.38, 0.985], [0.545, 0.90], [0.435, 0.815], [0.585, 0.725], [0.50, 0.635], [0.615, 0.545], [0.565, 0.465], [0.645, 0.40]]; /* たかねの山の登山道 */
+var ICE_ROUTE = [[0.50, 0.615], [0.44, 0.53], [0.53, 0.45], [0.45, 0.37], [0.54, 0.30], [0.50, 0.24]]; /* 氷壁のクライミングルート：ふもとから頂のレッジへ */
 var quakeCd = 0;
 var fx = [];
 var meteors = [];
@@ -3978,7 +4010,9 @@ function drawAreaScenery(area, night, season) {
     ctx.lineTo(CW * 0.98, CH * 0.575); ctx.lineTo(CW * 0.80, CH * 0.60); ctx.lineTo(CW * 0.58, CH * 0.565);
     ctx.lineTo(CW * 0.36, CH * 0.605); ctx.lineTo(CW * 0.16, CH * 0.57); ctx.closePath(); ctx.fill();
     /* 壁の根元の影：ここから先は崖で、犬は登れない。手前は雪の平原 */
-    ctx.fillStyle = "rgba(70,110,160,0.25)"; ctx.fillRect(0, CH * 0.575, CW, CH * 0.045);
+    var shg = ctx.createLinearGradient(0, CH * 0.575, 0, CH * 0.66);
+    shg.addColorStop(0, "rgba(70,110,160,0.22)"); shg.addColorStop(1, "rgba(70,110,160,0)");
+    ctx.fillStyle = shg; ctx.fillRect(0, CH * 0.575, CW, CH * 0.085);
     ctx.strokeStyle = "rgba(255,255,255,0.55)";
     for (i = 0; i < 5; i++) {
       ctx.beginPath();
@@ -4010,8 +4044,10 @@ function drawAreaScenery(area, night, season) {
     /* 壁際の雪の吹きだまり */
     ctx.fillStyle = "rgba(255,255,255,0.85)";
     for (i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(CW * (0.14 + i * 0.19), CH * 0.598, 20 - (i % 3) * 4, 4.6, 0, 0, 7); ctx.fill(); }
-    ctx.fillStyle = "#8d99ae"; /* 到達記念のケルン */
-    for (i = 0; i < 5; i++) ctx.fillRect(CW * 0.47 - i * 1.1, CH * 0.90 - i * 5, 14 - i * 2.2, 4.4);
+    /* 到達記念のケルン：丸い石を無造作に積んだもの */
+    ctx.fillStyle = "#8d99ae";
+    var cairn = [[0, 0, 8.5, 3.6], [-8, 0.5, 6.5, 3], [8.5, 0.3, 7, 3.2], [-4, -3.4, 6, 2.8], [4.5, -3.2, 5.5, 2.6], [0.5, -6.4, 4.6, 2.4]];
+    for (i = 0; i < cairn.length; i++) { ctx.fillStyle = i % 2 ? "#7d8aa0" : "#98a5ba"; ctx.beginPath(); ctx.ellipse(CW * 0.47 + cairn[i][0], CH * 0.90 + cairn[i][1], cairn[i][2], cairn[i][3], 0, 0, 7); ctx.fill(); }
   }
 }
 
@@ -4504,11 +4540,18 @@ function drawDog(p, night) {
     ctx.fillStyle = "#6cbf8a";
     ctx.beginPath(); ctx.ellipse(hx2 + f * 0.6 * s, hy2 - 9.8 * s, 5.6 * s, 1.9 * s, f * -0.10, 0, 7); ctx.fill();
   }
-  if (p.wear && (p.wear.kind === "flower" || p.wear.kind === "shell")) { /* 首飾り：マフラーの下に揺れる */
-    var ncols = p.wear.kind === "flower" ? ["#ff9ecb", "#ffffff", "#ffb3d9"] : ["#ffffff", "#ffe9f2", "#f5e0e6"];
-    for (var nci = 0; nci < 5; nci++) {
-      ctx.fillStyle = ncols[nci % 3];
-      ctx.beginPath(); ctx.arc(hx2 - 3.4 * s + nci * 1.7 * s, neckY + 2.9 * s + (nci === 2 ? 0.8 * s : (nci === 1 || nci === 3) ? 0.4 * s : 0), 1.05 * s, 0, 7); ctx.fill();
+  if (p.wear && (p.wear.kind === "flower" || p.wear.kind === "shell" || p.wear.kind === "gem")) { /* 首飾り：マフラーの下に揺れる */
+    if (p.wear.kind === "gem") { /* 鉱石の首飾り：青い石と、真ん中の大きな宝石 */
+      ctx.fillStyle = "#59c2e8";
+      for (var gi2 = 0; gi2 < 5; gi2++) { ctx.beginPath(); ctx.arc(hx2 - 3.4 * s + gi2 * 1.7 * s, neckY + 2.9 * s + (gi2 === 2 ? 0.8 * s : (gi2 === 1 || gi2 === 3) ? 0.4 * s : 0), 0.8 * s, 0, 7); ctx.fill(); }
+      ctx.save(); ctx.translate(hx2, neckY + 4.8 * s); ctx.rotate(0.785); ctx.fillStyle = "#8fe8ff"; ctx.fillRect(-1.5 * s, -1.5 * s, 3 * s, 3 * s); ctx.restore();
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(hx2 - 0.5, neckY + 3.8 * s, 1, 1);
+    } else {
+      var ncols = p.wear.kind === "flower" ? ["#ff9ecb", "#ffffff", "#ffb3d9"] : ["#ffffff", "#ffe9f2", "#f5e0e6"];
+      for (var nci = 0; nci < 5; nci++) {
+        ctx.fillStyle = ncols[nci % 3];
+        ctx.beginPath(); ctx.arc(hx2 - 3.4 * s + nci * 1.7 * s, neckY + 2.9 * s + (nci === 2 ? 0.8 * s : (nci === 1 || nci === 3) ? 0.4 * s : 0), 1.05 * s, 0, 7); ctx.fill();
+      }
     }
   }
   /* 状態の絵 */
@@ -4644,7 +4687,7 @@ function renderInfo() {
     "<div id='tenmeiBar'><div id='tenmeiFill' style='width:" + tenmeiPct + "%'></div></div>" +
     "いま：" + p.act + "（📍" + AREAS[p.area || 0].name + "）" + (p.tool ? "　｜　🔨愛用の道具：「" + p.tool + "」" + (p.toolName ? p.toolName : "") + (p.toolDur != null && p.toolDur < 30 ? "（ヒビが入っている）" : "") : "") + (p.chronic ? "　🩺持病：" + p.chronic : "") + (fam.length ? "　｜　" + fam.join("　") : "") +
     "<br>💭考えていること：「" + (p.think || "ぼんやりしている") + "」" + (p.goal ? "　🎯願い：「" + p.goal + "」" : "") +
-    "　天職の熟練度：" + Math.floor(p.skill || 0) + (p.master ? "（🏅匠）" : "") + (p.guardian ? "（🛡️守護犬）" : "") + (W.leaderId === p.id ? "（👑群れのリーダー）" : "") + (W.travelerId === p.id ? "（🧳旅犬）" : "") + (p.starMark ? "（🧬星の印）" : "") + (p.fromForeign ? "（🌍海のむこう出身）" : "") + ((p.homeArea || 0) > 0 ? "（🏠" + AREAS[p.homeArea].name + "に移住）" : "") + (p.summits ? "（🏔️登頂" + p.summits + "回）" : "") + (p.fish ? "（🐟釣果" + p.fish + "匹）" : "") + (p.sumoWins ? "（🤼相撲" + p.sumoWins + "勝）" : "") + (p.gameWins ? "（🎲盤" + p.gameWins + "勝）" : "") + (p.discovers ? "（🗺️発見" + p.discovers + "）" : "") + (p.wear ? "（👕" + WEAR_NAMES[p.wear.kind] + ((p.wear.dur || 100) < 35 ? "・ボロボロ" : "") + "）" : "") + (p.treasure ? "（🎁宝物：" + p.treasure + "）" : "") + (p.injured ? "　🩹ケガ療養中" : "") +
+    "　天職の熟練度：" + Math.floor(p.skill || 0) + (p.master ? "（🏅匠）" : "") + (p.guardian ? "（🛡️守護犬）" : "") + (W.leaderId === p.id ? "（👑群れのリーダー）" : "") + (W.travelerId === p.id ? "（🧳旅犬）" : "") + (p.starMark ? "（🧬星の印）" : "") + (p.fromForeign ? "（🌍海のむこう出身）" : "") + ((p.homeArea || 0) > 0 ? "（🏠" + AREAS[p.homeArea].name + "に移住）" : "") + (p.summits ? "（🏔️登頂" + p.summits + "回）" : "") + (p.iceTops ? "（🧗氷壁登頂" + p.iceTops + "回）" : "") + (p.fish ? "（🐟釣果" + p.fish + "匹）" : "") + (p.sumoWins ? "（🤼相撲" + p.sumoWins + "勝）" : "") + (p.gameWins ? "（🎲盤" + p.gameWins + "勝）" : "") + (p.discovers ? "（🗺️発見" + p.discovers + "）" : "") + (p.wear ? "（👕" + WEAR_NAMES[p.wear.kind] + ((p.wear.dur || 100) < 35 ? "・ボロボロ" : "") + "）" : "") + (p.treasure ? "（🎁宝物：" + p.treasure + "）" : "") + (p.injured ? "　🩹ケガ療養中" : "") +
     (epithetOf(p) ? "<br>二つ名：「" + epithetOf(p) + "」" : "") +
     "<br><span class='mem'>大切な思い出：「" + p.memory + "」</span>";
 }
@@ -4667,7 +4710,7 @@ function renderHead() {
   worldEl.innerHTML = "<b>" + yearOf(W.day) + "年 " + ((W.day - 1) % DAYS_PER_YEAR + 1) + "日</b> " +
     seasonOf(W.day) + "・" + W.weather + " " + h + "時ごろ ｜ 文明 <b>" + ERAS[W.era || 0] + "</b> ｜ 頭数 <b>" + W.people.length + "</b> ｜ 墓地の石 <b>" + W.graves + "</b>" +
     "<br>📍観察中：<b>" + AREAS[va].name + "</b>（発見エリア " + (W.areas || 1) + "）" +
-    " ｜ 🌲木材 <b>" + Math.floor(W.wood || 0) + "</b> 石 <b>" + Math.floor(W.stone || 0) + "</b> 🍖食料 <b>" + Math.floor(W.food || 0) + "</b>" + ((W.meals || 0) >= 1 ? " 🍲料理 <b>" + Math.floor(W.meals) + "</b>" : "") + " 🔨道具 <b>" + (W.tools || []).length + "</b>本" + crystalText();
+    " ｜ 🌲木材 <b>" + Math.floor(W.wood || 0) + "</b> 石 <b>" + Math.floor(W.stone || 0) + "</b> 🍖食料 <b>" + Math.floor(W.food || 0) + "</b>" + ((W.meals || 0) >= 1 ? " 🍲料理 <b>" + Math.floor(W.meals) + "</b>" : "") + " 🔨道具 <b>" + (W.tools || []).length +  "</b>本" + ((W.ore || 0) > 0 ? " ⛏️鉱石 <b>" + Math.floor(W.ore) + "</b>" : "") + crystalText();
   document.getElementById("prevA").disabled = va <= 0;
   document.getElementById("nextA").disabled = va >= (W.areas || 1) - 1;
 }
@@ -5077,6 +5120,13 @@ if (!W.campBuild) W.campBuild = {};
         p.gatherHerb = 0; p.herbCarry = (p.herbCarry || 0) + 1;
         if (p.herbCarry >= 3) { p.destArea = 0; p.state = "exitArea"; p.tx = -0.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 9999; p.act = "薬草を持ち帰る"; }
       }
+      if (p.state === "dig" && p.mineWall && p.timer <= 0) { /* 氷壁から掘り出した */
+        p.mineWall = 0;
+        var mroll = Math.random();
+        if (mroll < 0.07 && !p.treasure) { p.treasure = "金色の鉱石"; p.memory = "氷壁で金色の鉱石を見つけた日"; addLog("✨ " + p.name + " が氷壁で金色に光る鉱石を見つけた！", p); }
+        else if (mroll < 0.20 && !p.treasure) { p.treasure = "氷の結晶"; p.memory = "氷壁で氷の結晶を掘り当てた日"; addLog("💎 " + p.name + " が氷壁から氷の結晶を掘り出した", p); }
+        else { W.ore = (W.ore || 0) + 1; if (Math.random() < 0.4) addLog("⛏️ " + p.name + " が氷壁から鉱石を掘り出した（鉱石 " + Math.floor(W.ore) + "）", p); if (Math.random() < 0.2) addCiv(1, false); }
+      }
       if (p.state === "work" && p.wishWork && p.timer <= 0) { p.wishWork = 0; wishProgress(1, false); }
       if (p.state === "sumo" && p.timer <= 0 && p.sumoWith && p.id < p.sumoWith) { /* 相撲の決着 */
         var sw2 = null; for (var swi2 = 0; swi2 < W.people.length; swi2++) if (W.people[swi2].id === p.sumoWith) sw2 = W.people[swi2];
@@ -5119,6 +5169,7 @@ if (!W.campBuild) W.campBuild = {};
           if (wk3 === "cloak") W.pelts = Math.max(0, (W.pelts || 0) - 2);
           if (wk3 === "shirt") W.cotton = Math.max(0, (W.cotton || 0) - 2);
           if (wk3 === "hat") W.straw = Math.max(0, (W.straw || 0) - 1);
+          if (wk3 === "gem") W.ore = Math.max(0, (W.ore || 0) - 1);
           W.wardrobe[wk3] = (W.wardrobe[wk3] || 0) + 1;
           p.memory = WEAR_NAMES[wk3] + "を作った日";
           addLog("🧵 " + p.name + " が " + WEAR_NAMES[wk3] + " を作った（仕上がりが村に置かれた）");
@@ -5131,7 +5182,7 @@ if (!W.campBuild) W.campBuild = {};
         if (ddx2 * ddx2 + ddy2 * ddy2 < 0.0012 || p.timer <= 0) {
           if (W.wardrobe && (W.wardrobe[p.dressKind] || 0) > 0) {
             W.wardrobe[p.dressKind]--;
-            p.wear = { kind: p.dressKind, col: p.dressKind === "shirt" ? pick(COLORS) : null, dur: 100 };
+            p.wear = { kind: p.dressKind, col: p.dressKind === "shirt" ? pick(COLORS) : null, dur: p.dressKind === "gem" ? 170 : 100 }; /* 鉱石の首飾りは丈夫 */
             fx.push({ x: p.x, y: p.y - 0.05, t: 1, dur: 1, kind: "spark", area: p.area || 0 });
             p.memory = "新しい" + WEAR_NAMES[p.dressKind] + "を着た日";
             addLog("👕 " + p.name + " が " + WEAR_NAMES[p.dressKind] + " を着た");
