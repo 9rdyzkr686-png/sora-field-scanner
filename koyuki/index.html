@@ -279,6 +279,28 @@ var TRAILS = { /* 村からそれぞれの土地へ、道が伸びていく */
   4: [[0.0, 0.79], [0.3, 0.72], [0.55, 0.66], [0.8, 0.60]],
   5: [[0.0, 0.80], [0.15, 0.79], [0.30, 0.775]]
 };
+var WISH_DEFS = [ /* 住人が自分で出し合う「みんなの願い」：叶うと、村に新しいものが残る */
+  { id: "flowers", era: 1, title: "広場に花壇を作りたい", site: [0.50, 0.72], need: 6 },
+  { id: "pier", era: 1, title: "池に桟橋をかけたい", site: [0.715, 0.76], need: 6 },
+  { id: "tower", era: 2, title: "村の入口に見張り台がほしい", site: [0.115, 0.60], need: 8 },
+  { id: "lanterns", era: 3, title: "道ぞいに灯りの並木を作りたい", site: [0.30, 0.72], need: 8 }
+];
+function wishDef(id) { for (var wi = 0; wi < WISH_DEFS.length; wi++) if (WISH_DEFS[wi].id === id) return WISH_DEFS[wi]; return null; }
+function wishProgress(n, silent) { /* 願いへの作業が進む。満ちたら完成 */
+  if (!W.wish) return;
+  W.wish.work = (W.wish.work || 0) + n;
+  var wd = wishDef(W.wish.id);
+  if (wd && W.wish.work >= wd.need) {
+    if (!W.wishDone) W.wishDone = {};
+    W.wishDone[W.wish.id] = W.day;
+    var byDog = null;
+    for (var wbi = 0; wbi < W.people.length; wbi++) if (W.people[wbi].name === W.wish.by) byDog = W.people[wbi];
+    if (byDog) byDog.memory = "自分の願い「" + wd.title + "」が、みんなの力で叶った日";
+    if (!silent) addLog("🎉 みんなの力で「" + wd.title + "」が完成した！ " + (W.wish.by || "") + " の願いが叶った", byDog || 0);
+    W.wish = null;
+    addCiv(2, false); renderLog();
+  }
+}
 var PROP_DEFS = { /* 発明が「形」になるもの：建つ場所（ゆきむら） */
   "井戸": { x: 0.685, y: 0.845 }, "温室": { x: 0.885, y: 0.60 },
   "自動給餌マシン": { x: 0.545, y: 0.655 }, "ソーラーパネル": { x: 0.375, y: 0.475 },
@@ -648,6 +670,13 @@ function advanceDays(n, silent) {
       if (Math.random() < 0.55) { W.food = (W.food || 0) + 4; addLog("🪤 森の罠に獲物がかかっていた！（食料+4）"); W.trap = null; }
       else if (W.day - W.trap.day >= 3) { W.trap = null; addLog("🪤 森の罠は空っぽだった…"); }
     }
+    /* みんなの願い：住人が自分で願いを出し、自分たちで叶えていく */
+    if (!W.wish && Math.random() < 0.10) {
+      var cand = WISH_DEFS.filter(function (wd2) { return (W.era || 0) >= wd2.era && !(W.wishDone || {})[wd2.id]; });
+      var adults2 = W.people.filter(function (q) { return !q.visitor && (q.area || 0) === 0 && ageYears(q) >= 6; });
+      if (cand.length && adults2.length) { var wd3 = pick(cand), prop2 = pick(adults2); W.wish = { id: wd3.id, by: prop2.name, work: 0 }; if (!silent) addLog("📋 " + prop2.name + " が掲示板に願いを書いた：「" + wd3.title + "」。みんなで少しずつ進めていくようだ", prop2); }
+    }
+    if (W.wish) wishProgress(0.5, silent);
     /* 新しい家：手狭になったら木材で建て、数日で完成する */
     if (W.building && W.building.days > 0) {
       W.building.days--;
@@ -1036,10 +1065,13 @@ function renderBoardInfo() {
   for (var fi3 = 0; fi3 < 3; fi3++) { var dd = (fests[fi3][0] - doy + 48) % 48; if (dd < bestD) { bestD = dd; festTxt = fests[fi3][1]; } }
   var marketTxt = (W.era || 0) >= 2 ? "｜市まであと" + ((12 - (W.day % 12)) % 12) + "日" : "";
   var contestTxt = "｜キノコ大会まであと" + ((30 - (W.day % 48) + 48) % 48) + "日";
+  var wishTxt = "";
+  if (W.wish) { var wdB = wishDef(W.wish.id); if (wdB) wishTxt = "【みんなの願い】「" + wdB.title + "」（言い出しっぺ：" + (W.wish.by || "") + "）作業 " + Math.floor(W.wish.work || 0) + "/" + wdB.need + "<br>"; }
+  else if (W.wishDone && Object.keys(W.wishDone).length >= WISH_DEFS.length) wishTxt = "【みんなの願い】いま出ている願いは全部叶った。次は誰が何を願うだろう<br>";
   var champ = null;
   if (W.contestWinner) for (var ci3 = 0; ci3 < W.people.length; ci3++) if (W.people[ci3].id === W.contestWinner) champ = W.people[ci3];
   el.innerHTML = "📌 <b>村の掲示板</b><br>【掟】「" + (W.boardRule || "") + "」<br>" +
-    "【村の様子】" + ERAS[W.era || 0] + "の時代｜犬 " + W.people.length + "頭｜家 " + HOUSES.length + "軒｜お墓 " + (W.graves || 0) + "｜宝の石 " + (W.crystals || 0) + "個" + (champ ? "｜大会の覇者：" + champ.name.split(" ")[0] : "") + "<br>" +
+    "【村の様子】" + ERAS[W.era || 0] + "の時代｜犬 " + W.people.length + "頭｜家 " + HOUSES.length + "軒｜お墓 " + (W.graves || 0) + "｜宝の石 " + (W.crystals || 0) + "個" + (champ ? "｜大会の覇者：" + champ.name.split(" ")[0] : "") + "<br>" + wishTxt +
     "【世界人口】" + (function () {
       var ad = 0, pu = 0, el2 = null;
       for (var pi9 = 0; pi9 < W.people.length; pi9++) { var pq = W.people[pi9]; if (ageYears(pq) < 6) pu++; else ad++; if (!el2 || ageYears(pq) > ageYears(el2)) el2 = pq; }
@@ -1288,6 +1320,10 @@ function chooseTarget(p) {
   if (myArea === 0 && ageYears(p) >= p.lifespan * 0.68 && p.toolName && !p.gaveTool && Math.random() < 0.05) { /* 銘入りの道具は、生きているうちに次の世代へ */
     var yng = W.people.filter(function (q) { return q !== p && !q.visitor && (q.area || 0) === 0 && ageYears(q) >= 4 && ageYears(q) <= 15 && !q.toolName; });
     if (yng.length) { var yt2 = pick(yng); p.giveTo = yt2.id; p.tx = yt2.x; p.ty = yt2.y; p.state = "walk"; p.act = "道具を譲りに行く"; p.think = "あの子に譲ろう"; p.timer = 6; return; }
+  }
+  if (W.wish && (p.area || 0) === 0 && ageYears(p) >= 3 && Math.random() < (p.job === "大工" || (p.crafts || 0) >= 3 ? 0.30 : 0.10)) { /* 掲示板の願いに、手を貸しに行く */
+    var wd9 = wishDef(W.wish.id);
+    if (wd9) { p.tx = wd9.site[0] + rnd(-0.02, 0.02); p.ty = wd9.site[1] + rnd(-0.01, 0.02); p.state = "work"; p.wishWork = 1; p.act = "願いを叶える作業（" + wd9.title + "）"; p.think = "みんなの願い、叶えたいな"; p.timer = 8; return; }
   }
   if ((W.era || 0) >= 2 && ageYears(p) >= 15 && (p.crafts || 0) >= 4 && (p.teachDay || 0) !== W.day && Math.random() < 0.05) { /* 技を教える：知恵は、頭から頭へ受け継がれる */
     var tq = null;
@@ -2793,6 +2829,36 @@ function draw() {
       ctx.beginPath(); ctx.moveTo(-4.3, -5); ctx.lineTo(-4.3, 5); ctx.moveTo(4.3, -5); ctx.lineTo(4.3, 5); ctx.moveTo(-13, 0); ctx.lineTo(13, 0); ctx.stroke();
       ctx.restore();
       ctx.fillStyle = "rgba(255,255,255," + (0.25 + Math.sin(Date.now() / 700) * 0.2) + ")"; ctx.beginPath(); ctx.ellipse(sx2 + 2, sy2 - 9, 4, 1.6, -0.32, 0, 7); ctx.fill();
+    }
+  }
+  if (viewArea === 0 && W.wishDone) { /* 叶った願いは、村の景色に残る */
+    if (W.wishDone["flowers"]) { /* 花壇：広場の四隅に花の輪 */
+      var fbed = [[0.435, 0.652], [0.565, 0.652], [0.435, 0.748], [0.565, 0.748]];
+      for (var fbi = 0; fbi < 4; fbi++) { var fbx = CW * fbed[fbi][0], fby = CH * fbed[fbi][1];
+        ctx.fillStyle = "#6d5136"; ctx.beginPath(); ctx.ellipse(fbx, fby, 9, 3.6, 0, 0, 7); ctx.fill();
+        var fcols = ["#e77ca8", "#f2d06b", "#ffffff", "#e88bb0"];
+        for (var fbj = 0; fbj < 5; fbj++) { ctx.fillStyle = fcols[(fbi + fbj) % 4]; ctx.beginPath(); ctx.arc(fbx - 6 + fbj * 3, fby - 1.6 + Math.sin(Date.now() / 800 + fbj * 1.7 + fbi) * 0.5, 1.5, 0, 7); ctx.fill(); }
+      }
+    }
+    if (W.wishDone["pier"]) { /* 池の桟橋 */
+      ctx.fillStyle = "#8a6844"; ctx.fillRect(CW * 0.705, CH * 0.752, CW * 0.085, 4.4);
+      ctx.fillStyle = "rgba(70,50,25,0.6)"; for (var pji = 0; pji < 4; pji++) ctx.fillRect(CW * (0.715 + pji * 0.021), CH * 0.752, 1.4, 4.4);
+      ctx.fillStyle = "#6e5233"; ctx.fillRect(CW * 0.782, CH * 0.746, 2.4, 8);
+    }
+    if (W.wishDone["tower"]) { /* 見張り台 */
+      var twx = CW * 0.115, twy = CH * 0.60;
+      ctx.fillStyle = "#6e5233"; ctx.fillRect(twx - 7, twy - 4, 2.6, 12); ctx.fillRect(twx + 4.4, twy - 4, 2.6, 12);
+      ctx.fillStyle = "#8a6844"; ctx.fillRect(twx - 10, twy - 8, 20, 3.4);
+      ctx.beginPath(); ctx.moveTo(twx - 12, twy - 8); ctx.lineTo(twx, twy - 17); ctx.lineTo(twx + 12, twy - 8); ctx.fillStyle = "#a85f3c"; ctx.fill();
+      ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.moveTo(twx, twy - 17); ctx.lineTo(twx + 6 + Math.sin(Date.now() / 300) * 1.2, twy - 15.4); ctx.lineTo(twx, twy - 13.8); ctx.fill();
+    }
+    if (W.wishDone["lanterns"]) { /* 灯りの並木：広場から入口へ */
+      var lnPts = [[0.40, 0.688], [0.295, 0.694], [0.19, 0.694]];
+      for (var lni2 = 0; lni2 < 3; lni2++) { var lnx2 = CW * lnPts[lni2][0], lny2 = CH * lnPts[lni2][1];
+        ctx.fillStyle = "#4c3a26"; ctx.fillRect(lnx2 - 1, lny2 - 9, 2, 11);
+        ctx.fillStyle = night ? "#ffca7a" : "#e8dcc2"; ctx.fillRect(lnx2 - 2.6, lny2 - 13.4, 5.2, 4.6);
+        if (night) { ctx.fillStyle = "rgba(255,180,80,0.15)"; ctx.beginPath(); ctx.arc(lnx2, lny2 - 11, 8.6, 0, 7); ctx.fill(); }
+      }
     }
   }
   if (viewArea === 0 && (W.builtProps || {})["石畳の道"]) { /* 石畳：広場から池と入口へ、石の道が敷かれた */
@@ -4683,6 +4749,7 @@ if (!W.campBuild) W.campBuild = {};
         p.traveling = true; p.inside = true; p.travelBack = W.day + 1 + rnd(3);
         continue;
       }
+      if (p.state === "work" && p.wishWork && p.timer <= 0) { p.wishWork = 0; wishProgress(1, false); }
       if (p.state === "sumo" && p.timer <= 0 && p.sumoWith && p.id < p.sumoWith) { /* 相撲の決着 */
         var sw2 = null; for (var swi2 = 0; swi2 < W.people.length; swi2++) if (W.people[swi2].id === p.sumoWith) sw2 = W.people[swi2];
         if (sw2) {
