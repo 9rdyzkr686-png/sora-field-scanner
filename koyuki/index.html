@@ -5531,39 +5531,77 @@ function showBubble(p, text) {
   bubbleEl.style.top = Math.max(2, p.y * CH - 100) + "px";
 }
 
-function drawPortrait(p, g) { /* キャラの顔アップ（詳細の右上に大きく） */
+function drawPortrait(p, g) { /* キャラの顔アップ：犬種で顔つきが違い、性格と個性で表情も変わる */
   var B = BREEDS[p.breed] || BREEDS["ダックスフント"];
   var grd = g.createLinearGradient(0, 0, 0, 120); grd.addColorStop(0, "#2c4a72"); grd.addColorStop(1, "#16233c");
   g.fillStyle = grd; g.fillRect(0, 0, 120, 120);
   g.fillStyle = "rgba(255,255,255,0.10)"; g.beginPath(); g.arc(60, 54, 40, 0, 7); g.fill();
   var elder = ageYears(p) > (p.lifespan || 80) * 0.72;
+  var pup = ageYears(p) < 4;
+  var hh9 = hash(p.id || p.name || "x");
   g.fillStyle = B.fur; g.beginPath(); g.ellipse(60, 122, 34, 22, 0, 0, 7); g.fill();
   if (p.wear && p.wear.kind === "cloak") { g.fillStyle = "#8a5a34"; g.beginPath(); g.ellipse(60, 118, 36, 20, 0, 0, 7); g.fill(); }
   g.fillStyle = p.color || "#ffffff"; g.fillRect(38, 94, 44, 9);
   if (p.wear && (p.wear.kind === "flower" || p.wear.kind === "shell" || p.wear.kind === "gem")) { g.fillStyle = p.wear.kind === "flower" ? "#ff9ecf" : (p.wear.kind === "shell" ? "#ffe9c9" : "#7ef2ff"); for (var nd = 0; nd < 5; nd++) { g.beginPath(); g.arc(44 + nd * 8, 108, 2.6, 0, 7); g.fill(); } }
-  var hr = 23 + (B.size || 1) * 3, hy = 52;
+  var faceT = p.breed === "フレンチブル" ? "flat" : ((p.breed === "ダックスフント" || p.breed === "サルーキ") ? "long" : "mid");
+  var hr = 23 + (B.size || 1) * 3 + (pup ? 2 : 0), hy = 52;
+  var hw = faceT === "flat" ? 1.16 : (faceT === "long" ? 0.95 : 1), hv = faceT === "flat" ? 0.90 : (faceT === "long" ? 1.03 : 1);
+  var tilt = ((hh9 % 5) - 2) * 0.05;
   g.fillStyle = B.fur;
-  if (B.ear === "long") { g.beginPath(); g.ellipse(60 - hr - 3, hy + 8, 6.5, 15, 0.25, 0, 7); g.fill(); g.beginPath(); g.ellipse(60 + hr + 3, hy + 8, 6.5, 15, -0.25, 0, 7); g.fill(); }
-  else if (B.ear === "point" || B.ear === "bat") { var eh = B.ear === "bat" ? 20 : 14; g.beginPath(); g.moveTo(60 - hr + 3, hy - hr + 6); g.lineTo(60 - hr - 2, hy - hr - eh); g.lineTo(60 - hr + 12, hy - hr + 1); g.fill(); g.beginPath(); g.moveTo(60 + hr - 3, hy - hr + 6); g.lineTo(60 + hr + 2, hy - hr - eh); g.lineTo(60 + hr - 12, hy - hr + 1); g.fill(); }
-  else if (B.ear === "fluffy") { for (var fe = 0; fe < 5; fe++) { g.beginPath(); g.arc(60 - hr + 2 + fe * 3, hy - hr + 3, 5, 0, 7); g.fill(); } }
-  else { g.beginPath(); g.ellipse(60 - hr - 1, hy - 2, 6, 11, 0.5, 0, 7); g.fill(); g.beginPath(); g.ellipse(60 + hr + 1, hy - 2, 6, 11, -0.5, 0, 7); g.fill(); }
-  g.fillStyle = B.fur; g.beginPath(); g.arc(60, hy, hr, 0, 7); g.fill();
+  if (B.ear === "long") { var el9 = p.breed === "ダックスフント" ? 17 : 13; g.beginPath(); g.ellipse(60 - hr * hw - 2, hy + 9, 6.5, el9, 0.25 + tilt, 0, 7); g.fill(); g.beginPath(); g.ellipse(60 + hr * hw + 2, hy + 9, 6.5, el9, -0.25 + tilt, 0, 7); g.fill(); }
+  else if (B.ear === "point" || B.ear === "bat") { var eh = B.ear === "bat" ? 21 : (p.breed === "チワワ" ? 17 : 14); g.beginPath(); g.moveTo(60 - hr * hw + 3, hy - hr * hv + 6); g.lineTo(60 - hr * hw - 2, hy - hr * hv - eh); g.lineTo(60 - hr * hw + 12, hy - hr * hv + 1); g.fill(); g.beginPath(); g.moveTo(60 + hr * hw - 3, hy - hr * hv + 6); g.lineTo(60 + hr * hw + 2, hy - hr * hv - eh); g.lineTo(60 + hr * hw - 12, hy - hr * hv + 1); g.fill(); }
+  else if (B.ear === "fluffy") { for (var fe = 0; fe < 5; fe++) { g.beginPath(); g.arc(60 - hr + 2 + fe * 3, hy - hr + 3, 5, 0, 7); g.fill(); } g.beginPath(); g.arc(60, hy - hr - 2, 8, 0, 7); g.fill(); g.beginPath(); g.arc(52, hy - hr + 1, 6, 0, 7); g.fill(); g.beginPath(); g.arc(68, hy - hr + 1, 6, 0, 7); g.fill(); }
+  else { g.beginPath(); g.ellipse(60 - hr * hw - 1, hy - 2, 6, 11, 0.5 + tilt, 0, 7); g.fill(); g.beginPath(); g.ellipse(60 + hr * hw + 1, hy - 2, 6, 11, -0.5 + tilt, 0, 7); g.fill(); }
+  g.fillStyle = B.fur; g.beginPath(); g.ellipse(60, hy, hr * hw, hr * hv, 0, 0, 7); g.fill();
   var pat = patternOf(p);
   if (pat === 1 || pat === 3) { g.fillStyle = B.fur2; g.beginPath(); g.ellipse(60 - hr * 0.45, hy - 4, hr * 0.34, hr * 0.4, 0, 0, 7); g.fill(); }
   if (pat === 2 || pat === 4) { g.fillStyle = B.fur2; g.beginPath(); g.ellipse(60, hy - hr * 0.55, hr * 0.5, hr * 0.3, 0, 0, 7); g.fill(); }
+  if (p.breed === "ボーダーコリー" || p.breed === "コーギー") { g.fillStyle = B.fur2; g.beginPath(); g.ellipse(60, hy - hr * 0.18, hr * 0.15, hr * 0.66, 0, 0, 7); g.fill(); } /* 顔のまんなかの白い筋 */
+  if (p.breed === "ハスキー" || p.breed === "シベリアンハスキー") { g.fillStyle = B.fur2; g.beginPath(); g.ellipse(60, hy + hr * 0.22, hr * 0.74, hr * 0.60, 0, 0, 7); g.fill(); } /* 明るい顔のマスク */
+  if (hh9 % 5 === 0) { g.fillStyle = B.fur2; g.beginPath(); g.arc(60 + (hh9 % 2 ? -1 : 1) * hr * 0.62, hy + hr * 0.18, 2.6, 0, 7); g.fill(); } /* ほっぺの小さな模様（その子だけの印） */
   if (p.starMark) { g.fillStyle = "#ffe066"; g.font = "11px sans-serif"; g.textAlign = "center"; g.fillText("★", 60, hy - hr + 9); }
-  g.fillStyle = elder ? "#e8e8e8" : B.fur2; g.beginPath(); g.ellipse(60, hy + hr * 0.42, hr * 0.52, hr * 0.34, 0, 0, 7); g.fill();
-  g.fillStyle = "#2b2b30"; g.beginPath(); g.ellipse(60, hy + hr * 0.30, 4.6, 3.4, 0, 0, 7); g.fill();
-  g.strokeStyle = "#2b2b30"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(60, hy + hr * 0.36); g.lineTo(60, hy + hr * 0.48); g.stroke();
-  g.strokeStyle = "#26262b"; g.lineWidth = 2.2;
-  if (p.sick) { g.beginPath(); g.moveTo(60 - 11, hy - 1); g.lineTo(60 - 5, hy - 1); g.moveTo(60 + 5, hy - 1); g.lineTo(60 + 11, hy - 1); g.stroke(); }
-  else { g.fillStyle = "#26262b"; g.beginPath(); g.arc(60 - 8, hy - 2, 2.6, 0, 7); g.fill(); g.beginPath(); g.arc(60 + 8, hy - 2, 2.6, 0, 7); g.fill(); g.fillStyle = "#ffffff"; g.beginPath(); g.arc(60 - 7.2, hy - 2.8, 0.9, 0, 7); g.fill(); g.beginPath(); g.arc(60 + 8.8, hy - 2.8, 0.9, 0, 7); g.fill(); }
-  if (p.wear && p.wear.kind === "hat") { g.fillStyle = "#e8c96a"; g.beginPath(); g.ellipse(60, hy - hr + 2, hr * 1.05, 4.5, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(60, hy - hr - 2, hr * 0.55, 6, 0, 0, 7); g.fill(); }
+  var muzC = elder ? "#e8e8e8" : B.fur2, mouthY;
+  if (faceT === "flat") { /* フレンチブル：平たい広いマズル、大きな鼻、鼻の上のしわ */
+    g.fillStyle = muzC; g.beginPath(); g.ellipse(60, hy + hr * 0.40, hr * 0.60, hr * 0.26, 0, 0, 7); g.fill();
+    g.fillStyle = muzC; g.beginPath(); g.ellipse(60 - hr * 0.52, hy + hr * 0.50, hr * 0.16, hr * 0.13, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(60 + hr * 0.52, hy + hr * 0.50, hr * 0.16, hr * 0.13, 0, 0, 7); g.fill();
+    g.strokeStyle = "rgba(0,0,0,0.25)"; g.lineWidth = 1.1; g.beginPath(); g.arc(60, hy + hr * 0.16, 7, 1.25, 1.9); g.stroke(); g.beginPath(); g.arc(60, hy + hr * 0.20, 10, 1.3, 1.85); g.stroke();
+    g.fillStyle = "#2b2b30"; g.beginPath(); g.ellipse(60, hy + hr * 0.31, 6.4, 4.2, 0, 0, 7); g.fill();
+    mouthY = hy + hr * 0.52;
+  } else if (faceT === "long") { /* ダックスとサルーキ：長く伸びるマズル、鼻は先端に */
+    g.fillStyle = muzC; g.beginPath(); g.ellipse(60, hy + hr * 0.50, hr * 0.33, hr * 0.50, 0, 0, 7); g.fill();
+    g.fillStyle = "#2b2b30"; g.beginPath(); g.ellipse(60, hy + hr * 0.80, 4.8, 3.6, 0, 0, 7); g.fill();
+    mouthY = hy + hr * 0.88;
+  } else {
+    g.fillStyle = muzC; g.beginPath(); g.ellipse(60, hy + hr * 0.42, hr * 0.52, hr * 0.34, 0, 0, 7); g.fill();
+    g.fillStyle = "#2b2b30"; g.beginPath(); g.ellipse(60, hy + hr * 0.30, 4.6, 3.4, 0, 0, 7); g.fill();
+    mouthY = hy + hr * 0.55;
+  }
+  g.strokeStyle = "#2b2b30"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(60, mouthY - hr * 0.14); g.lineTo(60, mouthY); g.stroke();
+  var ex = 8 * (faceT === "flat" ? 1.18 : (faceT === "long" ? 0.9 : 1)) + ((hh9 % 3) - 1) * 0.7, ey = hy - (faceT === "flat" ? 4 : 2), er = 2.6 * (pup ? 1.35 : 1) * (0.85 + (hh9 % 4) * 0.12);
+  if (p.breed === "柴犬" || p.breed === "秋田犬" || p.breed === "ハスキー" || p.breed === "シベリアンハスキー") { g.fillStyle = B.fur2; g.beginPath(); g.ellipse(60 - ex, ey - er - 2.6, 2.7, 1.7, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(60 + ex, ey - er - 2.6, 2.7, 1.7, 0, 0, 7); g.fill(); } /* 眉の点 */
+  if (p.trait === "負けず嫌い" || p.trait === "しっかり者") { g.strokeStyle = "#26262b"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(60 - ex - 4, ey - er - 3.4); g.lineTo(60 - ex + 3.4, ey - er - 1.4); g.moveTo(60 + ex + 4, ey - er - 3.4); g.lineTo(60 + ex - 3.4, ey - er - 1.4); g.stroke(); } /* 凛々しい眉 */
+  g.lineWidth = 2.2; g.strokeStyle = "#26262b";
+  if (p.sick) { g.beginPath(); g.moveTo(60 - ex - 3, ey); g.lineTo(60 - ex + 3, ey); g.moveTo(60 + ex - 3, ey); g.lineTo(60 + ex + 3, ey); g.stroke(); }
+  else if (p.trait === "いたずら好き") { /* 片目ウインク＋舌ペロ */
+    g.fillStyle = "#26262b"; g.beginPath(); g.arc(60 - ex, ey, er, 0, 7); g.fill(); g.fillStyle = "#ffffff"; g.beginPath(); g.arc(60 - ex + 0.8, ey - 0.8, 0.9, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(60 + ex - 3.2, ey); g.lineTo(60 + ex + 3.2, ey); g.stroke();
+    g.fillStyle = "#f28ba8"; g.beginPath(); g.ellipse(60 + 3.4, mouthY + 3.6, 2.6, 3.6, 0.2, 0, 7); g.fill(); g.strokeStyle = "rgba(160,60,90,0.6)"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(60 + 3.4, mouthY + 1); g.lineTo(60 + 3.4, mouthY + 6); g.stroke();
+  } else if (p.trait === "のんびり屋" || p.trait === "おっとり") { /* 半分閉じた、ねむい目 */
+    g.fillStyle = "#26262b"; g.beginPath(); g.arc(60 - ex, ey + 0.7, er, 0, 7); g.fill(); g.beginPath(); g.arc(60 + ex, ey + 0.7, er, 0, 7); g.fill();
+    g.fillStyle = B.fur; g.fillRect(60 - ex - er - 1, ey - er - 1.6, er * 2 + 2, er + 0.6); g.fillRect(60 + ex - er - 1, ey - er - 1.6, er * 2 + 2, er + 0.6);
+    g.strokeStyle = "#26262b"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(60 - ex - er, ey - 0.9); g.lineTo(60 - ex + er, ey - 0.9); g.moveTo(60 + ex - er, ey - 0.9); g.lineTo(60 + ex + er, ey - 0.9); g.stroke();
+  } else {
+    var lookUp = p.trait === "夢見がち" ? -1.1 : 0;
+    g.fillStyle = "#26262b"; g.beginPath(); g.arc(60 - ex, ey + lookUp, er, 0, 7); g.fill(); g.beginPath(); g.arc(60 + ex, ey + lookUp, er, 0, 7); g.fill();
+    g.fillStyle = "#ffffff"; g.beginPath(); g.arc(60 - ex + 0.8, ey + lookUp - 0.8, 0.9, 0, 7); g.fill(); g.beginPath(); g.arc(60 + ex + 0.8, ey + lookUp - 0.8, 0.9, 0, 7); g.fill();
+  }
+  if (p.trait === "明るい" || p.trait === "優しい" || p.trait === "がんばり屋") { g.strokeStyle = "#2b2b30"; g.lineWidth = 1.4; g.beginPath(); g.arc(60, mouthY - 1.5, 5, 0.2, Math.PI - 0.2); g.stroke(); } /* にっこり */
+  if (p.wear && p.wear.kind === "hat") { g.fillStyle = "#e8c96a"; g.beginPath(); g.ellipse(60, hy - hr * hv + 2, hr * 1.05, 4.5, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(60, hy - hr * hv - 2, hr * 0.55, 6, 0, 0, 7); g.fill(); }
   if (p.wear && p.wear.kind === "flower") { g.fillStyle = "#ff9ecf"; for (var fp = 0; fp < 5; fp++) { g.beginPath(); g.arc(60 + hr - 4 + Math.cos(fp * 1.26) * 3.4, hy - hr * 0.45 + Math.sin(fp * 1.26) * 3.4, 2.4, 0, 7); g.fill(); } g.fillStyle = "#ffe066"; g.beginPath(); g.arc(60 + hr - 4, hy - hr * 0.45, 2, 0, 7); g.fill(); }
 }
 function renderInfo() {
   if (CATCHING) return;
-  var p = selected;
+  var p = (selected && document.body.classList.contains("charOpen")) ? selected : null; /* 詳細シートが開いている時だけ犬を表示。閉じたら村のようすに戻る（下半分のシートで全部見えるので、下の欄に犬を出しっぱなしにしない） */
   if (!p || W.people.indexOf(p) < 0) {
     document.body.classList.remove("charOpen");
     infoEl.innerHTML = "<span class='nm'>村のようす</span><br>犬をタップすると、その子の人生が見られます。" +
@@ -5691,7 +5729,7 @@ document.getElementById("logBtn").addEventListener("click", function () {
   var lg = document.getElementById("log"); if (lg) lg.scrollTop = 0;
 });
 document.getElementById("logClose").addEventListener("click", function () { document.body.classList.remove("logOpen"); });
-document.getElementById("charClose").addEventListener("click", function () { document.body.classList.remove("charOpen"); });
+document.getElementById("charClose").addEventListener("click", function () { document.body.classList.remove("charOpen"); selected = null; renderInfo(); });
 document.getElementById("ecoBtn").addEventListener("click", function () { /* 端末モード切替：iPhone 6（軽い）⇔ iPhone 15 Pro（なめらか） */
   W.mode = devMode() === "6" ? "15" : "6";
   W.eco = W.mode === "6" ? 1 : 0;
