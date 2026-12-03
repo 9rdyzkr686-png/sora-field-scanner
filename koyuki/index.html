@@ -691,12 +691,27 @@ function load() {
 /* ---------- 閉じている間の進行（上限30日ぶん） ---------- */
 function finishDock(silent) { W.dockBuild = 0; W.dock = 1; if (!silent) addLog("⚓ 船着場が完成した！ 船を並べて着けられるようになった"); }
 function finishBoatBuild(silent) { W.boatBuild = 0; W.fleet = (W.fleet || 1) + 1; if (!silent) addLog("⛵ 新しい船が進水した！ 船は " + W.fleet + " 隻になった"); }
+function focusOn(kind) { return W.focusWork && W.focusWork.kind === kind && W.day <= W.focusWork.until; } /* 話し合いで決めた対策が、まだ続いているか */
+function councilTopic() { var pp = W.people.length; if ((W.food || 0) < pp * 0.6) return { kind: "food", line: "食料を増やそう" }; var rb = false; if (W.houseRubble) for (var ri in W.houseRubble) if (W.houseRubble[ri]) rb = true; if (rb || W.building || W.civicBuild || W.mansionBuild || W.lakeBridgeBuild) return { kind: "build", line: "工事と建て直しを急ごう" }; var sk = false; for (var si2 = 0; si2 < pp; si2++) if (W.people[si2].sick) sk = true; if (sk && (W.herbs || 0) === 0) return { kind: "herbs", line: "薬草を摘みに行こう" }; if (crowded()) return { kind: "crowd", line: "新しい土地と家がいる" }; if (W.wish) return { kind: "wish", line: "みんなの願いを進めよう" }; return null; }
+function checkFeedback(silent) { /* 行き詰まったら、世界から声が届く（同じ訴えは5日に一度まで） */
+  if (silent) return; if (!W.feedbackDay) W.feedbackDay = {};
+  var say = function (kind, text) { if (W.day - (W.feedbackDay[kind] || -99) >= 5) { W.feedbackDay[kind] = W.day; addLog("📣 みんなの声「" + text + "」"); return true; } return false; };
+  var pp = W.people.length;
+  if ((W.food || 0) < pp * 0.5) { W.foodLowDays = (W.foodLowDays || 0) + 1; if (W.foodLowDays >= 2 && say("food", "お腹がすいた…畑と漁を増やさないと")) return; } else W.foodLowDays = 0;
+  var rb = false; if (W.houseRubble) for (var ri in W.houseRubble) if (W.houseRubble[ri]) rb = true;
+  if ((rb || W.lakeBridgeBuild) && (W.wood || 0) < 4) { if (say("wood", "直したいのに木が足りない！森で集めてきてくれると助かるなあ")) return; }
+  var skLong = false; for (var si2 = 0; si2 < pp; si2++) if (W.people[si2].sick && (W.people[si2].sickDays || 0) >= 4) skLong = true;
+  if (skLong && (W.herbs || 0) === 0) { if (say("sick", "薬草がない！平原に摘みに行ける子はいる？")) return; }
+  if (W.coldDay === W.day) { if (say("cold", "寒い…薪を集めないと、冬が越せないよ")) return; }
+  if (crowded() && (W.areas || 1) >= AREAS.length) { if (say("crowd", "村がぎゅうぎゅうだ。高い家がもっと欲しいなあ")) return; }
+}
 function finishHouseBuild(silent) { HOUSES.push(HOUSE_PLOTS[W.extraHouses || 0]); W.extraHouses = (W.extraHouses || 0) + 1; if (W.houseWear) W.houseWear.push(0); if (W.houseEra) W.houseEra.push(W.era || 0); W.building = 0; if (!silent) addLog("🏠 新しい家が完成した！ 村に明かりがひとつ増えた"); addCiv(3, false); }
 function finishCivic(silent) { if (W.civicBuild.kind === "hall") { W.townHall = 1; if (!silent) addLog("🏛️ 役所が完成した！ みんなの相談はここに集まる"); } else { W.hospital = 1; if (!silent) addLog("🏥 病院が完成した！ 病気の犬はここで診てもらえる"); } W.civicBuild = 0; addCiv(5, false); }
 function finishMansion(silent) { W.mansion = W.mansion || {}; W.mansion[W.mansionBuild.hi] = 1; W.mansionBuild = 0; if (!silent) addLog("🏢 マンションが完成した！ 何家族も住めるようになった"); addCiv(5, false); }
 function advanceDays(n, silent) {
   for (var d = 0; d < n; d++) {
     W.day++;
+    checkFeedback(silent);
     /* 罠の見回り：かかっていれば村の食料に */
     if (W.trap && W.day > W.trap.day) {
       if (Math.random() < 0.55) { W.food = (W.food || 0) + 4; addLog("🪤 森の罠に獲物がかかっていた！（食料+4）"); W.trap = null; }
@@ -1504,7 +1519,7 @@ function chooseTarget(p) {
         if (toolKind(p.tool) === "axe" || toolKind(p.tool) === "saw") { p.tx = pT.x - 0.03; p.ty = pT.y + 0.02; p.state = "chop"; p.chopTree = pT; p.act = "森を間引く"; p.think = pick(["森が混んできた。間引かないと", "木が多すぎるな", "ここは開けた方がいい"]); if (p.thinTrip) p.awayT = Math.max(p.awayT || 0, 150); p.timer = 16; return; }
       }
     }
-    if (ageYears(p) >= 3 && !p.sick && !p.herbTrip && Math.random() < ((W.food || 0) < W.people.length * 0.8 ? 0.30 : 0.15)) { /* 生き物を狩る：目の前のウサギやヤギが、本当に食料になる */
+    if (ageYears(p) >= 3 && !p.sick && !p.herbTrip && Math.random() < (((W.food || 0) < W.people.length * 0.8 ? 0.30 : 0.15) * (focusOn("food") ? 1.7 : 1))) { /* 生き物を狩る：目の前のウサギやヤギが、本当に食料になる */
       var huntable = null; for (var hti = 0; hti < wildlife.length; hti++) { var wc9 = wildlife[hti]; if (wc9.area === myArea && (wc9.kind === "rabbit" || wc9.kind === "frog" || wc9.kind === "goat")) { huntable = wc9; break; } }
       if (huntable) { p.preyRef = huntable; p.state = "hunt"; p.tx = huntable.x; p.ty = huntable.y; p.act = WILD_JP[huntable.kind] + "を追う"; p.think = "今日のごちそうは、あれだ"; p.timer = 16; return; }
     }
@@ -1627,7 +1642,7 @@ function chooseTarget(p) {
   var awayN = 0; for (var awi = 0; awi < W.people.length; awi++) if ((W.people[awi].area || 0) > 0 && !W.people[awi].visitor) awayN++;
   var isTraveler = p.job === "探検家" || p.goal === "世界を旅したい" || p.id === W.travelerId || (p.discovers || 0) > 0 || (p.summits || 0) >= 2; /* 冒険家は天職だけでなく、実績からも生まれる */
   var isHomeJob = p.job === "番犬" || p.job === "見張り番" || p.job === "お世話係" || p.job === "大工";
-  var exP = isTraveler ? 0.6 : isHomeJob ? 0.10 : (W.people.length >= 12 ? 0.46 : 0.42);
+  var exP = (isTraveler ? 0.6 : isHomeJob ? 0.10 : (W.people.length >= 12 ? 0.46 : 0.42)) * (focusOn("crowd") ? 1.5 : 1);
   if ((W.areas || 1) > 1 && h >= 6 && h < 17 && ageYears(p) >= 2 && awayN < Math.max(2, Math.floor(W.people.length * 0.55)) && Math.random() < exP) {
     p.destArea = pickDestArea(p);
     if (W.flagDown && (p.summits || 0) > 0 && Math.random() < 0.6) { p.destArea = 3; p.replantGoal = 1; } /* 倒れた旗は、登ったことのある犬が立て直しに行く */
@@ -1693,7 +1708,7 @@ function chooseTarget(p) {
   }
   if ((W.era || 0) >= 1 && (W.areas || 1) > 4 && (p.area || 0) === 0 && !p.herbTrip && ageYears(p) >= 4 && (p.job === "お世話係" || (p.crafts || 0) >= 2 || Math.random() < 0.3) && Math.random() < 0.05) { /* 薬草取り：病人がいる、または薬草の蓄えが少ないとき */
     var sickN = 0; for (var hbi = 0; hbi < W.people.length; hbi++) if (W.people[hbi].sick) sickN++;
-    if (sickN >= 1 || (W.herbs || 0) < 2) { p.herbTrip = 1; p.herbCarry = 0; p.destArea = 4; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 9999; p.act = "薬草取りに平原へ"; p.think = "薬草を摘んで、みんなを治すんだ"; addLog("🌿 " + p.name + " が薬草を摘みに、はなばたけ平原へ出かけた", p); return; }
+    if (sickN >= 1 || (W.herbs || 0) < (focusOn("herbs") ? 6 : 2)) { p.herbTrip = 1; p.herbCarry = 0; p.destArea = 4; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 9999; p.act = "薬草取りに平原へ"; p.think = "薬草を摘んで、みんなを治すんだ"; addLog("🌿 " + p.name + " が薬草を摘みに、はなばたけ平原へ出かけた", p); return; }
   }
   if (h >= 17 && h < 19 && (W.food || 0) > 2 && Math.random() < 0.28) { /* 家族で晩ごはん：伴侶や親子と、家の前で一緒に食べる */
     var fam9 = null;
@@ -1739,7 +1754,7 @@ function chooseTarget(p) {
   if (W.leveeBuild > 0 && (p.area || 0) === 0 && ageYears(p) >= 3 && Math.random() < 0.22) { /* 土手作りの手伝い */
     p.tx = 0.70 + rnd(-0.05, 0.05); p.ty = 0.815; p.state = "work"; p.act = "土手を作る"; p.think = "次の洪水から村を守るんだ"; p.timer = 8; return;
   }
-  if (W.wish && (p.area || 0) === 0 && ageYears(p) >= 3 && Math.random() < (p.job === "大工" || (p.crafts || 0) >= 3 ? 0.30 : 0.10)) { /* 掲示板の願いに、手を貸しに行く */
+  if (W.wish && (p.area || 0) === 0 && ageYears(p) >= 3 && Math.random() < ((p.job === "大工" || (p.crafts || 0) >= 3 ? 0.30 : 0.10) * (focusOn("wish") ? 2 : 1))) { /* 掲示板の願いに、手を貸しに行く */
     var wd9 = wishDef(W.wish.id);
     if (wd9) { p.tx = wd9.site[0] + rnd(-0.02, 0.02); p.ty = wd9.site[1] + rnd(-0.01, 0.02); p.state = "work"; p.wishWork = 1; p.act = "願いを叶える作業（" + wd9.title + "）"; p.think = "みんなの願い、叶えたいな"; p.timer = 8; return; }
   }
@@ -1807,7 +1822,7 @@ function chooseTarget(p) {
     if (!siteW && W.building) { var bpW = HOUSE_PLOTS[W.building.plot]; if (bpW) siteW = { k: "house", x: bpW.x, y: bpW.y + 0.055 }; }
     if (!siteW && W.mansionBuild) { var mhW = HOUSES[W.mansionBuild.hi]; if (mhW) siteW = { k: "mansion", x: mhW.x, y: mhW.y + 0.055 }; }
     if (!siteW && W.civicBuild) siteW = W.civicBuild.kind === "hall" ? { k: "hall", x: 0.155, y: 0.427 } : { k: "hospital", x: 0.635, y: 0.402 };
-    if (siteW && Math.random() < (p.job === "大工" ? 0.85 : 0.45)) { p.tx = siteW.x + rnd(-0.025, 0.025); p.ty = siteW.y; p.state = "work"; p.buildWork = siteW.k; if (siteW.k === "rubble") p.buildHi = siteW.id; p.act = siteW.k === "rubble" ? "壊れた家を建て直す" : "工事を手伝う"; p.think = "みんなで建てるぞ"; p.timer = 13; return; }
+    if (siteW && Math.random() < (p.job === "大工" ? 0.85 : (focusOn("build") ? 0.8 : 0.45))) { p.tx = siteW.x + rnd(-0.025, 0.025); p.ty = siteW.y; p.state = "work"; p.buildWork = siteW.k; if (siteW.k === "rubble") p.buildHi = siteW.id; p.act = siteW.k === "rubble" ? "壊れた家を建て直す" : "工事を手伝う"; p.think = "みんなで建てるぞ"; p.timer = 13; return; }
   }
   if (myArea === 0 && ((W.coldDay === W.day) || W.weather === "大雪" || W.weather === "雪" || (seasonOf(W.day) === "冬" && (h < 7 || h >= 17))) && !p.sick && !p.inside && ageYears(p) >= 2 && Math.random() < 0.16) { var fa = (hash(p.id) % 8) / 8 * Math.PI * 2; p.tx = 0.50 + Math.cos(fa) * 0.045; p.ty = 0.70 + Math.sin(fa) * 0.028; p.state = "idle"; p.fireSit = 1; p.act = "焚き火にあたって暖まる"; p.think = pick(["あったかい…", "火はいいなあ", "手がかじかんできた"]); p.timer = 11; return; } /* 寒い日は火のまわりに座る */
   if (myArea === 0 && W.people.length >= 14 && h >= 6 && h < 18 && ageYears(p) >= 2 && !p.sick && !p.inside && Math.random() < 0.08) { var esp = pick([[0.07, 0.60], [0.93, 0.55], [0.38, 0.43], [0.64, 0.425], [0.50, 0.955], [0.08, 0.90], [0.93, 0.90], [0.16, 0.44]]); p.tx = esp[0] + rnd(-0.02, 0.02); p.ty = esp[1]; p.state = "idle"; p.act = "村のはずれを散歩"; p.think = pick(["たまには外れもいい", "村が広くなったなあ", "静かな場所だ"]); p.timer = 10; return; } /* 混んできたら、外れにも出かける */
@@ -1815,6 +1830,7 @@ function chooseTarget(p) {
   if (myArea === 0 && p.job === "医師" && W.hospital && !p.sick && !p.inside && Math.random() < 0.35) { var pat9 = null; for (var pai = 0; pai < W.people.length; pai++) if (W.people[pai].hosp) { pat9 = W.people[pai]; break; } p.tx = 0.635 + rnd(-0.015, 0.015); p.ty = 0.43; p.state = "idle"; p.act = pat9 ? "病院で患者を診る" : "病院で診察の待機"; p.think = pat9 ? "しっかり診てあげよう" : "いつでも診られるように"; p.timer = 12; return; } /* 医師：病院に詰める */
   if (myArea === 0 && p.job === "役所の人" && W.townHall && h >= 8 && h < 17 && !p.sick && !p.inside && Math.random() < 0.35) { if (W.wish && Math.random() < 0.5) { p.tx = 0.605; p.ty = 0.655; p.state = "work"; p.clerkPost = 1; p.act = "掲示板に知らせを貼る"; p.think = "みんなの願い、進めないと"; p.timer = 10; } else { p.tx = 0.155 + rnd(-0.015, 0.015); p.ty = 0.427; p.state = "idle"; p.act = "役所で仕事"; p.think = "今日の届け出は…"; p.timer = 12; } return; } /* 役所の人：役所と掲示板を行き来する */
   if (myArea === 0 && p.job === "楽師" && (W.era || 0) >= 2 && h >= 16 && h < 20 && !p.sick && !p.inside && Math.random() < 0.30) { var ma9 = (hash(p.id) % 7) / 7 * Math.PI * 2; p.tx = 0.50 + Math.cos(ma9) * 0.055; p.ty = 0.70 + Math.sin(ma9) * 0.032; p.state = "music"; p.act = "広場で演奏"; p.think = "いい音が出せた"; p.timer = 12; return; } /* 楽師：夕方の広場で演奏する */
+  if (myArea === 0 && h >= 17 && h < 20 && ageYears(p) >= 6 && !p.sick && !p.inside && Math.random() < 0.3) { var ctp = councilTopic(); if (ctp) { var cspot = W.townHall ? [0.155, 0.445] : [0.50, 0.685]; var ca9 = (hash(p.id) % 8) / 8 * Math.PI * 2; p.tx = cspot[0] + Math.cos(ca9) * 0.05; p.ty = cspot[1] + Math.sin(ca9) * 0.028; p.state = "idle"; p.act = "みんなで話し合い"; p.think = ctp.line; p.timer = 12; if (W.councilDay !== W.day) { W.councilDay = W.day; W.focusWork = { kind: ctp.kind, until: W.day + 2 }; addLog("🗣️ 夕方、" + (W.townHall ? "役所" : "広場") + "に集まって話し合った「" + ctp.line + "」。次の2日は、それを頑張ることにした", p); } return; } } /* 話し合い：困りごとを相談して対策を決め、実際に頑張る */
   if (myArea === 0 && h >= 7 && h < 17 && ageYears(p) >= 3 && !p.sick) { /* 服づくりと着替え：素材から作って、作ってから着る */
     if (!W.wardrobe) W.wardrobe = { cloak: 0, shirt: 0, hat: 0 };
     var wantCraft = null;
