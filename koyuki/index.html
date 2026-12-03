@@ -682,6 +682,9 @@ function advanceDays(n, silent) {
       var resN = 0; for (var gri2 = 0; gri2 < W.people.length; gri2++) if ((W.people[gri2].homeArea || 0) === gai && !W.people[gri2].visitor) resN++;
       if (resN >= 1) { var tspG = tentSpot(gai); for (var gti2 = 0; gti2 < 5; gti2++) { var gax = clamp(tspG[0] + 0.10 + (gti2 % 3) * 0.055 + rnd(-0.012, 0.012), 0.05, 0.94), gay = clamp(tspG[1] - 0.05 + Math.floor(gti2 / 3) * 0.075 + rnd(-0.01, 0.01), 0.40, 0.93); W.trees.push({ area: gai, x: gax, y: gay, size: rnd(1.3, 2.2), hp: 3, stump: 0 }); } W.groveAreas[gai] = 1; if (!silent) addLog("🌲 " + AREAS[gai].name + " の拠点のまわりは木が生い茂っている。住人が少しずつ切り開いていくだろう", gai); }
     }
+    /* 災害への備え：やられたら、次は自分たちで守る */
+    if (W.leveeBuild > 0) { W.leveeBuild--; if (W.leveeBuild <= 0) { W.levee = 1; if (!silent) addLog("🌊 池の土手が完成した！ 次の洪水は軽くなるだろう"); } }
+    if (W.fenceBuild > 0) { W.fenceBuild--; if (W.fenceBuild <= 0) { W.snowFence = 1; if (!silent) addLog("🏔️ 山に雪柵が立った！ 雪崩が起きにくくなった"); } }
     /* みんなの願い：住人が自分で願いを出し、自分たちで叶えていく */
     if (!W.wish && Math.random() < 0.10) {
       var cand = WISH_DEFS.filter(function (wd2) { return (W.era || 0) >= wd2.era && !(W.wishDone || {})[wd2.id]; });
@@ -1345,6 +1348,9 @@ function chooseTarget(p) {
       if ((W.scoutDay || 0) !== W.day) { W.scoutDay = W.day; addLog("🏕️ 村が混んできた。" + p.name + " が新しい土地を探しに、最前線の " + AREAS[frA].name + " へ出発した", p); }
       return; }
   }
+  if (W.leveeBuild > 0 && (p.area || 0) === 0 && ageYears(p) >= 3 && Math.random() < 0.22) { /* 土手作りの手伝い */
+    p.tx = 0.70 + rnd(-0.05, 0.05); p.ty = 0.815; p.state = "work"; p.act = "土手を作る"; p.think = "次の洪水から村を守るんだ"; p.timer = 8; return;
+  }
   if (W.wish && (p.area || 0) === 0 && ageYears(p) >= 3 && Math.random() < (p.job === "大工" || (p.crafts || 0) >= 3 ? 0.30 : 0.10)) { /* 掲示板の願いに、手を貸しに行く */
     var wd9 = wishDef(W.wish.id);
     if (wd9) { p.tx = wd9.site[0] + rnd(-0.02, 0.02); p.ty = wd9.site[1] + rnd(-0.01, 0.02); p.state = "work"; p.wishWork = 1; p.act = "願いを叶える作業（" + wd9.title + "）"; p.think = "みんなの願い、叶えたいな"; p.timer = 8; return; }
@@ -1900,10 +1906,11 @@ function onNewDay() {
   else if (season === "春" && (W.snowDepth || 0) > 0.25) W.rainLoad = Math.min(1, W.rainLoad + 0.13);
   else W.rainLoad = Math.max(0, W.rainLoad - 0.09);
   W.flood = 0;
-  if (W.rainLoad > 0.85) {
+  if (W.rainLoad > (W.levee ? 0.95 : 0.85)) {
     W.flood = 1; W.rainLoad -= 0.5; addLog("🌊 池の水があふれた！ 低い土地が水びたしだ");
+    if (!W.levee && !W.leveeBuild) { W.leveeBuild = 2; addLog("🌊 このままでは危ない。みんなで池に土手を作ることになった"); }
     var frn = 0;
-    if (W.farmPlots) for (var fri = 0; fri < W.farmPlots.length; fri++) if (W.farmPlots[fri].stage > 0.4 && Math.random() < 0.3) { W.farmPlots[fri].stage = 0.3; frn++; }
+    if (W.farmPlots) for (var fri = 0; fri < W.farmPlots.length; fri++) if (W.farmPlots[fri].stage > 0.4 && Math.random() < (W.levee ? 0.08 : 0.3)) { W.farmPlots[fri].stage = 0.3; frn++; }
     if (frn) addLog("🌾 畑の作物が水に浸かってしまった（" + frn + "区画）");
   }
   /* 地震：まれに大地が揺れる。本震のあとは数日、余震が続く */
@@ -1911,15 +1918,16 @@ function onNewDay() {
   if ((W.afterShock || 0) > 0) { W.afterShock--; if (Math.random() < 0.10) { W.quake = 1.4; quakeToday = true; addLog("💥 余震だ。小さく揺れている"); } }
   else if (Math.random() < 0.022) { W.quake = 2.4; quakeToday = true; W.afterShock = 2; addLog("💥 地震だ！ 大地が揺れて、みんな身をかがめた"); if (W.houseWear) { var qi2 = Math.floor(Math.random() * HOUSES.length); W.houseWear[qi2] = Math.min(100, W.houseWear[qi2] + 14); addLog("🏚️ 地震で家の壁にひびが入った！"); } }
   /* 雪崩：限界まで積もった山の雪が、暖気・新しい雪・地震の揺れのどれかで崩れる */
-  if (W.snowLoad > 0.78 && (W.weather === "晴れ" || W.weather === "大雪" || quakeToday) && Math.random() < 0.55) {
+  if (W.snowLoad > (W.snowFence ? 0.92 : 0.78) && (W.weather === "晴れ" || W.weather === "大雪" || quakeToday) && Math.random() < 0.55) {
     W.snowLoad -= 0.5; W.avalanche = 3.2;
     addLog("🏔️💨 雪崩だ！ たかねの山の雪が崩れ落ちた");
+    if (!W.snowFence && !W.fenceBuild) { W.fenceBuild = 2; addLog("🏔️ 雪崩のあと、山に雪柵を立てることになった"); }
     for (var avi = 0; avi < W.people.length; avi++) { var avp2 = W.people[avi];
       if ((avp2.area || 0) !== 3) continue;
       var caught = avp2.climbing || avp2.y < 0.55;
       avp2.climbing = 0; avp2.climbDown = 0;
       avp2.state = "walk"; avp2.tx = 0.08 + Math.random() * 0.16; avp2.ty = 0.84 + Math.random() * 0.08; avp2.timer = 9; avp2.act = "雪崩から逃げる";
-      if (caught && Math.random() < 0.3 && !avp2.sick) { avp2.sick = 1; avp2.sickDays = 0; avp2.sickKind = "ケガ"; addLog("🩹 " + avp2.name + " が雪に巻かれてケガをした！ 村のみんなが駆けつける"); }
+      if (caught && Math.random() < (W.snowFence ? 0.12 : 0.3) && !avp2.sick) { avp2.sick = 1; avp2.sickDays = 0; avp2.sickKind = "ケガ"; addLog("🩹 " + avp2.name + " が雪に巻かれてケガをした！ 村のみんなが駆けつける"); }
     }
   }
   if (isFestival()) addLog("🎆 今日は「" + festivalName() + "」！ 村中が広場に集まって踊る", 0);
@@ -2855,6 +2863,12 @@ function draw() {
       ctx.fillStyle = "rgba(255,255,255," + (0.25 + Math.sin(Date.now() / 700) * 0.2) + ")"; ctx.beginPath(); ctx.ellipse(sx2 + 2, sy2 - 9, 4, 1.6, -0.32, 0, 7); ctx.fill();
     }
   }
+  if (viewArea === 0 && W.levee) { /* 池の土手：洪水のあとに作られた備え */
+    ctx.fillStyle = "#8a6f4d";
+    for (var lvi = 0; lvi < 6; lvi++) { ctx.beginPath(); ctx.ellipse(CW * (0.665 + lvi * 0.038), CH * (0.845 + Math.sin(lvi * 1.2) * 0.006), 8.6, 3.8, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#6d9e57";
+    for (var lvj = 0; lvj < 6; lvj++) { ctx.beginPath(); ctx.ellipse(CW * (0.665 + lvj * 0.038), CH * (0.838 + Math.sin(lvj * 1.2) * 0.006), 7, 2.4, 0, 0, 7); ctx.fill(); }
+  }
   if (viewArea === 0 && W.wishDone) { /* 叶った願いは、村の景色に残る */
     if (W.wishDone["flowers"]) { /* 花壇：広場の四隅に花の輪 */
       var fbed = [[0.435, 0.652], [0.565, 0.652], [0.435, 0.748], [0.565, 0.748]];
@@ -3490,6 +3504,13 @@ function drawAreaScenery(area, night, season) {
       ctx.fillStyle = "rgba(255,255,255,0.75)";
       ctx.beginPath(); ctx.moveTo(CW * 0.60, CH * 0.40); ctx.lineTo(CW * 0.69, CH * 0.40); ctx.lineTo(CW * (0.69 + avp3 * 0.10), avb3); ctx.lineTo(CW * (0.60 - avp3 * 0.10), avb3); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.ellipse(CW * 0.645, avb3, CW * (0.06 + avp3 * 0.08), CH * 0.03, 0, 0, 7); ctx.fill();
+    }
+    if (W.snowFence) { /* 雪柵：雪崩の通り道に、斜め板の柵が並ぶ */
+      for (var sfr = 0; sfr < 2; sfr++) { var sfy2 = CH * (0.50 + sfr * 0.065);
+        for (var sfi = 0; sfi < 5; sfi++) { var sfx2 = CW * (0.565 + sfi * 0.05);
+          ctx.fillStyle = "#6e5233"; ctx.fillRect(sfx2, sfy2 - 6, 2, 8);
+          ctx.strokeStyle = "#8a6844"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(sfx2 - 4, sfy2 - 1); ctx.lineTo(sfx2 + 5, sfy2 - 6.4); ctx.stroke(); ctx.lineWidth = 1;
+        } }
     }
     /* 裾野の針葉樹 */
     var pines = [[0.335, 0.945, 13], [0.415, 0.90, 10], [0.875, 0.93, 12], [0.945, 0.885, 9], [0.30, 0.975, 10], [0.79, 0.965, 11]];
