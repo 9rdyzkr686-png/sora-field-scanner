@@ -616,6 +616,11 @@ function advanceDays(n, silent) {
           bp.memory = bq.name + " と誓いを交わした日"; bq.memory = bp.name + " と誓いを交わした日";
           if (!silent) { addLog("💍 誓いの儀：" + bp.name + " と " + bq.name + " が伴侶になった。村中が祝福した"); W.bellRing = 4; }
           checkGoal(bp, silent); checkGoal(bq, silent);
+          if ((bp.area || 0) === 0 && (bq.area || 0) === 0 && !bp.inside && !bq.inside) { /* 誓いの二頭は、並んで記憶の樹へ歩く */
+            bp.state = "walk"; bp.tx = 0.615; bp.ty = 0.52; bp.timer = 12; bp.act = "誓いの儀へ";
+            bq.state = "walk"; bq.tx = 0.655; bq.ty = 0.52; bq.timer = 12; bq.act = "誓いの儀へ";
+            fx.push({ x: 0.635, y: 0.46, t: 1.6, dur: 1.6, kind: "heart", area: 0 });
+          }
           break;
         }
       }
