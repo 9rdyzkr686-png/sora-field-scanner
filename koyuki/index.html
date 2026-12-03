@@ -157,7 +157,6 @@
   <button id="giftBtn" type="button">🎁 差し入れ</button>
   <button id="logBtn" type="button">📖 記録</button>
   <button id="ecoBtn" type="button">📱 端末モード</button>
-  <button id="ovBtn" type="button">🔭 上から</button>
 </div>
 <script>
 "use strict";
@@ -2367,11 +2366,7 @@ function devMode() { /* 端末モード："6"は軽さ優先、"15"はなめら�
   return /iPhone OS 1[0-4]_|iPhone OS [5-9]_/.test(ua) ? "6" : "15";
 }
 var OVM = { x: 0.10, y: 0.13 };
-function overviewActive() { /* 上から見る：村が混んできたら、カメラが引く */
-  if ((W.view || 0) !== 0 || houseView >= 0 || tentView >= 0) return false;
-  var m = W.overviewMode || "auto"; if (m === "off") return false; if (m === "on") return true;
-  return W.people.length >= 18;
-}
+function overviewActive() { return false; } /* 上から見る案は不採用：元の見た目に戻した */
 function overviewMargins() { var n = W.people.length, z = n >= 40 ? 0.34 : n >= 25 ? 0.26 : 0.18; return { x: z * 0.5, y: z * 0.62 }; }
 function drawBackdrop(season, h) { /* 村のまわりに見える土地：丘と、取り囲む森 */
   var winter = season === "冬";
@@ -2385,7 +2380,6 @@ function drawBackdrop(season, h) { /* 村のまわりに見える土地：丘と
   if (h >= 17 || h < 6) { ctx.fillStyle = "rgba(10,16,40,0.35)"; ctx.fillRect(0, 0, CW, CH); }
 }
 function updOvBtn() { var b = document.getElementById("ovBtn"); if (!b) return; var m = W.overviewMode || "auto"; b.textContent = m === "on" ? "🔭 上から：入" : m === "off" ? "🔭 上から：切" : "🔭 上から：自動"; b.classList.toggle("on", m !== "off"); }
-document.getElementById("ovBtn").addEventListener("click", function () { var m = W.overviewMode || "auto"; W.overviewMode = m === "auto" ? "on" : m === "on" ? "off" : "auto"; updOvBtn(); save(); });
 function updModeBtn() { var b = document.getElementById("ecoBtn"); if (!b) return; var m = devMode(); b.textContent = m === "6" ? "📱 iPhone 6モード" : "🚀 15 Proモード"; b.classList.toggle("on", m === "6"); }
 function fitCanvas() {
   var w = cv.parentNode.clientWidth - 2;
@@ -2570,7 +2564,6 @@ function nightFactor(h) { /* 0=昼 1=真夜中 */
 }
 function draw() {
   var h = W.hour, season = seasonOf(W.day);
-  var ov = overviewActive(); if (ov) { OVM = overviewMargins(); drawBackdrop(season, h); ctx.save(); ctx.translate(OVM.x * CW / (1 + 2 * OVM.x), OVM.y * CH / (1 + 2 * OVM.y)); ctx.scale(1 / (1 + 2 * OVM.x), 1 / (1 + 2 * OVM.y)); } /* 人が増えたら、カメラが引く */
   var shakeT = 0; if (W.impactAnim) shakeT = Math.max(shakeT, Math.max(0, 1.2 - (Date.now() - W.impactAnim.t0) / 1000)); if (W.eruptAnim) shakeT = Math.max(shakeT, Math.max(0, 1.6 - (Date.now() - W.eruptAnim.t0) / 1000));
   if (shakeT > 0) { ctx.save(); ctx.translate((Math.random() - 0.5) * 7 * shakeT, (Math.random() - 0.5) * 5 * shakeT); } /* 大地の揺れ */
   var viewArea = W.view || 0;
@@ -3412,7 +3405,6 @@ function draw() {
   if (houseView >= 0 && (W.view || 0) === 0) drawHouseInterior();
   if (tentView >= 0 && (W.view || 0) === tentView) drawTentInterior();
   if (shakeT > 0) ctx.restore();
-  if (ov) ctx.restore();
 }
 /* 家の中：タップした家の断面。中の犬は本人の今の状態そのまま */
 function drawHouseInterior() {
