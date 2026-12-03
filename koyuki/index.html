@@ -504,6 +504,7 @@ function advanceDays(n, silent) {
         HOUSES.push(HOUSE_PLOTS[W.extraHouses || 0]);
         W.extraHouses = (W.extraHouses || 0) + 1;
         if (W.houseWear) W.houseWear.push(0);
+        if (W.houseEra) W.houseEra.push(W.era || 0);
         W.building = 0;
         if (!silent) addLog("🏠 新しい家が完成した！ 村に明かりがひとつ増えた");
         addCiv(3, false);
@@ -1283,6 +1284,11 @@ function chooseTarget(p) {
     }
   }
   /* 家の建築：工事中はみんなで手伝う */
+  if (W.rebuild && ageYears(p) >= 4 && (p.job === "大工" || Math.random() < 0.12)) { /* 建て直しの手伝い */
+    var rbh2 = HOUSES[W.rebuild.hi];
+    p.tx = rbh2.x + (Math.random() - 0.5) * 0.07; p.ty = rbh2.y + 0.075;
+    p.state = "work"; p.act = "家を建て直す"; p.think = "今の時代の家にするぞ"; p.timer = 8; return;
+  }
   if (W.building && ageYears(p) >= 4 && (p.job === "大工" || p.tool || Math.random() < 0.35)) {
     var bpl3 = HOUSE_PLOTS[W.building.plot];
     p.tx = bpl3.x + rnd(-0.02, 0.032); p.ty = bpl3.y + 0.048;
@@ -1775,47 +1781,49 @@ function draw() {
   /* 家々：時代で姿が変わる（原始=テント→古代=木の小屋→中世=石壁→近代=レンガ→現代=白い家→未来=ドームハウス） */
   for (var hi = 0; hi < HOUSES.length; hi++) {
     var hx = HOUSES[hi].x * CW, hy = HOUSES[hi].y * CH;
+    var hera = (W.houseEra && W.houseEra[hi] != null) ? W.houseEra[hi] : era;
+    if (W.rebuild && W.rebuild.hi === hi && W.rebuild.t >= 0.55) hera = era; /* 建て直しの切り替わり点で新しい様式に */
     ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.ellipse(hx, hy + 11, 24, 4.5, 0, 0, 7); ctx.fill();
-    if (era >= 1 && era <= 3 && (night || season === "冬")) { /* 煙突の煙：暖炉のある家から */
+    if (hera >= 1 && hera <= 3 && (night || season === "冬")) { /* 煙突の煙：暖炉のある家から */
       for (var smi = 0; smi < 3; smi++) {
         var smp = (Date.now() / 3600 + hi * 0.37 + smi / 3) % 1;
         ctx.fillStyle = "rgba(200,205,215," + (0.34 * (1 - smp)) + ")";
         ctx.beginPath(); ctx.arc(hx + 9 + smp * 7 + Math.sin(smp * 5 + hi) * 1.6, hy - 30 - smp * 17, 2 + smp * 3.6, 0, 7); ctx.fill();
       }
     }
-    if (era === 0) { /* テント */
+    if (hera === 0) { /* テント */
       var tg = ctx.createLinearGradient(hx, hy - 30, hx, hy + 10);
       tg.addColorStop(0, "#d9c49a"); tg.addColorStop(1, "#a98f5f");
       ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(hx - 22, hy + 10); ctx.lineTo(hx + 22, hy + 10); ctx.lineTo(hx, hy - 28); ctx.fill();
       ctx.fillStyle = "#4a3520"; ctx.beginPath(); ctx.moveTo(hx - 6, hy + 10); ctx.lineTo(hx + 6, hy + 10); ctx.lineTo(hx, hy - 12); ctx.fill();
-    } else if (era === 5) { /* ドームハウス */
+    } else if (hera === 5) { /* ドームハウス */
       var dg = ctx.createRadialGradient(hx - 8, hy - 14, 4, hx, hy, 30);
       dg.addColorStop(0, "#ffffff"); dg.addColorStop(1, "#b9c9dd");
       ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(hx, hy + 10, 23, Math.PI, 0); ctx.fill();
       ctx.fillStyle = "rgba(87,215,255,0.75)"; ctx.beginPath(); ctx.arc(hx + 6, hy - 4, 6, 0, 7); ctx.fill();
       if (night) { ctx.fillStyle = "rgba(87,215,255,0.3)"; ctx.beginPath(); ctx.arc(hx, hy + 10, 26, Math.PI, 0); ctx.fill(); }
     } else {
-      var wall = era === 1 ? "#a9743f" : era === 2 ? "#b8ab98" : era === 3 ? "#9c4a38" : "#e9edf2";
-      var roof = era === 1 ? "#c9a44f" : era === 2 ? "#b03a2e" : era === 3 ? "#4a4a55" : "#7d8aa0";
+      var wall = hera === 1 ? "#a9743f" : hera === 2 ? "#b8ab98" : hera === 3 ? "#9c4a38" : "#e9edf2";
+      var roof = hera === 1 ? "#c9a44f" : hera === 2 ? "#b03a2e" : hera === 3 ? "#4a4a55" : "#7d8aa0";
       var wg = ctx.createLinearGradient(hx, hy - 16, hx, hy + 10);
       wg.addColorStop(0, wall); wg.addColorStop(1, "rgba(0,0,0,0.22)");
       ctx.fillStyle = wg; ctx.fillRect(hx - 20, hy - 16, 40, 26);
       ctx.fillStyle = wall; ctx.fillRect(hx - 20, hy - 16, 40, 26);
       ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.fillRect(hx - 20, hy + 4, 40, 6);
-      if (era === 4) { ctx.fillStyle = roof; ctx.fillRect(hx - 22, hy - 20, 44, 5); }
+      if (hera === 4) { ctx.fillStyle = roof; ctx.fillRect(hx - 22, hy - 20, 44, 5); }
       else { ctx.fillStyle = roof; ctx.beginPath(); ctx.moveTo(hx - 25, hy - 16); ctx.lineTo(hx + 25, hy - 16); ctx.lineTo(hx, hy - 32); ctx.fill(); }
-      if (season === "冬" && era < 4) { ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.beginPath(); ctx.moveTo(hx - 25, hy - 16); ctx.lineTo(hx + 25, hy - 16); ctx.lineTo(hx, hy - 32); ctx.fill(); }
-      if (era <= 3) {
+      if (season === "冬" && hera < 4) { ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.beginPath(); ctx.moveTo(hx - 25, hy - 16); ctx.lineTo(hx + 25, hy - 16); ctx.lineTo(hx, hy - 32); ctx.fill(); }
+      if (hera <= 3) {
         ctx.fillStyle = "#6e5233"; ctx.fillRect(hx + 10, hy - 30, 6, 10);
         ctx.fillStyle = "rgba(240,240,240,0.5)";
         var sm = (Date.now() / 900 + hi * 2) % 3;
         ctx.beginPath(); ctx.arc(hx + 13, hy - 34 - sm * 6, 3 + sm * 1.6, 0, 7); ctx.fill();
       }
-      if (era === 1 || era === 2) { /* 板の継ぎ目・石の質感 */
+      if (hera === 1 || hera === 2) { /* 板の継ぎ目・石の質感 */
         ctx.strokeStyle = "rgba(0,0,0,0.14)";
         for (var pl = -1; pl <= 1; pl++) { ctx.beginPath(); ctx.moveTo(hx + pl * 12, hy - 15); ctx.lineTo(hx + pl * 12, hy + 9); ctx.stroke(); }
       }
-      if (season === "冬" && era >= 1 && era <= 3) { /* つらら */
+      if (season === "冬" && hera >= 1 && hera <= 3) { /* つらら */
         ctx.fillStyle = "rgba(220,240,255,0.9)";
         for (var ic = 0; ic < 4; ic++) {
           var ix = hx - 18 + ic * 11;
@@ -1840,6 +1848,14 @@ function draw() {
         }
       }
       ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.strokeRect(hx - 12, hy - 8, 9, 8); ctx.strokeRect(hx + 4, hy - 8, 9, 8);
+    }
+    if (W.rebuild && W.rebuild.hi === hi) { /* 建て直し中：足場と養生シート、切り替わりの土煙 */
+      var rbt = W.rebuild.t;
+      ctx.strokeStyle = "#8a6844"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(hx - 26, hy + 10); ctx.lineTo(hx - 26, hy - 34); ctx.moveTo(hx + 26, hy + 10); ctx.lineTo(hx + 26, hy - 34); ctx.moveTo(hx - 26, hy - 34); ctx.lineTo(hx + 26, hy - 34); ctx.moveTo(hx - 26, hy - 16); ctx.lineTo(hx + 26, hy - 16); ctx.stroke(); ctx.lineWidth = 1;
+      if (rbt < 0.55) { ctx.fillStyle = "rgba(210,200,170,0.5)"; ctx.fillRect(hx - 24, hy - 32 + rbt * 8, 48, 30); }
+      if (rbt >= 0.45 && rbt < 0.78) { for (var dui = 0; dui < 5; dui++) { var dup = (Date.now() / 600 + dui * 0.23) % 1; ctx.fillStyle = "rgba(190,175,150," + (0.4 * (1 - dup)) + ")"; ctx.beginPath(); ctx.arc(hx - 16 + dui * 8 + Math.sin(dup * 5 + dui) * 2, hy + 6 - dup * 14, 2.5 + dup * 4, 0, 7); ctx.fill(); } }
+      ctx.fillStyle = "#fff"; ctx.font = "8px sans-serif"; ctx.textAlign = "center"; ctx.fillText("建て直し中", hx, hy - 38); ctx.textAlign = "left";
     }
   }
   /* 記憶の樹：亡くなった犬たちの記憶が光の実になって宿る */
@@ -2393,7 +2409,7 @@ function draw() {
 }
 /* 家の中：タップした家の断面。中の犬は本人の今の状態そのまま */
 function drawHouseInterior() {
-  var hi = houseView, era = W.era || 0;
+  var hi = houseView, era = (W.houseEra && W.houseEra[hi] != null) ? W.houseEra[hi] : (W.era || 0);
   var night = nightFactor(W.hour) > 0.5;
   ctx.fillStyle = "rgba(4,6,14,0.52)"; ctx.fillRect(0, 0, CW, CH);
   var x0 = CW * 0.05, y0 = CH * 0.13, pw = CW * 0.90, ph = CH * 0.66;
@@ -4027,6 +4043,25 @@ function tick() {
         }
       }
     }
+    /* 家の建て直し：時代に取り残された家を、1軒ずつ時間をかけて建て直す */
+    if (W.rebuildPause > 0) W.rebuildPause -= dt;
+    if (W.rebuild) {
+      W.rebuild.t += dt / 150;
+      if (Math.random() < dt * 2) { var rbh = HOUSES[W.rebuild.hi]; if (rbh) fx.push({ x: rbh.x + (Math.random() - 0.5) * 0.05, y: rbh.y - 0.02, t: 0.7, dur: 0.7, kind: "chip", col: "#b98d5f", seed: Math.floor(Math.random() * 3), area: 0 }); }
+      if (W.rebuild.t >= 1) {
+        var rhi = W.rebuild.hi;
+        if (!W.houseEra) W.houseEra = [];
+        W.houseEra[rhi] = W.era || 0;
+        if (W.houseWear) W.houseWear[rhi] = 0;
+        fx.push({ x: HOUSES[rhi].x, y: HOUSES[rhi].y - 0.06, t: 1.4, dur: 1.4, kind: "spark", area: 0 });
+        addLog("🔨 建て直し完了！" + (rhi + 1) + "軒目の家が「" + ERAS[W.era || 0] + "」の様式になった");
+        W.rebuild = null; W.rebuildPause = 25;
+      }
+    } else if ((W.rebuildPause || 0) <= 0 && W.houseEra) {
+      for (var rqi = 0; rqi < HOUSES.length; rqi++) {
+        if ((W.houseEra[rqi] != null ? W.houseEra[rqi] : (W.era || 0)) < (W.era || 0)) { W.rebuild = { hi: rqi, t: 0 }; addLog("🏗️ " + (rqi + 1) + "軒目の家を、今の時代の様式に建て直すことになった"); break; }
+      }
+    }
     /* 蛍：夏の夜にだけ、村と森と平原に光が集まる */
     if (nightFactor(W.hour) > 0.5 && seasonOf(W.day) === "夏") {
       if (fireflies.length < 14 && Math.random() < dt * 0.6) fireflies.push({ x: Math.random(), y: 0.55 + Math.random() * 0.38, area: pick([0, 1, 4].filter(function (a) { return a < (W.areas || 1); })), ph: Math.random() * 7 });
@@ -4098,6 +4133,7 @@ if (W.eco) { RS = 1.25; fitCanvas(); document.getElementById("ecoBtn").classList
 if (typeof W.civ !== "number") { W.civ = 0; W.era = 0; W.inventions = []; }
 if (!W.areas) W.areas = 1;
 if (!W.outposts) W.outposts = {};
+if (!W.houseEra) { W.houseEra = []; for (var hei = 0; hei < HOUSES.length; hei++) W.houseEra[hei] = W.era || 0; }
 if (typeof W.summitFlag !== "number") W.summitFlag = 0;
 if (!W.outpostDays) W.outpostDays = {};
 if (typeof W.view !== "number") W.view = 0;
