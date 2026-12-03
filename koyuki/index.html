@@ -226,11 +226,12 @@ var BREEDS = {
   "ボーダーコリー": { fur:"#2e2e33", fur2:"#ffffff", ear:"point", body:1.15, leg:1.0, tail:"long", size:1.05 },
   "フレンチブル":   { fur:"#b8a88f", fur2:"#8f8168", ear:"bat", body:1.0, leg:0.6, tail:"none", size:0.8 },
   "秋田犬":         { fur:"#b5542a", fur2:"#f2e3d3", ear:"point", body:1.2, leg:1.05, tail:"curl", size:1.2 },
-  "サルーキ":       { fur:"#e3c188", fur2:"#f7ecd4", ear:"long", body:0.95, leg:1.1, tail:"long", size:1.05 }
+  "サルーキ":       { fur:"#e3c188", fur2:"#f7ecd4", ear:"long", body:0.95, leg:1.1, tail:"long", size:1.05 },
+  "シベリアンハスキー": { fur:"#5a6a7d", fur2:"#eef2f5", ear:"point", body:1.1, leg:1.05, tail:"curl", size:1.1 }
 };
 var BREED_NAMES = [];
 for (var bk in BREEDS) BREED_NAMES.push(bk);
-BREED_NAMES = BREED_NAMES.filter(function (b) { return b !== "サルーキ"; }); /* サルーキは海のむこうの犬種：地元の子犬には生まれない */
+BREED_NAMES = BREED_NAMES.filter(function (b) { return b !== "サルーキ" && b !== "シベリアンハスキー"; }); /* サルーキとハスキーは海のむこうの犬種：地元の子犬には生まれない（移住者の血は引く） */
 /* 文明の時代（進捗％は出さない。時代の名前だけが変わっていく） */
 var ERAS = ["原始時代","古代","中世","近代","現代","未来"];
 var ERA_NEED = [0, 40, 120, 260, 450, 700];
@@ -288,31 +289,39 @@ function pickWeather() {
 var FOREIGN_FIRST = ["なぎ", "しおん", "かいと", "ゆら", "そらと"];
 var SETTLER_FIRST = ["ルカ", "ミロ", "レオ", "ティナ", "サラ", "ライラ", "ゼノ", "アミン", "ソル", "ルナ", "マルコ", "ニノ", "メイラ", "オト", "カイ"];
 var SETTLER_LAST = ["うみむこう", "すなはら", "たいよう", "はるかうみ", "みなと"];
-function spawnSettlers() { /* 友好が深まると、むこうの村から移住者が船でやってくる */
+function spawnSettlers(mode) { /* 友好が深まると、むこうの村から移住者が船でやってくる。嵐の日は、流れ着く家族もいる */
   var fam = pick(SETTLER_LAST);
-  var n = Math.random() < 0.5 ? 1 : Math.random() < 0.7 ? 2 : 3;
+  var husky = Math.random() < 0.5; /* 砂の土地のサルーキか、雪の土地のハスキーか */
+  var caravan = Math.random() < 0.15;
+  var n = caravan ? 4 + Math.floor(Math.random() * 2) : Math.random() < 0.5 ? 1 : Math.random() < 0.7 ? 2 : 3;
   var made = [], usedN = {};
   for (var si = 0; si < n; si++) {
     var fn = pick(SETTLER_FIRST);
     for (var st = 0; st < 8 && usedN[fn]; st++) fn = pick(SETTLER_FIRST);
     usedN[fn] = 1;
-    var isChild = si === 2;
-    var sp = newPerson(fn + " " + fam, isChild ? 1 + Math.floor(Math.random() * 3) : 18 + Math.floor(Math.random() * 24), isChild ? "子ども" : pick(JOBS_ADULT), pick(TRAITS), pick(["#e67e22", "#f39c12", "#fd79a8", "#a29bfe"]), rnd(5));
-    sp.breed = "サルーキ"; /* 砂の土地の犬種 */
+    var isChild = (n === 3 && si === 2) || (n === 5 && si === 4);
+    var sp = newPerson(fn + " " + fam, isChild ? 1 + Math.floor(Math.random() * 3) : 18 + Math.floor(Math.random() * 24), isChild ? "子ども" : pick(JOBS_ADULT), pick(TRAITS), husky ? pick(["#4a7fb5", "#7fb2d9", "#b5d3e8", "#5a6a7d"]) : pick(["#e67e22", "#f39c12", "#fd79a8", "#a29bfe"]), rnd(5));
+    sp.breed = husky ? "シベリアンハスキー" : "サルーキ";
     sp.fromForeign = 1;
     sp.area = 5; sp.x = 0.28 + si * 0.035; sp.y = 0.79; sp.inside = false;
     sp.state = "exitArea"; sp.destArea = 0; sp.tx = -0.04; sp.ty = 0.79; sp.timer = 60; sp.enRoute = 1; /* 村はつながりの西の端：左へ歩く */
     sp.act = "移住の旅（村へ向かう）"; sp.think = "あの村で暮らすんだ";
-    sp.memory = "海のむこうの村から、船で移り住んだ日";
-    if (!isChild) { var wk = Math.random() < 0.5 ? "shirt" : "shell"; sp.wear = { kind: wk, col: wk === "shirt" ? pick(["#e67e22", "#f39c12", "#e74c3c", "#fd79a8"]) : null, dur: 80 + Math.random() * 20 }; }
+    sp.memory = mode === "drift" ? "嵐で流されて、この村の浜に流れ着いた日" : "海のむこうの村から、船で移り住んだ日";
+    if (!isChild) { var wk = Math.random() < 0.5 ? "shirt" : "shell"; sp.wear = { kind: wk, col: wk === "shirt" ? (husky ? pick(["#4a7fb5", "#7fb2d9", "#3f6d9e"]) : pick(["#e67e22", "#f39c12", "#e74c3c", "#fd79a8"])) : null, dur: 80 + Math.random() * 20 }; }
     W.people.push(sp); made.push(sp);
   }
   if (n >= 2) { made[0].partner = made[1].name; made[1].partner = made[0].name; }
+  if (n >= 4) { made[2].partner = made[3].name; made[3].partner = made[2].name; }
   if (n === 3) { made[2].father = made[0].name; made[2].mother = made[1].name; }
+  if (n === 5) { made[4].father = made[2].name; made[4].mother = made[3].name; }
   W.lastSettlerDay = W.day;
-  W.foreign.relation = Math.min(100, (W.foreign.relation || 0) + 3);
-  W.food = (W.food || 0) + 4; /* むこうの村の果物のお土産 */
-  addLog("⛵ 海のむこうの村から、" + made.map(function (q) { return q.name; }).join(" と ") + " が移住してきた！ 砂色のサルーキ、遠い土地の犬たちだ（お土産の果物 食料+4）", 5);
+  if (mode === "drift") {
+    addLog("🌊 嵐のあと、浜に見知らぬ家族が流れ着いた。" + made.map(function (q) { return q.name; }).join(" と ") + "、" + (husky ? "雪の土地のハスキー" : "砂色のサルーキ") + "だ。村のみんなが迎え入れた", 5);
+  } else {
+    W.foreign.relation = Math.min(100, (W.foreign.relation || 0) + 3);
+    W.food = (W.food || 0) + 4; /* むこうの村の果物のお土産 */
+    addLog("⛵ 海のむこうの村から、" + made.map(function (q) { return q.name; }).join(" と ") + " が移住してきた！ " + (husky ? "雪の土地のハスキー、北の犬たちだ" : "砂色のサルーキ、遠い土地の犬たちだ") + (caravan ? " 大所帯のキャラバンだ！" : "") + "（お土産の果物 食料+4）", 5);
+  }
   addCiv(3, false); renderLog();
 }
 function spawnVisitor(first) {
@@ -1688,6 +1697,7 @@ function chooseTarget(p) {
 /* 日が変わる時の処理 */
 var lastDay = 0;
 function onNewDay() {
+  if (/(嵐|暴風)/.test(W.weather || "") && (W.areas || 1) >= 6 && Math.random() < 0.10) spawnSettlers("drift"); /* 嵐の翌日：流れ着く家族がいる */
   advanceDays(1, false);
   /* 拠点の成長：犬たちが暮らし続ける土地は、少しずつ開けていく */
   for (var oai = 1; oai < (W.areas || 1); oai++) {
@@ -1787,7 +1797,7 @@ function onNewDay() {
     }
   }
   /* 移住：友好度が深まり、村に余裕があると、むこうの村の家族が移り住んでくる */
-  if ((W.foreign || {}).met && (W.foreign.relation || 0) >= 35 && (W.era || 0) >= 2 && (W.areas || 1) >= 6 && W.day - (W.lastSettlerDay || -999) >= 40 && Math.random() < 0.02) {
+  if ((W.foreign || {}).met && (W.foreign.relation || 0) >= 25 && (W.era || 0) >= 2 && (W.areas || 1) >= 6 && W.day - (W.lastSettlerDay || -999) >= 25 && Math.random() < 0.035) {
     spawnSettlers();
   }
   /* 干ばつ：夏の晴れが続くと池が干上がり、畑が枯れる */
