@@ -682,6 +682,11 @@ function advanceDays(n, silent) {
       var resN = 0; for (var gri2 = 0; gri2 < W.people.length; gri2++) if ((W.people[gri2].homeArea || 0) === gai && !W.people[gri2].visitor) resN++;
       if (resN >= 1) { var tspG = tentSpot(gai); for (var gti2 = 0; gti2 < 5; gti2++) { var gax = clamp(tspG[0] + 0.10 + (gti2 % 3) * 0.055 + rnd(-0.012, 0.012), 0.05, 0.94), gay = clamp(tspG[1] - 0.05 + Math.floor(gti2 / 3) * 0.075 + rnd(-0.01, 0.01), 0.40, 0.93); W.trees.push({ area: gai, x: gax, y: gay, size: rnd(1.3, 2.2), hp: 3, stump: 0 }); } W.groveAreas[gai] = 1; if (!silent) addLog("🌲 " + AREAS[gai].name + " の拠点のまわりは木が生い茂っている。住人が少しずつ切り開いていくだろう", gai); }
     }
+    /* 蔵：実りの秋に余った食料をしまい、冬の飢えをしのぐ */
+    var seasonNow9 = seasonOf(W.day);
+    if (W.storeBuild > 0) { W.storeBuild--; if (W.storeBuild <= 0) { W.storehouse = 1; if (!silent) addLog("🏠 食料の蔵が完成した！ 秋になると、備蓄を運び込むようになる"); } }
+    if (!W.storehouse && !W.storeBuild && (W.era || 0) >= 1 && seasonNow9 === "秋" && (W.food || 0) >= 22) { W.storeBuild = 2; if (!silent) addLog("🍂 実りの秋。冬に備えて、食料の蔵を建てることになった"); }
+    if (seasonNow9 === "冬" && (W.stock || 0) > 0 && (W.food || 0) < W.people.length * 0.6) { var drw9 = Math.min(W.stock, 6); W.stock -= drw9; W.food = (W.food || 0) + drw9; if (!silent) addLog("❄️ 蔵の備蓄を出した（食料+" + drw9 + "）"); }
     /* 災害への備え：やられたら、次は自分たちで守る */
     if (W.leveeBuild > 0) { W.leveeBuild--; if (W.leveeBuild <= 0) { W.levee = 1; if (!silent) addLog("🌊 池の土手が完成した！ 次の洪水は軽くなるだろう"); } }
     if (W.fenceBuild > 0) { W.fenceBuild--; if (W.fenceBuild <= 0) { W.snowFence = 1; if (!silent) addLog("🏔️ 山に雪柵が立った！ 雪崩が起きにくくなった"); } }
@@ -1372,6 +1377,9 @@ function chooseTarget(p) {
   if ((W.era || 0) >= 1 && (W.areas || 1) > 4 && (p.area || 0) === 0 && !p.herbTrip && ageYears(p) >= 4 && (p.job === "お世話係" || (p.crafts || 0) >= 2 || Math.random() < 0.3) && Math.random() < 0.05) { /* 薬草取り：病人がいる、または薬草の蓄えが少ないとき */
     var sickN = 0; for (var hbi = 0; hbi < W.people.length; hbi++) if (W.people[hbi].sick) sickN++;
     if (sickN >= 1 || (W.herbs || 0) < 2) { p.herbTrip = 1; p.herbCarry = 0; p.destArea = 4; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 9999; p.act = "薬草取りに平原へ"; p.think = "薬草を摘んで、みんなを治すんだ"; addLog("🌿 " + p.name + " が薬草を摘みに、はなばたけ平原へ出かけた", p); return; }
+  }
+  if (W.storehouse && seasonOf(W.day) === "秋" && (W.food || 0) > W.people.length && (W.stock || 0) < 40 && ageYears(p) >= 3 && Math.random() < 0.18) { /* 蔵へ備蓄を運ぶ */
+    p.tx = 0.855; p.ty = 0.50; p.state = "work"; p.storeTrip = 1; p.carry = 3; p.act = "蔵へ備蓄を運ぶ"; p.think = "冬に備えて、しまっておこう"; p.timer = 7; return;
   }
   if (W.leveeBuild > 0 && (p.area || 0) === 0 && ageYears(p) >= 3 && Math.random() < 0.22) { /* 土手作りの手伝い */
     p.tx = 0.70 + rnd(-0.05, 0.05); p.ty = 0.815; p.state = "work"; p.act = "土手を作る"; p.think = "次の洪水から村を守るんだ"; p.timer = 8; return;
@@ -2909,6 +2917,14 @@ function draw() {
       ctx.restore();
       ctx.fillStyle = "rgba(255,255,255," + (0.25 + Math.sin(Date.now() / 700) * 0.2) + ")"; ctx.beginPath(); ctx.ellipse(sx2 + 2, sy2 - 9, 4, 1.6, -0.32, 0, 7); ctx.fill();
     }
+  }
+  if (viewArea === 0 && W.storehouse) { /* 食料の蔵：白壁と、備蓄の袋の山 */
+    var stx = CW * 0.875, sty = CH * 0.475;
+    ctx.fillStyle = "#e8e2d4"; ctx.fillRect(stx - 13, sty - 12, 26, 15);
+    ctx.fillStyle = "#3d4450"; ctx.beginPath(); ctx.moveTo(stx - 16, sty - 12); ctx.lineTo(stx, sty - 21); ctx.lineTo(stx + 16, sty - 12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#5a4230"; ctx.fillRect(stx - 3.4, sty - 6, 6.8, 9);
+    var skn = Math.min(4, Math.floor((W.stock || 0) / 8));
+    ctx.fillStyle = "#b08954"; for (var ski = 0; ski < skn; ski++) { ctx.beginPath(); ctx.ellipse(stx - 21 + ski * 5.4, sty + 1.6, 2.6, 2.1, 0, 0, 7); ctx.fill(); }
   }
   if (viewArea === 0 && W.levee) { /* 池の土手：洪水のあとに作られた備え */
     ctx.fillStyle = "#8a6f4d";
@@ -4886,6 +4902,10 @@ if (!W.campBuild) W.campBuild = {};
       if (p.state === "travelout" && p.x >= 1.03) {
         p.traveling = true; p.inside = true; p.travelBack = W.day + 1 + rnd(3);
         continue;
+      }
+      if (p.state === "work" && p.storeTrip && p.timer <= 0) { /* 備蓄を蔵へしまった */
+        p.storeTrip = 0; p.carry = 0;
+        if ((W.food || 0) >= 2 && (W.stock || 0) < 40) { W.food -= 2; W.stock = (W.stock || 0) + 2; }
       }
       if (p.state === "dig" && p.gatherHerb && p.timer <= 0) { /* 薬草をひとつ摘んだ */
         p.gatherHerb = 0; p.herbCarry = (p.herbCarry || 0) + 1;
