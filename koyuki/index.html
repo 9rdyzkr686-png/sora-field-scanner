@@ -937,6 +937,7 @@ function chooseTarget(p) {
     if (Math.random() < (p.job === "狩人" ? 0.42 : 0.22) && ageYears(p) >= 2) { /* そのエリアで狩り（狩人は本気） */
       p.state = "hunt"; p.act = "狩り（獲物を追う）"; p.timer = 14;
       p.tx = 0.1 + Math.random() * 0.7; p.ty = 0.62 + Math.random() * 0.24;
+      if (myArea === 3 && p.tx > 0.26 && p.tx < 0.80 && p.ty < 0.66) p.ty = 0.66; /* 山肌の高い所には入らない */
       spawnPrey(myArea); return;
     }
     if (myArea === 3 && !p.climbing && ageYears(p) >= 3 && Math.random() < 0.30) { /* 登山に挑戦：登山道を頂まで */
@@ -952,6 +953,7 @@ function chooseTarget(p) {
     }
     var aa = AREAS[myArea].acts;
     p.tx = 0.08 + Math.random() * 0.84; p.ty = 0.58 + Math.random() * 0.3;
+    if (myArea === 3 && p.tx > 0.26 && p.tx < 0.80 && p.ty < 0.64) p.ty = 0.64 + Math.random() * 0.08; /* 山は裾野で暮らす。高い所へは登山道からだけ */
     p.state = Math.random() < 0.4 ? "play" : "walk";
     p.act = pick(aa); p.timer = 6 + rnd(6);
     if (p.act === "発掘") { p.state = "dig"; addCiv(1, false); if (Math.random() < 0.4) W.stone = (W.stone || 0) + 1; }
@@ -2975,6 +2977,7 @@ function drawDog(p, night) {
   var x = p.x * CW, y = p.y * CH;
   var age = ageYears(p);
   var s = B.size * (p.size || 1) * (age < 1 ? 0.45 : age < 4 ? 0.65 : age < 15 ? 0.85 : 1);
+  if ((p.area || 0) === 3) s *= 0.80 + Math.max(0, p.y - 0.35) * 0.38; /* たかねの山では、高い所にいる犬ほど小さく見える（奥行き） */
   var moving = (p.state === "walk" || p.state === "gohome" || p.state === "hunt" || p.state === "travelout" || p.state === "fetch" || p.state === "fight");
   var run = (p.state === "hunt");
   var t = Date.now() / (run ? 90 : 170) + hash(p.id) % 7;
