@@ -969,10 +969,10 @@ function isFestival() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy ==
 function festivalName() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy === 18 ? "夏祭り" : doy === 30 ? "収穫祭" : "降雪祭"; }
 function chooseTarget(p) {
   if (p.enRoute && !p.sick && !p.visitor && p.destArea != null && p.destArea !== (p.area || 0)) { /* 移動中：何かに気を取られても、目的地へ歩き直す */
+    var caR = p.area || 0, goEast = p.destArea > caR;
     p.state = "exitArea";
-    p.tx = p.destArea > (p.area || 0) ? 1.06 : -0.04;
-    p.ty = clamp(p.y, 0.58, 0.92);
-    p.act = AREAS[p.destArea].name + "へ移動中";
+    if (caR === 1 && ((goEast && p.x < 0.43) || (!goEast && p.x > 0.57))) { p.tx = 0.50; p.ty = 0.775; p.act = "橋を渡って" + AREAS[p.destArea].name + "へ移動中"; } /* 森の川は橋で渡る */
+    else { p.tx = goEast ? 1.06 : -0.04; p.ty = clamp(p.y, 0.58, 0.92); p.act = AREAS[p.destArea].name + "へ移動中"; }
     p.timer = 60;
     return;
   }
@@ -4348,8 +4348,9 @@ if (!W.campBuild) W.campBuild = {};
         p.x = stepA !== destA ? (exitedRight ? -0.01 : 1.01) : (exitedRight ? -0.02 : 1.02); /* 途中では端の判定に触れない位置から入り直す（連続で境界を踏まない） */
         if (stepA !== destA) { /* まだ途中：このエリアを通り抜けて、次のエリアへ */
           p.state = "exitArea";
-          p.tx = exitedRight ? 1.06 : -0.04;
-          p.ty = clamp(p.y, 0.58, 0.92);
+          var goEast2 = destA > stepA;
+          if (stepA === 1 && ((goEast2 && p.x < 0.43) || (!goEast2 && p.x > 0.57))) { p.tx = 0.50; p.ty = 0.775; } /* 森に入ったら、まず橋へ */
+          else { p.tx = exitedRight ? 1.06 : -0.04; p.ty = clamp(p.y, 0.58, 0.92); }
           p.timer = 60;
           p.awayT = (p.awayT || 0) + 15; /* 移動の時間は滞在に数えない */
           p.act = AREAS[destA].name + "へ移動中（" + AREAS[stepA].name + "を通り抜け）";
