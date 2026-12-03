@@ -732,6 +732,9 @@ function advanceDays(n, silent) {
       else if (W.day - W.trap.day >= 3) { W.trap = null; addLog("🪤 森の罠は空っぽだった…"); }
     }
     /* 集落づくり：拠点のある土地に住人が増えたら、自分たちの家を建て始める */
+    /* 留守中も犬たちは毎日働いている：木を伐り、石を拾い、道具と薬草を整える。これがないと、閉じている間は木材が尽きて家も橋も何も建たない（人口だけが増えていく） */
+    var ableN = 0; for (var abn = 0; abn < W.people.length; abn++) { var abq = W.people[abn]; if (!abq.visitor && !abq.sick && ageYears(abq) >= 3 && ageYears(abq) <= 60) ableN++; }
+    if (ableN > 0) { W.wood = Math.min(80, (W.wood || 0) + Math.floor(ableN * 0.30)); W.stone = Math.min(60, (W.stone || 0) + Math.floor(ableN * 0.06)); W.food = Math.min(300, (W.food || 0) + Math.floor(ableN * ((W.food || 0) < W.people.length ? 0.42 : 0.30))); /* 狩りと漁と畑の世話で食料も入る。乏しい時は、みんな本気で集める（開いている時の食料ドライブと同じ） */ if ((W.areas || 1) > 4 && (W.herbs || 0) < 6 && Math.random() < 0.25) W.herbs = (W.herbs || 0) + 1; if (!W.tools) W.tools = []; if (W.tools.length < Math.ceil(W.people.length / 5) && (W.wood || 0) >= 4 && (W.stone || 0) >= 2 && Math.random() < 0.3) { W.tools.push(pick(TOOL_SETS[W.era || 0])); W.wood -= 2; W.stone -= 1; } }
     if (!W.areaHouses) W.areaHouses = {};
     if (!W.areaBuildProg) W.areaBuildProg = {};
     for (var abi = 1; abi < (W.areas || 1); abi++) {
@@ -5830,9 +5833,9 @@ function tick() {
   var now = Date.now();
   var rawGap = (now - prevT) / 1000;
   if (rawGap > 2 && W.people && W.people.length) { /* 裏に回っていた間の時間も、丸ごと流す（2秒以上の空白はすべて正確に数える） */
-    var beforeG = W.people.length;
+    var beforeG = W.people.length, housesBG = HOUSES.length, eraBG = W.era || 0;
     var cuG = catchUp(rawGap - Math.min(rawGap, 1));
-    if (cuG.days > 0) { addLog("📖 画面を閉じていた " + fmtDur(rawGap) + "のあいだに " + cuG.days + "日が過ぎていた（人口 " + beforeG + "→" + W.people.length + "）"); renderLog(); }
+    if (cuG.days > 0) { addLog("📖 画面を閉じていた " + fmtDur(rawGap) + "のあいだに " + cuG.days + "日が過ぎていた（人口 " + beforeG + "→" + W.people.length + "）"); if (HOUSES.length > housesBG) addLog("🏠 そのあいだに、新しい家が建っていた"); if ((W.era || 0) > eraBG) addLog("🏛️ そのあいだに文明が「" + ERAS[W.era || 0] + "」へ進んでいた"); if (cuG.births > 0) addLog("👶 そのあいだに " + cuG.births + " 頭の子犬が生まれた"); if (cuG.deaths > 0) addLog("🗿 そのあいだに " + cuG.deaths + " 頭が天命を終えた"); renderLog(); }
     save();
   }
   var dt = Math.min(rawGap, 1); prevT = now;
