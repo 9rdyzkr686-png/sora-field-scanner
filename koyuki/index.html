@@ -455,6 +455,9 @@ function addCiv(n, silent) {
   while (W.era < ERAS.length - 1 && W.civ >= ERA_NEED[W.era + 1]) {
     W.era++;
     if (!silent) addLog("🏛️ 文明が進んだ！ 時代は「" + ERAS[W.era] + "」へ。村の景色が変わっていく");
+    if (!silent && W.era === 1) addLog("🧹 定住の作法が生まれた。家の前を掃除する犬が現れるだろう");
+    if (!silent && W.era === 2) addLog("📜 文字と笛が生まれた。手紙を書いたり、演奏したりする犬が現れるだろう");
+    if (!silent && W.era === 3) addLog("📚 本が作られるようになった。読書や絵を描く犬が現れるだろう");
   }
   var pool = INVENTIONS[W.era] || [];
   for (var i = 0; i < pool.length; i++) {
@@ -996,22 +999,27 @@ function chooseTarget(p) {
     else { p.tx = rec.x; p.ty = rec.y; p.state = "walk"; p.act = rec.name.split(" ")[0] + "に手紙を届ける"; p.timer = 6; return; }
   }
   /* 掃除：朝、家の前をほうきで掃く */
-  if (h >= 7 && h < 10 && ageYears(p) >= 4 && Math.random() < 0.09) {
+  if (h >= 7 && h < 10 && (W.era || 0) >= 1 && ageYears(p) >= 4 && Math.random() < 0.09) { /* 掃除は定住の文化（古代〜） */
     p.tx = HOUSES[p.home].x + 0.03; p.ty = HOUSES[p.home].y + 0.085; p.state = "sweep"; p.act = "家の前を掃除"; p.think = "きれいな村は気持ちいい"; p.timer = 8; return;
   }
   /* 絵を描く：景色のいい場所でスケッチ */
-  if (h >= 10 && h < 16 && ageYears(p) >= 4 && Math.random() < 0.055) {
+  if (h >= 10 && h < 16 && (W.era || 0) >= 3 && ageYears(p) >= 4 && Math.random() < 0.055) { /* 絵は本の時代の文化（近代〜） */
     var dp = pick([[0.585, 0.50], [0.72, 0.62], [0.30, 0.60]]);
     p.tx = dp[0]; p.ty = dp[1]; p.state = "sketch"; p.act = "絵を描く"; p.think = "今日の空、いい色だなあ"; p.timer = 11; return;
   }
+  /* 読書：静かな場所で本を読む */
+  if (h >= 9 && h < 17 && (W.era || 0) >= 3 && ageYears(p) >= 5 && Math.random() < 0.07) { /* 読書は本の文化（近代〜） */
+    var rp = pick([[0.60, 0.52], [0.36, 0.66], [0.78, 0.70]]);
+    p.tx = rp[0]; p.ty = rp[1]; p.state = "read"; p.act = "本を読む"; p.think = "この本、続きが気になる"; p.timer = 11; return;
+  }
   /* 手紙を書く：パートナーや親友へ */
-  if (h >= 9 && h < 16 && ageYears(p) >= 5 && !p.hasLetter && !p.letterTo && Math.random() < 0.055) {
+  if (h >= 9 && h < 16 && (W.era || 0) >= 2 && ageYears(p) >= 5 && !p.hasLetter && !p.letterTo && Math.random() < 0.055) { /* 手紙は文字の文化（中世〜） */
     var lt = null;
     for (var lti = 0; lti < W.people.length; lti++) { var lq = W.people[lti]; if ((lq.name === p.partner || lq.id === p.bestFriend) && (lq.area || 0) === 0 && !lq.visitor) { lt = lq; break; } }
     if (lt) { p.state = "write"; p.act = "手紙を書く"; p.think = lt.name.split(" ")[0] + "に手紙を書こう"; p.letterTo = lt.id; p.tx = p.x; p.ty = p.y; p.timer = 7; return; }
   }
   /* 演奏：夕方、広場で笛を吹く。近くの犬が聞きに集まる */
-  if (h >= 16 && h < 20 && ageYears(p) >= 5 && Math.random() < 0.06) {
+  if (h >= 16 && h < 20 && (W.era || 0) >= 2 && ageYears(p) >= 5 && Math.random() < 0.06) { /* 演奏は笛の文化（中世〜） */
     p.tx = 0.47 + (Math.random() - 0.5) * 0.08; p.ty = 0.66; p.state = "music"; p.act = "笛を吹く"; p.think = "今日の曲は、風の歌"; p.timer = 10;
     for (var mui = 0; mui < W.people.length; mui++) { var mq = W.people[mui]; if (mq !== p && (mq.area || 0) === 0 && !mq.inside && !mq.visitor && Math.abs(mq.x - p.tx) < 0.22 && Math.random() < 0.55) { mq.tx = p.tx + (Math.random() - 0.5) * 0.12; mq.ty = p.ty + 0.03 + Math.random() * 0.04; mq.state = "walk"; mq.act = "演奏を聞きに行く"; mq.timer = 12; } }
     return;
@@ -1281,11 +1289,6 @@ function chooseTarget(p) {
   if ((W.food || 0) >= 5 && Math.random() < 0.13 && ageYears(p) >= 4 && (p.job === "パン屋" || Math.random() < 0.35)) {
     p.tx = SPOTS.bakery.x + 0.02; p.ty = SPOTS.bakery.y + 0.032;
     p.state = "work"; p.act = "料理する"; p.think = "みんなに温かいごはんを"; p.cooking = 1; p.timer = 8; return;
-  }
-  /* 読書：静かな場所で本を読む */
-  if (h >= 9 && h < 17 && ageYears(p) >= 5 && Math.random() < 0.07) {
-    var rp = pick([[0.60, 0.52], [0.36, 0.66], [0.78, 0.70]]);
-    p.tx = rp[0]; p.ty = rp[1]; p.state = "read"; p.act = "本を読む"; p.think = "この本、続きが気になる"; p.timer = 11; return;
   }
   /* 見舞い：パートナーや親友が病気だと、家の前まで会いに行く */
   var sickMate = null;
