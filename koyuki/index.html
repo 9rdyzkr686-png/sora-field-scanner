@@ -750,7 +750,7 @@ function killPerson(idx, cause) {
   }
 }
 function maybeBirth(silent) {
-  if (W.people.length >= 14 || Math.random() > (W.people.length <= 6 ? 0.22 : 0.10)) return;
+  if (W.people.length >= 24 || Math.random() > (W.people.length <= 6 ? 0.22 : W.people.length <= 14 ? 0.10 : 0.07)) return; /* 世界が広がったので、出産の上限も 14→24 に（満ちるほどゆるやかに） */
   var couples = [];
   for (var i = 0; i < W.people.length; i++) {
     var p = W.people[i];
@@ -1732,7 +1732,7 @@ function onNewDay() {
     }
   }
   /* 移住：友好度が深まり、村に余裕があると、むこうの村の家族が移り住んでくる */
-  if ((W.foreign || {}).met && (W.foreign.relation || 0) >= 35 && (W.era || 0) >= 2 && (W.areas || 1) >= 6 && W.people.filter(function (q) { return !q.visitor; }).length < 22 && W.day - (W.lastSettlerDay || -999) >= 40 && Math.random() < 0.02) {
+  if ((W.foreign || {}).met && (W.foreign.relation || 0) >= 35 && (W.era || 0) >= 2 && (W.areas || 1) >= 6 && W.people.filter(function (q) { return !q.visitor; }).length < 28 && W.day - (W.lastSettlerDay || -999) >= 40 && Math.random() < 0.02) {
     spawnSettlers();
   }
   /* 干ばつ：夏の晴れが続くと池が干上がり、畑が枯れる */
