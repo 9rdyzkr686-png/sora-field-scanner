@@ -829,7 +829,7 @@ function advanceDays(n, silent) {
     /* 絆が深まった二頭が伴侶になる（誓いの儀） */
     for (var bi = 0; bi < W.people.length; bi++) {
       var bp = W.people[bi];
-      if (bp.partner || ageYears(bp) < 18 || ageYears(bp) > 45) continue;
+      if (bp.partner || ageYears(bp) < 18 || ageYears(bp) > 50) continue;
       for (var bk2 in (bp.bonds || {})) {
         if (bp.bonds[bk2] < 55) continue;
         var bq = null;
@@ -881,16 +881,20 @@ function killPerson(idx, cause) {
   }
 }
 function maybeBirth(silent) {
-  if (Math.random() > (W.people.length <= 6 ? 0.22 : W.people.length <= 14 ? 0.10 : W.people.length <= 30 ? 0.07 : 0.045)) return; /* 上限はない：増えたら増えたで、問題ごと暮らしていくのがこの世界 */
   var couples = [];
   for (var i = 0; i < W.people.length; i++) {
     var p = W.people[i];
-    if (p.partner && ageYears(p) >= 20 && ageYears(p) <= 42) couples.push(p);
+    if (p.partner && ageYears(p) >= 20 && ageYears(p) <= 42 && p.name < p.partner && (W.day - (p.lastBirth || -99)) >= 14) couples.push(p); /* 組ごとに数える。出産のあとは、しばらく子育ての時間 */
   }
   if (!couples.length) return;
-  var f = pick(couples), m = null;
+  var rate = W.people.length <= 18 ? 0.07 : W.people.length <= 30 ? 0.045 : W.people.length <= 45 ? 0.028 : 0.018; /* 上限はない。組の数だけ命が巡り、混むほどペースは落ち着く */
+  var due = [];
+  for (var dxi = 0; dxi < couples.length; dxi++) if (Math.random() < rate) due.push(couples[dxi]);
+  if (Math.random() < (W.people.length <= 6 ? 0.11 : W.people.length <= 14 ? 0.05 : W.people.length <= 30 ? 0.03 : 0.018)) { var ambF = pick(couples); if (due.indexOf(ambF) < 0) due.push(ambF); } /* 村全体の巡り：組が少なくても、命は絶えない */
+  for (var cbi3 = 0; cbi3 < due.length; cbi3++) {
+  var f = due[cbi3], m = null;
   for (var j = 0; j < W.people.length; j++) if (W.people[j].name === f.partner) m = W.people[j];
-  if (!m) return;
+  if (!m) continue;
   var child = newPerson(freshName(f.name.split(" ")[1]), 0, "赤ちゃん", pick(TRAITS),
     Math.random() < 0.5 ? f.color : m.color, f.home, "", "");
   child.father = (f.name < m.name ? f.name : m.name); child.mother = (f.name < m.name ? m.name : f.name);
@@ -904,12 +908,21 @@ function maybeBirth(silent) {
     child.starMark = 1; child.size = clamp(child.size * (Math.random() < 0.5 ? 1.10 : 0.92), 0.84, 1.20);
     if (!silent) addLog("🧬 " + child.name + " は額に星の印を持って生まれた！ 言い伝えでは、大きな変化のしるしらしい");
   }
+  f.lastBirth = W.day;
   f.tenmei = Math.max(60, f.tenmei - 22); /* 出産は体に負担がかかる */
   if (m) m.tenmei = Math.max(60, m.tenmei - 6);
   W.people.push(child); W.births++; addCiv(3, silent);
   f.memory = "子どもが生まれた日"; if (m) m.memory = "子どもが生まれた日";
   W.totalBirths = (W.totalBirths || 0) + 1; /* 世界人口の記録：生まれた命の総数 */
   if (!silent) addLog("👶 " + f.name + " と " + m.name + " の間に「" + child.name.split(" ")[0] + "」が生まれた", child);
+  if (Math.random() < 0.15) { /* たまに双子が生まれる */
+    var twin = newPerson(freshName(f.name.split(" ")[1]), 0, "赤ちゃん", pick(TRAITS), Math.random() < 0.5 ? f.color : m.color, f.home, "", "");
+    twin.father = child.father; twin.mother = child.mother; twin.memory = "双子として生まれた日"; twin.sparkleT = 9;
+    twin.breed = child.breed; twin.lifespan = child.lifespan; twin.size = clamp(child.size * (0.97 + Math.random() * 0.06), 0.86, 1.16); twin.pattern = child.pattern;
+    W.people.push(twin); W.births++; W.totalBirths = (W.totalBirths || 0) + 1;
+    if (!silent) addLog("👶👶 なんと双子！ 「" + twin.name.split(" ")[0] + "」も生まれた", twin);
+  }
+  }
 }
 function maybeMigrant(silent) {
   if (W.people.length >= 6 || Math.random() > 0.3) return;
@@ -1384,6 +1397,11 @@ function chooseTarget(p) {
   }
   if (W.storehouse && seasonOf(W.day) === "秋" && (W.food || 0) > W.people.length && (W.stock || 0) < 40 && ageYears(p) >= 3 && Math.random() < 0.18) { /* 蔵へ備蓄を運ぶ */
     p.tx = 0.855; p.ty = 0.50; p.state = "work"; p.storeTrip = 1; p.carry = 3; p.act = "蔵へ備蓄を運ぶ"; p.think = "冬に備えて、しまっておこう"; p.timer = 7; return;
+  }
+  if (!p.partner && ageYears(p) >= 18 && ageYears(p) <= 45 && p.bonds && Math.random() < 0.30) { /* 気になる相手と、並んで歩く */
+    var bestB = null, bestV = 34;
+    for (var cki in p.bonds) { if (p.bonds[cki] > bestV) { var candB = null; for (var ckj = 0; ckj < W.people.length; ckj++) if (W.people[ckj].id === cki) candB = W.people[ckj]; if (candB && !candB.visitor && !candB.inside && (candB.area || 0) === 0 && ageYears(candB) >= 16) { bestV = p.bonds[cki]; bestB = candB; } } }
+    if (bestB) { p.tx = clamp(bestB.x + (Math.random() < 0.5 ? -0.04 : 0.04), 0.04, 0.96); p.ty = clamp(bestB.y + 0.012, 0.5, 0.94); p.state = "chat"; p.chatWith = bestB; p.act = bestB.name.split(" ")[0] + "と並んで歩く"; p.think = "もっと話したいな"; p.timer = 5; return; }
   }
   if (W.leveeBuild > 0 && (p.area || 0) === 0 && ageYears(p) >= 3 && Math.random() < 0.22) { /* 土手作りの手伝い */
     p.tx = 0.70 + rnd(-0.05, 0.05); p.ty = 0.815; p.state = "work"; p.act = "土手を作る"; p.think = "次の洪水から村を守るんだ"; p.timer = 8; return;
