@@ -518,6 +518,12 @@ function toast(text, a, d) {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { el.className = ""; }, 3600);
 }
+function logDogOf(e) { /* ログの文章に出てくる犬（記録がなければ名前から探す） */
+  if (e.d) { for (var ldi = 0; ldi < W.people.length; ldi++) if (W.people[ldi].id === e.d) return W.people[ldi]; }
+  var best = null;
+  for (var ldj = 0; ldj < W.people.length; ldj++) { var nm = W.people[ldj].name; if (nm && e.text.indexOf(nm) >= 0 && (!best || nm.length > best.name.length)) best = W.people[ldj]; }
+  return best;
+}
 function logAreaOf(e) { /* ログの出来事が起きたエリア（記録がなければ地名から推定） */
   if (e.a !== null && e.a !== undefined) return e.a;
   for (var lai = 0; lai < (W.areas || 1); lai++) if (e.text.indexOf(AREAS[lai].name) >= 0) return lai;
@@ -1781,7 +1787,7 @@ function onNewDay() {
       if (caught && Math.random() < 0.3 && !avp2.sick) { avp2.sick = 1; avp2.sickDays = 0; avp2.sickKind = "ケガ"; addLog("🩹 " + avp2.name + " が雪に巻かれてケガをした！ 村のみんなが駆けつける"); }
     }
   }
-  if (isFestival()) addLog("🎆 今日は「" + festivalName() + "」！ 村中が広場に集まって踊る");
+  if (isFestival()) addLog("🎆 今日は「" + festivalName() + "」！ 村中が広場に集まって踊る", 0);
   if (seasonOf(W.day) === "冬" && (W.day - 1) % DAYS_PER_YEAR === 36 && !W.blueRose) {
     W.blueRose = 1;
     addLog("💙 記憶の樹に『青い薔薇』が咲いた。冬のあいだだけの奇跡だ");
@@ -3955,10 +3961,15 @@ var logEl = document.getElementById("log");
 logEl.addEventListener("click", function (ev) { /* 記録を押すと、その出来事の場所へ跳ぶ */
   var t = ev.target;
   while (t && t !== logEl && !(t.dataset && t.dataset.a !== undefined)) t = t.parentNode;
-  if (t && t.dataset && t.dataset.a !== undefined) jumpToArea(parseInt(t.dataset.a, 10), t.dataset.d ? parseInt(t.dataset.d, 10) : null);
+  if (t && t.dataset && t.dataset.a !== undefined) { /* 名前が出ている犬なら、その犬の今いる場所へ */
+    var dg = null;
+    if (t.dataset.d) { for (var dgi = 0; dgi < W.people.length; dgi++) if (String(W.people[dgi].id) === t.dataset.d) dg = W.people[dgi]; }
+    if (dg) jumpToArea(dg.area || 0, dg.id);
+    else jumpToArea(parseInt(t.dataset.a, 10), null);
+  }
 });
 var toastEl0 = document.getElementById("toast");
-if (toastEl0) toastEl0.addEventListener("click", function () { if (toastTarget) jumpToArea(toastTarget.a, toastTarget.d); });
+if (toastEl0) toastEl0.addEventListener("click", function () { if (toastTarget) { var td = null; if (toastTarget.d) { for (var tdi = 0; tdi < W.people.length; tdi++) if (W.people[tdi].id === toastTarget.d) td = W.people[tdi]; } if (td) jumpToArea(td.area || 0, td.id); else jumpToArea(toastTarget.a, null); } });
 var worldEl = document.getElementById("worldInfo");
 var bubbleEl = document.getElementById("bubble");
 var bubbleOwner = null;
@@ -4001,8 +4012,9 @@ function renderLog() {
   if (CATCHING) return;
   var html = "";
   for (var i = 0; i < W.log.length; i++) {
-    var la = logAreaOf(W.log[i]);
-    if (la !== null) html += "<div class='ev tap' data-a='" + la + "' data-d='" + (W.log[i].d || "") + "'><span class='day'>" + yearOf(W.log[i].day) + "年" + ((W.log[i].day - 1) % DAYS_PER_YEAR + 1) + "日</span> " + W.log[i].text + " <span style='opacity:.8'>📍</span></div>";
+    var ld = logDogOf(W.log[i]);
+    var la = ld ? (ld.area || 0) : logAreaOf(W.log[i]);
+    if (la !== null) html += "<div class='ev tap' data-a='" + la + "' data-d='" + (ld ? ld.id : "") + "'><span class='day'>" + yearOf(W.log[i].day) + "年" + ((W.log[i].day - 1) % DAYS_PER_YEAR + 1) + "日</span> " + W.log[i].text + " <span style='opacity:.8'>📍</span></div>";
     else html += "<div class='ev'><span class='day'>" + yearOf(W.log[i].day) + "年" + ((W.log[i].day - 1) % DAYS_PER_YEAR + 1) + "日</span> " + W.log[i].text + "</div>";
   }
   logEl.innerHTML = html || "<div class='ev'>まだ何も起きていません。世界はこれから動き出します。</div>";
