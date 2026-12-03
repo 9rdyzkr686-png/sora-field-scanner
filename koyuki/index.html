@@ -2556,125 +2556,15 @@ function draw() {
   /* そり坂 */
   ctx.fillStyle = season === "冬" ? "#ffffff" : ground;
   ctx.beginPath(); ctx.moveTo(CW * 0.06, CH * 0.92); ctx.lineTo(CW * 0.20, CH * 0.70); ctx.lineTo(CW * 0.30, CH * 0.92); ctx.fill();
-  /* 松の木 */
-  for (var t = 0; t < 6; t++) {
-    var txp = CW * (0.03 + t * 0.035), typ = CH * (0.62 + (t % 2) * 0.05);
-    ctx.fillStyle = "#5a4230"; ctx.fillRect(txp - 2, typ, 4, 10);
-    ctx.fillStyle = night ? "#14532d" : "#1e7a46";
-    for (var lv = 0; lv < 3; lv++) {
-      ctx.beginPath();
-      ctx.moveTo(txp - 13 + lv * 3, typ - lv * 9); ctx.lineTo(txp + 13 - lv * 3, typ - lv * 9); ctx.lineTo(txp, typ - 16 - lv * 9); ctx.fill();
-    }
-    if (season === "冬") { ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillRect(txp - 6, typ - 30, 12, 3); }
-  }
+  /* (奥行きパスで描く) */
   var era = W.era || 0;
   if (era >= 1) { /* 道は文明とともに育つ：踏み跡→石畳→舗装→光の道 */
     var proutes = [[0.50, 0.70, 0.50, 0.47], [0.50, 0.70, 0.10, 0.705], [0.50, 0.70, 0.79, 0.765], [0.50, 0.70, 0.335, 0.575], [0.50, 0.70, 0.665, 0.485]];
     for (var pri = 0; pri < proutes.length; pri++) drawRoad([[proutes[pri][0], proutes[pri][1]], [proutes[pri][2], proutes[pri][3]]], era, season, night);
   }
-  if ((W.villageTents || 0) > 0) { /* 家が足りなくて張られたテント（村のはし） */
-    var vtSpots = [[0.065, 0.86], [0.135, 0.905], [0.935, 0.87], [0.86, 0.915]];
-    for (var vti = 0; vti < Math.min(4, W.villageTents); vti++) { var vtx = CW * vtSpots[vti][0], vty = CH * vtSpots[vti][1];
-      ctx.fillStyle = "#c9b183";
-      ctx.beginPath(); ctx.moveTo(vtx - 11, vty + 5); ctx.lineTo(vtx + 11, vty + 5); ctx.lineTo(vtx, vty - 12); ctx.fill();
-      ctx.fillStyle = "#4a3520"; ctx.beginPath(); ctx.moveTo(vtx - 3.4, vty + 5); ctx.lineTo(vtx + 3.4, vty + 5); ctx.lineTo(vtx, vty - 5); ctx.fill();
-    }
-  }
-  /* 広場：原始〜近代は焚き火、現代以降は噴水広場 */
-  var fxp = CW * 0.50, fyp = CH * 0.70;
-  if (era < 4) {
-    ctx.fillStyle = "#6e5233";
-    ctx.fillRect(fxp - 10, fyp + 2, 20, 4); ctx.fillRect(fxp - 3, fyp - 2, 5, 9);
-    var fl = 5 + Math.sin(Date.now() / 120) * 1.6;
-    ctx.fillStyle = "#ff8c3a"; ctx.beginPath(); ctx.arc(fxp, fyp - fl * 0.4, fl, 0, 7); ctx.fill();
-    ctx.fillStyle = "#ffd76b"; ctx.beginPath(); ctx.arc(fxp, fyp - 2, fl * 0.55, 0, 7); ctx.fill();
-    if (night) { ctx.fillStyle = "rgba(255,160,60,0.13)"; ctx.beginPath(); ctx.arc(fxp, fyp, 44, 0, 7); ctx.fill(); }
-    /* 火の粉が舞い上がる */
-    ctx.fillStyle = "rgba(255,190,90,0.9)";
-    for (var spk = 0; spk < 3; spk++) {
-      var spp = ((Date.now() / 1100 + spk * 0.37) % 1);
-      ctx.globalAlpha = 1 - spp;
-      ctx.fillRect(fxp + Math.sin(spp * 9 + spk * 2) * 3.4, fyp - 4 - spp * 17, 1.4, 1.4);
-    }
-    ctx.globalAlpha = 1;
-    if (era >= 1) { /* 丸太のベンチ：火を囲む場所が、少しずつ整っていく */
-      ctx.fillStyle = "#7d5a36"; ctx.fillRect(fxp - 27, fyp + 6, 13, 3.4); ctx.fillRect(fxp + 14, fyp + 6, 13, 3.4);
-      ctx.fillStyle = "#5d4630"; ctx.fillRect(fxp - 25, fyp + 9.4, 2.4, 2.4); ctx.fillRect(fxp - 17, fyp + 9.4, 2.4, 2.4); ctx.fillRect(fxp + 16, fyp + 9.4, 2.4, 2.4); ctx.fillRect(fxp + 24, fyp + 9.4, 2.4, 2.4);
-    }
-    if (era >= 3) { /* 石の輪と、夕べの灯籠 */
-      ctx.fillStyle = "#9aa5b1";
-      for (var sri = 0; sri < 8; sri++) { var sra = sri / 8 * Math.PI * 2; ctx.beginPath(); ctx.ellipse(fxp + Math.cos(sra) * 17, fyp + Math.sin(sra) * 6.4, 2.6, 1.7, 0, 0, 7); ctx.fill(); }
-      var lantX = [fxp - 34, fxp + 34];
-      for (var lni = 0; lni < 2; lni++) { var lnx = lantX[lni];
-        ctx.fillStyle = "#5d4630"; ctx.fillRect(lnx - 1, fyp - 8, 2, 12);
-        ctx.fillStyle = night ? "#ffca7a" : "#e8dcc2"; ctx.fillRect(lnx - 2.6, fyp - 12, 5.2, 4.6);
-        if (night) { ctx.fillStyle = "rgba(255,180,80,0.16)"; ctx.beginPath(); ctx.arc(lnx, fyp - 9.6, 9, 0, 7); ctx.fill(); }
-      }
-    }
-  } else {
-    ctx.fillStyle = "#9fb6c9"; ctx.beginPath(); ctx.ellipse(fxp, fyp + 3, 20, 6, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = "rgba(160,220,255,0.8)"; ctx.beginPath(); ctx.moveTo(fxp, fyp + 2); ctx.lineTo(fxp, fyp - 12 - Math.sin(Date.now() / 300) * 2); ctx.stroke();
-    /* 噴水のしぶき */
-    ctx.fillStyle = "rgba(190,230,255,0.85)";
-    for (var fdi3 = 0; fdi3 < 4; fdi3++) {
-      var fdp = ((Date.now() / 620 + fdi3 * 0.27) % 1);
-      ctx.beginPath(); ctx.arc(fxp + (fdi3 - 1.5) * 3.4, fyp - 12 + fdp * fdp * 13, 1.1, 0, 7); ctx.fill();
-    }
-  }
-  /* 鐘楼は中世から（天職の儀の場所）。原始・古代は立石 */
-  var bx = CW * 0.50, by = CH * 0.44;
-  if (era >= 2) {
-    ctx.fillStyle = night ? "#4a3b2c" : "#8a6b4a"; ctx.fillRect(bx - 9, by - 34, 18, 34);
-    ctx.fillStyle = "#5d6d7e"; ctx.fillRect(bx - 9, by - 6, 18, 6);
-    ctx.fillStyle = "#b03a2e"; ctx.beginPath(); ctx.moveTo(bx - 13, by - 34); ctx.lineTo(bx + 13, by - 34); ctx.lineTo(bx, by - 48); ctx.fill();
-    var bellSwing = Math.sin(Date.now() / 900) * 0.8 + (W.people.some(function (q) { return q.state === "pray"; }) ? Math.sin(Date.now() / 260) * 2.2 : 0) + ((W.bellRing || 0) > 0 ? Math.sin(Date.now() / 130) * 3 : 0);
-    if ((W.bellRing || 0) > 0) { /* 鐘の音の輪が広がる */
-      ctx.strokeStyle = "rgba(255,230,150,0.55)"; ctx.lineWidth = 1.2;
-      for (var bri = 0; bri < 2; bri++) {
-        var brp = ((Date.now() / 900 + bri * 0.5) % 1);
-        ctx.globalAlpha = (1 - brp) * 0.7;
-        ctx.beginPath(); ctx.arc(bx + bellSwing, by - 26, 4 + brp * 15, 0, 7); ctx.stroke();
-      }
-      ctx.globalAlpha = 1; ctx.lineWidth = 1;
-    }
-    ctx.fillStyle = "#ffd98a"; ctx.beginPath(); ctx.arc(bx + bellSwing, by - 26, 4, 0, 7); ctx.fill();
-    /* 鐘楼の旗：風にたなびく村の旗（肉球の紋） */
-    ctx.strokeStyle = "#5d4630"; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(bx, by - 48); ctx.lineTo(bx, by - 60); ctx.stroke(); ctx.lineWidth = 1;
-    ctx.fillStyle = season === "春" ? "#e77ca8" : season === "秋" ? "#d97b2f" : season === "冬" ? "#4a7fb5" : "#b03a2e";
-    ctx.beginPath();
-    ctx.moveTo(bx, by - 60);
-    ctx.quadraticCurveTo(bx + 7, by - 61 + Math.sin(Date.now() / 300) * 1.4, bx + 13, by - 59 + Math.sin(Date.now() / 300 + 1) * 1.8);
-    ctx.quadraticCurveTo(bx + 7, by - 55.4 + Math.sin(Date.now() / 300 + 2) * 1.4, bx, by - 53.4);
-    ctx.fill();
-    ctx.fillStyle = "#ffe9c9";
-    ctx.beginPath(); ctx.ellipse(bx + 6, by - 56.8, 1.9, 1.5, 0, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(bx + 3.6, by - 59, 0.8, 0, 7); ctx.arc(bx + 8.4, by - 59, 0.8, 0, 7); ctx.fill();
-    if (era >= 3) { /* 近代：石の土台と、小さな第二の鐘 */
-      ctx.fillStyle = "#8d99a6"; ctx.fillRect(bx - 14, by - 3, 28, 4);
-      ctx.fillStyle = "#e8c97a"; ctx.beginPath(); ctx.arc(bx + 12.5, by - 18, 2.4, 0, 7); ctx.fill();
-    }
-    if (era >= 4) { /* 現代：時計台になる（針は世界の時刻で動く） */
-      ctx.fillStyle = "#f5f2e8"; ctx.beginPath(); ctx.arc(bx, by - 13, 5.6, 0, 7); ctx.fill();
-      ctx.strokeStyle = "#37414f"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bx, by - 13, 5.6, 0, 7); ctx.stroke();
-      var wh = (W.hour || 12), ha2 = ((wh % 12) / 12) * Math.PI * 2 - Math.PI / 2, ma2 = ((wh % 1)) * Math.PI * 2 - Math.PI / 2;
-      ctx.beginPath(); ctx.moveTo(bx, by - 13); ctx.lineTo(bx + Math.cos(ha2) * 3, by - 13 + Math.sin(ha2) * 3); ctx.moveTo(bx, by - 13); ctx.lineTo(bx + Math.cos(ma2) * 4.6, by - 13 + Math.sin(ma2) * 4.6); ctx.stroke();
-    }
-    if (era >= 5) { /* 未来：塔の上に、光の輪が浮かぶ */
-      ctx.strokeStyle = "rgba(125,249,255," + (0.55 + Math.sin(Date.now() / 500) * 0.3) + ")"; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.ellipse(bx, by - 66 + Math.sin(Date.now() / 800) * 1.6, 9, 2.8, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
-    }
-    if (era >= 6) { /* 宇宙時代：鐘楼に望遠鏡が据わる */
-      ctx.save(); ctx.translate(bx + 13, by - 52); ctx.rotate(-0.6);
-      ctx.fillStyle = "#37414f"; ctx.fillRect(-1.6, -8, 3.2, 11);
-      ctx.fillStyle = "#57d7ff"; ctx.fillRect(-1.6, -8, 3.2, 2.4);
-      ctx.restore();
-      ctx.strokeStyle = "#37414f"; ctx.beginPath(); ctx.moveTo(bx + 13, by - 47); ctx.lineTo(bx + 10, by - 38); ctx.moveTo(bx + 13, by - 47); ctx.lineTo(bx + 16, by - 38); ctx.stroke();
-    }
-  } else {
-    ctx.fillStyle = "#8d99ae";
-    ctx.fillRect(bx - 14, by - 16, 7, 16); ctx.fillRect(bx + 7, by - 20, 7, 20); ctx.fillRect(bx - 3, by - 12, 6, 12);
-  }
+  /* (奥行きパスで描く) */
+  /* (奥行きパスで描く) */
+  /* (奥行きパスで描く) */
   /* 畑（古代から） */
   if (era >= 1) {
     ctx.fillStyle = (season === "夏" && (W.water || 1) < 0.85) ? "#b39b5e" : season === "夏" ? "#7fae4c" : "#9a7d4f";
@@ -2698,15 +2588,7 @@ function draw() {
       }
     }
   }
-  /* 風車（中世から、羽根が回る） */
-  if (era >= 2) {
-    var wx = CW * 0.665, wy = CH * 0.50;
-    ctx.fillStyle = "#a9743f"; ctx.fillRect(wx - 5, wy - 26, 10, 26);
-    ctx.save(); ctx.translate(wx, wy - 28); ctx.rotate(Date.now() / 900);
-    ctx.fillStyle = "rgba(240,230,210,0.9)";
-    for (var wi = 0; wi < 4; wi++) { ctx.rotate(Math.PI / 2); ctx.fillRect(-2, -15, 4, 15); }
-    ctx.restore();
-  }
+  /* (奥行きパスで描く) */
   /* 街灯（近代から、夜に光る） */
   if (era >= 3) {
     for (var li2 = 0; li2 < 3; li2++) {
@@ -2729,19 +2611,7 @@ function draw() {
     }
   }
   /* 家々は、犬や木との前後関係をそろえるため、後の「奥行きパス」で描く */
-  /* 記憶の樹：亡くなった犬たちの記憶が光の実になって宿る。世界の歴史が積もるほど、大きく育つ */
-  var mtx = CW * 0.635, mty = CH * 0.47;
-  var mGrow = 1 + Math.min(0.85, ((W.graves || 0) + (W.totalBirths || 0)) * 0.022);
-  ctx.fillStyle = "#5a4230"; ctx.fillRect(mtx - 3.4 * mGrow, mty - 12 * mGrow, 6.8 * mGrow, 4 + 12 * mGrow);
-  ctx.fillStyle = night ? "#14532d" : "#1e7a46";
-  ctx.beginPath(); ctx.arc(mtx, mty - 20 * mGrow, 17 * mGrow, 0, 7); ctx.arc(mtx - 13 * mGrow, mty - 13 * mGrow, 11 * mGrow, 0, 7); ctx.arc(mtx + 13 * mGrow, mty - 13 * mGrow, 11 * mGrow, 0, 7); ctx.fill();
-  var orbs = Math.min((W.memorial || []).length, 16);
-  for (var oi = 0; oi < orbs; oi++) {
-    var oa = oi * 2.4 + Math.sin(Date.now() / 700 + oi) * 0.14;
-    var ox = mtx + Math.cos(oa) * 13 * mGrow, oy = mty - 18 * mGrow + Math.sin(oa) * 8 * mGrow;
-    ctx.fillStyle = "rgba(160,230,255," + (0.55 + Math.sin(Date.now() / 400 + oi * 2) * 0.3) + ")";
-    ctx.beginPath(); ctx.arc(ox, oy, 2.1, 0, 7); ctx.fill();
-  }
+  /* (奥行きパスで描く) */
   /* 宝物棚：洞窟で見つけた「きらめく石」を村の宝物として飾る */
   if ((W.crystals || 0) > 0) {
     var shx = CW * 0.578, shy = CH * 0.505;
@@ -2754,11 +2624,7 @@ function draw() {
       ctx.fillRect(crx2 - 0.5, cry3 - 2, 1, 1);
     }
   }
-  if (W.blueRose) { /* 青い薔薇 */
-    ctx.strokeStyle = "#2e7a46"; ctx.beginPath(); ctx.moveTo(mtx + 9, mty + 4); ctx.lineTo(mtx + 10, mty - 3); ctx.stroke();
-    ctx.fillStyle = "#3b6fe0"; ctx.beginPath(); ctx.arc(mtx + 10, mty - 5, 3.2, 0, 7); ctx.fill();
-    ctx.fillStyle = "rgba(120,170,255,0.5)"; ctx.beginPath(); ctx.arc(mtx + 10, mty - 5, 5.6 + Math.sin(Date.now() / 500) * 0.8, 0, 7); ctx.fill();
-  }
+  /* (奥行きパスで描く) */
   if (isFestival() && festivalName() === "収穫祭") { /* 収穫祭のかぼちゃ */
     for (var pki = 0; pki < 5; pki++) {
       var pkx = CW * (0.42 + pki * 0.045), pky = CH * (0.755 + (pki % 2) * 0.02);
@@ -2776,14 +2642,7 @@ function draw() {
       ctx.beginPath(); ctx.moveTo(ffx, ffy); ctx.lineTo(ffx + 8, ffy); ctx.lineTo(ffx + 4, ffy + 7); ctx.fill();
     }
   }
-  /* 墓地（石は死んだ人の数だけ増える。時代とともに、石の姿も丁寧になっていく） */
-  for (var gi = 0; gi < Math.min(W.graves, 12); gi++) {
-    var gx = CW * 0.925 + (gi % 4) * 11, gy = CH * 0.40 + Math.floor(gi / 4) * 11;
-    ctx.fillStyle = (W.era || 0) >= 4 ? "rgba(196,206,220,0.95)" : "rgba(120,130,150,0.9)";
-    ctx.fillRect(gx, gy - 8, 7, 9); ctx.beginPath(); ctx.arc(gx + 3.5, gy - 8, 3.5, 0, 7); ctx.fill();
-    if ((W.era || 0) >= 2) { ctx.fillStyle = "rgba(70,80,95,0.8)"; ctx.beginPath(); ctx.ellipse(gx + 3.5, gy - 3.4, 1.5, 1.2, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(gx + 1.9, gy - 5.4, 0.55, 0, 7); ctx.arc(gx + 5.1, gy - 5.4, 0.55, 0, 7); ctx.fill(); } /* 肉球の彫り */
-  }
-  if ((W.era || 0) >= 4 && (W.graves || 0) > 0) { ctx.fillStyle = "#aeb9c6"; ctx.fillRect(CW * 0.905, CH * 0.335, 3, 12); ctx.fillStyle = "#ffd98a"; ctx.beginPath(); ctx.arc(CW * 0.905 + 1.5, CH * 0.335 - 2, 2.2, 0, 7); ctx.fill(); } /* 慰霊の灯 */
+  /* (奥行きパスで描く) */
   /* 地面の質感：小石と草の斑点 */
   if (viewArea === 0) {
     for (var gti = 0; gti < 26; gti++) {
@@ -2822,35 +2681,7 @@ function draw() {
     }
     ctx.globalAlpha = 1;
   }
-  /* 建築現場：基礎と骨組みが少しずつ家になっていく */
-  if (viewArea === 0 && W.building) {
-    var bp2 = HOUSE_PLOTS[W.building.plot], bsx = bp2.x * CW, bsy = bp2.y * CH;
-    ctx.fillStyle = "#9a9186"; ctx.fillRect(bsx - 17, bsy + 6, 34, 4); /* 基礎 */
-    ctx.fillStyle = "#8a6844";
-    ctx.fillRect(bsx - 15, bsy - 12, 3, 19); ctx.fillRect(bsx + 12, bsy - 12, 3, 19); ctx.fillRect(bsx - 15, bsy - 12, 30, 2.6);
-    if (W.building.days <= 1) { /* 2日目：壁と屋根がつく */
-      ctx.fillStyle = "#cbb59a"; ctx.fillRect(bsx - 13, bsy - 4, 26, 10);
-      ctx.fillStyle = "#a8542f"; ctx.beginPath(); ctx.moveTo(bsx - 17, bsy - 10); ctx.lineTo(bsx + 17, bsy - 10); ctx.lineTo(bsx, bsy - 19); ctx.fill();
-    }
-    /* 材木の山と足場 */
-    ctx.fillStyle = "#b98d5f"; ctx.fillRect(bsx + 19, bsy + 3, 9, 2.4); ctx.fillRect(bsx + 19, bsy + 0.8, 9, 2.4);
-    ctx.strokeStyle = "rgba(110,82,51,0.8)"; ctx.beginPath(); ctx.moveTo(bsx - 19, bsy + 8); ctx.lineTo(bsx - 19, bsy - 8); ctx.moveTo(bsx - 19, bsy - 8); ctx.lineTo(bsx - 8, bsy - 8); ctx.stroke();
-  }
-  /* 村の記念碑：文明の節目に建てられた石碑（中世から） */
-  if (viewArea === 0 && (W.era || 0) >= 3) {
-    var stx = CW * 0.655, sty = CH * 0.615;
-    ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.beginPath(); ctx.ellipse(stx, sty + 9, 8, 2.2, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = "#8d99ae"; ctx.fillRect(stx - 4.6, sty - 8, 9.2, 17);
-    ctx.beginPath(); ctx.arc(stx, sty - 8, 4.6, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = "#6e7a8a"; ctx.fillRect(stx - 6.4, sty + 7.6, 12.8, 2.6);
-    /* 肉球の刻印 */
-    ctx.fillStyle = "rgba(52,62,74,0.85)";
-    ctx.beginPath(); ctx.ellipse(stx, sty + 0.6, 1.9, 1.5, 0, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(stx - 2.3, sty - 1.9, 0.85, 0, 7); ctx.arc(stx + 2.3, sty - 1.9, 0.85, 0, 7); ctx.arc(stx, sty - 2.9, 0.85, 0, 7); ctx.fill();
-    /* 碑のふもとの小さな花 */
-    ctx.fillStyle = "#fd79a8"; ctx.beginPath(); ctx.arc(stx - 6.8, sty + 8.6, 1.3, 0, 7); ctx.fill();
-    ctx.fillStyle = "#ffeaa7"; ctx.beginPath(); ctx.arc(stx + 7.2, sty + 9.2, 1.2, 0, 7); ctx.fill();
-  }
+  /* (奥行きパスで描く) */
   /* 掲示板は奥行きパスで描く（家に隠れないように） */
   /* 晴れた日：洗濯物がはためき、干物が揺れる（暮らしの小物） */
   if (viewArea === 0 && !night && W.weather === "晴れ") {
@@ -2898,14 +2729,7 @@ function draw() {
       ctx.fillStyle = flc[gfi % 3]; ctx.beginPath(); ctx.arc(gfx, gfy, 1.7, 0, 7); ctx.fill();
     }
   }
-  /* 雪だるま */
-  for (var sni = 0; sni < Math.min(W.snowmen, 4); sni++) {
-    var snx = CW * (0.40 + sni * 0.05), sny = CH * 0.86;
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath(); ctx.arc(snx, sny, 8, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(snx, sny - 11, 5.5, 0, 7); ctx.fill();
-    ctx.fillStyle = "#333"; ctx.fillRect(snx - 1, sny - 12, 1.6, 1.6); ctx.fillRect(snx + 2, sny - 12, 1.6, 1.6);
-  }
+  /* (奥行きパスで描く) */
   } else { drawAreaScenery(viewArea, night, season); }
   /* その土地の小さな命の動き（状態を持たない、時刻だけの景色） */
   if (viewArea === 1 && season !== "冬") { /* 森：葉や花びらが舞う */
@@ -3028,96 +2852,28 @@ function draw() {
     fgg.addColorStop(0, "rgba(240,246,255,0)"); fgg.addColorStop(1, "rgba(240,246,255," + foga + ")");
     ctx.fillStyle = fgg; ctx.fillRect(0, CH * 0.45, CW, CH * 0.5);
   }
-  /* 拠点：2頭以上が暮らす土地には、いつのまにかテントと焚き火ができている */
-  if (viewArea > 0) {
-    var resN = 0;
-    for (var rni = 0; rni < W.people.length; rni++) if ((W.people[rni].area || 0) === viewArea && !W.people[rni].visitor) resN++;
-    if (resN >= 2 || ((W.outposts || {})[viewArea] || 0) >= 1) {
-      var tsp2 = tentSpot(viewArea), txp = CW * tsp2[0], typ = CH * tsp2[1];
-      ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(txp, typ + 2, 17, 4.5, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#c8b28a"; ctx.beginPath(); ctx.moveTo(txp - 16, typ + 1); ctx.lineTo(txp, typ - 19); ctx.lineTo(txp + 16, typ + 1); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#6e5638"; ctx.beginPath(); ctx.moveTo(txp - 5, typ + 1); ctx.lineTo(txp, typ - 9); ctx.lineTo(txp + 5, typ + 1); ctx.closePath(); ctx.fill();
-      var fxx = txp + 25, fyy = typ + 1;
-      ctx.fillStyle = "#7a7f8a"; ctx.beginPath(); ctx.arc(fxx - 4, fyy, 1.8, 0, 7); ctx.arc(fxx + 4, fyy, 1.8, 0, 7); ctx.fill();
-      ctx.fillStyle = "#ff9a3c"; ctx.beginPath(); ctx.ellipse(fxx, fyy - 3.4 - Math.sin(Date.now() / 120) * 0.7, 2.6, 4.4 + Math.sin(Date.now() / 120) * 1.1, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#ffd76a"; ctx.beginPath(); ctx.ellipse(fxx, fyy - 2.2, 1.3, 2.2, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.font = "8px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("みんなの拠点", txp, typ - 23);
-      if (((W.outposts || {})[viewArea] || 1) >= 2) { /* 育った拠点：もう一張りのテントとランタン */
-        ctx.fillStyle = "#b7a67f"; ctx.beginPath(); ctx.moveTo(txp + 30, typ + 7); ctx.lineTo(txp + 42, typ - 8); ctx.lineTo(txp + 54, typ + 7); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#5d4830"; ctx.beginPath(); ctx.moveTo(txp + 39, typ + 7); ctx.lineTo(txp + 42, typ - 3); ctx.lineTo(txp + 45, typ + 7); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = "#5a4632"; ctx.beginPath(); ctx.moveTo(txp + 20, typ + 2); ctx.lineTo(txp + 20, typ - 12); ctx.stroke();
-        ctx.fillStyle = night ? "#ffd76a" : "#c9a86a"; ctx.fillRect(txp + 18.4, typ - 14, 3.2, 3.6);
-        if (night) { ctx.fillStyle = "rgba(255,215,106,0.20)"; ctx.beginPath(); ctx.arc(txp + 20, typ - 12, 9, 0, 7); ctx.fill(); }
-      }
-    }
-  }
-  if (viewArea > 0 && !((W.outposts || {})[viewArea] >= 1) && (W.campBuild || {})[viewArea] > 0) { /* テント建設中：骨組みに少しずつ布がかかる */
-    var cbp2 = W.campBuild[viewArea], tsp3 = tentSpot(viewArea), ctxp = CW * tsp3[0], ctyp = CH * tsp3[1];
-    ctx.strokeStyle = "#6e5233"; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(ctxp - 12, ctyp + 1); ctx.lineTo(ctxp, ctyp - 15); ctx.lineTo(ctxp + 12, ctyp + 1); ctx.stroke(); ctx.lineWidth = 1;
-    if (cbp2 > 0.45) { ctx.fillStyle = "rgba(200,178,138," + Math.min(1, (cbp2 - 0.45) * 1.6) + ")"; ctx.beginPath(); ctx.moveTo(ctxp - 16, ctyp + 1); ctx.lineTo(ctxp, ctyp - 19); ctx.lineTo(ctxp + 16, ctyp + 1); ctx.closePath(); ctx.fill(); }
-  }
-  if (viewArea > 0) drawAreaHouses(viewArea, night); /* 集落の家々と、建築中の足場 */
+  /* (奥行きパスで描く) */
+  /* (奥行きパスで描く) */
+  /* 集落の足場は奥行きパスで描く */
   if (viewArea > 0) drawAdventureSites(viewArea, night); /* 掘った穴と、野営の焚き火 */
   if (viewArea === 0 && W.people.some(function (q) { return q.state === "sumo"; })) { /* 相撲の土俵 */
     ctx.fillStyle = "#e3d3a8"; ctx.beginPath(); ctx.ellipse(CW * 0.47, CH * 0.685, 26, 9, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = "#b08954"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.ellipse(CW * 0.47, CH * 0.685, 26, 9, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
   }
   if (viewArea === 0 && W.builtProps) { /* 発明が形になったものたち：村の景色として残る */
-    if (W.builtProps["井戸"]) { var wx = CW * 0.685, wy = CH * 0.845;
-      ctx.fillStyle = "#8d99a6"; ctx.beginPath(); ctx.ellipse(wx, wy, 10, 5, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#22303c"; ctx.beginPath(); ctx.ellipse(wx, wy - 0.5, 7, 3.4, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#6e5233"; ctx.fillRect(wx - 9, wy - 13, 2.2, 9); ctx.fillRect(wx + 6.8, wy - 13, 2.2, 9);
-      ctx.fillStyle = "#a85f3c"; ctx.beginPath(); ctx.moveTo(wx - 12, wy - 12); ctx.lineTo(wx, wy - 18); ctx.lineTo(wx + 12, wy - 12); ctx.fill();
-      ctx.fillStyle = "#b08954"; ctx.fillRect(wx - 2.4, wy - 8, 4.8, 3.6);
-    }
-    if (W.builtProps["温室"]) { var gx = CW * 0.885, gy = CH * 0.60;
-      ctx.fillStyle = "rgba(190,230,255,0.35)"; ctx.fillRect(gx - 15, gy - 14, 30, 17);
-      ctx.strokeStyle = "rgba(230,245,255,0.85)"; ctx.strokeRect(gx - 15, gy - 14, 30, 17);
-      ctx.beginPath(); ctx.moveTo(gx - 15, gy - 14); ctx.lineTo(gx, gy - 21); ctx.lineTo(gx + 15, gy - 14); ctx.stroke();
-      ctx.fillStyle = "#5da24f"; ctx.beginPath(); ctx.ellipse(gx - 7, gy - 1, 4, 2.4, 0, 0, 7); ctx.ellipse(gx + 5, gy - 2, 5, 3, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#e88bb0"; ctx.beginPath(); ctx.arc(gx + 9, gy - 6, 1.8, 0, 7); ctx.fill();
-    }
-    if (W.builtProps["自動給餌マシン"]) { var fx2 = CW * 0.545, fy2 = CH * 0.655;
-      ctx.fillStyle = "#7f8c9b"; ctx.fillRect(fx2 - 6, fy2 - 13, 12, 13);
-      ctx.fillStyle = "#aeb9c6"; ctx.fillRect(fx2 - 6, fy2 - 13, 12, 4);
-      ctx.fillStyle = Math.sin(Date.now() / 500) > 0 ? "#7be495" : "#3f7a52"; ctx.beginPath(); ctx.arc(fx2 + 3.4, fy2 - 11, 1.3, 0, 7); ctx.fill();
-      ctx.fillStyle = "#5d6b7a"; ctx.beginPath(); ctx.ellipse(fx2, fy2 + 1.5, 7, 2.6, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#c98d54"; ctx.beginPath(); ctx.arc(fx2 - 2, fy2 + 1, 1.1, 0, 7); ctx.arc(fx2 + 1.6, fy2 + 1.6, 1.1, 0, 7); ctx.arc(fx2 + 0.2, fy2 + 0.4, 1.1, 0, 7); ctx.fill();
-    }
-    if (W.builtProps["ソーラーパネル"]) { var sx2 = CW * 0.375, sy2 = CH * 0.475;
-      ctx.fillStyle = "#4a5568"; ctx.fillRect(sx2 - 1, sy2 - 2, 2, 6); ctx.fillRect(sx2 + 11, sy2 - 2, 2, 6);
-      ctx.save(); ctx.translate(sx2 + 6, sy2 - 6); ctx.rotate(-0.32);
-      ctx.fillStyle = "#1d3a6e"; ctx.fillRect(-13, -5, 26, 10);
-      ctx.strokeStyle = "#7fb2ff"; ctx.strokeRect(-13, -5, 26, 10);
-      ctx.beginPath(); ctx.moveTo(-4.3, -5); ctx.lineTo(-4.3, 5); ctx.moveTo(4.3, -5); ctx.lineTo(4.3, 5); ctx.moveTo(-13, 0); ctx.lineTo(13, 0); ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = "rgba(255,255,255," + (0.25 + Math.sin(Date.now() / 700) * 0.2) + ")"; ctx.beginPath(); ctx.ellipse(sx2 + 2, sy2 - 9, 4, 1.6, -0.32, 0, 7); ctx.fill();
-    }
+  /* (奥行きパスで描く) */
+  /* (奥行きパスで描く) */
+  /* (奥行きパスで描く) */
+  /* (奥行きパスで描く) */
+
   }
   if (viewArea === 0 && (W.vstage || 0) >= 1) { /* 村の花壇：育った住処の彩り */
     ctx.fillStyle = "#7a5a38"; ctx.fillRect(CW * 0.415, CH * 0.735, 15, 5); ctx.fillRect(CW * 0.575, CH * 0.735, 15, 5);
     var flc = ["#f28bb4", "#ffd35e", "#c39bff"];
     for (var fli = 0; fli < 6; fli++) { ctx.fillStyle = flc[fli % 3]; ctx.beginPath(); ctx.arc(CW * (0.419 + (fli % 3) * 0.006 + Math.floor(fli / 3) * 0.16), CH * 0.733, 1.7, 0, 7); ctx.fill(); }
   }
-  if (viewArea === 0 && (W.vstage || 0) >= 2) { /* 町の街灯：道ぞいに並び、夜に灯る */
-    var lampPts = [[0.28, 0.725], [0.50, 0.745], [0.72, 0.725]];
-    for (var lpi = 0; lpi < lampPts.length; lpi++) { var lx = CW * lampPts[lpi][0], ly = CH * lampPts[lpi][1];
-      ctx.fillStyle = "#3a3f47"; ctx.fillRect(lx - 1, ly - 13, 2, 13);
-      if (night) { ctx.fillStyle = "rgba(255,205,110,0.20)"; ctx.beginPath(); ctx.arc(lx, ly - 14.5, 8.5, 0, 7); ctx.fill(); ctx.fillStyle = "#ffd576"; }
-      else ctx.fillStyle = "#cfd8de";
-      ctx.beginPath(); ctx.arc(lx, ly - 14.5, 2.6, 0, 7); ctx.fill();
-    }
-  }
-  if (viewArea === 0 && W.storehouse) { /* 食料の蔵：白壁と、備蓄の袋の山 */
-    var stx = CW * 0.875, sty = CH * 0.475;
-    ctx.fillStyle = "#e8e2d4"; ctx.fillRect(stx - 13, sty - 12, 26, 15);
-    ctx.fillStyle = "#3d4450"; ctx.beginPath(); ctx.moveTo(stx - 16, sty - 12); ctx.lineTo(stx, sty - 21); ctx.lineTo(stx + 16, sty - 12); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#5a4230"; ctx.fillRect(stx - 3.4, sty - 6, 6.8, 9);
-    var skn = Math.min(4, Math.floor((W.stock || 0) / 8));
-    ctx.fillStyle = "#b08954"; for (var ski = 0; ski < skn; ski++) { ctx.beginPath(); ctx.ellipse(stx - 21 + ski * 5.4, sty + 1.6, 2.6, 2.1, 0, 0, 7); ctx.fill(); }
-  }
+  /* (奥行きパスで描く) */
+  /* (奥行きパスで描く) */
   if (viewArea === 0 && W.levee) { /* 池の土手：洪水のあとに作られた備え */
     ctx.fillStyle = "#8a6f4d";
     for (var lvi = 0; lvi < 6; lvi++) { ctx.beginPath(); ctx.ellipse(CW * (0.665 + lvi * 0.038), CH * (0.845 + Math.sin(lvi * 1.2) * 0.006), 8.6, 3.8, 0, 0, 7); ctx.fill(); }
@@ -3138,21 +2894,9 @@ function draw() {
       ctx.fillStyle = "rgba(70,50,25,0.6)"; for (var pji = 0; pji < 4; pji++) ctx.fillRect(CW * (0.715 + pji * 0.021), CH * 0.752, 1.4, 4.4);
       ctx.fillStyle = "#6e5233"; ctx.fillRect(CW * 0.782, CH * 0.746, 2.4, 8);
     }
-    if (W.wishDone["tower"]) { /* 見張り台 */
-      var twx = CW * 0.115, twy = CH * 0.60;
-      ctx.fillStyle = "#6e5233"; ctx.fillRect(twx - 7, twy - 4, 2.6, 12); ctx.fillRect(twx + 4.4, twy - 4, 2.6, 12);
-      ctx.fillStyle = "#8a6844"; ctx.fillRect(twx - 10, twy - 8, 20, 3.4);
-      ctx.beginPath(); ctx.moveTo(twx - 12, twy - 8); ctx.lineTo(twx, twy - 17); ctx.lineTo(twx + 12, twy - 8); ctx.fillStyle = "#a85f3c"; ctx.fill();
-      ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.moveTo(twx, twy - 17); ctx.lineTo(twx + 6 + Math.sin(Date.now() / 300) * 1.2, twy - 15.4); ctx.lineTo(twx, twy - 13.8); ctx.fill();
-    }
-    if (W.wishDone["lanterns"]) { /* 灯りの並木：広場から入口へ */
-      var lnPts = [[0.40, 0.688], [0.295, 0.694], [0.19, 0.694]];
-      for (var lni2 = 0; lni2 < 3; lni2++) { var lnx2 = CW * lnPts[lni2][0], lny2 = CH * lnPts[lni2][1];
-        ctx.fillStyle = "#4c3a26"; ctx.fillRect(lnx2 - 1, lny2 - 9, 2, 11);
-        ctx.fillStyle = night ? "#ffca7a" : "#e8dcc2"; ctx.fillRect(lnx2 - 2.6, lny2 - 13.4, 5.2, 4.6);
-        if (night) { ctx.fillStyle = "rgba(255,180,80,0.15)"; ctx.beginPath(); ctx.arc(lnx2, lny2 - 11, 8.6, 0, 7); ctx.fill(); }
-      }
-    }
+  /* (奥行きパスで描く) */
+  /* (奥行きパスで描く) */
+
   }
   if (viewArea === 0 && (W.builtProps || {})["石畳の道"]) { /* 石畳：広場から池と入口へ、石の道が敷かれた */
     ctx.fillStyle = "rgba(200,205,215,0.5)";
@@ -3167,29 +2911,8 @@ function draw() {
       ctx.fillStyle = night ? "#ffd98a" : "#cfd8e2"; ctx.beginPath(); ctx.arc(lx, ly - 13, 2.6, 0, 7); ctx.fill();
     }
   }
-  /* 入口の看板（タップで読める） */
-  { var sgnX = CW * 0.055, sgnY = CH * 0.70;
-    ctx.font = "6.5px sans-serif";
-    var snw = AREAS[viewArea].name.length * 6.5; /* 板の幅は地名に合わせ、左端で切れないよう寄せる */
-    try { var mw9 = ctx.measureText(AREAS[viewArea].name).width; if (isFinite(mw9) && mw9 > 0) snw = mw9; } catch (e9) {}
-    var sbw = Math.max(28, snw + 7), scx = Math.max(sbw / 2 + 2, sgnX);
-    ctx.fillStyle = "#6e5233"; ctx.fillRect(scx - 1.2, sgnY - 12, 2.4, 12);
-    ctx.fillStyle = "#a0855f"; ctx.fillRect(scx - sbw / 2, sgnY - 17.5, sbw, 9.5);
-    ctx.strokeStyle = "#6e5233"; ctx.strokeRect(scx - sbw / 2, sgnY - 17.5, sbw, 9.5);
-    ctx.fillStyle = "#3a2c1c"; ctx.textAlign = "center";
-    ctx.fillText(AREAS[viewArea].name, scx, sgnY - 10.4); ctx.textAlign = "left"; }
-  if (viewArea + 1 < (W.areas || 1)) { /* 出口の看板：つながりの先にある土地 */
-    var esX = CW * 0.945, esY = CH * 0.70;
-    ctx.font = "6.5px sans-serif";
-    var etx = "→ " + AREAS[viewArea + 1].name, ew2 = etx.length * 6.5;
-    try { var mw10 = ctx.measureText(etx).width; if (isFinite(mw10) && mw10 > 0) ew2 = mw10; } catch (e10) {}
-    var ebw = Math.max(28, ew2 + 7), ecx = Math.min(CW - ebw / 2 - 2, esX);
-    ctx.fillStyle = "#6e5233"; ctx.fillRect(ecx - 1.2, esY - 12, 2.4, 12);
-    ctx.fillStyle = "#a0855f"; ctx.fillRect(ecx - ebw / 2, esY - 17.5, ebw, 9.5);
-    ctx.strokeStyle = "#6e5233"; ctx.strokeRect(ecx - ebw / 2, esY - 17.5, ebw, 9.5);
-    ctx.fillStyle = "#3a2c1c"; ctx.textAlign = "center";
-    ctx.fillText(etx, ecx, esY - 10.4); ctx.textAlign = "left";
-  }
+  /* (奥行きパスで描く) */
+  /* (奥行きパスで描く) */
   if (viewArea > 0 && W.areaFarms && W.areaFarms[viewArea]) { /* 開拓地の畑：芽→葉→実りが見える */
     var afl3 = W.areaFarms[viewArea];
     for (var afi3 = 0; afi3 < afl3.length; afi3++) { var ap3 = afl3[afi3], ax3 = ap3.x * CW, ay3 = ap3.y * CH;
@@ -3223,12 +2946,31 @@ function draw() {
   else { var dap = AREA_HOUSE_PLOTS[viewArea] || [], dah = Math.min((W.areaHouses || {})[viewArea] || 0, dap.length); for (var dai = 0; dai < dah; dai++) dItems.push({ y: dap[dai][1] + 0.012, k: 2, o: dai }); }
   if (viewArea === 0 || viewArea === 1) { var dtr = W.trees || []; for (var dti = 0; dti < dtr.length; dti++) if (dtr[dti].area === viewArea) dItems.push({ y: dtr[dti].y, k: 3, o: dtr[dti] }); }
   if (viewArea === 0) dItems.push({ y: 0.628, k: 4, o: null }); /* 掲示板も前後関係のなかへ */
+  if (viewArea === 0) { /* 村の小物たちも、足元のyで奥行きに並ぶ */
+    for (var ppi = 0; ppi < 6; ppi++) dItems.push({ y: 0.62 + (ppi % 2) * 0.05, k: 20, o: ppi });
+    for (var pti = 0; pti < Math.min(4, W.villageTents || 0); pti++) dItems.push({ y: [0.86, 0.905, 0.87, 0.915][pti], k: 21, o: pti });
+    dItems.push({ y: 0.70, k: 22, o: 0 }); dItems.push({ y: 0.445, k: 23, o: 0 });
+    if ((W.era || 0) >= 2) dItems.push({ y: 0.478, k: 24, o: 0 });
+    dItems.push({ y: 0.47, k: 25, o: 0 }); dItems.push({ y: 0.375, k: 26, o: 0 });
+    if (W.storehouse) dItems.push({ y: 0.475, k: 27, o: 0 });
+    if (W.builtProps) { if (W.builtProps["井戸"]) dItems.push({ y: 0.845, k: 32, o: "井戸" }); if (W.builtProps["温室"]) dItems.push({ y: 0.60, k: 32, o: "温室" }); if (W.builtProps["自動給餌マシン"]) dItems.push({ y: 0.655, k: 32, o: "自動給餌マシン" }); if (W.builtProps["ソーラーパネル"]) dItems.push({ y: 0.475, k: 32, o: "ソーラーパネル" }); }
+    if (W.wishDone) { if (W.wishDone["tower"]) dItems.push({ y: 0.60, k: 33, o: 0 }); if (W.wishDone["lanterns"]) dItems.push({ y: 0.694, k: 34, o: 0 }); }
+    for (var sni2 = 0; sni2 < Math.min(W.snowmen || 0, 4); sni2++) dItems.push({ y: 0.86, k: 35, o: sni2 });
+    if (W.building) dItems.push({ y: HOUSE_PLOTS[W.building.plot].y, k: 37, o: 0 });
+    if ((W.vstage || 0) >= 2) for (var tli = 0; tli < 3; tli++) dItems.push({ y: [0.725, 0.745, 0.725][tli], k: 38, o: tli });
+  }
+  dItems.push({ y: 0.70, k: 28, o: 0 }); /* 入口の看板 */
+  if (viewArea + 1 < (W.areas || 1)) dItems.push({ y: 0.70, k: 29, o: 0 }); /* 出口の看板 */
+  if (viewArea > 0) { var tsp9 = tentSpot(viewArea); dItems.push({ y: tsp9[1], k: 30, o: 0 });
+    if (!((W.outposts || {})[viewArea] >= 1) && (W.campBuild || {})[viewArea] > 0) dItems.push({ y: tsp9[1] + 0.001, k: 31, o: 0 });
+    var scafP = AREA_HOUSE_PLOTS[viewArea] || [], scafH = (W.areaHouses || {})[viewArea] || 0; if (((W.areaBuildProg || {})[viewArea] || 0) > 0 && scafH < scafP.length) dItems.push({ y: scafP[scafH][1], k: 36, o: 0 }); }
   dItems.sort(function (m, n) { return m.y - n.y; });
   for (var dxi = 0; dxi < dItems.length; dxi++) { var dit = dItems[dxi];
     if (dit.k === 0) drawDog(dit.o, night);
     else if (dit.k === 1) drawVillageHouse(dit.o, era, night, season);
     else if (dit.k === 2) drawAreaHouseOne(viewArea, dit.o, night);
     else if (dit.k === 4) drawNoticeBoard();
+    else if (dit.k >= 20) drawPropItem(dit, night, season, era, viewArea);
     else drawOneTree(dit.o, night, season);
   }
   drawWildlife(viewArea);
@@ -3668,6 +3410,372 @@ function drawNoticeBoard() { /* 村の掲示板：家や犬との前後関係を
     }
     ctx.lineWidth = 1;
 }
+function drawPropItem(dit, night, season, era, viewArea) { var o = dit.o;
+  switch (dit.k) {
+    case 20: drawPine(o, night, season, era, viewArea); break;
+    case 21: drawVillageTent(o, night, season, era, viewArea); break;
+    case 22: drawPlaza(o, night, season, era, viewArea); break;
+    case 23: drawBellTower(o, night, season, era, viewArea); break;
+    case 24: drawWindmill(o, night, season, era, viewArea); break;
+    case 25: drawMemoryTree(o, night, season, era, viewArea); break;
+    case 26: drawGrave(o, night, season, era, viewArea); break;
+    case 27: drawStorehouse(o, night, season, era, viewArea); break;
+    case 28: drawEntranceSign(o, night, season, era, viewArea); break;
+    case 29: drawExitSign(o, night, season, era, viewArea); break;
+    case 30: drawOutpostTent(o, night, season, era, viewArea); break;
+    case 31: drawCampBuild(o, night, season, era, viewArea); break;
+    case 32: if (o === "井戸") drawPropWell(o, night, season, era, viewArea); else if (o === "温室") drawPropGreenhouse(o, night, season, era, viewArea); else if (o === "自動給餌マシン") drawPropFeeder(o, night, season, era, viewArea); else drawPropSolar(o, night, season, era, viewArea); break;
+    case 33: drawWishTower(o, night, season, era, viewArea); break;
+    case 34: drawWishLanterns(o, night, season, era, viewArea); break;
+    case 35: drawSnowman(o, night, season, era, viewArea); break;
+    case 36: drawAreaScaffold(viewArea, night); break;
+    case 37: drawConstruction(o, night, season, era, viewArea); break;
+    case 38: drawTownLamp(o, night, season, era, viewArea); break;
+  }
+}
+function drawPine(o, night, season, era, viewArea) {
+  /* 松の木 */
+  for (var t = o; t < o + 1; t++) {
+    var txp = CW * (0.03 + t * 0.035), typ = CH * (0.62 + (t % 2) * 0.05);
+    ctx.fillStyle = "#5a4230"; ctx.fillRect(txp - 2, typ, 4, 10);
+    ctx.fillStyle = night ? "#14532d" : "#1e7a46";
+    for (var lv = 0; lv < 3; lv++) {
+      ctx.beginPath();
+      ctx.moveTo(txp - 13 + lv * 3, typ - lv * 9); ctx.lineTo(txp + 13 - lv * 3, typ - lv * 9); ctx.lineTo(txp, typ - 16 - lv * 9); ctx.fill();
+    }
+    if (season === "冬") { ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillRect(txp - 6, typ - 30, 12, 3); }
+  }
+}
+function drawVillageTent(o, night, season, era, viewArea) {
+  if ((W.villageTents || 0) > 0) { /* 家が足りなくて張られたテント（村のはし） */
+    var vtSpots = [[0.065, 0.86], [0.135, 0.905], [0.935, 0.87], [0.86, 0.915]];
+    for (var vti = o; vti < o + 1; vti++) { var vtx = CW * vtSpots[vti][0], vty = CH * vtSpots[vti][1];
+      ctx.fillStyle = "#c9b183";
+      ctx.beginPath(); ctx.moveTo(vtx - 11, vty + 5); ctx.lineTo(vtx + 11, vty + 5); ctx.lineTo(vtx, vty - 12); ctx.fill();
+      ctx.fillStyle = "#4a3520"; ctx.beginPath(); ctx.moveTo(vtx - 3.4, vty + 5); ctx.lineTo(vtx + 3.4, vty + 5); ctx.lineTo(vtx, vty - 5); ctx.fill();
+    }
+  }
+}
+function drawPlaza(o, night, season, era, viewArea) {
+  /* 広場：原始〜近代は焚き火、現代以降は噴水広場 */
+  var fxp = CW * 0.50, fyp = CH * 0.70;
+  if (era < 4) {
+    ctx.fillStyle = "#6e5233";
+    ctx.fillRect(fxp - 10, fyp + 2, 20, 4); ctx.fillRect(fxp - 3, fyp - 2, 5, 9);
+    var fl = 5 + Math.sin(Date.now() / 120) * 1.6;
+    ctx.fillStyle = "#ff8c3a"; ctx.beginPath(); ctx.arc(fxp, fyp - fl * 0.4, fl, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffd76b"; ctx.beginPath(); ctx.arc(fxp, fyp - 2, fl * 0.55, 0, 7); ctx.fill();
+    if (night) { ctx.fillStyle = "rgba(255,160,60,0.13)"; ctx.beginPath(); ctx.arc(fxp, fyp, 44, 0, 7); ctx.fill(); }
+    /* 火の粉が舞い上がる */
+    ctx.fillStyle = "rgba(255,190,90,0.9)";
+    for (var spk = 0; spk < 3; spk++) {
+      var spp = ((Date.now() / 1100 + spk * 0.37) % 1);
+      ctx.globalAlpha = 1 - spp;
+      ctx.fillRect(fxp + Math.sin(spp * 9 + spk * 2) * 3.4, fyp - 4 - spp * 17, 1.4, 1.4);
+    }
+    ctx.globalAlpha = 1;
+    if (era >= 1) { /* 丸太のベンチ：火を囲む場所が、少しずつ整っていく */
+      ctx.fillStyle = "#7d5a36"; ctx.fillRect(fxp - 27, fyp + 6, 13, 3.4); ctx.fillRect(fxp + 14, fyp + 6, 13, 3.4);
+      ctx.fillStyle = "#5d4630"; ctx.fillRect(fxp - 25, fyp + 9.4, 2.4, 2.4); ctx.fillRect(fxp - 17, fyp + 9.4, 2.4, 2.4); ctx.fillRect(fxp + 16, fyp + 9.4, 2.4, 2.4); ctx.fillRect(fxp + 24, fyp + 9.4, 2.4, 2.4);
+    }
+    if (era >= 3) { /* 石の輪と、夕べの灯籠 */
+      ctx.fillStyle = "#9aa5b1";
+      for (var sri = 0; sri < 8; sri++) { var sra = sri / 8 * Math.PI * 2; ctx.beginPath(); ctx.ellipse(fxp + Math.cos(sra) * 17, fyp + Math.sin(sra) * 6.4, 2.6, 1.7, 0, 0, 7); ctx.fill(); }
+      var lantX = [fxp - 34, fxp + 34];
+      for (var lni = 0; lni < 2; lni++) { var lnx = lantX[lni];
+        ctx.fillStyle = "#5d4630"; ctx.fillRect(lnx - 1, fyp - 8, 2, 12);
+        ctx.fillStyle = night ? "#ffca7a" : "#e8dcc2"; ctx.fillRect(lnx - 2.6, fyp - 12, 5.2, 4.6);
+        if (night) { ctx.fillStyle = "rgba(255,180,80,0.16)"; ctx.beginPath(); ctx.arc(lnx, fyp - 9.6, 9, 0, 7); ctx.fill(); }
+      }
+    }
+  } else {
+    ctx.fillStyle = "#9fb6c9"; ctx.beginPath(); ctx.ellipse(fxp, fyp + 3, 20, 6, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(160,220,255,0.8)"; ctx.beginPath(); ctx.moveTo(fxp, fyp + 2); ctx.lineTo(fxp, fyp - 12 - Math.sin(Date.now() / 300) * 2); ctx.stroke();
+    /* 噴水のしぶき */
+    ctx.fillStyle = "rgba(190,230,255,0.85)";
+    for (var fdi3 = 0; fdi3 < 4; fdi3++) {
+      var fdp = ((Date.now() / 620 + fdi3 * 0.27) % 1);
+      ctx.beginPath(); ctx.arc(fxp + (fdi3 - 1.5) * 3.4, fyp - 12 + fdp * fdp * 13, 1.1, 0, 7); ctx.fill();
+    }
+  }
+}
+function drawBellTower(o, night, season, era, viewArea) {
+  /* 鐘楼は中世から（天職の儀の場所）。原始・古代は立石 */
+  var bx = CW * 0.50, by = CH * 0.44;
+  if (era >= 2) {
+    ctx.fillStyle = night ? "#4a3b2c" : "#8a6b4a"; ctx.fillRect(bx - 9, by - 34, 18, 34);
+    ctx.fillStyle = "#5d6d7e"; ctx.fillRect(bx - 9, by - 6, 18, 6);
+    ctx.fillStyle = "#b03a2e"; ctx.beginPath(); ctx.moveTo(bx - 13, by - 34); ctx.lineTo(bx + 13, by - 34); ctx.lineTo(bx, by - 48); ctx.fill();
+    var bellSwing = Math.sin(Date.now() / 900) * 0.8 + (W.people.some(function (q) { return q.state === "pray"; }) ? Math.sin(Date.now() / 260) * 2.2 : 0) + ((W.bellRing || 0) > 0 ? Math.sin(Date.now() / 130) * 3 : 0);
+    if ((W.bellRing || 0) > 0) { /* 鐘の音の輪が広がる */
+      ctx.strokeStyle = "rgba(255,230,150,0.55)"; ctx.lineWidth = 1.2;
+      for (var bri = 0; bri < 2; bri++) {
+        var brp = ((Date.now() / 900 + bri * 0.5) % 1);
+        ctx.globalAlpha = (1 - brp) * 0.7;
+        ctx.beginPath(); ctx.arc(bx + bellSwing, by - 26, 4 + brp * 15, 0, 7); ctx.stroke();
+      }
+      ctx.globalAlpha = 1; ctx.lineWidth = 1;
+    }
+    ctx.fillStyle = "#ffd98a"; ctx.beginPath(); ctx.arc(bx + bellSwing, by - 26, 4, 0, 7); ctx.fill();
+    /* 鐘楼の旗：風にたなびく村の旗（肉球の紋） */
+    ctx.strokeStyle = "#5d4630"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(bx, by - 48); ctx.lineTo(bx, by - 60); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = season === "春" ? "#e77ca8" : season === "秋" ? "#d97b2f" : season === "冬" ? "#4a7fb5" : "#b03a2e";
+    ctx.beginPath();
+    ctx.moveTo(bx, by - 60);
+    ctx.quadraticCurveTo(bx + 7, by - 61 + Math.sin(Date.now() / 300) * 1.4, bx + 13, by - 59 + Math.sin(Date.now() / 300 + 1) * 1.8);
+    ctx.quadraticCurveTo(bx + 7, by - 55.4 + Math.sin(Date.now() / 300 + 2) * 1.4, bx, by - 53.4);
+    ctx.fill();
+    ctx.fillStyle = "#ffe9c9";
+    ctx.beginPath(); ctx.ellipse(bx + 6, by - 56.8, 1.9, 1.5, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx + 3.6, by - 59, 0.8, 0, 7); ctx.arc(bx + 8.4, by - 59, 0.8, 0, 7); ctx.fill();
+    if (era >= 3) { /* 近代：石の土台と、小さな第二の鐘 */
+      ctx.fillStyle = "#8d99a6"; ctx.fillRect(bx - 14, by - 3, 28, 4);
+      ctx.fillStyle = "#e8c97a"; ctx.beginPath(); ctx.arc(bx + 12.5, by - 18, 2.4, 0, 7); ctx.fill();
+    }
+    if (era >= 4) { /* 現代：時計台になる（針は世界の時刻で動く） */
+      ctx.fillStyle = "#f5f2e8"; ctx.beginPath(); ctx.arc(bx, by - 13, 5.6, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#37414f"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bx, by - 13, 5.6, 0, 7); ctx.stroke();
+      var wh = (W.hour || 12), ha2 = ((wh % 12) / 12) * Math.PI * 2 - Math.PI / 2, ma2 = ((wh % 1)) * Math.PI * 2 - Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(bx, by - 13); ctx.lineTo(bx + Math.cos(ha2) * 3, by - 13 + Math.sin(ha2) * 3); ctx.moveTo(bx, by - 13); ctx.lineTo(bx + Math.cos(ma2) * 4.6, by - 13 + Math.sin(ma2) * 4.6); ctx.stroke();
+    }
+    if (era >= 5) { /* 未来：塔の上に、光の輪が浮かぶ */
+      ctx.strokeStyle = "rgba(125,249,255," + (0.55 + Math.sin(Date.now() / 500) * 0.3) + ")"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(bx, by - 66 + Math.sin(Date.now() / 800) * 1.6, 9, 2.8, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
+    }
+    if (era >= 6) { /* 宇宙時代：鐘楼に望遠鏡が据わる */
+      ctx.save(); ctx.translate(bx + 13, by - 52); ctx.rotate(-0.6);
+      ctx.fillStyle = "#37414f"; ctx.fillRect(-1.6, -8, 3.2, 11);
+      ctx.fillStyle = "#57d7ff"; ctx.fillRect(-1.6, -8, 3.2, 2.4);
+      ctx.restore();
+      ctx.strokeStyle = "#37414f"; ctx.beginPath(); ctx.moveTo(bx + 13, by - 47); ctx.lineTo(bx + 10, by - 38); ctx.moveTo(bx + 13, by - 47); ctx.lineTo(bx + 16, by - 38); ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = "#8d99ae";
+    ctx.fillRect(bx - 14, by - 16, 7, 16); ctx.fillRect(bx + 7, by - 20, 7, 20); ctx.fillRect(bx - 3, by - 12, 6, 12);
+  }
+}
+function drawWindmill(o, night, season, era, viewArea) {
+  /* 風車（中世から、羽根が回る） */
+  if (era >= 2) {
+    var wx = CW * 0.665, wy = CH * 0.50;
+    ctx.fillStyle = "#a9743f"; ctx.fillRect(wx - 5, wy - 26, 10, 26);
+    ctx.save(); ctx.translate(wx, wy - 28); ctx.rotate(Date.now() / 900);
+    ctx.fillStyle = "rgba(240,230,210,0.9)";
+    for (var wi = 0; wi < 4; wi++) { ctx.rotate(Math.PI / 2); ctx.fillRect(-2, -15, 4, 15); }
+    ctx.restore();
+  }
+}
+function drawMemoryTree(o, night, season, era, viewArea) {
+  /* 記憶の樹：亡くなった犬たちの記憶が光の実になって宿る。世界の歴史が積もるほど、大きく育つ */
+  var mtx = CW * 0.635, mty = CH * 0.47;
+  var mGrow = 1 + Math.min(0.85, ((W.graves || 0) + (W.totalBirths || 0)) * 0.022);
+  ctx.fillStyle = "#5a4230"; ctx.fillRect(mtx - 3.4 * mGrow, mty - 12 * mGrow, 6.8 * mGrow, 4 + 12 * mGrow);
+  ctx.fillStyle = night ? "#14532d" : "#1e7a46";
+  ctx.beginPath(); ctx.arc(mtx, mty - 20 * mGrow, 17 * mGrow, 0, 7); ctx.arc(mtx - 13 * mGrow, mty - 13 * mGrow, 11 * mGrow, 0, 7); ctx.arc(mtx + 13 * mGrow, mty - 13 * mGrow, 11 * mGrow, 0, 7); ctx.fill();
+  var orbs = Math.min((W.memorial || []).length, 16);
+  for (var oi = 0; oi < orbs; oi++) {
+    var oa = oi * 2.4 + Math.sin(Date.now() / 700 + oi) * 0.14;
+    var ox = mtx + Math.cos(oa) * 13 * mGrow, oy = mty - 18 * mGrow + Math.sin(oa) * 8 * mGrow;
+    ctx.fillStyle = "rgba(160,230,255," + (0.55 + Math.sin(Date.now() / 400 + oi * 2) * 0.3) + ")";
+    ctx.beginPath(); ctx.arc(ox, oy, 2.1, 0, 7); ctx.fill();
+  }
+  if (W.blueRose) { /* 青い薔薇 */
+    ctx.strokeStyle = "#2e7a46"; ctx.beginPath(); ctx.moveTo(mtx + 9, mty + 4); ctx.lineTo(mtx + 10, mty - 3); ctx.stroke();
+    ctx.fillStyle = "#3b6fe0"; ctx.beginPath(); ctx.arc(mtx + 10, mty - 5, 3.2, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(120,170,255,0.5)"; ctx.beginPath(); ctx.arc(mtx + 10, mty - 5, 5.6 + Math.sin(Date.now() / 500) * 0.8, 0, 7); ctx.fill();
+  }
+}
+function drawGrave(o, night, season, era, viewArea) {
+  /* 墓地（石は死んだ人の数だけ増える。時代とともに、石の姿も丁寧になっていく） */
+  for (var gi = 0; gi < Math.min(W.graves, 12); gi++) {
+    var gx = CW * 0.925 + (gi % 4) * 11, gy = CH * 0.40 + Math.floor(gi / 4) * 11;
+    ctx.fillStyle = (W.era || 0) >= 4 ? "rgba(196,206,220,0.95)" : "rgba(120,130,150,0.9)";
+    ctx.fillRect(gx, gy - 8, 7, 9); ctx.beginPath(); ctx.arc(gx + 3.5, gy - 8, 3.5, 0, 7); ctx.fill();
+    if ((W.era || 0) >= 2) { ctx.fillStyle = "rgba(70,80,95,0.8)"; ctx.beginPath(); ctx.ellipse(gx + 3.5, gy - 3.4, 1.5, 1.2, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(gx + 1.9, gy - 5.4, 0.55, 0, 7); ctx.arc(gx + 5.1, gy - 5.4, 0.55, 0, 7); ctx.fill(); } /* 肉球の彫り */
+  }
+  if ((W.era || 0) >= 4 && (W.graves || 0) > 0) { ctx.fillStyle = "#aeb9c6"; ctx.fillRect(CW * 0.905, CH * 0.335, 3, 12); ctx.fillStyle = "#ffd98a"; ctx.beginPath(); ctx.arc(CW * 0.905 + 1.5, CH * 0.335 - 2, 2.2, 0, 7); ctx.fill(); } /* 慰霊の灯 */
+}
+function drawConstruction(o, night, season, era, viewArea) {
+  /* 建築現場：基礎と骨組みが少しずつ家になっていく */
+  if (viewArea === 0 && W.building) {
+    var bp2 = HOUSE_PLOTS[W.building.plot], bsx = bp2.x * CW, bsy = bp2.y * CH;
+    ctx.fillStyle = "#9a9186"; ctx.fillRect(bsx - 17, bsy + 6, 34, 4); /* 基礎 */
+    ctx.fillStyle = "#8a6844";
+    ctx.fillRect(bsx - 15, bsy - 12, 3, 19); ctx.fillRect(bsx + 12, bsy - 12, 3, 19); ctx.fillRect(bsx - 15, bsy - 12, 30, 2.6);
+    if (W.building.days <= 1) { /* 2日目：壁と屋根がつく */
+      ctx.fillStyle = "#cbb59a"; ctx.fillRect(bsx - 13, bsy - 4, 26, 10);
+      ctx.fillStyle = "#a8542f"; ctx.beginPath(); ctx.moveTo(bsx - 17, bsy - 10); ctx.lineTo(bsx + 17, bsy - 10); ctx.lineTo(bsx, bsy - 19); ctx.fill();
+    }
+    /* 材木の山と足場 */
+    ctx.fillStyle = "#b98d5f"; ctx.fillRect(bsx + 19, bsy + 3, 9, 2.4); ctx.fillRect(bsx + 19, bsy + 0.8, 9, 2.4);
+    ctx.strokeStyle = "rgba(110,82,51,0.8)"; ctx.beginPath(); ctx.moveTo(bsx - 19, bsy + 8); ctx.lineTo(bsx - 19, bsy - 8); ctx.moveTo(bsx - 19, bsy - 8); ctx.lineTo(bsx - 8, bsy - 8); ctx.stroke();
+  }
+  /* 村の記念碑：文明の節目に建てられた石碑（中世から） */
+  if (viewArea === 0 && (W.era || 0) >= 3) {
+    var stx = CW * 0.655, sty = CH * 0.615;
+    ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.beginPath(); ctx.ellipse(stx, sty + 9, 8, 2.2, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#8d99ae"; ctx.fillRect(stx - 4.6, sty - 8, 9.2, 17);
+    ctx.beginPath(); ctx.arc(stx, sty - 8, 4.6, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = "#6e7a8a"; ctx.fillRect(stx - 6.4, sty + 7.6, 12.8, 2.6);
+    /* 肉球の刻印 */
+    ctx.fillStyle = "rgba(52,62,74,0.85)";
+    ctx.beginPath(); ctx.ellipse(stx, sty + 0.6, 1.9, 1.5, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(stx - 2.3, sty - 1.9, 0.85, 0, 7); ctx.arc(stx + 2.3, sty - 1.9, 0.85, 0, 7); ctx.arc(stx, sty - 2.9, 0.85, 0, 7); ctx.fill();
+    /* 碑のふもとの小さな花 */
+    ctx.fillStyle = "#fd79a8"; ctx.beginPath(); ctx.arc(stx - 6.8, sty + 8.6, 1.3, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffeaa7"; ctx.beginPath(); ctx.arc(stx + 7.2, sty + 9.2, 1.2, 0, 7); ctx.fill();
+  }
+}
+function drawTownLamp(o, night, season, era, viewArea) {
+  if (viewArea === 0 && (W.vstage || 0) >= 2) { /* 町の街灯：道ぞいに並び、夜に灯る */
+    var lampPts = [[0.28, 0.725], [0.50, 0.745], [0.72, 0.725]];
+    for (var lpi = o; lpi < o + 1; lpi++) { var lx = CW * lampPts[lpi][0], ly = CH * lampPts[lpi][1];
+      ctx.fillStyle = "#3a3f47"; ctx.fillRect(lx - 1, ly - 13, 2, 13);
+      if (night) { ctx.fillStyle = "rgba(255,205,110,0.20)"; ctx.beginPath(); ctx.arc(lx, ly - 14.5, 8.5, 0, 7); ctx.fill(); ctx.fillStyle = "#ffd576"; }
+      else ctx.fillStyle = "#cfd8de";
+      ctx.beginPath(); ctx.arc(lx, ly - 14.5, 2.6, 0, 7); ctx.fill();
+    }
+  }
+}
+function drawStorehouse(o, night, season, era, viewArea) {
+  if (viewArea === 0 && W.storehouse) { /* 食料の蔵：白壁と、備蓄の袋の山 */
+    var stx = CW * 0.875, sty = CH * 0.475;
+    ctx.fillStyle = "#e8e2d4"; ctx.fillRect(stx - 13, sty - 12, 26, 15);
+    ctx.fillStyle = "#3d4450"; ctx.beginPath(); ctx.moveTo(stx - 16, sty - 12); ctx.lineTo(stx, sty - 21); ctx.lineTo(stx + 16, sty - 12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#5a4230"; ctx.fillRect(stx - 3.4, sty - 6, 6.8, 9);
+    var skn = Math.min(4, Math.floor((W.stock || 0) / 8));
+    ctx.fillStyle = "#b08954"; for (var ski = 0; ski < skn; ski++) { ctx.beginPath(); ctx.ellipse(stx - 21 + ski * 5.4, sty + 1.6, 2.6, 2.1, 0, 0, 7); ctx.fill(); }
+  }
+}
+function drawEntranceSign(o, night, season, era, viewArea) {
+  /* 入口の看板（タップで読める） */
+  { var sgnX = CW * 0.055, sgnY = CH * 0.70;
+    ctx.font = "6.5px sans-serif";
+    var snw = AREAS[viewArea].name.length * 6.5; /* 板の幅は地名に合わせ、左端で切れないよう寄せる */
+    try { var mw9 = ctx.measureText(AREAS[viewArea].name).width; if (isFinite(mw9) && mw9 > 0) snw = mw9; } catch (e9) {}
+    var sbw = Math.max(28, snw + 7), scx = Math.max(sbw / 2 + 2, sgnX);
+    ctx.fillStyle = "#6e5233"; ctx.fillRect(scx - 1.2, sgnY - 12, 2.4, 12);
+    ctx.fillStyle = "#a0855f"; ctx.fillRect(scx - sbw / 2, sgnY - 17.5, sbw, 9.5);
+    ctx.strokeStyle = "#6e5233"; ctx.strokeRect(scx - sbw / 2, sgnY - 17.5, sbw, 9.5);
+    ctx.fillStyle = "#3a2c1c"; ctx.textAlign = "center";
+    ctx.fillText(AREAS[viewArea].name, scx, sgnY - 10.4); ctx.textAlign = "left"; }
+}
+function drawExitSign(o, night, season, era, viewArea) {
+  if (viewArea + 1 < (W.areas || 1)) { /* 出口の看板：つながりの先にある土地 */
+    var esX = CW * 0.945, esY = CH * 0.70;
+    ctx.font = "6.5px sans-serif";
+    var etx = "→ " + AREAS[viewArea + 1].name, ew2 = etx.length * 6.5;
+    try { var mw10 = ctx.measureText(etx).width; if (isFinite(mw10) && mw10 > 0) ew2 = mw10; } catch (e10) {}
+    var ebw = Math.max(28, ew2 + 7), ecx = Math.min(CW - ebw / 2 - 2, esX);
+    ctx.fillStyle = "#6e5233"; ctx.fillRect(ecx - 1.2, esY - 12, 2.4, 12);
+    ctx.fillStyle = "#a0855f"; ctx.fillRect(ecx - ebw / 2, esY - 17.5, ebw, 9.5);
+    ctx.strokeStyle = "#6e5233"; ctx.strokeRect(ecx - ebw / 2, esY - 17.5, ebw, 9.5);
+    ctx.fillStyle = "#3a2c1c"; ctx.textAlign = "center";
+    ctx.fillText(etx, ecx, esY - 10.4); ctx.textAlign = "left";
+  }
+}
+function drawOutpostTent(o, night, season, era, viewArea) {
+  /* 拠点：2頭以上が暮らす土地には、いつのまにかテントと焚き火ができている */
+  if (viewArea > 0) {
+    var resN = 0;
+    for (var rni = 0; rni < W.people.length; rni++) if ((W.people[rni].area || 0) === viewArea && !W.people[rni].visitor) resN++;
+    if (resN >= 2 || ((W.outposts || {})[viewArea] || 0) >= 1) {
+      var tsp2 = tentSpot(viewArea), txp = CW * tsp2[0], typ = CH * tsp2[1];
+      ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(txp, typ + 2, 17, 4.5, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#c8b28a"; ctx.beginPath(); ctx.moveTo(txp - 16, typ + 1); ctx.lineTo(txp, typ - 19); ctx.lineTo(txp + 16, typ + 1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#6e5638"; ctx.beginPath(); ctx.moveTo(txp - 5, typ + 1); ctx.lineTo(txp, typ - 9); ctx.lineTo(txp + 5, typ + 1); ctx.closePath(); ctx.fill();
+      var fxx = txp + 25, fyy = typ + 1;
+      ctx.fillStyle = "#7a7f8a"; ctx.beginPath(); ctx.arc(fxx - 4, fyy, 1.8, 0, 7); ctx.arc(fxx + 4, fyy, 1.8, 0, 7); ctx.fill();
+      ctx.fillStyle = "#ff9a3c"; ctx.beginPath(); ctx.ellipse(fxx, fyy - 3.4 - Math.sin(Date.now() / 120) * 0.7, 2.6, 4.4 + Math.sin(Date.now() / 120) * 1.1, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#ffd76a"; ctx.beginPath(); ctx.ellipse(fxx, fyy - 2.2, 1.3, 2.2, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.font = "8px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("みんなの拠点", txp, typ - 23);
+      if (((W.outposts || {})[viewArea] || 1) >= 2) { /* 育った拠点：もう一張りのテントとランタン */
+        ctx.fillStyle = "#b7a67f"; ctx.beginPath(); ctx.moveTo(txp + 30, typ + 7); ctx.lineTo(txp + 42, typ - 8); ctx.lineTo(txp + 54, typ + 7); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#5d4830"; ctx.beginPath(); ctx.moveTo(txp + 39, typ + 7); ctx.lineTo(txp + 42, typ - 3); ctx.lineTo(txp + 45, typ + 7); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#5a4632"; ctx.beginPath(); ctx.moveTo(txp + 20, typ + 2); ctx.lineTo(txp + 20, typ - 12); ctx.stroke();
+        ctx.fillStyle = night ? "#ffd76a" : "#c9a86a"; ctx.fillRect(txp + 18.4, typ - 14, 3.2, 3.6);
+        if (night) { ctx.fillStyle = "rgba(255,215,106,0.20)"; ctx.beginPath(); ctx.arc(txp + 20, typ - 12, 9, 0, 7); ctx.fill(); }
+      }
+    }
+  }
+}
+function drawCampBuild(o, night, season, era, viewArea) {
+  if (viewArea > 0 && !((W.outposts || {})[viewArea] >= 1) && (W.campBuild || {})[viewArea] > 0) { /* テント建設中：骨組みに少しずつ布がかかる */
+    var cbp2 = W.campBuild[viewArea], tsp3 = tentSpot(viewArea), ctxp = CW * tsp3[0], ctyp = CH * tsp3[1];
+    ctx.strokeStyle = "#6e5233"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(ctxp - 12, ctyp + 1); ctx.lineTo(ctxp, ctyp - 15); ctx.lineTo(ctxp + 12, ctyp + 1); ctx.stroke(); ctx.lineWidth = 1;
+    if (cbp2 > 0.45) { ctx.fillStyle = "rgba(200,178,138," + Math.min(1, (cbp2 - 0.45) * 1.6) + ")"; ctx.beginPath(); ctx.moveTo(ctxp - 16, ctyp + 1); ctx.lineTo(ctxp, ctyp - 19); ctx.lineTo(ctxp + 16, ctyp + 1); ctx.closePath(); ctx.fill(); }
+  }
+}
+function drawPropWell(o, night, season, era, viewArea) {
+    if (W.builtProps["井戸"]) { var wx = CW * 0.685, wy = CH * 0.845;
+      ctx.fillStyle = "#8d99a6"; ctx.beginPath(); ctx.ellipse(wx, wy, 10, 5, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#22303c"; ctx.beginPath(); ctx.ellipse(wx, wy - 0.5, 7, 3.4, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#6e5233"; ctx.fillRect(wx - 9, wy - 13, 2.2, 9); ctx.fillRect(wx + 6.8, wy - 13, 2.2, 9);
+      ctx.fillStyle = "#a85f3c"; ctx.beginPath(); ctx.moveTo(wx - 12, wy - 12); ctx.lineTo(wx, wy - 18); ctx.lineTo(wx + 12, wy - 12); ctx.fill();
+      ctx.fillStyle = "#b08954"; ctx.fillRect(wx - 2.4, wy - 8, 4.8, 3.6);
+    }
+}
+function drawPropGreenhouse(o, night, season, era, viewArea) {
+    if (W.builtProps["温室"]) { var gx = CW * 0.885, gy = CH * 0.60;
+      ctx.fillStyle = "rgba(190,230,255,0.35)"; ctx.fillRect(gx - 15, gy - 14, 30, 17);
+      ctx.strokeStyle = "rgba(230,245,255,0.85)"; ctx.strokeRect(gx - 15, gy - 14, 30, 17);
+      ctx.beginPath(); ctx.moveTo(gx - 15, gy - 14); ctx.lineTo(gx, gy - 21); ctx.lineTo(gx + 15, gy - 14); ctx.stroke();
+      ctx.fillStyle = "#5da24f"; ctx.beginPath(); ctx.ellipse(gx - 7, gy - 1, 4, 2.4, 0, 0, 7); ctx.ellipse(gx + 5, gy - 2, 5, 3, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#e88bb0"; ctx.beginPath(); ctx.arc(gx + 9, gy - 6, 1.8, 0, 7); ctx.fill();
+    }
+}
+function drawPropFeeder(o, night, season, era, viewArea) {
+    if (W.builtProps["自動給餌マシン"]) { var fx2 = CW * 0.545, fy2 = CH * 0.655;
+      ctx.fillStyle = "#7f8c9b"; ctx.fillRect(fx2 - 6, fy2 - 13, 12, 13);
+      ctx.fillStyle = "#aeb9c6"; ctx.fillRect(fx2 - 6, fy2 - 13, 12, 4);
+      ctx.fillStyle = Math.sin(Date.now() / 500) > 0 ? "#7be495" : "#3f7a52"; ctx.beginPath(); ctx.arc(fx2 + 3.4, fy2 - 11, 1.3, 0, 7); ctx.fill();
+      ctx.fillStyle = "#5d6b7a"; ctx.beginPath(); ctx.ellipse(fx2, fy2 + 1.5, 7, 2.6, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#c98d54"; ctx.beginPath(); ctx.arc(fx2 - 2, fy2 + 1, 1.1, 0, 7); ctx.arc(fx2 + 1.6, fy2 + 1.6, 1.1, 0, 7); ctx.arc(fx2 + 0.2, fy2 + 0.4, 1.1, 0, 7); ctx.fill();
+    }
+}
+function drawPropSolar(o, night, season, era, viewArea) {
+    if (W.builtProps["ソーラーパネル"]) { var sx2 = CW * 0.375, sy2 = CH * 0.475;
+      ctx.fillStyle = "#4a5568"; ctx.fillRect(sx2 - 1, sy2 - 2, 2, 6); ctx.fillRect(sx2 + 11, sy2 - 2, 2, 6);
+      ctx.save(); ctx.translate(sx2 + 6, sy2 - 6); ctx.rotate(-0.32);
+      ctx.fillStyle = "#1d3a6e"; ctx.fillRect(-13, -5, 26, 10);
+      ctx.strokeStyle = "#7fb2ff"; ctx.strokeRect(-13, -5, 26, 10);
+      ctx.beginPath(); ctx.moveTo(-4.3, -5); ctx.lineTo(-4.3, 5); ctx.moveTo(4.3, -5); ctx.lineTo(4.3, 5); ctx.moveTo(-13, 0); ctx.lineTo(13, 0); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "rgba(255,255,255," + (0.25 + Math.sin(Date.now() / 700) * 0.2) + ")"; ctx.beginPath(); ctx.ellipse(sx2 + 2, sy2 - 9, 4, 1.6, -0.32, 0, 7); ctx.fill();
+    }
+}
+function drawWishTower(o, night, season, era, viewArea) {
+    if (W.wishDone["tower"]) { /* 見張り台 */
+      var twx = CW * 0.115, twy = CH * 0.60;
+      ctx.fillStyle = "#6e5233"; ctx.fillRect(twx - 7, twy - 4, 2.6, 12); ctx.fillRect(twx + 4.4, twy - 4, 2.6, 12);
+      ctx.fillStyle = "#8a6844"; ctx.fillRect(twx - 10, twy - 8, 20, 3.4);
+      ctx.beginPath(); ctx.moveTo(twx - 12, twy - 8); ctx.lineTo(twx, twy - 17); ctx.lineTo(twx + 12, twy - 8); ctx.fillStyle = "#a85f3c"; ctx.fill();
+      ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.moveTo(twx, twy - 17); ctx.lineTo(twx + 6 + Math.sin(Date.now() / 300) * 1.2, twy - 15.4); ctx.lineTo(twx, twy - 13.8); ctx.fill();
+    }
+}
+function drawWishLanterns(o, night, season, era, viewArea) {
+    if (W.wishDone["lanterns"]) { /* 灯りの並木：広場から入口へ */
+      var lnPts = [[0.40, 0.688], [0.295, 0.694], [0.19, 0.694]];
+      for (var lni2 = 0; lni2 < 3; lni2++) { var lnx2 = CW * lnPts[lni2][0], lny2 = CH * lnPts[lni2][1];
+        ctx.fillStyle = "#4c3a26"; ctx.fillRect(lnx2 - 1, lny2 - 9, 2, 11);
+        ctx.fillStyle = night ? "#ffca7a" : "#e8dcc2"; ctx.fillRect(lnx2 - 2.6, lny2 - 13.4, 5.2, 4.6);
+        if (night) { ctx.fillStyle = "rgba(255,180,80,0.15)"; ctx.beginPath(); ctx.arc(lnx2, lny2 - 11, 8.6, 0, 7); ctx.fill(); }
+      }
+    }
+}
+function drawSnowman(o, night, season, era, viewArea) {
+  /* 雪だるま */
+  for (var sni = o; sni < o + 1; sni++) {
+    var snx = CW * (0.40 + sni * 0.05), sny = CH * 0.86;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(snx, sny, 8, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(snx, sny - 11, 5.5, 0, 7); ctx.fill();
+    ctx.fillStyle = "#333"; ctx.fillRect(snx - 1, sny - 12, 1.6, 1.6); ctx.fillRect(snx + 2, sny - 12, 1.6, 1.6);
+  }
+}
 function drawVillageHouse(hi, era, night, season) { /* 村の家1軒（前後関係のため、犬や木と足元のyで並べて描く） */
     var hx = HOUSES[hi].x * CW, hy = HOUSES[hi].y * CH;
     var hera = (W.houseEra && W.houseEra[hi] != null) ? W.houseEra[hi] : era;
@@ -3777,7 +3885,7 @@ function drawAreaHouseOne(area, i, night) { /* 集落の家1軒（前後関係�
       if (lit) { ctx.fillStyle = "rgba(255,215,106,0.16)"; ctx.beginPath(); ctx.arc(px - 8.3, py - 8.5, 7, 0, 7); ctx.fill(); }
     }
 }
-function drawAreaHouses(area, night) { /* 集落の建築中の足場だけ（家本体は奥行きパスで描く） */
+function drawAreaScaffold(area, night) { /* 集落の建築中の足場だけ（家本体は奥行きパスで描く） */
   var hs = (W.areaHouses || {})[area] || 0, plots = AREA_HOUSE_PLOTS[area] || [];
   if (((W.areaBuildProg || {})[area] || 0) > 0 && hs < plots.length) { /* 建築中：足場と、少しずつ上がる壁 */
     var bx2 = CW * plots[hs][0], by2 = CH * plots[hs][1], prog = Math.min(1, (W.areaBuildProg[area] || 0) / 6);
