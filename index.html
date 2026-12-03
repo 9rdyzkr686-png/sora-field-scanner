@@ -3061,9 +3061,10 @@ function bgKeyFor(loc) {
   var st = settlementAt(loc), gp = groupAt(loc), rn = ruinAt(loc);
   return [loc, S.worldSeed, seasonNow(), isNight() ? 1 : 0, st ? st.stage : -1, st ? st.buildings.join(",") : "", st ? st.damage : 0, gp ? 1 : 0, rn ? 1 : 0, (S.festivalFx && S.festivalFx.region === loc) ? 1 : 0, (S.caravan && S.caravan.region === loc) ? 1 : 0].join("|");
 }
-function sceneBgKey() { return bgKeyFor(S.loc); }
+var _sceneBgMemo = { k: "", v: "" };
+function sceneBgKey() { var _k = S.loc + "|" + S.steps; if (_sceneBgMemo.k === _k) return _sceneBgMemo.v; var _v = bgKeyFor(S.loc); _sceneBgMemo.k = _k; _sceneBgMemo.v = _v; return _v; }
 function renderBgInto(cv, loc) {
-  var c = cv.getContext("2d");
+  var c = ctxOf(cv);
   c.setTransform(cv.width / 320, 0, 0, cv.width / 320, 0, 0);
   var terr = regionInfo(loc).terr, season = seasonNow(), night = isNight(), winter = season === 3;
   R2(c, 0, 0, 320, 180, skyColor());
@@ -3339,10 +3340,11 @@ function drawActor(c, a) {
     c.fillStyle = "#c33c28"; c.font = "9px monospace"; c.fillText(a.bub, bx + 3, by + 9);
   }
 }
+function ctxOf(cv) { if (!cv) return null; if (cv._ctx) return cv._ctx; if (!cv.getContext) return null; cv._ctx = cv.getContext("2d"); return cv._ctx; }
 function drawScene() {
   var cv = el("sceneCanvas");
   if (!cv || !cv.getContext) return;
-  var c = cv.getContext("2d");
+  var c = ctxOf(cv);
   if (sceneBgKey() !== _bgKey || actorsLoc !== S.loc) { buildSceneBg(); if (actorsLoc !== S.loc) buildActors(); }
   if (!actors.length) buildActors();
   var sig = S.kuuKey + "|" + travFriends().map(function (x) { return x.uid; }).join(",") + "|" + (S.partner ? S.partner.key : "");
@@ -3502,7 +3504,9 @@ function drawScene() {
 /* ============ CANVAS: WORLD MAP ============ */
 var _mapBg = null, _mapKey = "";
 var mapKuu = { x: MAP_POS[0][0], y: MAP_POS[0][1] };
-function mapBgKey() {
+var _mapBgMemo = { k: "", v: "" };
+function mapBgKey() { var _k = S.steps + "|" + (S.pan ? S.pan.x + "," + S.pan.y : "0,0"); if (_mapBgMemo.k === _k) return _mapBgMemo.v; var _v = mapBgKeyRaw(); _mapBgMemo.k = _k; _mapBgMemo.v = _v; return _v; }
+function mapBgKeyRaw() {
   var parts = [seasonNow(), S.pan ? S.pan.x + "," + S.pan.y : "0,0"], i, k;
   var ids = [];
   for (k in S.regions) { if (S.regions.hasOwnProperty(k)) ids.push(k); }
@@ -3670,6 +3674,7 @@ function regionActIcon(id) {
   return "・";
 }
 var peekTargets = [];
+var _dotHash = {};
 function drawLifeLayer(c) {
   peekTargets = [];
   var vx, vy, id, i;
@@ -3677,11 +3682,14 @@ function drawLifeLayer(c) {
     id = regId(S.pan.x + vx, S.pan.y + vy);
     if (!S.regions[id]) continue;
     var px = vx * CELL, py = vy * CELL;
-    var pop = S.regions[id].pop + (settlementAt(id) ? settlementAt(id).pop : 0);
+    var stlL = settlementAt(id);
+    var pop = S.regions[id].pop + (stlL ? stlL.pop : 0);
     var nd = clamp(Math.round(Math.log(pop + 1) / Math.log(2)), 1, 7);
     c.fillStyle = "rgba(15,56,15,.65)";
     for (i = 0; i < nd; i++) {
-      var hx = hashStr(id + "x" + i), hy = hashStr(id + "y" + i);
+      var hxk = id + "x" + i, hyk = id + "y" + i;
+      var hx = _dotHash[hxk]; if (hx === undefined) { hx = hashStr(hxk); _dotHash[hxk] = hx; }
+      var hy = _dotHash[hyk]; if (hy === undefined) { hy = hashStr(hyk); _dotHash[hyk] = hy; }
       var jx = (hx % 56) + ((frameN + hx) % 3) - 1, jy = (hy % 44);
       c.fillRect(px + 10 + jx, py + 26 + jy, 3, 3);
     }
@@ -3712,28 +3720,37 @@ function drawLifeLayer(c) {
     peekTargets.push({ gx: regX(f.homeLoc), gy: regY(f.homeLoc), kind: "friend", uid: f.uid, cx: fp[0] + 20, cy: fp[1] + 52 });
   }
 }
+var _trailMemo = { k: "", segs: [] };
 function drawTrail(c) {
-  var i;
-  for (i = 1; i < S.trail.length; i++) {
-    var a = S.trail[i - 1], b = S.trail[i];
-    if (a.loc === b.loc) continue;
-    var age = dayOf() - b.d;
-    if (age > 30) continue;
-    var alpha = age <= 10 ? 0.8 : 0.8 * (1 - (age - 10) / 20);
-    var pa = cellPx(a.loc), pb = cellPx(b.loc);
-    if (pa[0] < -CELL || pa[0] > 640 || pb[0] < -CELL || pb[0] > 640) continue;
-    c.fillStyle = "rgba(179,84,30," + alpha.toFixed(2) + ")";
-    var t;
-    for (t = 0; t <= 3; t++) {
-      var fx = pa[0] + 40 + (pb[0] - pa[0]) * t / 3, fy = pa[1] + 40 + (pb[1] - pa[1]) * t / 3;
-      c.fillRect(fx - 2, fy - 2, 4, 4);
+  var _k = S.steps + "|" + (S.pan ? S.pan.x + "," + S.pan.y : "0,0");
+  if (_trailMemo.k !== _k) {
+    _trailMemo.k = _k;
+    var segs = [], i2;
+    for (i2 = 1; i2 < S.trail.length; i2++) {
+      var a2 = S.trail[i2 - 1], b2 = S.trail[i2];
+      if (a2.loc === b2.loc) continue;
+      var age2 = dayOf() - b2.d;
+      if (age2 > 30) continue;
+      var al2 = age2 <= 10 ? 0.8 : 0.8 * (1 - (age2 - 10) / 20);
+      var pa2 = cellPx(a2.loc), pb2 = cellPx(b2.loc);
+      if (pa2[0] < -CELL || pa2[0] > 640 || pb2[0] < -CELL || pb2[0] > 640) continue;
+      var pts = [], t2;
+      for (t2 = 0; t2 <= 3; t2++) pts.push([pa2[0] + 40 + (pb2[0] - pa2[0]) * t2 / 3, pa2[1] + 40 + (pb2[1] - pa2[1]) * t2 / 3]);
+      segs.push({ pts: pts, col: "rgba(179,84,30," + al2.toFixed(2) + ")" });
     }
+    _trailMemo.segs = segs;
+  }
+  var i3, s3, t3;
+  for (i3 = 0; i3 < _trailMemo.segs.length; i3++) {
+    s3 = _trailMemo.segs[i3];
+    c.fillStyle = s3.col;
+    for (t3 = 0; t3 < s3.pts.length; t3++) c.fillRect(s3.pts[t3][0] - 2, s3.pts[t3][1] - 2, 4, 4);
   }
 }
 function drawMap() {
   var cv = el("mapCanvas");
   if (!cv || !cv.getContext) return;
-  var c = cv.getContext("2d");
+  var c = ctxOf(cv);
   if (!S.pan) S.pan = panDef();
   if (mapBgKey() !== _mapKey) buildMapBg();
   var MSC = (cv.width >= 640) ? cv.width / 640 : 1.5;
@@ -3745,12 +3762,13 @@ function drawMap() {
   drawLifeLayer(c);
   if (typeof S !== "undefined" && S && S.loc >= 0) { var lvx10 = regX(S.loc) - S.pan.x, lvy10 = regY(S.loc) - S.pan.y; if (lvx10 >= 0 && lvx10 < VIEW_W && lvy10 >= 0 && lvy10 < VIEW_H) { var pr10 = (frameN % 100) / 100; c.strokeStyle = "rgba(255,241,118," + (0.75 * (1 - pr10)).toFixed(2) + ")"; c.lineWidth = 2; c.beginPath(); if (c.arc) c.arc(lvx10 * CELL + 40, lvy10 * CELL + 40, 6 + pr10 * 24, 0, 6.3); c.stroke(); } }
   var vx7, vy7, id7;
+  var nightM7 = isNight(), moonM7 = nightM7 && moonFullTonight();
   for (vy7 = 0; vy7 < VIEW_H; vy7++) for (vx7 = 0; vx7 < VIEW_W; vx7++) {
     id7 = regId(S.pan.x + vx7, S.pan.y + vy7);
     if (!S.regions[id7] && !isSea(id7)) { var al7 = 0.25 + 0.2 * Math.sin((frameN * 60 + (id7 * 137) % 2400) / 380); c.fillStyle = "rgba(154,223,255," + al7.toFixed(2) + ")"; c.fillRect(vx7 * CELL + 36, vy7 * CELL + 36, 7, 7); }
     if (!inWorldXY(S.pan.x + vx7, S.pan.y + vy7)) { c.fillStyle = "rgba(219,228,236,0.6)"; c.fillRect(vx7 * CELL, vy7 * CELL, CELL, CELL); c.fillStyle = "rgba(219,228,236,0.35)"; c.fillRect(vx7 * CELL, vy7 * CELL + ((id7 * 7) % 3) * 24, CELL, 16); }
     if (id7 === S.loc) { var wx8 = weatherAt(id7); var wic8 = wx8 === "雨" ? "☂" : (wx8 === "雪" ? "❄" : (wx8 === "嵐" ? "⚡" : (wx8 === "くもり" ? "☁" : "☀"))); c.fillStyle = "#fdf6d8"; c.font = "bold 13px monospace"; c.fillText(wic8, vx7 * CELL + 3, vy7 * CELL + 15); }
-    if (moonFullTonight() && isNight() && isSea(id7)) { var nb7 = neighborsOf(id7), land7 = false, ni7; for (ni7 = 0; ni7 < nb7.length; ni7++) if (!isSea(nb7[ni7])) land7 = true; if (land7) { c.fillStyle = "rgba(160,255,220,0.5)"; c.fillRect(vx7 * CELL + 14 + (id7 * 13) % 40, vy7 * CELL + 20 + (id7 * 29) % 40, 3, 3); c.fillRect(vx7 * CELL + 50 - (id7 * 7) % 30, vy7 * CELL + 54 - (id7 * 11) % 30, 2, 2); } }
+    if (moonM7 && isSea(id7)) { var nb7 = neighborsOf(id7), land7 = false, ni7; for (ni7 = 0; ni7 < nb7.length; ni7++) if (!isSea(nb7[ni7])) land7 = true; if (land7) { c.fillStyle = "rgba(160,255,220,0.5)"; c.fillRect(vx7 * CELL + 14 + (id7 * 13) % 40, vy7 * CELL + 20 + (id7 * 29) % 40, 3, 3); c.fillRect(vx7 * CELL + 50 - (id7 * 7) % 30, vy7 * CELL + 54 - (id7 * 11) % 30, 2, 2); } }
   }
   var mh7 = marketHost();
   if (mh7 && isGrandMarketDay(mh7)) { var hp7 = cellPx(mh7.region); c.strokeStyle = "rgba(255,179,92," + (0.5 + 0.3 * Math.sin(frameN / 6)).toFixed(2) + ")"; c.lineWidth = 3; c.strokeRect(hp7[0] + 5, hp7[1] + 5, CELL - 10, CELL - 10); c.lineWidth = 1; }
@@ -4300,7 +4318,9 @@ function drawPlaceBg(c, L) {
     for (fi = 0; fi < fx2.length; fi++) { c.fillStyle = ["#c33c28", "#f8b800", "#3f9fd8"][fi % 3]; c.beginPath(); c.moveTo(fx2[fi], 105); c.lineTo(fx2[fi] + 12, 105); c.lineTo(fx2[fi] + 6, 114); c.closePath(); c.fill(); }
   }
   drawV9Place(c, L);   c.setTransform(1, 0, 0, 1, 0, 0);
-} function placeActorSig(region) {
+} var _paSigMemo = { k: "", v: "" };
+function placeActorSig(region) { var _k = region + "|" + S.steps; if (_paSigMemo.k === _k) return _paSigMemo.v; var _v = placeActorSigRaw(region); _paSigMemo.k = _k; _paSigMemo.v = _v; return _v; }
+function placeActorSigRaw(region) {
   var np = 0, nf = 0, i;
   for (i = 0; i < S.people.length; i++) if (!S.people[i].diedDay && S.people[i].role !== "kuu" && S.people[i].loc === region) np++;
   for (i = 0; i < S.friends.length; i++) if (S.friends[i].status === "home" && S.friends[i].homeLoc === region) nf++;
@@ -4563,7 +4583,7 @@ function drawPeek() {
   if (!peek) return;
   var cv = el("peekCanvas");
   if (!cv || !cv.getContext) return;
-  var c = cv.getContext("2d");
+  var c = ctxOf(cv);
   var region = (typeof peek.region === "number") ? peek.region : S.loc;
   if (!_place || placeKey(region) !== _placeKey) buildPlace(region);
   else if (placeActorSig(region) !== _placeSig) buildPlaceActors(region);
@@ -5370,7 +5390,7 @@ function drawHouse() {
   var cv = el("houseCanvas");
   if (!cv || !cv.getContext) return;
   if (houseSig() !== _houseSig) buildHouseActors();
-  var c = cv.getContext("2d");
+  var c = ctxOf(cv);
   var HSC = (cv.width >= 480) ? cv.width / 480 : 2;
   c.save();
   c.setTransform(HSC, 0, 0, HSC, 0, 0);
