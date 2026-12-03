@@ -3030,8 +3030,8 @@ function draw() {
       ctx.beginPath(); ctx.moveTo(fx9 - 5, fy9 - 30 + bob9); ctx.lineTo(fx9 + 5, fy9 - 30 + bob9); ctx.lineTo(fx9, fy9 - 23 + bob9); ctx.fill();
     }
   }
-  /* 雨の波紋（水面のあるエリア） */
-  if (W.weather === "雨" || W.weather === "雪どけ雨" || W.weather === "雷雨") {
+  /* 雨の波紋（水面のあるエリア。洞窟の中は雨が届かない） */
+  if (viewArea !== 8 && (W.weather === "雨" || W.weather === "雪どけ雨" || W.weather === "雷雨")) {
     ctx.strokeStyle = "rgba(255,255,255,0.5)";
     var wcx = viewArea === 0 ? 0.80 : 0.5, wcy = viewArea === 0 ? 0.78 : viewArea === 5 ? 0.55 : 0.74;
     for (var rpi = 0; rpi < 6; rpi++) {
@@ -3224,7 +3224,7 @@ function draw() {
   if (W.weather === "雪" || W.weather === "吹雪" || W.weather === "大雪" || season === "冬") {
     ctx.fillStyle = "rgba(255,255,255,0.9)";
     var wind = W.weather === "吹雪" ? 0.012 : 0.003;
-    for (var fi = 0; fi < snow.length; fi++) {
+    if (viewArea !== 8) for (var fi = 0; fi < snow.length; fi++) { /* 洞窟に雪は降らない */
       var f = snow[fi];
       f.y += 0.0016 * f.s; f.x += wind * f.s + Math.sin(Date.now() / 700 + fi) * 0.0004;
       if (f.y > 1) { f.y = 0; f.x = Math.random(); }
@@ -3237,7 +3237,7 @@ function draw() {
       tg2.addColorStop(0, "rgba(240,248,255,0)"); tg2.addColorStop(0.5, "rgba(240,248,255," + (Math.sin(tw * Math.PI) * 0.85) + ")"); tg2.addColorStop(1, "rgba(240,248,255,0)");
       ctx.fillStyle = tg2; ctx.fillRect(0, 0, CW, CH);
     }
-  } else if (W.weather === "雨" || W.weather === "雪どけ雨" || W.weather === "雷雨" || W.weather === "嵐") {
+  } else if (viewArea !== 8 && (W.weather === "雨" || W.weather === "雪どけ雨" || W.weather === "雷雨" || W.weather === "嵐")) { /* 洞窟に雨は降らない */
     if (W.weather === "雷雨") { /* 稲妻 */
       var lph = Date.now() % 4700;
       if (lph < 110) {
@@ -3714,6 +3714,7 @@ function drawOutpostTent(o, night, season, era, viewArea) {
       ctx.fillStyle = "#7a7f8a"; ctx.beginPath(); ctx.arc(fxx - 4, fyy, 1.8, 0, 7); ctx.arc(fxx + 4, fyy, 1.8, 0, 7); ctx.fill();
       ctx.fillStyle = "#ff9a3c"; ctx.beginPath(); ctx.ellipse(fxx, fyy - 3.4 - Math.sin(Date.now() / 120) * 0.7, 2.6, 4.4 + Math.sin(Date.now() / 120) * 1.1, 0, 0, 7); ctx.fill();
       ctx.fillStyle = "#ffd76a"; ctx.beginPath(); ctx.ellipse(fxx, fyy - 2.2, 1.3, 2.2, 0, 0, 7); ctx.fill();
+      if (viewArea === 8) { var cg2 = ctx.createRadialGradient(fxx, fyy - 3, 2, fxx, fyy - 3, 32); cg2.addColorStop(0, "rgba(255,180,80,0.38)"); cg2.addColorStop(1, "rgba(255,180,80,0)"); ctx.fillStyle = cg2; ctx.beginPath(); ctx.arc(fxx, fyy - 3, 32, 0, 7); ctx.fill(); } /* 洞窟では焚き火が大きなあかり */
       ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.font = "8px sans-serif"; ctx.textAlign = "center";
       ctx.fillText("みんなの拠点", txp, typ - 23);
       var sRank = settlementStageRank(viewArea);
@@ -4378,6 +4379,12 @@ function drawAreaScenery(area, night, season) {
       ctx.fillStyle = "rgba(180,240,255," + (0.4 + Math.abs(Math.sin(Date.now() / 600 + i * 1.7)) * 0.5) + ")";
       ctx.beginPath(); ctx.arc(crx, cry2 - 4, 2, 0, 7); ctx.fill();
     }
+    for (i = 0; i < crys.length; i++) { /* 水晶の足元に、淡い光だまり */
+      var cgx = CW * crys[i][0], cgy = CH * crys[i][1];
+      var cgr = ctx.createRadialGradient(cgx, cgy, 1, cgx, cgy, 17);
+      cgr.addColorStop(0, "rgba(120,210,255,0.20)"); cgr.addColorStop(1, "rgba(120,210,255,0)");
+      ctx.fillStyle = cgr; ctx.beginPath(); ctx.arc(cgx, cgy, 17, 0, 7); ctx.fill();
+    }
     /* 鍾乳石からの滴り */
     for (i = 0; i < 2; i++) {
       var drp = ((Date.now() / 1500 + i * 0.47) % 1), drx = CW * (0.20 + i * 0.435), dry3 = CH * (0.20 + drp * 0.34);
@@ -4560,6 +4567,11 @@ function drawDog(p, night) {
   if (p.jumpT > 0) y -= Math.abs(Math.sin(p.jumpT * 14)) * 5; /* うれしくて跳ねる */
   if (p.shakeT > 0) x += Math.sin(Date.now() * 0.09) * 1.7; /* ブルブル震える */
   else if ((W.weather === "雪" || W.weather === "大雪") && !p.inside) x += Math.sin(Date.now() * 0.07 + p.x * 40) * 0.8; /* 寒さで小刻みに震える */
+  if ((p.area || 0) === 8) { /* 洞窟のあかり：ランタンの光が足元を照らす */
+    var lg = ctx.createRadialGradient(x, y - 4, 2, x, y - 4, 34);
+    lg.addColorStop(0, "rgba(255,196,96,0.42)"); lg.addColorStop(1, "rgba(255,196,96,0)");
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(x, y - 4, 34, 0, 7); ctx.fill();
+  }
   var age = ageYears(p);
   var s = B.size * (p.size || 1) * (age < 1 ? 0.45 : age < 4 ? 0.65 : age < 15 ? 0.85 : 1);
   if ((p.area || 0) === 3) s *= 0.80 + Math.max(0, p.y - 0.35) * 0.38; /* たかねの山では、高い所にいる犬ほど小さく見える（奥行き） */
@@ -4623,6 +4635,12 @@ function drawDog(p, night) {
       ctx.strokeStyle = "#6e5233"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x + (p.face || 1) * 4 * s, y - 4 * s); ctx.lineTo(ifx, y - 13 * s); ctx.stroke(); ctx.lineWidth = 1;
       ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.beginPath(); ctx.moveTo(ifx, y - 13 * s); ctx.lineTo(ifx, y + 3.4 + Math.sin(Date.now() / 400 + p.id) * 0.7); ctx.stroke();
     }
+  }
+  if ((p.area || 0) === 8) { /* 手に提げたランタン */
+    var lx2 = x + 11 * s * (p.face || 1), ly2 = y - 4 * s + bob;
+    ctx.strokeStyle = "#5a4632"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 6 * s * (p.face || 1), y - 8 * s + bob); ctx.lineTo(lx2, ly2 - 3); ctx.stroke();
+    ctx.fillStyle = "#6e5233"; ctx.fillRect(lx2 - 2.2, ly2 - 3.2, 4.4, 5.6);
+    ctx.fillStyle = "#ffd76a"; ctx.fillRect(lx2 - 1.3, ly2 - 2.2, 2.6, 3.6);
   }
   var f = p.face || 1;
   var groundY = y + 5;
