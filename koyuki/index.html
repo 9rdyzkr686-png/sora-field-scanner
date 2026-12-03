@@ -988,6 +988,25 @@ function chooseTarget(p) {
   p.inside = false;
   var r = Math.random();
   if (p.sick) { p.tx = HOUSES[p.home].x; p.ty = HOUSES[p.home].y + 0.06; p.state = "gohome"; p.homeRest = 1; p.act = "家で療養"; p.timer = 16; return; }
+  if (p.letterTo && !p.hasLetter) p.hasLetter = 1; /* 手紙が書き上がった */
+  if (p.hasLetter) { /* 手紙を届けに行く */
+    var rec = null;
+    for (var lri = 0; lri < W.people.length; lri++) if (W.people[lri].id === p.letterTo) rec = W.people[lri];
+    if (!rec || (rec.area || 0) !== 0 || rec.visitor) { p.hasLetter = 0; p.letterTo = null; }
+    else { p.tx = rec.x; p.ty = rec.y; p.state = "walk"; p.act = rec.name.split(" ")[0] + "に手紙を届ける"; p.timer = 6; return; }
+  }
+  /* 手紙を書く：パートナーや親友へ */
+  if (h >= 9 && h < 16 && ageYears(p) >= 5 && !p.hasLetter && !p.letterTo && Math.random() < 0.055) {
+    var lt = null;
+    for (var lti = 0; lti < W.people.length; lti++) { var lq = W.people[lti]; if ((lq.name === p.partner || lq.id === p.bestFriend) && (lq.area || 0) === 0 && !lq.visitor) { lt = lq; break; } }
+    if (lt) { p.state = "write"; p.act = "手紙を書く"; p.think = lt.name.split(" ")[0] + "に手紙を書こう"; p.letterTo = lt.id; p.tx = p.x; p.ty = p.y; p.timer = 7; return; }
+  }
+  /* 演奏：夕方、広場で笛を吹く。近くの犬が聞きに集まる */
+  if (h >= 16 && h < 20 && ageYears(p) >= 5 && Math.random() < 0.06) {
+    p.tx = 0.47 + (Math.random() - 0.5) * 0.08; p.ty = 0.66; p.state = "music"; p.act = "笛を吹く"; p.think = "今日の曲は、風の歌"; p.timer = 10;
+    for (var mui = 0; mui < W.people.length; mui++) { var mq = W.people[mui]; if (mq !== p && (mq.area || 0) === 0 && !mq.inside && !mq.visitor && Math.abs(mq.x - p.tx) < 0.22 && Math.random() < 0.55) { mq.tx = p.tx + (Math.random() - 0.5) * 0.12; mq.ty = p.ty + 0.03 + Math.random() * 0.04; mq.state = "walk"; mq.act = "演奏を聞きに行く"; mq.timer = 12; } }
+    return;
+  }
   /* 家でくつろぐ：昼でもときどき家に帰って休む。長老はとくに家が好き */
   if (h >= 8 && h < 18 && ageYears(p) >= 1 && Math.random() < (ageYears(p) >= 22 ? 0.24 : 0.12) * ((W.weather === "雨" || W.weather === "雷雨" || W.weather === "雪") ? 2.1 : 1)) { /* 雨や雪の日は家にいる子が増える */
     p.tx = HOUSES[p.home].x; p.ty = HOUSES[p.home].y + 0.06;
@@ -3102,6 +3121,11 @@ function drawDog(p, night) {
     ctx.fillStyle = "#e8e4da"; ctx.beginPath(); ctx.ellipse(handX + f * 2.4 * s, handY + 1 * s, 5 * s, 3.2 * s, 0, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.arc(handX + f * 6.4 * s, handY - 0.8 * s, 2.4 * s, 0, 7); ctx.fill();
   }
+  if (p.state === "write") { /* 手紙：便せんを広げて書く */
+    ctx.fillStyle = "#fdfdf5"; ctx.fillRect(x + f * 3.4 * s - 3.6 * s, y - 2.2 * s, 7.2 * s, 5.2 * s);
+    ctx.strokeStyle = "#b9c4ce"; ctx.strokeRect(x + f * 3.4 * s - 3.6 * s, y - 2.2 * s, 7.2 * s, 5.2 * s);
+    ctx.strokeStyle = "rgba(90,120,160,0.6)"; for (var wli = 0; wli < 3; wli++) { ctx.beginPath(); ctx.moveTo(x + f * 3.4 * s - 2.6 * s, y - 0.9 * s + wli * 1.5 * s); ctx.lineTo(x + f * 3.4 * s + 2.4 * s, y - 0.9 * s + wli * 1.5 * s); ctx.stroke(); }
+  }
   if (p.state === "read") { /* 読書：開いた本を前足に */
     ctx.fillStyle = "#7a4a2b"; ctx.fillRect(x + f * 3.4 * s - 4.6 * s, y - 1.5 * s, 9.2 * s, 6.4 * s);
     ctx.fillStyle = "#fdf6e0";
@@ -3235,6 +3259,12 @@ function drawDog(p, night) {
   if (seasonOf(W.day) === "冬" && p.state !== "sleep" && p.state !== "soak" && !p.inside) { /* 白い息 */
     var brp = (Date.now() / 1500 + (p.id * 0.37) % 1) % 1;
     if (brp < 0.32) { ctx.fillStyle = "rgba(255,255,255," + (0.34 * (1 - brp / 0.32)) + ")"; ctx.beginPath(); ctx.arc(hx2 + f * (6 + brp * 9) * s, hy2 + 1.5 + brp * 2, (0.8 + brp * 3.4) * s, 0, 7); ctx.fill(); }
+  }
+  if (p.state === "music") { /* 笛と、流れていく音符 */
+    ctx.strokeStyle = "#8a6844"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(hx2 + f * 3.5 * s, hy2 + 1.5 * s); ctx.lineTo(hx2 + f * 8.5 * s, hy2 + 3.5 * s); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = "#fff"; ctx.font = (9 * s + 2) + "px sans-serif";
+    ctx.fillText("♪", hx2 + f * 9 * s, hy2 - 3 * s + Math.sin(Date.now() / 350 + p.id) * 1.6);
+    ctx.fillText("♫", hx2 + f * 12.5 * s, hy2 - 8 * s + Math.cos(Date.now() / 430 + p.id) * 1.6);
   }
   if (p.state === "howl") { ctx.fillStyle = "#fff"; ctx.font = (11 * s + 3) + "px sans-serif"; ctx.fillText("♪", hx2 + 7, hy2 - 10 * s + Math.sin(Date.now() / 300) * 1.5); }
   if (p.partner) { /* 伴侶の印：耳元の小さな花 */
@@ -3479,6 +3509,17 @@ function tick() {
         if (p.stretchT > 0) p.stretchT -= dt;
         if (p.hopT > 0) p.hopT -= dt;
         if (p.sparkleT > 0) p.sparkleT -= dt;
+        if (p.hasLetter) { /* 手紙を手渡す */
+          var rec2 = null;
+          for (var rci = 0; rci < W.people.length; rci++) if (W.people[rci].id === p.letterTo) rec2 = W.people[rci];
+          if (rec2 && (rec2.area || 0) === (p.area || 0) && Math.abs(p.x - rec2.x) < 0.035 && Math.abs(p.y - rec2.y) < 0.035) {
+            p.hasLetter = 0; p.letterTo = null;
+            fx.push({ x: rec2.x, y: rec2.y - 0.06, t: 1.2, kind: "heart", area: rec2.area || 0 });
+            showBubble(rec2, "手紙だ…！");
+            rec2.memory = p.name + " から手紙をもらった日。大事にしまってある";
+            if (Math.random() < 0.3) addLog("💌 " + p.name + " が " + rec2.name + " に手紙を渡した");
+          }
+        }
         if (p.state === "icefish" && Math.random() < dt * 0.13) { /* ワカサギがかかった！ */
           W.food = (W.food || 0) + 1; p.fish = (p.fish || 0) + 1; p.hopT = 0.45;
           fx.push({ x: p.x + (p.face || 1) * 0.03, y: p.y - 0.02, t: 0.9, kind: "spark", area: p.area || 0 });
@@ -3751,7 +3792,7 @@ function tick() {
             p.printT = 0.34;
             prints.push({ x: p.x, y: p.y + 0.012, area: p.area || 0, life: 26, f: p.face || 1 });
           }
-          if (["work","play","chat","hunt","dig","howl","fetch","travelout","drink","spin","visitmem","farm","sail","soak","market","exitArea","craft","chop","eat","pray","heal","fight","gohome","climb","read","icefish"].indexOf(p.state) < 0) p.state = "walk";
+          if (["work","play","chat","hunt","dig","howl","fetch","travelout","drink","spin","visitmem","farm","sail","soak","market","exitArea","craft","chop","eat","pray","heal","fight","gohome","climb","read","icefish","write","music"].indexOf(p.state) < 0) p.state = "walk";
           p.face = dx >= 0 ? 1 : -1;
         } else if (p.state === "walk") { p.state = p.act === "家へ帰る" ? "gohome" : "idle"; }
         /* おしゃべりの吹き出し */
