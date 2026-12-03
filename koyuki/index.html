@@ -517,7 +517,7 @@ function initTrees() {
   var t = [], i;
   var vpos = [[0.05,0.66],[0.09,0.76],[0.16,0.60],[0.93,0.68],[0.86,0.60],[0.68,0.90],[0.24,0.90]];
   for (i = 0; i < vpos.length; i++) t.push({ area: 0, x: vpos[i][0], y: vpos[i][1], size: 1.2 + Math.random() * 1.8, hp: 3, stump: 0 });
-  for (i = 0; i < 12; i++) t.push({ area: 1, x: 0.04 + Math.random() * 0.9, y: 0.5 + Math.random() * 0.42, size: 0.4 + Math.random() * 2.6, hp: 3, stump: 0 });
+  for (i = 0; i < 9; i++) t.push({ area: 1, x: 0.04 + Math.random() * 0.9, y: 0.5 + Math.random() * 0.42, size: 0.4 + Math.random() * 2.6, hp: 3, stump: 0 });
   return t;
 }
 function growNature(silent) {
@@ -556,7 +556,7 @@ if (!W.memorial) W.memorial = [];
     count[tr.area] = (count[tr.area] || 0) + 1;
     if (tr.stump > 0) { tr.stump--; if (tr.stump <= 0) {
       if (tr.area === 0) { tr.dead = 1; if (!silent && Math.random() < 0.5) addLog("🧹 切り株を掘り起こした。村が少しすっきりした"); continue; } /* 村の切り株は必ず片づける（暮らす場所だから） */
-      if (tr.area === 1 && Math.random() < 0.45) { tr.dead = 1; continue; } /* 森の切り株は半分近くが朽ちて土に還る */
+      if (tr.area === 1 && Math.random() < 0.70) { tr.dead = 1; continue; } /* 森の切り株は多くが朽ちて土に還る */
       tr.size = 0.25; tr.hp = 3; if (!silent && Math.random() < 0.3) addLog("🌱 切り株から新しい芽が出た"); } continue; }
     tr.size = Math.min(3.2, tr.size + grow * (0.5 + Math.random()));
     if (tr.size > 2.2) mature[tr.area] = (mature[tr.area] || 0) + 1;
@@ -564,7 +564,7 @@ if (!W.memorial) W.memorial = [];
   if (W.trees.some(function (tq) { return tq.dead; })) W.trees = W.trees.filter(function (tq) { return !tq.dead; });
   /* 大木のそばに苗が増える＝森が広がる（村は増えすぎないよう控えめに） */
   for (var a = 0; a <= 1; a++) {
-    if (mature[a] > 0 && (count[a] || 0) < (a === 0 ? 4 : 12) && Math.random() < (a === 1 ? Math.max(0.05, 0.26 - (count[1] || 0) * 0.016) : 0.22)) { /* 森は12本を過ぎると広がりにくくなる */
+    if (mature[a] > 0 && (count[a] || 0) < (a === 0 ? 4 : 8) && Math.random() < (a === 1 ? Math.max(0.02, 0.18 - (count[1] || 0) * 0.02) : 0.22)) { /* 森は12本を過ぎると広がりにくくなる */
       var nx2 = 0.04 + Math.random() * 0.9, ny2 = 0.52 + Math.random() * 0.4;
       if (a === 0) { /* 村の苗は、家や広場を避けて村のはしに */
         if (Math.random() < 0.6) nx2 = Math.random() < 0.5 ? 0.04 + Math.random() * 0.08 : 0.88 + Math.random() * 0.08;
@@ -1439,6 +1439,14 @@ function chooseTarget(p) {
     if (seasonOf(W.day) === "秋" && myArea === 1 && ageYears(p) >= 2 && Math.random() < 0.20) { /* キノコ狩り：秋の森の恵み */
       p.tx = rnd(0.15, 0.9); p.ty = rnd(0.6, 0.92); p.state = "dig"; p.gatherShroom = 1; p.act = "キノコ狩り"; p.think = "いい匂いのキノコ、ないかな"; p.timer = 7; return;
     }
+    if (myArea === 1 && h >= 7 && h < 17 && ageYears(p) >= 3 && Math.random() < (p.thinTrip ? 0.8 : isResident ? 0.5 : 0.35)) { /* 森の間引きは最優先の仕事：木が多すぎるうちは、他の用事より先に切る */
+      var pT = null, pN = 0, pBig = 0;
+      for (var pti = 0; pti < (W.trees || []).length; pti++) { var pt2 = W.trees[pti]; if (pt2.area === 1 && !pt2.stump) { pN++; if (pt2.size > pBig) { pBig = pt2.size; pT = pt2; } } }
+      if (pN > 6 && pT) {
+        if (toolKind(p.tool) !== "axe" && toolKind(p.tool) !== "saw") { for (var pbi = 0; pbi < (W.tools || []).length; pbi++) { var pk3 = toolKind(W.tools[pbi]); if (pk3 === "axe" || pk3 === "saw") { p.tool = W.tools.splice(pbi, 1)[0]; p.toolDur = 70; break; } } }
+        if (toolKind(p.tool) === "axe" || toolKind(p.tool) === "saw") { p.tx = pT.x - 0.03; p.ty = pT.y + 0.02; p.state = "chop"; p.chopTree = pT; p.act = "森を間引く"; p.think = pick(["森が混んできた。間引かないと", "木が多すぎるな", "ここは開けた方がいい"]); if (p.thinTrip) p.awayT = Math.max(p.awayT || 0, 150); p.timer = 16; return; }
+      }
+    }
     if (ageYears(p) >= 3 && !p.sick && !p.herbTrip && Math.random() < ((W.food || 0) < W.people.length * 0.8 ? 0.30 : 0.15)) { /* 生き物を狩る：目の前のウサギやヤギが、本当に食料になる */
       var huntable = null; for (var hti = 0; hti < wildlife.length; hti++) { var wc9 = wildlife[hti]; if (wc9.area === myArea && (wc9.kind === "rabbit" || wc9.kind === "frog" || wc9.kind === "goat")) { huntable = wc9; break; } }
       if (huntable) { p.preyRef = huntable; p.state = "hunt"; p.tx = huntable.x; p.ty = huntable.y; p.act = WILD_JP[huntable.kind] + "を追う"; p.think = "今日のごちそうは、あれだ"; p.timer = 16; return; }
@@ -1470,12 +1478,12 @@ function chooseTarget(p) {
     }
     if (myArea === 1 && p.thinTrip) { /* 間伐隊：仕事が終わったら、ちゃんと村へ帰る */
       var stN = 0; for (var sti9 = 0; sti9 < (W.trees || []).length; sti9++) if (W.trees[sti9].area === 1 && !W.trees[sti9].stump) stN++;
-      if (stN <= 9) { p.thinTrip = 0; p.destArea = 0; p.state = "exitArea"; p.tx = -0.06; p.ty = p.y; p.enRoute = 1; p.awayT = 9999; p.act = "間伐を終えて村へ帰る"; p.think = "森がすっきりした。帰ろう"; p.timer = 40; return; }
+      if (stN <= 6) { p.thinTrip = 0; p.destArea = 0; p.state = "exitArea"; p.tx = -0.06; p.ty = p.y; p.enRoute = 1; p.awayT = 9999; p.act = "間伐を終えて村へ帰る"; p.think = "森がすっきりした。帰ろう"; p.timer = 40; return; }
     }
     if (myArea === 1 && h >= 7 && h < 17 && ageYears(p) >= 4) { /* 森の間伐：生い茂りすぎたら、一番大きな木から間引く */
       var allT = 0, bigT = null;
       for (var mti = 0; mti < (W.trees || []).length; mti++) { var mt3 = W.trees[mti]; if (mt3.area === 1 && !mt3.stump) { allT++; if (!bigT || mt3.size > bigT.size) bigT = mt3; } }
-      if (allT > 8 && bigT && Math.random() < (p.thinTrip ? 0.55 : 0.3)) {
+      if (allT > 6 && bigT && Math.random() < (p.thinTrip ? 0.65 : 0.45)) {
         if (toolKind(p.tool) !== "axe" && toolKind(p.tool) !== "saw") { for (var mbi = 0; mbi < (W.tools || []).length; mbi++) { var mk9 = toolKind(W.tools[mbi]); if (mk9 === "axe" || mk9 === "saw") { p.tool = W.tools.splice(mbi, 1)[0]; p.toolDur = 70; break; } } }
         if (toolKind(p.tool) === "axe" || toolKind(p.tool) === "saw") { p.tx = bigT.x - 0.03; p.ty = bigT.y + 0.02; p.state = "chop"; p.chopTree = bigT; p.act = "森を間引く"; p.think = "生い茂りすぎだ。少し間引かないと"; p.timer = 16; return; }
       }
@@ -1650,10 +1658,10 @@ function chooseTarget(p) {
     for (var cki in p.bonds) { if (p.bonds[cki] > bestV) { var candB = null; for (var ckj = 0; ckj < W.people.length; ckj++) if (W.people[ckj].id === cki) candB = W.people[ckj]; if (candB && !candB.visitor && !candB.inside && (candB.area || 0) === 0 && ageYears(candB) >= 16) { bestV = p.bonds[cki]; bestB = candB; } } }
     if (bestB) { p.tx = clamp(bestB.x + (Math.random() < 0.5 ? -0.04 : 0.04), 0.04, 0.96); p.ty = clamp(bestB.y + 0.012, 0.5, 0.94); p.state = "chat"; p.chatWith = bestB; p.act = bestB.name.split(" ")[0] + "と並んで歩く"; p.think = "もっと話したいな"; p.timer = 5; return; }
   }
-  if ((p.area || 0) === 0 && ageYears(p) >= 4 && Math.random() < 0.15) { /* 森が大変なときは、村から間伐隊が出る（最大で4人まで） */
+  if ((p.area || 0) === 0 && ageYears(p) >= 4 && Math.random() < 0.22) { /* 森が大変なときは、村から間伐隊が出る（最大で4人まで） */
     var fcnt = 0; for (var fci = 0; fci < (W.trees || []).length; fci++) if (W.trees[fci].area === 1 && !W.trees[fci].stump) fcnt++;
     var inForest = 0; for (var ifi = 0; ifi < W.people.length; ifi++) if ((W.people[ifi].area || 0) === 1 && !W.people[ifi].visitor && (W.people[ifi].homeArea || 0) !== 1) inForest++;
-    if (fcnt >= 11 && inForest < 4) {
+    if (fcnt >= 8 && inForest < 4) {
       if (toolKind(p.tool) !== "axe" && toolKind(p.tool) !== "saw") { for (var fbi = 0; fbi < (W.tools || []).length; fbi++) { var fk9 = toolKind(W.tools[fbi]); if (fk9 === "axe" || fk9 === "saw") { p.tool = W.tools.splice(fbi, 1)[0]; p.toolDur = 70; break; } } }
       if (toolKind(p.tool) === "axe" || toolKind(p.tool) === "saw") { p.destArea = 1; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.enRoute = 1; p.awayT = 90; p.thinTrip = 1; p.act = "森へ間伐に出発"; p.think = "森が大変だ。間引きに行かないと"; p.timer = 40; if (W.thinDay !== W.day) { W.thinDay = W.day; addLog("🪓 森が生い茂りすぎて、村から間伐隊が出発した", 0); } return; }
     }
@@ -5760,7 +5768,7 @@ if (!W.campBuild) W.campBuild = {};
       if (p.state === "chop" && p.chopTree && !p.chopTree.stump) { /* 斧が木に食い込む */
         var ctr = p.chopTree;
         if (Math.abs(p.x - (ctr.x - 0.03)) < 0.03 && Math.abs(p.y - (ctr.y + 0.02)) < 0.03) {
-          ctr.hp -= dt * 0.4;
+          ctr.hp -= dt * 0.55; /* 伐採の手際も上がってきた */
           if (Math.random() < dt * 6) fx.push({ x: ctr.x, y: ctr.y - 0.02, t: 0.7, dur: 0.7, kind: "chip", col: "#b98d5f", seed: Math.floor(Math.random() * 3), area: p.area || 0 });
           if (ctr.hp <= 0) { /* 木が倒れた！ */
             var gain = Math.max(1, Math.round(ctr.size));
