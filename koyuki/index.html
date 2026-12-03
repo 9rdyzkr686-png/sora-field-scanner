@@ -42,6 +42,10 @@
     border: 1px solid #7fa8dd; border-radius: 10px; z-index: 6;
   }
   .areaBtn:disabled { opacity: 0.22; }
+  #areaMenu { display: none; position: absolute; top: 60px; left: 50%; transform: translateX(-50%); z-index: 7; background: rgba(8,14,28,0.96); border: 1px solid #57d7ff; border-radius: 10px; padding: 6px; min-width: 190px; }
+  #areaMenu.open { display: block; }
+  #areaMenu button { display: block; width: 100%; text-align: left; background: none; border: none; color: #dfe9ff; font-family: inherit; font-size: 14px; padding: 8px 10px; border-radius: 6px; }
+  #areaMenu button.cur { background: rgba(87,215,255,0.20); }
   .areaBtn:active { background: rgba(40,80,140,0.85); }
   #bubble:after {
     content: ""; position: absolute; left: 14px; bottom: -6px;
@@ -138,6 +142,8 @@
   <div id="bubble"></div>
   <button id="prevA" class="areaBtn" type="button" style="left:6px;">←</button>
   <button id="nextA" class="areaBtn" type="button" style="right:6px;">→</button>
+  <button id="jumpA" class="areaBtn" type="button" style="left:50%; margin-left:-23px; font-size:16px;">🗺️</button>
+  <div id="areaMenu"></div>
   <div id="toast"></div>
 </div>
 <div id="info"></div>
@@ -783,6 +789,8 @@ var HOUSES = [
 var HOUSE_PLOTS = [ /* 村が育ったら家が増える場所 */
   { x: 0.225, y: 0.615 }, { x: 0.665, y: 0.565 }, { x: 0.415, y: 0.615 }
 ];
+var TENT_SPOTS = { 1: [0.15, 0.60], 2: [0.08, 0.52], 3: [0.13, 0.64], 4: [0.15, 0.60], 5: [0.15, 0.86], 6: [0.13, 0.68], 7: [0.15, 0.68], 8: [0.13, 0.70] }; /* 拠点の場所は土地ごとに陸の上 */
+function tentSpot(a) { return TENT_SPOTS[a] || [0.15, 0.60]; }
 var SPOTS = {
   trees:  { x: 0.07, y: 0.68, act: "木を切る" },
   pond:   { x: 0.80, y: 0.76, act: "氷に穴を開けて釣る" },
@@ -821,7 +829,8 @@ function artifactAt(mx, my) {
     if (Math.abs(mx - 0.94) < 0.055 && my > 0.30 && my < 0.50) return { key: "grave", name: "墓地の石", flavor: "天命を終えた犬たちが眠る場所。参る犬が絶えない" };
   }
   if (v === 1 && era >= 3 && Math.abs(mx - 0.50) < 0.07 && my > 0.69 && my < 0.85) return { key: "bridge", name: "森の石橋", flavor: "小川を渡るための石橋。狩りの行き帰りに欠かせない" };
-  if (v > 0 && Math.abs(mx - 0.15) < 0.05 && my > 0.51 && my < 0.64) {
+  var tsA = tentSpot(v);
+  if (v > 0 && Math.abs(mx - tsA[0]) < 0.05 && Math.abs(my - tsA[1]) < 0.075) {
     var rn = 0; for (var ri2 = 0; ri2 < W.people.length; ri2++) if ((W.people[ri2].area || 0) === v && !W.people[ri2].visitor) rn++;
     if (rn >= 2) return { key: "outpost" + v, name: AREAS[v].name + "の拠点", flavor: "この土地に暮らす犬たちのテントと焚き火", liveArea: v };
   }
@@ -940,13 +949,14 @@ function chooseTarget(p) {
   if (myArea > 0) {
     if (h < 5.5 || h >= 21) { /* 夜：寝る場所まで帰る。なければ作ってから寝る */
       if ((W.outposts || {})[myArea]) { /* 拠点がある土地では、テントまで帰ってから寝る */
-        var ddx = p.x - 0.15, ddy = p.y - 0.625;
-        if (ddx * ddx + ddy * ddy > 0.0036) { p.state = "walk"; p.act = "拠点へ帰る"; p.think = "テントで寝よう"; p.tx = 0.15 + rnd(-0.025, 0.025); p.ty = 0.625 + rnd(-0.012, 0.02); p.timer = 24; return; }
+        var tspS = tentSpot(myArea), ddx = p.x - tspS[0], ddy = p.y - (tspS[1] + 0.025);
+        if (ddx * ddx + ddy * ddy > 0.0036) { p.state = "walk"; p.act = "拠点へ帰る"; p.think = "テントで寝よう"; p.tx = tspS[0] + rnd(-0.025, 0.025); p.ty = tspS[1] + 0.025 + rnd(-0.012, 0.02); p.timer = 24; return; }
         p.state = "sleepout"; p.act = "拠点のテントのそばで眠る"; p.tx = p.x; p.ty = p.y; p.timer = 6; return;
       }
       if (ageYears(p) >= 1) { /* 寝る場所がない土地では、まずテントを張る */
         p.state = "buildcamp"; p.act = "テントを張る"; p.think = "寝る前にテントを張らなきゃ";
-        p.tx = 0.15 + rnd(-0.02, 0.02); p.ty = 0.615 + rnd(-0.01, 0.01); p.timer = 26; return;
+        var tspB = tentSpot(myArea);
+        p.tx = tspB[0] + rnd(-0.02, 0.02); p.ty = tspB[1] + 0.015 + rnd(-0.01, 0.01); p.timer = 26; return;
       }
       p.state = "sleepout"; p.act = AREAS[myArea].name + "で丸くなって眠る"; p.tx = p.x; p.ty = p.y; p.timer = 6; return;
     }
@@ -2221,7 +2231,7 @@ function draw() {
     var resN = 0;
     for (var rni = 0; rni < W.people.length; rni++) if ((W.people[rni].area || 0) === viewArea && !W.people[rni].visitor) resN++;
     if (resN >= 2 || ((W.outposts || {})[viewArea] || 0) >= 1) {
-      var txp = CW * 0.15, typ = CH * 0.60;
+      var tsp2 = tentSpot(viewArea), txp = CW * tsp2[0], typ = CH * tsp2[1];
       ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(txp, typ + 2, 17, 4.5, 0, 0, 7); ctx.fill();
       ctx.fillStyle = "#c8b28a"; ctx.beginPath(); ctx.moveTo(txp - 16, typ + 1); ctx.lineTo(txp, typ - 19); ctx.lineTo(txp + 16, typ + 1); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#6e5638"; ctx.beginPath(); ctx.moveTo(txp - 5, typ + 1); ctx.lineTo(txp, typ - 9); ctx.lineTo(txp + 5, typ + 1); ctx.closePath(); ctx.fill();
@@ -2241,7 +2251,7 @@ function draw() {
     }
   }
   if (viewArea > 0 && !((W.outposts || {})[viewArea] >= 1) && (W.campBuild || {})[viewArea] > 0) { /* テント建設中：骨組みに少しずつ布がかかる */
-    var cbp2 = W.campBuild[viewArea], ctxp = CW * 0.15, ctyp = CH * 0.60;
+    var cbp2 = W.campBuild[viewArea], tsp3 = tentSpot(viewArea), ctxp = CW * tsp3[0], ctyp = CH * tsp3[1];
     ctx.strokeStyle = "#6e5233"; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(ctxp - 12, ctyp + 1); ctx.lineTo(ctxp, ctyp - 15); ctx.lineTo(ctxp + 12, ctyp + 1); ctx.stroke(); ctx.lineWidth = 1;
     if (cbp2 > 0.45) { ctx.fillStyle = "rgba(200,178,138," + Math.min(1, (cbp2 - 0.45) * 1.6) + ")"; ctx.beginPath(); ctx.moveTo(ctxp - 16, ctyp + 1); ctx.lineTo(ctxp, ctyp - 19); ctx.lineTo(ctxp + 16, ctyp + 1); ctx.closePath(); ctx.fill(); }
@@ -3626,7 +3636,8 @@ cv.addEventListener("click", function (ev) {
   var mx = (ev.clientX - rect.left) / rect.width, my = (ev.clientY - rect.top) / rect.height;
   if (houseView >= 0) { houseView = -1; renderInfo(); return; }
   if (tentView >= 0) { tentView = -1; renderInfo(); return; }
-  if ((W.view || 0) > 0 && Math.abs(mx - 0.15) < 0.055 && my > 0.50 && my < 0.65) { /* 拠点のテント：中を覗く */
+  var tspT = tentSpot(W.view || 0);
+  if ((W.view || 0) > 0 && Math.abs(mx - tspT[0]) < 0.055 && Math.abs(my - tspT[1]) < 0.075) { /* 拠点のテント：中を覗く */
     var rn2 = 0; for (var ti2 = 0; ti2 < W.people.length; ti2++) if ((W.people[ti2].area || 0) === (W.view || 0) && !W.people[ti2].visitor) rn2++;
     if (rn2 >= 2) { tentView = W.view || 0; selected = null; renderTentInfo(tentView); return; }
   }
@@ -3694,6 +3705,22 @@ document.getElementById("ecoBtn").addEventListener("click", function () {
   addLog(W.eco ? "🔋 省電力モードにした。動きは少しゆっくり、バッテリー長持ち" : "🔋 省電力モードを切った。なめらか表示に戻った");
   renderLog(); save();
 });
+document.getElementById("jumpA").addEventListener("click", function () { /* エリア一覧から一気に移動 */
+  var menu = document.getElementById("areaMenu");
+  if (menu.classList.contains("open")) { menu.classList.remove("open"); return; }
+  var html = "";
+  for (var ai = 0; ai < (W.areas || 1); ai++) {
+    var rn = 0; for (var ri = 0; ri < W.people.length; ri++) if ((W.people[ri].area || 0) === ai && !W.people[ri].visitor) rn++;
+    html += "<button type='button' data-area='" + ai + "'" + (ai === (W.view || 0) ? " class='cur'" : "") + ">" + AREAS[ai].name + "（" + rn + "頭）</button>";
+  }
+  menu.innerHTML = html;
+  menu.classList.add("open");
+  var btns = menu.querySelectorAll("button");
+  for (var bi = 0; bi < btns.length; bi++) btns[bi].addEventListener("click", function () {
+    W.view = parseInt(this.getAttribute("data-area"), 10); transT = 0.45; selected = null; houseView = -1; tentView = -1;
+    menu.classList.remove("open"); renderInfo(); renderHead(); save();
+  });
+});
 document.getElementById("prevA").addEventListener("click", function () {
   if ((W.view || 0) > 0) { W.view--; transT = 0.45; selected = null; houseView = -1; tentView = -1; renderInfo(); renderHead(); save(); }
 });
@@ -3759,7 +3786,7 @@ function tick() {
           }
         }
         if (p.state === "buildcamp") { /* テント張り：現場に着いた犬から作業し、進み具合は土地ごとに貯まる */
-          var cbdx = p.x - 0.15, cbdy = p.y - 0.615;
+          var tspC = tentSpot(p.area || 0), cbdx = p.x - tspC[0], cbdy = p.y - (tspC[1] + 0.015);
           if (cbdx * cbdx + cbdy * cbdy < 0.0016 && !(W.outposts && W.outposts[p.area || 0])) {
             if (!W.campBuild) W.campBuild = {};
             var cba = p.area || 0;
