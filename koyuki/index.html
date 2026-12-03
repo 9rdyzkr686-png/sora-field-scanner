@@ -1076,12 +1076,12 @@ function settlementStage(a) { /* 集落の育ち具合：拠点→集落→小�
   if (hs >= 1) return "集落";
   return "拠点";
 }
-function leaveHole(p) { /* 掘った穴は、6日ほど世界に残る */
+function leaveHole(p) { /* 掘った穴は、1日ほど世界に残る */
   if (!W.holes) W.holes = {};
   var a = p.area || 0;
   if (!W.holes[a]) W.holes[a] = [];
   W.holes[a].push({ x: p.x, y: p.y, day: W.day });
-  W.holes[a] = W.holes[a].filter(function (hh) { return W.day - hh.day < 6; }).slice(-6);
+  W.holes[a] = W.holes[a].filter(function (hh) { return W.day - hh.day < 2; }).slice(-8);
 }
 function buildProgress(a, n, worker) { /* 集落の家づくりを進める。完成したら家が立つ */
   if (!W.areaBuildProg) W.areaBuildProg = {};
@@ -1225,6 +1225,7 @@ function chooseTarget(p) {
     p.timer = 60;
     return;
   }
+  if (p.expedition && (W.areas || 1) >= AREAS.length) p.expedition = 0; /* もう未知の土地が残っていない */
   if (p.expedition) { /* 遠征中：何があっても未知の土地へ歩き続ける（森では橋を渡ってから） */
     p.state = "exitArea"; p.destArea = W.areas; p.timer = 60;
     if (p.expStage === 1) { p.tx = p.expBridgeX || 0.50; p.ty = 0.775; p.act = "橋を渡って遠征へ"; }
@@ -1556,7 +1557,7 @@ function chooseTarget(p) {
   }
   if (crowded() && (W.areas || 1) > 1 && (p.homeArea || 0) === 0 && ageYears(p) >= 4 && ageYears(p) <= 40 && h >= 7 && h < 15 && Math.random() < 0.06) { /* 混んできた村を出て、新しい土地を探しに行く */
     var frA = (W.areas || 1) - 1;
-    if (frA > 0) { p.destArea = frA; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 200; p.act = "新しい土地を探しに（最前線へ）"; p.think = "村が手狭だ。新しい土地を見つけなきゃ";
+    if (frA > 0) { p.destArea = frA; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 200; p.scout = 1; p.act = "新しい土地を探しに（最前線へ）"; p.think = "村が手狭だ。新しい土地を見つけなきゃ";
       if ((W.scoutDay || 0) !== W.day) { W.scoutDay = W.day; addLog("🏕️ 村が混んできた。" + p.name + " が新しい土地を探しに、最前線の " + AREAS[frA].name + " へ出発した", p); }
       return; }
   }
@@ -3740,9 +3741,27 @@ function drawAdventureSites(area, night) { /* 冒険の痕跡：掘った穴は�
   var holes = (W.holes || {})[area] || [];
   for (var i = 0; i < holes.length; i++) {
     var hx = CW * holes[i].x, hy = CH * holes[i].y;
-    ctx.fillStyle = "#8a6a48"; ctx.beginPath(); ctx.ellipse(hx + 6, hy + 1, 5.5, 2.2, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = "rgba(40,26,16,0.85)"; ctx.beginPath(); ctx.ellipse(hx, hy, 6.5, 2.6, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(hx, hy + 0.6, 4.4, 1.7, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#8a6a48"; ctx.beginPath(); ctx.ellipse(hx + 9, hy + 1, 8, 3, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(40,26,16,0.9)"; ctx.beginPath(); ctx.ellipse(hx, hy, 9.5, 3.8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(hx, hy + 0.8, 6.5, 2.5, 0, 0, 7); ctx.fill();
+  }
+  if (area === 7 && (W.wallMarks || 0) > 0) { /* 氷壁の採掘跡：根元に砕けた氷が積もり、壁に掘り跡の線が増える */
+    var wm = W.wallMarks, wx7 = CW * 0.50, wy7 = CH * 0.608;
+    for (var wmi = 0; wmi < Math.min(9, wm); wmi++) { ctx.fillStyle = wmi % 2 ? "#cfe6f5" : "#9fb6c9"; ctx.beginPath(); ctx.ellipse(wx7 + ((wmi * 37) % 40) - 20, wy7 - Math.floor(wmi / 3) * 3, 4.5, 3, 0, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = "rgba(70,90,110,0.55)"; ctx.lineWidth = 1;
+    for (var wci2 = 0; wci2 < Math.min(4, Math.ceil(wm / 3)); wci2++) { ctx.beginPath(); ctx.moveTo(wx7 - 14 + wci2 * 9, wy7 - 5); ctx.lineTo(wx7 - 10 + wci2 * 9, wy7 - 13 - wci2 * 2); ctx.stroke(); }
+  }
+  if (area === 3 && (W.quarryMarks || 0) > 0) { /* 石切りの跡：切り出した石が岩のふもとに積まれていく */
+    var qm = W.quarryMarks, qx3 = CW * 0.30, qy3 = CH * 0.735;
+    for (var qmi = 0; qmi < Math.min(8, qm); qmi++) { ctx.fillStyle = qmi % 2 ? "#8d9299" : "#a8adb3"; ctx.fillRect(qx3 - 14 + (qmi % 4) * 8, qy3 - Math.floor(qmi / 4) * 5, 7, 4.5); }
+  }
+  if (area === 8 && (W.caveMarks || 0) > 0) { /* 洞窟の採掘跡：掘った場所に瓦礫が積もる */
+    var cm = W.caveMarks, cx8 = CW * 0.52, cy8 = CH * 0.60;
+    for (var cmi = 0; cmi < Math.min(8, cm); cmi++) { ctx.fillStyle = cmi % 2 ? "#5d6068" : "#74777f"; ctx.beginPath(); ctx.ellipse(cx8 - 12 + (cmi * 29) % 26, cy8 - Math.floor(cmi / 3) * 2.5, 4, 2.6, 0, 0, 7); ctx.fill(); }
+  }
+  if (area === 2 && seasonOf(W.day) === "冬") { /* 氷に開けた釣り穴は、その日のあいだ残る */
+    var ihs = (W.iceHoles || []).filter(function (hh) { return W.day - hh.day < 1; });
+    for (var ihi = 0; ihi < ihs.length; ihi++) { var ix = CW * ihs[ihi].x, iy = CH * ihs[ihi].y; ctx.fillStyle = "#dceefb"; ctx.beginPath(); ctx.ellipse(ix, iy, 6, 2.6, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#20303e"; ctx.beginPath(); ctx.ellipse(ix, iy, 4.4, 1.9, 0, 0, 7); ctx.fill(); }
   }
   var tc = W.tempCamp;
   if (tc && tc.area === area && (tc.day === W.day || (night && tc.day === W.day - 1))) {
@@ -5322,23 +5341,23 @@ if (!W.campBuild) W.campBuild = {};
         if ((W.food || 0) >= 2 && (W.stock || 0) < 40) { W.food -= 2; W.stock = (W.stock || 0) + 2; }
       }
       if (p.state === "dig" && p.gatherShroom && p.timer <= 0) { /* キノコを見つけた（たまに毒キノコで外す） */
-        p.gatherShroom = 0;
+        p.gatherShroom = 0; leaveHole(p);
         if (Math.random() < 0.65) { W.food = (W.food || 0) + 1; if (Math.random() < 0.25) addLog("🍄 " + p.name + " がキノコを採った（食料+1）", p); }
       }
       if (p.state === "dig" && p.gatherHerb && p.timer <= 0) { /* 薬草をひとつ摘んだ */
-        p.gatherHerb = 0; p.herbCarry = (p.herbCarry || 0) + 1;
+        p.gatherHerb = 0; leaveHole(p); p.herbCarry = (p.herbCarry || 0) + 1;
         if (p.herbCarry >= 3) { p.destArea = 0; p.state = "exitArea"; p.tx = -0.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 9999; p.act = "薬草を持ち帰る"; }
       }
       if (p.state === "dig" && p.mineWall && p.timer <= 0) { /* 氷壁から掘り出した */
-        p.mineWall = 0;
+        p.mineWall = 0; W.wallMarks = Math.min(14, (W.wallMarks || 0) + 1);
         var mroll = Math.random();
         if (mroll < 0.07 && !p.treasure) { p.treasure = "金色の鉱石"; p.memory = "氷壁で金色の鉱石を見つけた日"; addLog("✨ " + p.name + " が氷壁で金色に光る鉱石を見つけた！", p); }
         else if (mroll < 0.20 && !p.treasure) { p.treasure = "氷の結晶"; p.memory = "氷壁で氷の結晶を掘り当てた日"; addLog("💎 " + p.name + " が氷壁から氷の結晶を掘り出した", p); }
         else { W.ore = (W.ore || 0) + 1; if (Math.random() < 0.4) addLog("⛏️ " + p.name + " が氷壁から鉱石を掘り出した（鉱石 " + Math.floor(W.ore) + "）", p); if (Math.random() < 0.2) addCiv(1, false); }
       }
       if (p.state === "dig" && p.timer <= 0 && (p.digTreasure || p.digQuarry || p.digCave)) { /* 冒険の収穫 */
-        if (p.digQuarry) { p.digQuarry = 0; var stGain = Math.random() < 0.3 ? 2 : 1; W.stone = (W.stone || 0) + stGain; if (Math.random() < 0.35) addLog("⛏️ " + p.name + " が岩場で石を切り出した（石+" + stGain + "）", p); }
-        if (p.digCave) { p.digCave = 0; if (Math.random() < 0.55) { W.crystals = (W.crystals || 0) + 1; p.jumpT = 1; addLog("💎 " + p.name + " が洞窟で『きらめく石』を掘り出した！（宝の石 " + W.crystals + "）", p); } }
+        if (p.digQuarry) { p.digQuarry = 0; W.quarryMarks = Math.min(12, (W.quarryMarks || 0) + 1); var stGain = Math.random() < 0.3 ? 2 : 1; W.stone = (W.stone || 0) + stGain; if (Math.random() < 0.35) addLog("⛏️ " + p.name + " が岩場で石を切り出した（石+" + stGain + "）", p); }
+        if (p.digCave) { p.digCave = 0; W.caveMarks = Math.min(12, (W.caveMarks || 0) + 1); if (Math.random() < 0.55) { W.crystals = (W.crystals || 0) + 1; p.jumpT = 1; addLog("💎 " + p.name + " が洞窟で『きらめく石』を掘り出した！（宝の石 " + W.crystals + "）", p); } }
         if (p.digTreasure) { p.digTreasure = 0; leaveHole(p);
           var tRoll = Math.random();
           if (tRoll < 0.20) { W.food = (W.food || 0) + 1; p.jumpT = 1; if (Math.random() < 0.5) addLog("🦴 " + p.name + " が穴掘りで大きな骨を掘り当てた！（食料+1）", p); }
@@ -5385,6 +5404,7 @@ if (!W.campBuild) W.campBuild = {};
       }
       if (p.state === "drill" && p.timer <= 0) { /* 穴が開いた！ ここから釣り */
         p.state = "icefish"; p.act = "ワカサギ釣り"; p.think = "今日は釣れるかな…"; p.timer = 15; p.holeP = 1;
+        if (!W.iceHoles) W.iceHoles = []; W.iceHoles.push({ x: p.x, y: p.y, day: W.day }); if (W.iceHoles.length > 10) W.iceHoles.shift();
         if (p.toolDur != null) p.toolDur = Math.max(0, p.toolDur - 8); /* 道具が少し傷む */
         showBubble(p, "開いた！");
       }
@@ -5535,6 +5555,7 @@ if (!W.campBuild) W.campBuild = {};
       if (p.state === "exitArea" && (p.x >= 1.02 || p.x <= -0.02)) { /* エリア移動：世界は発見順に一列につながっていて、隣のエリアへ一歩ずつ進む */
         var exitedRight = p.x >= 1.02;
         var destA = p.destArea || 0, curA = p.area || 0;
+        if (destA < 0 || destA >= AREAS.length) { p.state = "walk"; p.timer = 1; p.enRoute = 0; p.expedition = 0; p.destArea = curA; p.act = "ここが世界の果てだ"; continue; } /* 行き先が世界の外なら、その場で旅を終える */
         var stepA = destA === curA ? curA : curA + (destA > curA ? 1 : -1);
         p.area = stepA;
         if (p.expedition) { /* 未知の土地に足を踏み入れた瞬間が、本当の発見 */
@@ -5555,6 +5576,7 @@ if (!W.campBuild) W.campBuild = {};
           p.act = AREAS[destA].name + "へ移動中（" + AREAS[stepA].name + "を通り抜け）";
         } else {
           p.state = "walk"; p.timer = 1; p.enRoute = 0;
+          if (p.scout) { p.scout = 0; p.awayT = Math.max(p.awayT || 0, 600); addLog("🏕️ " + p.name + " が " + AREAS[p.area].name + " に着いた。しばらくここで様子を見るようだ", p); }
           p.tx = 0.3 + Math.random() * 0.4; p.ty = 0.62 + Math.random() * 0.2;
           p.act = AREAS[p.area].name + "に着いた";
         }
