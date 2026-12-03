@@ -262,6 +262,13 @@ function discoverArea(byName, silent) {
   addCiv(3, silent);
   return true;
 }
+function pickWeather() {
+  var r = Math.random(), sn = seasonOf(W.day);
+  if (sn === "冬") return r < 0.34 ? "雪" : (r < 0.45 ? "大雪" : (r < 0.6 ? "吹雪" : "晴れ"));
+  if (sn === "春") return r < 0.3 ? "雪どけ雨" : "晴れ";
+  if (sn === "夏") return r < 0.07 ? "嵐" : (r < 0.18 ? "雷雨" : (r < 0.38 ? "雨" : "晴れ"));
+  return r < 0.05 ? "嵐" : (r < 0.38 ? "雨" : "晴れ");
+}
 var FOREIGN_FIRST = ["なぎ", "しおん", "かいと", "ゆら", "そらと"];
 var SETTLER_FIRST = ["ルカ", "ミロ", "レオ", "ティナ", "サラ", "ライラ", "ゼノ", "アミン", "ソル", "ルナ", "マルコ", "ニノ", "メイラ", "オト", "カイ"];
 var SETTLER_LAST = ["うみむこう", "すなはら", "たいよう", "はるかうみ", "みなと"];
@@ -1126,6 +1133,25 @@ function chooseTarget(p) {
     if (!rec || (rec.area || 0) !== 0 || rec.visitor) { p.hasLetter = 0; p.letterTo = null; }
     else { p.tx = rec.x; p.ty = rec.y; p.state = "walk"; p.act = rec.name.split(" ")[0] + "に手紙を届ける"; p.timer = 6; return; }
   }
+  if (myArea === 0 && h >= 16.5 && h < 18.5 && ageYears(p) >= 4 && W.nextWeather && Math.random() < 0.06) { /* 夕方の空読み：明日の天気を匂いで読む */
+    var fcw = W.nextWeather;
+    if (Math.random() >= 0.8) fcw = pick(["晴れ", "雨", "雪", "嵐"]); /* たまに外れる */
+    var fcm = { "晴れ": "明日は晴れそうだ", "雨": "明日は雨の匂いがする", "雪どけ雨": "明日は雨の匂いがする", "雪": "明日は雪になりそう", "大雪": "明日は大雪の予感…", "吹雪": "明日は吹雪そうだ。気をつけて", "嵐": "明日は嵐の匂いがする…", "雷雨": "明日は雷雨の予感…" };
+    var fct = fcm[fcw] || "明日の空は…";
+    p.tx = SPOTS.plaza.x + rnd(-0.03, 0.03); p.ty = SPOTS.plaza.y + rnd(-0.02, 0.02); p.state = "walk"; p.act = "空を読む（天気予報）"; p.think = fct; p.timer = 10;
+    showBubble(p, fct);
+    return;
+  }
+  if (p.giveTo) { /* 長老が若い犬へ、愛用の道具を譲りに行く */
+    var gt2 = null;
+    for (var gti = 0; gti < W.people.length; gti++) if (W.people[gti].id === p.giveTo) gt2 = W.people[gti];
+    if (gt2 && (gt2.area || 0) === 0 && !gt2.visitor && p.tool) { p.tx = gt2.x; p.ty = gt2.y; p.state = "walk"; p.act = "道具を譲りに行く"; p.think = "あの子に譲ろう"; p.timer = 6; return; }
+    p.giveTo = null;
+  }
+  if (myArea === 0 && ageYears(p) >= p.lifespan * 0.68 && p.toolName && !p.gaveTool && Math.random() < 0.05) { /* 銘入りの道具は、生きているうちに次の世代へ */
+    var yng = W.people.filter(function (q) { return q !== p && !q.visitor && (q.area || 0) === 0 && ageYears(q) >= 4 && ageYears(q) <= 15 && !q.toolName; });
+    if (yng.length) { var yt2 = pick(yng); p.giveTo = yt2.id; p.tx = yt2.x; p.ty = yt2.y; p.state = "walk"; p.act = "道具を譲りに行く"; p.think = "あの子に譲ろう"; p.timer = 6; return; }
+  }
   /* 掃除：朝、家の前をほうきで掃く */
   if (h >= 7 && h < 10 && (W.era || 0) >= 1 && ageYears(p) >= 4 && Math.random() < 0.09) { /* 掃除は定住の文化（古代〜） */
     p.tx = HOUSES[p.home].x + 0.03; p.ty = HOUSES[p.home].y + 0.085; p.state = "sweep"; p.act = "家の前を掃除"; p.think = "きれいな村は気持ちいい"; p.timer = 8; return;
@@ -1549,10 +1575,8 @@ function onNewDay() {
   addCiv(1 + Math.floor(W.people.length / 4), false);
   var r = Math.random();
   var season = seasonOf(W.day);
-  if (season === "冬") W.weather = r < 0.34 ? "雪" : (r < 0.45 ? "大雪" : (r < 0.6 ? "吹雪" : "晴れ"));
-  else if (season === "春") W.weather = r < 0.3 ? "雪どけ雨" : "晴れ";
-  else if (season === "夏") W.weather = r < 0.07 ? "嵐" : (r < 0.18 ? "雷雨" : (r < 0.38 ? "雨" : "晴れ"));
-  else W.weather = r < 0.05 ? "嵐" : (r < 0.38 ? "雨" : "晴れ");
+  W.weather = W.nextWeather || pickWeather(); /* 明日の天気は前日に決まっている（夕方の空読みが当たる） */
+  W.nextWeather = pickWeather();
   if (Math.random() < 0.12) { W.boardRule = pick(OKITE); addLog("📜 村の掲示板に掟が貼り直された。「" + W.boardRule + "」"); }
   /* 雨上がりの虹：前日が雨で今日が晴れなら、空に虹がかかる */
   W.rainbow = (/(雨|嵐)/.test(W.weatherPrev || "") && W.weather === "晴れ") ? 1 : 0;
@@ -3642,6 +3666,14 @@ function drawDog(p, night) {
     ctx.fillStyle = "#c0392b"; ctx.fillRect(hx2 - 3.6 * s, hy2 - 5.2 * s, 7.2 * s, 1.1 * s);
     if ((p.wear.dur || 100) < 35) { ctx.fillStyle = "#8a6844"; ctx.beginPath(); ctx.ellipse(hx2 + 4.4 * s, hy2 - 4.2 * s, 1.5 * s, 0.8 * s, 0.4, 0, 7); ctx.fill(); } /* 穴あき */
   }
+  if ((W.weather === "雨" || W.weather === "雷雨" || W.weather === "嵐" || W.weather === "雪どけ雨") && houseView < 0 && tentView < 0 && age > 1.5 && hash(p.id + "|leaf") % 2 === 0) { /* 雨の日は大きな葉っぱの傘 */
+    ctx.strokeStyle = "#4a7a3a"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(hx2 + f * 5.4 * s, hy2 + 3.4 * s); ctx.lineTo(hx2 + f * 1.6 * s, hy2 - 7.6 * s); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = "#57a773";
+    ctx.beginPath(); ctx.ellipse(hx2 + f * 0.6 * s, hy2 - 9.2 * s, 8.6 * s, 3.1 * s, f * -0.10, 0, 7); ctx.fill();
+    ctx.fillStyle = "#6cbf8a";
+    ctx.beginPath(); ctx.ellipse(hx2 + f * 0.6 * s, hy2 - 9.8 * s, 5.6 * s, 1.9 * s, f * -0.10, 0, 7); ctx.fill();
+  }
   if (p.wear && (p.wear.kind === "flower" || p.wear.kind === "shell")) { /* 首飾り：マフラーの下に揺れる */
     var ncols = p.wear.kind === "flower" ? ["#ff9ecb", "#ffffff", "#ffb3d9"] : ["#ffffff", "#ffe9f2", "#f5e0e6"];
     for (var nci = 0; nci < 5; nci++) {
@@ -3946,6 +3978,20 @@ function tick() {
             rec2.memory = p.name + " から手紙をもらった日。大事にしまってある";
             if (Math.random() < 0.3) addLog("💌 " + p.name + " が " + rec2.name + " に手紙を渡した");
           }
+        }
+        if (p.giveTo && p.tool) { /* 道具の譲渡：若い犬のそばで手渡す */
+          var grc2 = null;
+          for (var gri = 0; gri < W.people.length; gri++) if (W.people[gri].id === p.giveTo) grc2 = W.people[gri];
+          if (grc2 && (grc2.area || 0) === (p.area || 0) && Math.abs(p.x - grc2.x) < 0.035 && Math.abs(p.y - grc2.y) < 0.035) {
+            grc2.tool = p.tool; grc2.toolDur = Math.max(30, p.toolDur || 60); grc2.toolName = p.toolName;
+            grc2.memory = p.name + " から銘入りの道具を受け継いだ日";
+            p.memory = grc2.name + " に愛用の道具を譲った日";
+            fx.push({ x: grc2.x, y: grc2.y - 0.06, t: 1.2, dur: 1.2, kind: "spark", area: grc2.area || 0 });
+            showBubble(grc2, "大事にするね");
+            addLog("🏺 " + p.name + " が、若い " + grc2.name + " に愛用の道具 " + p.toolName + " を譲った");
+            renderLog();
+            p.tool = null; p.toolName = null; p.gaveTool = 1; p.giveTo = null;
+          } else if (!grc2) p.giveTo = null;
         }
         if (p.state === "buildcamp") { /* テント張り：現場に着いた犬から作業し、進み具合は土地ごとに貯まる */
           var tspC = tentSpot(p.area || 0), cbdx = p.x - tspC[0], cbdy = p.y - (tspC[1] + 0.015);
