@@ -3953,18 +3953,21 @@ function drawAreaScenery(area, night, season) {
       ctx.beginPath(); ctx.moveTo(btx - 5, bty - bfl); ctx.quadraticCurveTo(btx, bty + 2, btx + 5, bty - bfl); ctx.stroke(); ctx.lineWidth = 1;
     }
   } else if (area === 7) { /* 世界の果ての氷壁：巨大な氷の壁と常時のオーロラ */
-    var wg2 = ctx.createLinearGradient(0, CH * 0.18, 0, CH * 0.95);
+    var wg2 = ctx.createLinearGradient(0, CH * 0.18, 0, CH * 0.60);
     wg2.addColorStop(0, "#cfeaff"); wg2.addColorStop(0.6, "#8fc3e8"); wg2.addColorStop(1, "#5d8fc0");
     ctx.fillStyle = wg2;
     ctx.beginPath();
-    ctx.moveTo(CW * 0.06, CH * 0.95); ctx.lineTo(CW * 0.13, CH * 0.30); ctx.lineTo(CW * 0.30, CH * 0.20);
+    ctx.moveTo(CW * 0.03, CH * 0.585); ctx.lineTo(CW * 0.13, CH * 0.30); ctx.lineTo(CW * 0.30, CH * 0.20);
     ctx.lineTo(CW * 0.55, CH * 0.26); ctx.lineTo(CW * 0.78, CH * 0.18); ctx.lineTo(CW * 0.94, CH * 0.34);
-    ctx.lineTo(CW * 0.97, CH * 0.95); ctx.fill();
+    ctx.lineTo(CW * 0.98, CH * 0.575); ctx.lineTo(CW * 0.80, CH * 0.60); ctx.lineTo(CW * 0.58, CH * 0.565);
+    ctx.lineTo(CW * 0.36, CH * 0.605); ctx.lineTo(CW * 0.16, CH * 0.57); ctx.closePath(); ctx.fill();
+    /* 壁の根元の影：ここから先は崖で、犬は登れない。手前は雪の平原 */
+    ctx.fillStyle = "rgba(70,110,160,0.25)"; ctx.fillRect(0, CH * 0.575, CW, CH * 0.045);
     ctx.strokeStyle = "rgba(255,255,255,0.55)";
     for (i = 0; i < 5; i++) {
       ctx.beginPath();
       ctx.moveTo(CW * (0.2 + i * 0.15), CH * 0.24);
-      ctx.lineTo(CW * (0.23 + i * 0.15), CH * (0.5 + (i % 3) * 0.12));
+      ctx.lineTo(CW * (0.23 + i * 0.15), CH * (0.44 + (i % 3) * 0.05));
       ctx.stroke();
     }
     ctx.fillStyle = "rgba(255,255,255,0.85)";
@@ -3980,17 +3983,17 @@ function drawAreaScenery(area, night, season) {
     }
     /* 氷の断面（ファセット）と瞬くきらめき */
     ctx.strokeStyle = "rgba(230,246,255,0.5)"; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(CW * 0.30, CH * 0.20); ctx.lineTo(CW * 0.38, CH * 0.62); ctx.lineTo(CW * 0.36, CH * 0.95); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(CW * 0.78, CH * 0.18); ctx.lineTo(CW * 0.70, CH * 0.55); ctx.lineTo(CW * 0.74, CH * 0.95); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(CW * 0.30, CH * 0.20); ctx.lineTo(CW * 0.38, CH * 0.45); ctx.lineTo(CW * 0.37, CH * 0.575); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(CW * 0.78, CH * 0.18); ctx.lineTo(CW * 0.70, CH * 0.42); ctx.lineTo(CW * 0.72, CH * 0.58); ctx.stroke(); ctx.lineWidth = 1;
     for (i = 0; i < 7; i++) {
-      var glx = CW * (0.16 + (i * 0.113) % 0.7), gly = CH * (0.3 + (i % 4) * 0.14);
+      var glx = CW * (0.16 + (i * 0.113) % 0.7), gly = CH * (0.26 + (i % 3) * 0.10);
       var gla = Math.abs(Math.sin(Date.now() / 700 + i * 1.6));
       ctx.strokeStyle = "rgba(255,255,255," + (gla * 0.9) + ")";
       ctx.beginPath(); ctx.moveTo(glx - 3, gly); ctx.lineTo(glx + 3, gly); ctx.moveTo(glx, gly - 3); ctx.lineTo(glx, gly + 3); ctx.stroke();
     }
     /* 壁際の雪の吹きだまり */
     ctx.fillStyle = "rgba(255,255,255,0.85)";
-    for (i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(CW * (0.14 + i * 0.19), CH * 0.955, 20 - (i % 3) * 4, 4.6, 0, 0, 7); ctx.fill(); }
+    for (i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(CW * (0.14 + i * 0.19), CH * 0.598, 20 - (i % 3) * 4, 4.6, 0, 0, 7); ctx.fill(); }
     ctx.fillStyle = "#8d99ae"; /* 到達記念のケルン */
     for (i = 0; i < 5; i++) ctx.fillRect(CW * 0.47 - i * 1.1, CH * 0.90 - i * 5, 14 - i * 2.2, 4.4);
   }
