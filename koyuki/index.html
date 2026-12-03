@@ -285,7 +285,7 @@ function spawnSettlers() { /* 友好が深まると、むこうの村から移�
     sp.breed = "サルーキ"; /* 砂の土地の犬種 */
     sp.fromForeign = 1;
     sp.area = 5; sp.x = 0.28 + si * 0.035; sp.y = 0.79; sp.inside = false;
-    sp.state = "exitArea"; sp.destArea = 0; sp.tx = 1.06; sp.ty = 0.79; sp.timer = 60;
+    sp.state = "exitArea"; sp.destArea = 0; sp.tx = -0.04; sp.ty = 0.79; sp.timer = 60; /* 村はつながりの西の端：左へ歩く */
     sp.act = "移住の旅（村へ向かう）"; sp.think = "あの村で暮らすんだ";
     sp.memory = "海のむこうの村から、船で移り住んだ日";
     if (!isChild) { var wk = Math.random() < 0.5 ? "shirt" : "shell"; sp.wear = { kind: wk, col: wk === "shirt" ? pick(["#e67e22", "#f39c12", "#e74c3c", "#fd79a8"]) : null, dur: 80 + Math.random() * 20 }; }
@@ -2395,6 +2395,18 @@ function draw() {
     ctx.strokeStyle = "#6e5233"; ctx.strokeRect(scx - sbw / 2, sgnY - 17.5, sbw, 9.5);
     ctx.fillStyle = "#3a2c1c"; ctx.textAlign = "center";
     ctx.fillText(AREAS[viewArea].name, scx, sgnY - 10.4); ctx.textAlign = "left"; }
+  if (viewArea + 1 < (W.areas || 1)) { /* 出口の看板：つながりの先にある土地 */
+    var esX = CW * 0.945, esY = CH * 0.70;
+    ctx.font = "6.5px sans-serif";
+    var etx = "→ " + AREAS[viewArea + 1].name, ew2 = etx.length * 6.5;
+    try { var mw10 = ctx.measureText(etx).width; if (isFinite(mw10) && mw10 > 0) ew2 = mw10; } catch (e10) {}
+    var ebw = Math.max(28, ew2 + 7), ecx = Math.min(CW - ebw / 2 - 2, esX);
+    ctx.fillStyle = "#6e5233"; ctx.fillRect(ecx - 1.2, esY - 12, 2.4, 12);
+    ctx.fillStyle = "#a0855f"; ctx.fillRect(ecx - ebw / 2, esY - 17.5, ebw, 9.5);
+    ctx.strokeStyle = "#6e5233"; ctx.strokeRect(ecx - ebw / 2, esY - 17.5, ebw, 9.5);
+    ctx.fillStyle = "#3a2c1c"; ctx.textAlign = "center";
+    ctx.fillText(etx, ecx, esY - 10.4); ctx.textAlign = "left";
+  }
   /* 雪の足あと（冬だけ、しばらく残って消えていく） */
   if (season === "冬") {
     for (var fpi3 = footprints.length - 1; fpi3 >= 0; fpi3--) {
@@ -4313,9 +4325,11 @@ if (!W.campBuild) W.campBuild = {};
         else if (p.expStage === 2) { p.tx = 0.60 + Math.random() * 0.12; p.ty = 0.83 + Math.random() * 0.05; }
         else { p.tx = 1.06; p.ty = clamp(p.y + rnd(-0.06, 0.06), 0.58, 0.92); }
       }
-      if (p.state === "exitArea" && (p.x >= 1.02 || p.x <= -0.02)) { /* エリア移動 */
+      if (p.state === "exitArea" && (p.x >= 1.02 || p.x <= -0.02)) { /* エリア移動：世界は発見順に一列につながっていて、隣のエリアへ一歩ずつ進む */
         var exitedRight = p.x >= 1.02;
-        p.area = p.destArea || 0;
+        var destA = p.destArea || 0, curA = p.area || 0;
+        var stepA = destA === curA ? curA : curA + (destA > curA ? 1 : -1);
+        p.area = stepA;
         if (p.expedition) { /* 未知の土地に足を踏み入れた瞬間が、本当の発見 */
           p.expedition = 0;
           p.discovers = (p.discovers || 0) + 1;
@@ -4324,9 +4338,18 @@ if (!W.campBuild) W.campBuild = {};
           p.awayT = 30;
         }
         p.x = exitedRight ? -0.02 : 1.02;
-        p.state = "walk"; p.timer = 1;
-        p.tx = 0.3 + Math.random() * 0.4; p.ty = 0.62 + Math.random() * 0.2;
-        p.act = AREAS[p.area].name + "に着いた";
+        if (stepA !== destA) { /* まだ途中：このエリアを通り抜けて、次のエリアへ */
+          p.state = "exitArea";
+          p.tx = exitedRight ? 1.06 : -0.04;
+          p.ty = clamp(p.y, 0.58, 0.92);
+          p.timer = 60;
+          p.awayT = (p.awayT || 0) + 15; /* 移動の時間は滞在に数えない */
+          p.act = AREAS[destA].name + "へ移動中（" + AREAS[stepA].name + "を通り抜け）";
+        } else {
+          p.state = "walk"; p.timer = 1;
+          p.tx = 0.3 + Math.random() * 0.4; p.ty = 0.62 + Math.random() * 0.2;
+          p.act = AREAS[p.area].name + "に着いた";
+        }
         if ((W.view || 0) === p.area) renderInfo();
         continue;
       }
