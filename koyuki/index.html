@@ -257,10 +257,32 @@ var AREAS = [
   { name: "くらやみ洞窟", acts: ["探検", "きらめく石探し", "キノコ狩り", "コウモリを見る"] },
   { name: "しぶきの滝", acts: ["滝を眺める", "水しぶきを浴びる", "淵で泳ぐ", "虹を探す"] }
 ];
+function drawRoad(pts, era, season, night) { /* 道を1本描く：時代で姿が変わる */
+  var i, j;
+  if (era <= 1) { ctx.strokeStyle = season === "冬" ? "rgba(210,225,245,0.35)" : "rgba(190,160,110,0.30)"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(CW * pts[0][0], CH * pts[0][1]); for (i = 1; i < pts.length; i++) ctx.lineTo(CW * pts[i][0], CH * pts[i][1]); ctx.stroke(); ctx.lineWidth = 1; return; }
+  if (era <= 3) { ctx.fillStyle = season === "冬" ? "rgba(205,218,235,0.55)" : "rgba(198,202,212,0.55)";
+    for (i = 0; i < pts.length - 1; i++) { var ax = pts[i][0], ay = pts[i][1], bx2 = pts[i + 1][0], by2 = pts[i + 1][1];
+      var seg = Math.max(2, Math.floor(Math.sqrt((bx2 - ax) * (bx2 - ax) * CW * CW + (by2 - ay) * (by2 - ay) * CH * CH) / 13));
+      for (j = 0; j <= seg; j++) { ctx.beginPath(); ctx.ellipse(CW * (ax + (bx2 - ax) * j / seg), CH * (ay + (by2 - ay) * j / seg), 5.6, 2.6, 0, 0, 7); ctx.fill(); } }
+    return; }
+  ctx.strokeStyle = season === "冬" ? "rgba(225,233,245,0.6)" : "rgba(214,216,220,0.55)"; ctx.lineWidth = 9; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(CW * pts[0][0], CH * pts[0][1]); for (i = 1; i < pts.length; i++) ctx.lineTo(CW * pts[i][0], CH * pts[i][1]); ctx.stroke(); ctx.lineWidth = 1;
+  if (era >= 5 && night) { ctx.fillStyle = "rgba(125,249,255," + (0.5 + Math.sin(Date.now() / 600) * 0.3) + ")";
+    for (i = 0; i < pts.length - 1; i++) { var cx2 = pts[i][0], cy2 = pts[i][1], dx2 = pts[i + 1][0], dy2 = pts[i + 1][1];
+      for (j = 0; j <= 4; j++) { ctx.beginPath(); ctx.arc(CW * (cx2 + (dx2 - cx2) * j / 4), CH * (cy2 + (dy2 - cy2) * j / 4) + 5, 1.3, 0, 7); ctx.fill(); } } }
+}
+var TRAILS = { /* 村からそれぞれの土地へ、道が伸びていく */
+  1: [[0.0, 0.79], [0.25, 0.78], [0.50, 0.775], [0.75, 0.72], [0.88, 0.62]],
+  2: [[0.0, 0.82], [0.3, 0.86], [0.55, 0.88], [0.8, 0.86]],
+  3: [[0.0, 0.84], [0.2, 0.80], [0.35, 0.70], [0.44, 0.60]],
+  4: [[0.0, 0.79], [0.3, 0.72], [0.55, 0.66], [0.8, 0.60]],
+  5: [[0.0, 0.80], [0.15, 0.79], [0.30, 0.775]]
+};
 var PROP_DEFS = { /* 発明が「形」になるもの：建つ場所（ゆきむら） */
   "井戸": { x: 0.685, y: 0.845 }, "温室": { x: 0.885, y: 0.60 },
   "自動給餌マシン": { x: 0.545, y: 0.655 }, "ソーラーパネル": { x: 0.375, y: 0.475 },
-  "石畳の道": { x: 0.50, y: 0.70 }, "電灯": { x: 0.50, y: 0.70 }
+  "電灯": { x: 0.50, y: 0.70 }
 };
 function toolTier(name) { /* 素材の世代：石・木→鉄→鋼・電動→チタン→未来素材 */
   if (!name) return 0;
@@ -1267,6 +1289,13 @@ function chooseTarget(p) {
     var yng = W.people.filter(function (q) { return q !== p && !q.visitor && (q.area || 0) === 0 && ageYears(q) >= 4 && ageYears(q) <= 15 && !q.toolName; });
     if (yng.length) { var yt2 = pick(yng); p.giveTo = yt2.id; p.tx = yt2.x; p.ty = yt2.y; p.state = "walk"; p.act = "道具を譲りに行く"; p.think = "あの子に譲ろう"; p.timer = 6; return; }
   }
+  if ((W.era || 0) >= 2 && ageYears(p) >= 15 && (p.crafts || 0) >= 4 && (p.teachDay || 0) !== W.day && Math.random() < 0.05) { /* 技を教える：知恵は、頭から頭へ受け継がれる */
+    var tq = null;
+    for (var tqi = 0; tqi < W.people.length; tqi++) { var tq2 = W.people[tqi]; if (tq2 !== p && !tq2.visitor && (tq2.area || 0) === (p.area || 0) && !tq2.inside && ageYears(tq2) >= 2 && ageYears(tq2) <= 14 && (tq2.crafts || 0) < (p.crafts || 0)) { tq = tq2; break; } }
+    if (tq) { p.teachDay = W.day; tq.crafts = (tq.crafts || 0) + 1; fx.push({ x: tq.x, y: tq.y - 0.09, t: 1.2, dur: 1.2, kind: "spark", area: tq.area || 0 });
+      p.tx = tq.x + 0.035; p.ty = tq.y + 0.01; p.state = "chat"; p.chatWith = tq; p.act = "技を教える"; p.think = "この技、受け継いでほしい"; p.timer = 6;
+      tq.memory = p.name + " に技を教わった日"; if (Math.random() < 0.4) addLog("🎓 " + p.name + " が " + tq.name + " に技を教えた", p); return; }
+  }
   if ((W.food || 0) < W.people.length * 0.8 && ageYears(p) >= 2 && h >= 6 && h < 16 && Math.random() < 0.5) { /* 食料がピンチ：食べ物を獲りに出る */
     p.destArea = Math.random() < 0.5 ? 1 : 2; if (p.destArea >= (W.areas || 1)) p.destArea = 1;
     p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 40; p.enRoute = 1; p.awayT = 90;
@@ -1878,6 +1907,22 @@ var WILD_DEFS = [
 function wildSpawn(def) {
   return { kind: def.kind, area: def.area, x: rnd(def.x0, def.x1), y: rnd(def.y0, def.y1), tx: 0, ty: 0, mode: "sit", t: rnd(1, 4), fly: 0, seed: Math.random() * 10 };
 }
+var MUTTERS = [ /* つぶやきは、文明とともに賢くなる */
+  ["お腹すいた", "ねむい…", "あそぼ！", "寒い…", "いい匂いがする", "あっち行こう"],
+  ["火は暖かいな", "明日も狩りだ", "畑、育つといいな", "家があるって安心だ", "木を集めなきゃ"],
+  ["手紙、届いたかな", "鐘の音が聞こえる", "文字って便利だな", "市で何を買おうかな", "歌を思いついた"],
+  ["本で読んだ話、本当かな", "写真に残したいな", "星の動きを記録しよう", "もっと便利にならないかな", "歴史を書き留めよう"],
+  ["電話で話したいな", "自転車で風になろう", "ニュースを伝えなきゃ", "海の向こうと交易したい"],
+  ["星の海へ、いつか行こう", "ドローン、便利だな", "この世界はどこまで広がるんだろう", "未来は自分たちで作るんだ"]
+];
+function updateMutters(dt) {
+  if (Math.random() > dt * 0.10 || !W.people.length) return;
+  var p = pick(W.people);
+  if (!p || p.visitor || p.inside || p.sailing || (p.area || 0) !== (W.view || 0)) return;
+  var era = clamp(W.era || 0, 0, 5);
+  var fromEra = Math.random() < 0.7 ? era : Math.floor(Math.random() * (era + 1));
+  showBubble(p, "💭" + pick(MUTTERS[fromEra]));
+}
 function updateWildlife(dt) {
   for (var di = 0; di < WILD_DEFS.length; di++) { var def = WILD_DEFS[di]; if (def.area >= (W.areas || 6)) continue;
     var cnt = 0; for (var ci = 0; ci < wildlife.length; ci++) if (wildlife[ci].kind === def.kind && wildlife[ci].area === def.area) cnt++;
@@ -2120,12 +2165,9 @@ function draw() {
     if (season === "冬") { ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillRect(txp - 6, typ - 30, 12, 3); }
   }
   var era = W.era || 0;
-  if (era >= 1 && !(W.builtProps || {})["石畳の道"]) { /* 踏み固められた道：暮らしの動線が、地面に残る */
-    ctx.strokeStyle = season === "冬" ? "rgba(210,225,245,0.35)" : "rgba(190,160,110,0.30)";
-    ctx.lineWidth = 7; ctx.lineCap = "round";
+  if (era >= 1) { /* 道は文明とともに育つ：踏み跡→石畳→舗装→光の道 */
     var proutes = [[0.50, 0.70, 0.50, 0.47], [0.50, 0.70, 0.10, 0.705], [0.50, 0.70, 0.79, 0.765], [0.50, 0.70, 0.335, 0.575], [0.50, 0.70, 0.665, 0.485]];
-    for (var pri = 0; pri < proutes.length; pri++) { ctx.beginPath(); ctx.moveTo(CW * proutes[pri][0], CH * proutes[pri][1]); ctx.lineTo(CW * proutes[pri][2], CH * proutes[pri][3]); ctx.stroke(); }
-    ctx.lineWidth = 1;
+    for (var pri = 0; pri < proutes.length; pri++) drawRoad([[proutes[pri][0], proutes[pri][1]], [proutes[pri][2], proutes[pri][3]]], era, season, night);
   }
   if ((W.villageTents || 0) > 0) { /* 家が足りなくて張られたテント（村のはし） */
     var vtSpots = [[0.065, 0.86], [0.135, 0.905], [0.935, 0.87], [0.86, 0.915]];
@@ -2409,12 +2451,14 @@ function draw() {
       ctx.beginPath(); ctx.moveTo(ffx, ffy); ctx.lineTo(ffx + 8, ffy); ctx.lineTo(ffx + 4, ffy + 7); ctx.fill();
     }
   }
-  /* 墓地（石は死んだ人の数だけ増える） */
-  ctx.fillStyle = "rgba(120,130,150,0.9)";
+  /* 墓地（石は死んだ人の数だけ増える。時代とともに、石の姿も丁寧になっていく） */
   for (var gi = 0; gi < Math.min(W.graves, 12); gi++) {
     var gx = CW * 0.925 + (gi % 4) * 11, gy = CH * 0.40 + Math.floor(gi / 4) * 11;
+    ctx.fillStyle = (W.era || 0) >= 4 ? "rgba(196,206,220,0.95)" : "rgba(120,130,150,0.9)";
     ctx.fillRect(gx, gy - 8, 7, 9); ctx.beginPath(); ctx.arc(gx + 3.5, gy - 8, 3.5, 0, 7); ctx.fill();
+    if ((W.era || 0) >= 2) { ctx.fillStyle = "rgba(70,80,95,0.8)"; ctx.beginPath(); ctx.ellipse(gx + 3.5, gy - 3.4, 1.5, 1.2, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(gx + 1.9, gy - 5.4, 0.55, 0, 7); ctx.arc(gx + 5.1, gy - 5.4, 0.55, 0, 7); ctx.fill(); } /* 肉球の彫り */
   }
+  if ((W.era || 0) >= 4 && (W.graves || 0) > 0) { ctx.fillStyle = "#aeb9c6"; ctx.fillRect(CW * 0.905, CH * 0.335, 3, 12); ctx.fillStyle = "#ffd98a"; ctx.beginPath(); ctx.arc(CW * 0.905 + 1.5, CH * 0.335 - 2, 2.2, 0, 7); ctx.fill(); } /* 慰霊の灯 */
   /* 地面の質感：小石と草の斑点 */
   if (viewArea === 0) {
     for (var gti = 0; gti < 26; gti++) {
@@ -2803,6 +2847,7 @@ function draw() {
   var tentHide = {}; /* テントの中を覗いている間、その犬たちは外の画面には出さない（同じ犬が中と外に同時に出ないように） */
   if (tentView === viewArea && viewArea > 0) { var tdl = W.people.filter(function (q) { return (q.area || 0) === viewArea && !q.visitor; }).slice(0, 8); for (var thi = 0; thi < tdl.length; thi++) tentHide[tdl[thi].id] = 1; }
   var sorted = W.people.filter(function (q) { return (q.area || 0) === viewArea && !tentHide[q.id]; }).sort(function (a, b) { return a.y - b.y; });
+  if ((W.era || 0) >= 1 && TRAILS[viewArea]) drawRoad(TRAILS[viewArea], W.era || 0, season, night); /* 土地へ伸びる道 */
   for (var pi = 0; pi < sorted.length; pi++) drawDog(sorted[pi], night);
   drawWildlife(viewArea);
   /* 影の獣 */
@@ -4872,7 +4917,7 @@ if (!W.campBuild) W.campBuild = {};
           var mvx = p.x + dx / dist * Math.min(sp, dist), mvy = p.y + dy / dist * Math.min(sp, dist);
           var moved = (p.expPush || 0) > 0 ? [mvx, mvy] : collideMove(p, mvx, mvy); /* 遠征の押し通し中は茂みを進める */
           p.x = moved[0]; p.y = moved[1];
-          if (p.stuck > 90) { p.stuck = 0; chooseTarget(p); } /* 行き詰まったら考え直す */
+          if (p.stuck > Math.max(45, 90 - (W.era || 0) * 8)) { p.stuck = 0; chooseTarget(p); } /* 行き詰まったら考え直す：文明が進むほど、立ち直りが早い */
           p.printT = (p.printT || 0) - dt;
           if (p.printT <= 0 && prints.length < 130) { /* 歩くたび小さな足あと */
             p.printT = 0.34;
@@ -4978,6 +5023,7 @@ if (!W.campBuild) W.campBuild = {};
     for (var bdi2 = birds.length - 1; bdi2 >= 0; bdi2--) { birds[bdi2].x += birds[bdi2].vx * dt; if (birds[bdi2].x > 1.08) birds.splice(bdi2, 1); }
     /* 小舟の航行 */
     updateWildlife(dt);
+    updateMutters(dt);
     if (boat) {
       boat.x += boat.dir * dt * 0.030 * (1 + (boat.tier || 0) * 0.22);
       if (!boat.back && (boat.x < -0.06 || boat.x > 1.06)) {
