@@ -689,6 +689,8 @@ function load() {
 }
 
 /* ---------- 閉じている間の進行（上限30日ぶん） ---------- */
+function finishDock(silent) { W.dockBuild = 0; W.dock = 1; if (!silent) addLog("⚓ 船着場が完成した！ 船を並べて着けられるようになった"); }
+function finishBoatBuild(silent) { W.boatBuild = 0; W.fleet = (W.fleet || 1) + 1; if (!silent) addLog("⛵ 新しい船が進水した！ 船は " + W.fleet + " 隻になった"); }
 function finishHouseBuild(silent) { HOUSES.push(HOUSE_PLOTS[W.extraHouses || 0]); W.extraHouses = (W.extraHouses || 0) + 1; if (W.houseWear) W.houseWear.push(0); if (W.houseEra) W.houseEra.push(W.era || 0); W.building = 0; if (!silent) addLog("🏠 新しい家が完成した！ 村に明かりがひとつ増えた"); addCiv(3, false); }
 function finishCivic(silent) { if (W.civicBuild.kind === "hall") { W.townHall = 1; if (!silent) addLog("🏛️ 役所が完成した！ みんなの相談はここに集まる"); } else { W.hospital = 1; if (!silent) addLog("🏥 病院が完成した！ 病気の犬はここで診てもらえる"); } W.civicBuild = 0; addCiv(5, false); }
 function finishMansion(silent) { W.mansion = W.mansion || {}; W.mansion[W.mansionBuild.hi] = 1; W.mansionBuild = 0; if (!silent) addLog("🏢 マンションが完成した！ 何家族も住めるようになった"); addCiv(5, false); }
@@ -742,6 +744,10 @@ function advanceDays(n, silent) {
     else if (seaDogs) for (var sdj = 0; sdj < seaDogs.length; sdj++) seaDogs[sdj].returnDay = W.day + 1;
     if (!W.lakeBridge && !W.lakeBridgeBuild && (W.areas || 1) > 2 && (W.era || 0) >= 1 && (W.wood || 0) >= 6) { W.wood -= 6; W.lakeBridgeBuild = 1; W.lakeBridgeProg = 0.05; if (!silent) addLog("🌉 こおりの湖に橋をかけよう。住人たちが木材を運びはじめた"); }
     if (W.lakeBridgeBuild && !W.lakeBridge) { W.lakeBridgeProg = Math.min(1, (W.lakeBridgeProg || 0) + 0.34); if (W.lakeBridgeProg >= 1) { W.lakeBridge = 1; W.lakeBridgeBuild = 0; if (!silent) addLog(W.lakeBridgeRepair ? "🔨 湖の橋が直った！ また渡れるようになった" : "🌉 こおりの湖に木の橋がかかった！これで湖を渡って行き来できる"); W.lakeBridgeRepair = 0; } }
+    if (!W.dock && !W.dockBuild && (W.era || 0) >= 2 && (W.areas || 0) > 5 && (W.wood || 0) >= 8) { W.wood -= 8; W.dockBuild = { prog: 0.05 }; if (!silent) addLog("⚓ 船着場を作り始めた。浜の犬たちが工事をしている"); }
+    if (W.dockBuild) { W.dockBuild.prog = (W.dockBuild.prog || 0) + 0.5; if (W.dockBuild.prog >= 6) finishDock(silent); }
+    if (W.dock && (W.fleet || 1) < 3 && !W.boatBuild && (W.era || 0) >= 2 && (W.wood || 0) >= 8) { W.wood -= 8; W.boatBuild = { prog: 0.05 }; if (!silent) addLog("🔨 新しい船を作り始めた"); }
+    if (W.boatBuild) { W.boatBuild.prog = (W.boatBuild.prog || 0) + 0.5; if (W.boatBuild.prog >= 6) finishBoatBuild(silent); }
     /* 住処の成長：人が増えると、呼ばれ方も景色も育っていく */
     var vst9 = villageStage();
     if ((W.vstage || 0) < vst9) { W.vstage = vst9; if (!silent) addLog("🏘️ 人が増えて、ここは「" + STAGE_NAMES[vst9] + "」と呼ばれるようになった"); }
@@ -1323,7 +1329,7 @@ function chooseTarget(p) {
     else { var tsp9 = tentSpot(p.area || 0); p.tx = tsp9[0]; p.ty = tsp9[1] + 0.03; p.state = "walk"; p.act = "テントに避難する"; p.think = "テントで嵐をやり過ごそう"; p.timer = 20; }
     return;
   }
-  if (!(p.carryFish > 0)) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0; p.clerkPost = 0;
+  if (!(p.carryFish > 0)) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.boatWork = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0; p.clerkPost = 0;
   var h = W.hour;
   var myArea = p.area || 0;
   /* 遠征：いちばん新しい土地にいる犬が、その先へ歩いて行って初めて「発見」になる */
@@ -1404,7 +1410,9 @@ function chooseTarget(p) {
     if (!isResident && (p.awayT || 0) <= 0 && Math.random() < 0.06) { /* 村へ帰る（移住した犬は帰らない） */
       p.state = "exitArea"; p.destArea = 0; p.tx = -0.06; p.ty = p.y; p.act = "ゆきむらへ帰る"; p.timer = 40; p.enRoute = 1; return;
     }
-    if (myArea === 5 && (W.era || 0) >= 1 && !boat && !W.boatAway && !p.visitor && ageYears(p) >= 4 && Math.random() < (boatTier() === 0 ? 0.07 : 0.13)) { /* 船で海へ（文明で姿が変わる。航海中は船がないので出られない） */
+    if (myArea === 5 && (W.dockBuild || W.boatBuild) && h >= 7 && h < 17 && ageYears(p) >= 3 && Math.random() < 0.4) { p.tx = 0.24; p.ty = 0.775; p.state = "work"; p.boatWork = 1; p.act = W.dockBuild ? "船着場を造る" : "新しい船を造る"; p.think = "船が増えれば、もっと遠くへ行ける"; p.timer = 12; return; } /* 船着場と造船は、浜の犬たちが作業する */
+    if (myArea === 5 && (W.era || 0) >= 1 && h >= 7 && h < 16 && !fishBoat && !p.sailing && (W.fleet || 1) - (W.boatAway ? 1 : 0) - (boat ? 1 : 0) >= 1 && ["雷雨", "嵐", "大雪"].indexOf(W.weather) < 0 && ageYears(p) >= 5 && Math.random() < 0.16) { var mate9 = null, mbd = 0.16; for (var mfi = 0; mfi < W.people.length; mfi++) { var mfq = W.people[mfi]; if (mfq !== p && (mfq.area || 0) === 5 && !mfq.visitor && !mfq.sailing && ageYears(mfq) >= 3) { var mfd = Math.abs(mfq.x - p.x) + Math.abs(mfq.y - p.y); if (mfd < mbd) { mbd = mfd; mate9 = mfq; } } } if (mate9) { fishBoat = { x: 0.30, y: 0.755, phase: "out", t: 0, roll: 3, catch: 0, dogs: [p, mate9] }; p.sailing = 1; p.onFishBoat = 1; p.act = "船で漁の途中"; mate9.sailing = 1; mate9.onFishBoat = 1; mate9.act = "船で漁の途中"; addLog("🎣 " + p.name + " と " + mate9.name + " が船で漁に出た", p); return; } } /* 船で漁：空いている船があれば、二人で沖へ */
+    if (myArea === 5 && (W.era || 0) >= 1 && !boat && !fishBoat && !W.boatAway && !p.visitor && ageYears(p) >= 4 && Math.random() < (boatTier() === 0 ? 0.07 : 0.13)) { /* 船で海へ（文明で姿が変わる。航海中は船がないので出られない） */
       p.state = "sail"; p.act = "船で海へ出る"; p.think = "海のむこうを見てみたい"; p.tx = 0.30; p.ty = 0.775; p.timer = 40; return;
     }
     if (isResident && (W.caravanDay || 0) !== W.day && h >= 7 && h < 16 && ageYears(p) >= 3 && Math.random() < 0.05) { /* 交易キャラバン：集落の恵みを村へ、村の木材を持ち帰る */
@@ -2444,6 +2452,7 @@ var prints = [];
 var prey = [];
 var beast = null;
 var boat = null;
+var fishBoat = null; /* 漁の小舟（航海の船とは別に、沖で釣る） */
 var BOAT_NAMES = ["いかだ", "小舟", "帆船", "大帆船", "蒸気船"];
 function boatTier() { return clamp((W.era || 0) - 1, 0, 4); } /* 文明が進むと、船は作り替えられる */
 function boatCap() { var t = boatTier(); return 1 + (t >= 2 ? 1 : 0) + (t >= 3 ? 1 : 0) + (t >= 4 ? 1 : 0); }
@@ -4552,6 +4561,20 @@ function drawAreaScenery(area, night, season) {
       }
       if (boat) { ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.beginPath(); ctx.moveTo(mbx - boat.dir * (bw2 + 2), mby + 6); ctx.lineTo(mbx - boat.dir * (bw2 + 14), mby + 7.4); ctx.stroke(); } /* 航跡 */
     }
+    if (W.dock) { /* 船着場：沖へ伸びる桟橋と、係留された船たち */
+      ctx.fillStyle = "#7a5c38"; ctx.fillRect(CW * 0.265, CH * 0.60, CW * 0.018, CH * 0.155); ctx.fillRect(CW * 0.335, CH * 0.60, CW * 0.018, CH * 0.155);
+      ctx.fillStyle = "#96613a"; ctx.fillRect(CW * 0.255, CH * 0.595, CW * 0.108, CH * 0.012);
+      for (var dpl = 0; dpl < 5; dpl++) ctx.fillRect(CW * 0.255, CH * (0.615 + dpl * 0.03), CW * 0.108, 2);
+      ctx.fillStyle = "#5d4630"; ctx.fillRect(CW * 0.352, CH * 0.575, 2.4, CH * 0.028);
+      if (night) { var dlg = ctx.createRadialGradient(CW * 0.355, CH * 0.575, 1, CW * 0.355, CH * 0.575, 17); dlg.addColorStop(0, "rgba(255,196,96,0.5)"); dlg.addColorStop(1, "rgba(255,196,96,0)"); ctx.fillStyle = dlg; ctx.beginPath(); ctx.arc(CW * 0.355, CH * 0.575, 17, 0, 7); ctx.fill(); }
+      ctx.fillStyle = "#ffd76a"; ctx.beginPath(); ctx.arc(CW * 0.355, CH * 0.573, 2.2, 0, 7); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(CW * 0.20, CH * 0.755, 25, 7); ctx.fillStyle = "#4c4238"; ctx.font = "5.6px sans-serif"; ctx.textAlign = "center"; ctx.fillText("船着場", CW * 0.20 + 12.5, CH * 0.755 + 5.6);
+      var mainHome = (!boat && !W.boatAway) ? 1 : 0;
+      var moorN = Math.max(0, (W.fleet || 1) - (W.boatAway ? 1 : 0) - (fishBoat ? 1 : 0) - mainHome - (boat ? 1 : 0));
+      for (var mhi = 0; mhi < moorN; mhi++) { var mhxx = CW * (0.395 + mhi * 0.085), mhyy = CH * 0.70 + Math.sin(Date.now() / 800 + mhi * 2) * 1.3; ctx.fillStyle = "#7a4a28"; ctx.beginPath(); ctx.moveTo(mhxx - 13, mhyy); ctx.lineTo(mhxx + 13, mhyy); ctx.lineTo(mhxx + 8, mhyy + 5.5); ctx.lineTo(mhxx - 8, mhyy + 5.5); ctx.fill(); ctx.fillStyle = "#96613a"; ctx.fillRect(mhxx - 10, mhyy - 2, 20, 2.2); }
+      if (W.dockBuild || W.boatBuild) { ctx.fillStyle = "#ffffff"; ctx.font = "6.5px sans-serif"; ctx.fillText(W.dockBuild ? "船着場 工事中" : "造船中", CW * 0.24, CH * 0.755); }
+    }
+    if (fishBoat) { var fbx2 = fishBoat.x * CW, fby2 = (fishBoat.y + 0.018) * CH + Math.sin(Date.now() / 700) * 1.2; ctx.fillStyle = "#7a4a28"; ctx.beginPath(); ctx.moveTo(fbx2 - 14, fby2); ctx.lineTo(fbx2 + 14, fby2); ctx.lineTo(fbx2 + 9, fby2 + 6); ctx.lineTo(fbx2 - 9, fby2 + 6); ctx.fill(); ctx.fillStyle = "#96613a"; ctx.fillRect(fbx2 - 11, fby2 - 2.2, 22, 2.4); if (fishBoat.phase === "fish") { ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.beginPath(); ctx.moveTo(fbx2 + 10, fby2 - 2); ctx.lineTo(fbx2 + 16, fby2 + 8); ctx.stroke(); } }
   } else if (area === 6) { /* いにしえの遺跡：石柱と発掘現場 */
     ctx.fillStyle = night ? "#6a7386" : "#9aa5b1";
     var pil = [[0.16, 0.52, 46], [0.30, 0.50, 34], [0.68, 0.51, 40], [0.83, 0.53, 28]];
@@ -5699,8 +5722,8 @@ function tick() {
     for (var i = 0; i < W.people.length; i++) {
       var p = W.people[i];
       if (p.office && W.hour >= 17) { p.office = 0; p.inside = false; p.x = p.officeX || 0.24; p.y = 0.39; p.area = 0; p.state = "walk"; p.timer = 1; p.act = "仕事から帰る"; } /* 夕方、ビルから帰ってくる */
-      if (p.sailing && !boat && !p.atSea) { p.sailing = 0; p.x = 0.30; p.y = 0.79; p.area = 5; p.state = "idle"; p.timer = 1; } /* 船の記録が消えていたら、浜に戻す */
-      if (p.sailing) { if (p.bubbleT > 0) p.bubbleT -= dt; if (boat && boat.dogs) { var bix = boat.dogs.indexOf(p); if (bix >= 0) { p.x = boat.x + (bix - (boat.dogs.length - 1) / 2) * 0.030; p.y = 0.715; } } continue; }
+      if (p.sailing && !boat && !p.atSea && !(p.onFishBoat && fishBoat)) { p.sailing = 0; p.onFishBoat = 0; p.x = 0.30; p.y = 0.79; p.area = 5; p.state = "idle"; p.timer = 1; } /* 船の記録が消えていたら、浜に戻す */
+      if (p.sailing) { if (p.bubbleT > 0) p.bubbleT -= dt; if (boat && boat.dogs) { var bix = boat.dogs.indexOf(p); if (bix >= 0) { p.x = boat.x + (bix - (boat.dogs.length - 1) / 2) * 0.030; p.y = 0.715; } } else if (p.onFishBoat && fishBoat && fishBoat.dogs) { var fix2 = fishBoat.dogs.indexOf(p); if (fix2 >= 0) { p.x = fishBoat.x + (fix2 - (fishBoat.dogs.length - 1) / 2) * 0.030; p.y = fishBoat.y + 0.030; } } continue; }
       /* 船着き場で待つ犬がいたら乗り込む */
       if (p.state === "sail" && !boat && Math.abs(p.x - 0.30) < 0.055 && p.y > 0.70) {
         var btier = boatTier();
@@ -6025,6 +6048,7 @@ if (!W.campBuild) W.campBuild = {};
         W.lakeBridgeProg = Math.min(1, (W.lakeBridgeProg || 0) + 0.2);
         if (W.lakeBridgeProg >= 1 && !W.lakeBridge) { W.lakeBridge = 1; W.lakeBridgeBuild = 0; addLog(W.lakeBridgeRepair ? "🔨 湖の橋が直った！ また渡れるようになった" : "🌉 こおりの湖に木の橋がかかった！これで湖を渡って行き来できる", p); W.lakeBridgeRepair = 0; }
       }
+      if (p.state === "work" && p.boatWork && p.timer <= 0) { p.boatWork = 0; if (W.dockBuild) { W.dockBuild.prog = (W.dockBuild.prog || 0) + 1; if (W.dockBuild.prog >= 6) finishDock(false); } else if (W.boatBuild) { W.boatBuild.prog = (W.boatBuild.prog || 0) + 1; if (W.boatBuild.prog >= 6) finishBoatBuild(false); } } /* 船着場と造船が進む */
       if (p.state === "work" && p.fishing && p.timer <= 0) { p.fishing = 0; /* 釣りの成果 */
         if (Math.random() < (p.fishRod ? 0.55 : 0.25)) { W.food = (W.food || 0) + 1; p.fish = (p.fish || 0) + 1; p.hopT = 0.45; p.jumpT = 1; p.carry = 1; p.carryFish = 2.5; fx.push({ x: p.x + (p.face || 1) * 0.05, y: p.y + 0.012, tx2: p.x, ty2: p.y - 0.02, t: 0.8, dur: 0.8, kind: "catch", area: p.area || 0 }); if (Math.random() < 0.5) showBubble(p, "釣れた！"); if (Math.random() < 0.15) { W.food += 1; addLog("🐟 " + p.name + " が大きな魚を釣り上げた！（食料+2）", p); } }
         p.fishRod = 0;
@@ -6394,6 +6418,13 @@ if (!W.campBuild) W.campBuild = {};
     updateWildlife(dt);
     manageRace();
     updateMutters(dt);
+    if (fishBoat) { /* 漁の小舟：沖へ出て、釣って、桟橋へ帰る */
+      fishBoat.dogs = fishBoat.dogs.filter(function (q) { return W.people.indexOf(q) >= 0; });
+      if (!fishBoat.dogs.length) fishBoat = null;
+      else if (fishBoat.phase === "out") { fishBoat.x += dt * 0.045; fishBoat.y -= dt * 0.028; if (fishBoat.x >= 0.47) { fishBoat.phase = "fish"; fishBoat.t = 40; fishBoat.roll = 3; } }
+      else if (fishBoat.phase === "fish") { fishBoat.t -= dt; fishBoat.roll -= dt; if (fishBoat.roll <= 0) { fishBoat.roll = 8; if (Math.random() < 0.55) { fishBoat.catch++; fx.push({ x: fishBoat.x + rnd(-0.02, 0.02), y: fishBoat.y + 0.01, t: 0.5, dur: 0.5, kind: "puff", area: 5 }); } } if (fishBoat.t <= 0) fishBoat.phase = "back"; }
+      else { var fdx = 0.30 - fishBoat.x, fdy = 0.755 - fishBoat.y, fdl = Math.sqrt(fdx * fdx + fdy * fdy); if (fdl < 0.02) { var fbd = fishBoat.dogs, fbc = fishBoat.catch; for (var fbi = 0; fbi < fbd.length; fbi++) { var fbq = fbd[fbi]; fbq.sailing = 0; fbq.onFishBoat = 0; fbq.x = 0.30 + (fbi - (fbd.length - 1) / 2) * 0.032; fbq.y = 0.79; fbq.area = 5; fbq.state = "idle"; fbq.timer = 1; fbq.jumpT = 0.8; fbq.fish = (fbq.fish || 0) + fbc; } if (fbc > 0) W.food = (W.food || 0) + fbc; if (fbc >= 2) addLog("🎣 " + fbd[0].name + " たちが船の漁から戻った！（食料+" + fbc + "）", fbd[0]); fishBoat = null; } else { fishBoat.x += fdx / fdl * dt * 0.045; fishBoat.y += fdy / fdl * dt * 0.045; } }
+    }
     if (boat) {
       boat.x += boat.dir * dt * 0.030 * (1 + (boat.tier || 0) * 0.22);
       if (!boat.back && (boat.x < -0.06 || boat.x > 1.06)) { /* 水平線の向こうへ：船旅は数日かかる */
