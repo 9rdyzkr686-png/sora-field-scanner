@@ -4337,7 +4337,7 @@ if (!W.campBuild) W.campBuild = {};
           p.memory = "新しい土地『" + AREAS[p.area].name + "』を発見した日";
           p.awayT = 30;
         }
-        p.x = exitedRight ? -0.02 : 1.02;
+        p.x = stepA !== destA ? (exitedRight ? -0.01 : 1.01) : (exitedRight ? -0.02 : 1.02); /* 途中では端の判定に触れない位置から入り直す（連続で境界を踏まない） */
         if (stepA !== destA) { /* まだ途中：このエリアを通り抜けて、次のエリアへ */
           p.state = "exitArea";
           p.tx = exitedRight ? 1.06 : -0.04;
