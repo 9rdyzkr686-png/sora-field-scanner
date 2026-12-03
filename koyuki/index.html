@@ -581,6 +581,9 @@ if (!W.memorial) W.memorial = [];
   /* 花は春夏に広がり、秋冬に減る */
   if (season === "春" || season === "夏") W.flowers = Math.min(90, (W.flowers || 26) + rnd(4));
   else W.flowers = Math.max(6, (W.flowers || 26) - rnd(3));
+  /* 冬の暖房：家々で薪を燃やす。足りなければ家が冷える */
+  if (season === "冬") { var heatNeed = Math.max(1, Math.ceil(W.people.length * 0.22)), burned = Math.min(W.wood || 0, heatNeed); W.wood = (W.wood || 0) - burned;
+    if (burned < heatNeed && W.coldDay !== W.day) { W.coldDay = W.day; if (!silent) addLog("🔥 薪が足りなくて、家々が冷えている…薪集めが要る"); } }
   /* 食料の消費と畑の実り */
   var needF = W.people.length * 0.3, fromMeal = 0;
   if ((W.meals || 0) > 0) { fromMeal = Math.min(W.meals, needF / 1.5); W.meals -= fromMeal; if (fromMeal > 0.5 && !silent && Math.random() < 0.3) addLog("🍲 温かい料理を食べて、みんなほっとした"); }
@@ -721,7 +724,7 @@ function advanceDays(n, silent) {
     if (W.fenceBuild > 0) { W.fenceBuild--; if (W.fenceBuild <= 0) { W.snowFence = 1; if (!silent) addLog("🏔️ 山に雪柵が立った！ 雪崩が起きにくくなった"); } }
     /* 湖の橋：渡れない湖には、橋をかける */
     if (!W.lakeBridge && !W.lakeBridgeBuild && (W.areas || 1) > 2 && (W.era || 0) >= 1 && (W.wood || 0) >= 6) { W.wood -= 6; W.lakeBridgeBuild = 1; W.lakeBridgeProg = 0.05; if (!silent) addLog("🌉 こおりの湖に橋をかけよう。住人たちが木材を運びはじめた"); }
-    if (W.lakeBridgeBuild && !W.lakeBridge) { W.lakeBridgeProg = Math.min(1, (W.lakeBridgeProg || 0) + 0.34); if (W.lakeBridgeProg >= 1) { W.lakeBridge = 1; W.lakeBridgeBuild = 0; if (!silent) addLog("🌉 こおりの湖に木の橋がかかった！これで湖を渡って行き来できる"); } }
+    if (W.lakeBridgeBuild && !W.lakeBridge) { W.lakeBridgeProg = Math.min(1, (W.lakeBridgeProg || 0) + 0.34); if (W.lakeBridgeProg >= 1) { W.lakeBridge = 1; W.lakeBridgeBuild = 0; if (!silent) addLog(W.lakeBridgeRepair ? "🔨 湖の橋が直った！ また渡れるようになった" : "🌉 こおりの湖に木の橋がかかった！これで湖を渡って行き来できる"); W.lakeBridgeRepair = 0; } }
     /* 住処の成長：人が増えると、呼ばれ方も景色も育っていく */
     var vst9 = villageStage();
     if ((W.vstage || 0) < vst9) { W.vstage = vst9; if (!silent) addLog("🏘️ 人が増えて、ここは「" + STAGE_NAMES[vst9] + "」と呼ばれるようになった"); }
@@ -1943,7 +1946,7 @@ function chooseTarget(p) {
   }
   /* 村の困りごとを自分で考えて動く：食料が少なければ狩り・畑・釣り、木材が少なければ伐採 */
   if (h >= 6 && h < 17 && ageYears(p) >= 4) {
-    var foodLow = (W.food || 0) < W.people.length * 1.1, woodLow = (W.wood || 0) < 5;
+    var foodLow = (W.food || 0) < W.people.length * 1.1, woodLow = (W.wood || 0) < (seasonOf(W.day) === "冬" ? Math.max(5, Math.ceil(W.people.length * 0.9)) : 5);
     if (foodLow && Math.random() < 0.52) {
       var ripe = null, tend = null;
       if ((W.farmPlots || []).length) for (var nfi = 0; nfi < W.farmPlots.length; nfi++) { if (W.farmPlots[nfi].stage >= 3) ripe = W.farmPlots[nfi]; else if (!tend && W.farmPlots[nfi].stage < 2.4) tend = W.farmPlots[nfi]; }
@@ -2113,6 +2116,11 @@ function chooseTarget(p) {
 
 /* 日が変わる時の処理 */
 var lastDay = 0;
+function bridgeDamage(why) { /* 嵐や大雨で、湖の橋が傷むことがある */
+  if (!W.lakeBridge) return;
+  W.lakeBridge = 0; W.lakeBridgeBuild = 1; W.lakeBridgeProg = 0.3; W.lakeBridgeRepair = 1;
+  addLog("🌊 " + why + "で、湖の橋が傷んだ！ 住人たちが直すまで、橋は渡れない");
+}
 function onNewDay() {
   if (/(嵐|暴風)/.test(W.weather || "") && (W.areas || 1) >= 6 && Math.random() < 0.10) spawnSettlers("drift"); /* 嵐の翌日：流れ着く家族がいる */
   advanceDays(1, false);
@@ -2222,6 +2230,7 @@ function onNewDay() {
   if (W.dryDays === 5) addLog("☀️ 干ばつだ。池の水が減って、畑がカラカラになっている");
   if (W.dryDays === 5) W.water = Math.min(W.water || 1, 0.72);
   /* 雨の蓄積：降り続いた雨と春の雪どけ水で池があふれる（洪水） */
+  if (W.weather === "嵐" && Math.random() < 0.30) bridgeDamage("嵐");
   if (typeof W.rainLoad !== "number") W.rainLoad = 0;
   if (W.weather === "嵐" || W.weather === "雷雨") W.rainLoad = Math.min(1, W.rainLoad + 0.30);
   else if (W.weather === "雨") W.rainLoad = Math.min(1, W.rainLoad + 0.20);
@@ -2230,6 +2239,7 @@ function onNewDay() {
   W.flood = 0;
   if (W.rainLoad > (W.levee ? 0.95 : 0.85)) {
     W.flood = 1; W.rainLoad -= 0.5; addLog("🌊 池の水があふれた！ 低い土地が水びたしだ");
+    if (Math.random() < 0.5) bridgeDamage("大雨");
     if (!W.levee && !W.leveeBuild) { W.leveeBuild = 2; addLog("🌊 このままでは危ない。みんなで池に土手を作ることになった"); }
     var frn = 0;
     if (W.farmPlots) for (var fri = 0; fri < W.farmPlots.length; fri++) if (W.farmPlots[fri].stage > 0.4 && Math.random() < (W.levee ? 0.08 : 0.3)) { W.farmPlots[fri].stage = 0.3; frn++; }
@@ -3824,7 +3834,7 @@ function drawVillageHouse(hi, era, night, season) { /* 村の家1軒（前後関
     var hera = (W.houseEra && W.houseEra[hi] != null) ? W.houseEra[hi] : era;
     if (W.rebuild && W.rebuild.hi === hi && W.rebuild.t >= 0.55) hera = era; /* 建て直しの切り替わり点で新しい様式に */
     ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.ellipse(hx, hy + 11, 24, 4.5, 0, 0, 7); ctx.fill();
-    if (hera >= 1 && hera <= 3 && (night || season === "冬")) { /* 煙突の煙：暖炉のある家から */
+    if (hera >= 1 && hera <= 3 && (night || season === "冬") && !(season === "冬" && (W.wood || 0) <= 0)) { /* 煙突の煙：暖炉のある家から。冬は薪がなければ煙も出ない */
       for (var smi = 0; smi < 3; smi++) {
         var smp = (Date.now() / 3600 + hi * 0.37 + smi / 3) % 1;
         ctx.fillStyle = "rgba(200,205,215," + (0.34 * (1 - smp)) + ")";
@@ -4566,7 +4576,7 @@ function drawDog(p, night) {
   var x = p.x * CW, y = p.y * CH;
   if (p.jumpT > 0) y -= Math.abs(Math.sin(p.jumpT * 14)) * 5; /* うれしくて跳ねる */
   if (p.shakeT > 0) x += Math.sin(Date.now() * 0.09) * 1.7; /* ブルブル震える */
-  else if ((W.weather === "雪" || W.weather === "大雪") && !p.inside) x += Math.sin(Date.now() * 0.07 + p.x * 40) * 0.8; /* 寒さで小刻みに震える */
+  else if (((W.weather === "雪" || W.weather === "大雪") || W.coldDay === W.day) && !p.inside) x += Math.sin(Date.now() * 0.07 + p.x * 40) * 0.8; /* 寒さで小刻みに震える（薪不足の冷えた日も） */
   if ((p.area || 0) === 8) { /* 洞窟のあかり：ランタンの光が足元を照らす */
     var lg = ctx.createRadialGradient(x, y - 4, 2, x, y - 4, 34);
     lg.addColorStop(0, "rgba(255,196,96,0.42)"); lg.addColorStop(1, "rgba(255,196,96,0)");
@@ -5603,7 +5613,7 @@ if (!W.campBuild) W.campBuild = {};
       }
       if (p.state === "work" && p.bridgeWork && p.timer <= 0) { p.bridgeWork = 0; /* 橋の工事が進む */
         W.lakeBridgeProg = Math.min(1, (W.lakeBridgeProg || 0) + 0.2);
-        if (W.lakeBridgeProg >= 1 && !W.lakeBridge) { W.lakeBridge = 1; W.lakeBridgeBuild = 0; addLog("🌉 こおりの湖に木の橋がかかった！これで湖を渡って行き来できる", p); }
+        if (W.lakeBridgeProg >= 1 && !W.lakeBridge) { W.lakeBridge = 1; W.lakeBridgeBuild = 0; addLog(W.lakeBridgeRepair ? "🔨 湖の橋が直った！ また渡れるようになった" : "🌉 こおりの湖に木の橋がかかった！これで湖を渡って行き来できる", p); W.lakeBridgeRepair = 0; }
       }
       if (p.state === "work" && p.fishing && p.timer <= 0) { p.fishing = 0; /* 釣りの成果 */
         if (Math.random() < (p.fishRod ? 0.55 : 0.25)) { W.food = (W.food || 0) + 1; p.fish = (p.fish || 0) + 1; p.hopT = 0.45; p.jumpT = 1; p.carry = 1; p.carryFish = 2.5; fx.push({ x: p.x + (p.face || 1) * 0.05, y: p.y + 0.012, tx2: p.x, ty2: p.y - 0.02, t: 0.8, dur: 0.8, kind: "catch", area: p.area || 0 }); if (Math.random() < 0.5) showBubble(p, "釣れた！"); if (Math.random() < 0.15) { W.food += 1; addLog("🐟 " + p.name + " が大きな魚を釣り上げた！（食料+2）", p); } }
