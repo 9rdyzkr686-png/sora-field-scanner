@@ -636,13 +636,13 @@ function advanceDays(n, silent) {
         if (p.visitDays <= 0) { W.people.splice(i, 1); if (!silent) addLog("⛵ " + p.name + " は船でむこうの村へ帰っていった。また来てくれるだろう"); }
         continue;
       }
-      p.ageDays++;
+      p.ageDays += 6; /* 犬の歳月：世界の1年で、犬は6年ぶん生きる（子犬の成長も老いも、見ていられる速さで） */
       if (p.wear) { p.wear.dur = (p.wear.dur || 100) - 1.1; if (p.wear.dur <= 0) { if (!silent) addLog("🧵 " + p.name + " の " + WEAR_NAMES[p.wear.kind] + " がボロボロになって、ほどけてしまった"); p.wear = null; } }
       if (!p.longParty && !p.visitor && p.ageDays > (p.tenmeiMax || 90) * 0.8 && ageYears(p) >= 9) { /* 長寿祝い */
         p.longParty = 1; W.celebrateId = p.id; W.celebrateDay = W.day;
         if (!silent) addLog("🎉 " + p.name + " が長寿を迎えた！ 村のみんなでお祝いだ");
       }
-      p.tenmei -= (1000 / (p.lifespan * DAYS_PER_YEAR)) * (p.sick ? 3 : 1) * (p.injured ? 2.2 : 1);
+      p.tenmei -= 6 * (1000 / (p.lifespan * DAYS_PER_YEAR)) * (p.sick ? 3 : 1) * (p.injured ? 2.2 : 1); /* 天命の減りも犬の歳月に合わせる */
       if (p.injured) p.injured--;
       if (p.sick) {
         p.sickDays = (p.sickDays || 0) + 1;
@@ -694,6 +694,19 @@ function advanceDays(n, silent) {
       fx.push({ x: young.x, y: young.y - 0.05, t: 1.6, kind: "spark", area: young.area || 0 });
       fx.push({ x: elder.x, y: elder.y - 0.05, t: 1.6, kind: "spark", area: elder.area || 0 });
       W.bellRing = Math.max(W.bellRing || 0, 2);
+    }
+    /* 暮らしの中の絆：毎日少しずつ、いちばん仲の良い相手との仲が深まる（見ていない時間も、暮らしは続く） */
+    for (var bdi = 0; bdi < W.people.length; bdi++) {
+      var bd = W.people[bdi];
+      if (bd.visitor || ageYears(bd) < 2 || Math.random() > 0.5) continue;
+      var bo = null, bov = -1;
+      for (var bki in (bd.bonds || {})) { var bq2 = null; for (var bjj2 = 0; bjj2 < W.people.length; bjj2++) if (W.people[bjj2].id === bki) bq2 = W.people[bjj2]; if (bq2 && !bq2.visitor && ageYears(bq2) >= 2 && bd.bonds[bki] > bov) { bov = bd.bonds[bki]; bo = bq2; } }
+      if (!bo || Math.random() < 0.35) { var oth = W.people.filter(function (q) { return q !== bd && !q.visitor && ageYears(q) >= 2 && (q.area || 0) === (bd.area || 0); }); if (oth.length) bo = pick(oth); }
+      if (!bo) continue;
+      if (!bd.bonds) bd.bonds = {};
+      bd.bonds[bo.id] = Math.min(80, (bd.bonds[bo.id] || 0) + 2 + Math.random() * 3);
+      if (!bo.bonds) bo.bonds = {};
+      bo.bonds[bd.id] = Math.min(80, (bo.bonds[bd.id] || 0) + 2 + Math.random() * 3);
     }
     /* 絆が深まった二頭が伴侶になる（誓いの儀） */
     for (var bi = 0; bi < W.people.length; bi++) {
