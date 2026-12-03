@@ -2098,6 +2098,13 @@ function draw() {
     if (season === "冬") { ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillRect(txp - 6, typ - 30, 12, 3); }
   }
   var era = W.era || 0;
+  if (era >= 1 && !(W.builtProps || {})["石畳の道"]) { /* 踏み固められた道：暮らしの動線が、地面に残る */
+    ctx.strokeStyle = season === "冬" ? "rgba(210,225,245,0.35)" : "rgba(190,160,110,0.30)";
+    ctx.lineWidth = 7; ctx.lineCap = "round";
+    var proutes = [[0.50, 0.70, 0.50, 0.47], [0.50, 0.70, 0.10, 0.705], [0.50, 0.70, 0.79, 0.765], [0.50, 0.70, 0.335, 0.575], [0.50, 0.70, 0.665, 0.485]];
+    for (var pri = 0; pri < proutes.length; pri++) { ctx.beginPath(); ctx.moveTo(CW * proutes[pri][0], CH * proutes[pri][1]); ctx.lineTo(CW * proutes[pri][2], CH * proutes[pri][3]); ctx.stroke(); }
+    ctx.lineWidth = 1;
+  }
   /* 広場：原始〜近代は焚き火、現代以降は噴水広場 */
   var fxp = CW * 0.50, fyp = CH * 0.70;
   if (era < 4) {
@@ -2115,6 +2122,20 @@ function draw() {
       ctx.fillRect(fxp + Math.sin(spp * 9 + spk * 2) * 3.4, fyp - 4 - spp * 17, 1.4, 1.4);
     }
     ctx.globalAlpha = 1;
+    if (era >= 1) { /* 丸太のベンチ：火を囲む場所が、少しずつ整っていく */
+      ctx.fillStyle = "#7d5a36"; ctx.fillRect(fxp - 27, fyp + 6, 13, 3.4); ctx.fillRect(fxp + 14, fyp + 6, 13, 3.4);
+      ctx.fillStyle = "#5d4630"; ctx.fillRect(fxp - 25, fyp + 9.4, 2.4, 2.4); ctx.fillRect(fxp - 17, fyp + 9.4, 2.4, 2.4); ctx.fillRect(fxp + 16, fyp + 9.4, 2.4, 2.4); ctx.fillRect(fxp + 24, fyp + 9.4, 2.4, 2.4);
+    }
+    if (era >= 3) { /* 石の輪と、夕べの灯籠 */
+      ctx.fillStyle = "#9aa5b1";
+      for (var sri = 0; sri < 8; sri++) { var sra = sri / 8 * Math.PI * 2; ctx.beginPath(); ctx.ellipse(fxp + Math.cos(sra) * 17, fyp + Math.sin(sra) * 6.4, 2.6, 1.7, 0, 0, 7); ctx.fill(); }
+      var lantX = [fxp - 34, fxp + 34];
+      for (var lni = 0; lni < 2; lni++) { var lnx = lantX[lni];
+        ctx.fillStyle = "#5d4630"; ctx.fillRect(lnx - 1, fyp - 8, 2, 12);
+        ctx.fillStyle = night ? "#ffca7a" : "#e8dcc2"; ctx.fillRect(lnx - 2.6, fyp - 12, 5.2, 4.6);
+        if (night) { ctx.fillStyle = "rgba(255,180,80,0.16)"; ctx.beginPath(); ctx.arc(lnx, fyp - 9.6, 9, 0, 7); ctx.fill(); }
+      }
+    }
   } else {
     ctx.fillStyle = "#9fb6c9"; ctx.beginPath(); ctx.ellipse(fxp, fyp + 3, 20, 6, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = "rgba(160,220,255,0.8)"; ctx.beginPath(); ctx.moveTo(fxp, fyp + 2); ctx.lineTo(fxp, fyp - 12 - Math.sin(Date.now() / 300) * 2); ctx.stroke();
@@ -2154,6 +2175,20 @@ function draw() {
     ctx.fillStyle = "#ffe9c9";
     ctx.beginPath(); ctx.ellipse(bx + 6, by - 56.8, 1.9, 1.5, 0, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.arc(bx + 3.6, by - 59, 0.8, 0, 7); ctx.arc(bx + 8.4, by - 59, 0.8, 0, 7); ctx.fill();
+    if (era >= 3) { /* 近代：石の土台と、小さな第二の鐘 */
+      ctx.fillStyle = "#8d99a6"; ctx.fillRect(bx - 14, by - 3, 28, 4);
+      ctx.fillStyle = "#e8c97a"; ctx.beginPath(); ctx.arc(bx + 12.5, by - 18, 2.4, 0, 7); ctx.fill();
+    }
+    if (era >= 4) { /* 現代：時計台になる（針は世界の時刻で動く） */
+      ctx.fillStyle = "#f5f2e8"; ctx.beginPath(); ctx.arc(bx, by - 13, 5.6, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#37414f"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bx, by - 13, 5.6, 0, 7); ctx.stroke();
+      var wh = (W.hour || 12), ha2 = ((wh % 12) / 12) * Math.PI * 2 - Math.PI / 2, ma2 = ((wh % 1)) * Math.PI * 2 - Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(bx, by - 13); ctx.lineTo(bx + Math.cos(ha2) * 3, by - 13 + Math.sin(ha2) * 3); ctx.moveTo(bx, by - 13); ctx.lineTo(bx + Math.cos(ma2) * 4.6, by - 13 + Math.sin(ma2) * 4.6); ctx.stroke();
+    }
+    if (era >= 5) { /* 未来：塔の上に、光の輪が浮かぶ */
+      ctx.strokeStyle = "rgba(125,249,255," + (0.55 + Math.sin(Date.now() / 500) * 0.3) + ")"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(bx, by - 66 + Math.sin(Date.now() / 800) * 1.6, 9, 2.8, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
+    }
   } else {
     ctx.fillStyle = "#8d99ae";
     ctx.fillRect(bx - 14, by - 16, 7, 16); ctx.fillRect(bx + 7, by - 20, 7, 20); ctx.fillRect(bx - 3, by - 12, 6, 12);
@@ -2250,6 +2285,14 @@ function draw() {
         ctx.fillStyle = "rgba(240,240,240,0.5)";
         var sm = (Date.now() / 900 + hi * 2) % 3;
         ctx.beginPath(); ctx.arc(hx + 13, hy - 34 - sm * 6, 3 + sm * 1.6, 0, 7); ctx.fill();
+      }
+      if (hera >= 2) { /* ガラス窓：昼は空色、夜は暖かく灯る */
+        var winF = night ? (0.82 + Math.sin(Date.now() / 700 + hi * 2.4) * 0.15) : 1;
+        ctx.fillStyle = night ? "rgba(255,205,110," + winF + ")" : "#bfe0f2";
+        ctx.fillRect(hx - 14, hy - 9, 6.4, 7); ctx.fillRect(hx + 7.6, hy - 9, 6.4, 7);
+        ctx.strokeStyle = "rgba(70,55,35,0.65)"; ctx.lineWidth = 0.7;
+        ctx.strokeRect(hx - 14, hy - 9, 6.4, 7); ctx.strokeRect(hx + 7.6, hy - 9, 6.4, 7);
+        ctx.beginPath(); ctx.moveTo(hx - 10.8, hy - 9); ctx.lineTo(hx - 10.8, hy - 2); ctx.moveTo(hx + 10.8, hy - 9); ctx.lineTo(hx + 10.8, hy - 2); ctx.stroke(); ctx.lineWidth = 1;
       }
       if (hera === 1 || hera === 2) { /* 板の継ぎ目・石の質感 */
         ctx.strokeStyle = "rgba(0,0,0,0.14)";
