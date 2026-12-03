@@ -685,6 +685,12 @@ function advanceDays(n, silent) {
     /* 災害への備え：やられたら、次は自分たちで守る */
     if (W.leveeBuild > 0) { W.leveeBuild--; if (W.leveeBuild <= 0) { W.levee = 1; if (!silent) addLog("🌊 池の土手が完成した！ 次の洪水は軽くなるだろう"); } }
     if (W.fenceBuild > 0) { W.fenceBuild--; if (W.fenceBuild <= 0) { W.snowFence = 1; if (!silent) addLog("🏔️ 山に雪柵が立った！ 雪崩が起きにくくなった"); } }
+    /* 日々の鍛錬：生きているあいだに、少しずつ腕が上がっていく */
+    for (var pri = 0; pri < W.people.length; pri++) { var pp9 = W.people[pri];
+      if (!pp9.visitor && ageYears(pp9) >= 6 && ageYears(pp9) <= 50 && Math.random() < 0.16) { pp9.crafts = Math.min(12, (pp9.crafts || 0) + 1);
+        if (pp9.crafts === 8 && !silent) addLog("🌟 " + pp9.name + " の腕が名人級になった", pp9);
+        else if (pp9.crafts === 4 && !silent) addLog("🔧 " + pp9.name + " の腕が上がってきた", pp9); }
+    }
     /* みんなの願い：住人が自分で願いを出し、自分たちで叶えていく */
     if (!W.wish && Math.random() < 0.10) {
       var cand = WISH_DEFS.filter(function (wd2) { return (W.era || 0) >= wd2.era && !(W.wishDone || {})[wd2.id]; });
@@ -2502,15 +2508,16 @@ function draw() {
       ctx.fillStyle = "#fff"; ctx.font = "8px sans-serif"; ctx.textAlign = "center"; ctx.fillText("建て直し中", hx, hy - 38); ctx.textAlign = "left";
     }
   }
-  /* 記憶の樹：亡くなった犬たちの記憶が光の実になって宿る */
+  /* 記憶の樹：亡くなった犬たちの記憶が光の実になって宿る。世界の歴史が積もるほど、大きく育つ */
   var mtx = CW * 0.635, mty = CH * 0.47;
-  ctx.fillStyle = "#5a4230"; ctx.fillRect(mtx - 3.4, mty - 12, 6.8, 16);
+  var mGrow = 1 + Math.min(0.85, ((W.graves || 0) + (W.totalBirths || 0)) * 0.022);
+  ctx.fillStyle = "#5a4230"; ctx.fillRect(mtx - 3.4 * mGrow, mty - 12 * mGrow, 6.8 * mGrow, 4 + 12 * mGrow);
   ctx.fillStyle = night ? "#14532d" : "#1e7a46";
-  ctx.beginPath(); ctx.arc(mtx, mty - 20, 17, 0, 7); ctx.arc(mtx - 13, mty - 13, 11, 0, 7); ctx.arc(mtx + 13, mty - 13, 11, 0, 7); ctx.fill();
-  var orbs = Math.min((W.memorial || []).length, 12);
+  ctx.beginPath(); ctx.arc(mtx, mty - 20 * mGrow, 17 * mGrow, 0, 7); ctx.arc(mtx - 13 * mGrow, mty - 13 * mGrow, 11 * mGrow, 0, 7); ctx.arc(mtx + 13 * mGrow, mty - 13 * mGrow, 11 * mGrow, 0, 7); ctx.fill();
+  var orbs = Math.min((W.memorial || []).length, 16);
   for (var oi = 0; oi < orbs; oi++) {
     var oa = oi * 2.4 + Math.sin(Date.now() / 700 + oi) * 0.14;
-    var ox = mtx + Math.cos(oa) * 13, oy = mty - 18 + Math.sin(oa) * 8;
+    var ox = mtx + Math.cos(oa) * 13 * mGrow, oy = mty - 18 * mGrow + Math.sin(oa) * 8 * mGrow;
     ctx.fillStyle = "rgba(160,230,255," + (0.55 + Math.sin(Date.now() / 400 + oi * 2) * 0.3) + ")";
     ctx.beginPath(); ctx.arc(ox, oy, 2.1, 0, 7); ctx.fill();
   }
@@ -4005,6 +4012,7 @@ function drawDog(p, night) {
   var torsoCY = hipY - torsoH * 0.5 + bob * 0.35;
   var bend = (p.state === "dig" || p.state === "drink") ? 2.8 * s : 0; /* 前かがみ */
   if (p.stretchT > 0) bend += Math.sin(Math.min(1, (0.9 - p.stretchT) / 0.9) * Math.PI) * 2.4 * s; /* のび：前半身がぐーんと沈む */
+  if (ageYears(p) > (p.lifespan || 80) * 0.72 && p.state !== "sleep" && p.state !== "soak") bend += 1.1 * s; /* 年を取ると、背中が少し丸くなる */
   if (age > p.lifespan * 0.72) bend += 1.7 * s;              /* 老犬は少し腰が曲がる */
   if ((p.crouchT || 0) > 0) bend += 2.2 * s;
   if (p.shakeT > 0) { /* 振った水しぶき */
