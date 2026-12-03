@@ -5079,9 +5079,11 @@ function drawDog(p, night) {
   }
   var legL = 8.5 * B.leg * s;
   if (p.fireSit) legL *= 0.38; /* 座る：脚を折って、火にあたる */
+  if (p.emote === "sit" && !moving) legL *= 0.4; /* ちょっと座って休憩 */
   var torsoH = 12.5 * s * (B.body > 1.15 ? 1.12 : 1) * (1 + stretchK * 0.22);
   if ((p.crouchT || 0) > 0) { torsoH *= 0.82; } /* 地震などで身をかがめる */
   if (p.shakeT > 0) x += Math.sin(Date.now() / 26) * 1.7; /* 濡れた体をブルブル振る */
+  if (p.emote === "scratch" && !moving) x += Math.sin(Date.now() / 30) * 1.3; /* カキカキ */
   var thinK = (p.mind && p.mind.h > 78) ? 0.76 : 1;   /* お腹が空くと痩せる */
   var fluffK = seasonOf(W.day) === "冬" ? 1.13 : 1;          /* 冬毛はもふもふ */
   var hipY = groundY - legL;
@@ -5091,6 +5093,9 @@ function drawDog(p, night) {
   if (ageYears(p) > (p.lifespan || 80) * 0.72 && p.state !== "sleep" && p.state !== "soak") bend += 1.1 * s; /* 年を取ると、背中が少し丸くなる */
   if (age > p.lifespan * 0.72) bend += 1.7 * s;              /* 老犬は少し腰が曲がる */
   if ((p.crouchT || 0) > 0) bend += 2.2 * s;
+  if (p.emote === "sniff" && !moving) bend += Math.abs(Math.sin(Date.now() / 260 + hash(p.id))) * 2.8 * s; /* 地面の匂いをクンクン嗅ぐ */
+  if (p.emote === "scratch" && !moving) bend += 1.3 * s; /* 頭を下げてカキカキ */
+  if (p.state === "chat" && !moving) bend += Math.sin(Date.now() / 320 + hash(p.id)) * 0.85 * s; /* 会話中は小さくうなずく */
   if (p.shakeT > 0) { /* 振った水しぶき */
     ctx.fillStyle = "rgba(160,210,255,0.85)";
     for (var shk = 0; shk < 5; shk++) {
@@ -5100,6 +5105,7 @@ function drawDog(p, night) {
   }
   var headX = x + f * (1.6 * s + bend * 0.8), headY = torsoCY - torsoH * 0.5 - 6.4 * s + bend + (p.state === "howl" ? -2.6 * s : 0);
   var wag = Math.sin(Date.now() / (p.mood > 60 ? 110 : 200) + hash(p.id)) * (moving ? 2.4 : 4);
+  if (p.emote === "wag" && !moving) wag = Math.sin(Date.now() / 55 + hash(p.id)) * 6.5; /* うれしくてしっぽブンブン */
   /* しっぽ（腰の後ろで振る） */
   ctx.strokeStyle = B.fur; ctx.lineWidth = 2.6 * s;
   ctx.beginPath(); ctx.moveTo(x - f * 4.6 * s, hipY - 1 * s);
@@ -5808,6 +5814,13 @@ function tick() {
       if (p.shakeT > 0) p.shakeT -= dt;
       if (p.stretchT > 0) p.stretchT -= dt;
       if (p.jumpT > 0) p.jumpT -= dt;
+      if (p.emoteT > 0) { p.emoteT -= dt; if (p.emoteT <= 0) p.emote = ""; }
+      if (!p.emote && !p.inside && !p.inTent && !p.atSea && !p.sailing && (p.state === "idle" || p.state === "chat") && Math.random() < dt * 0.22) { /* 立ち止まっている犬の小さな仕草：何をしているか絵で分かるように */
+        p.emote = pick(["sniff", "scratch", "look", "wag", "sit", "stretch"]);
+        p.emoteT = p.emote === "sit" ? rnd(2.5, 4.5) : rnd(1.3, 2.4);
+        if (p.emote === "look") p.face = -(p.face || 1);
+        if (p.emote === "stretch") p.stretchT = 0.9;
+      }
       if ((p.area || 0) === 0 && (W.villageTents || 0) > 0 && (p.state === "sleepout" || p.state === "rest" || p.state === "nap")) { for (var vti9 = 0; vti9 < Math.min(4, W.villageTents || 0); vti9++) { var vs9 = VT_SPOTS[vti9]; if (Math.abs(p.x - vs9[0]) < 0.055 && Math.abs(p.y - vs9[1]) < 0.055) { p.inTent = 1; break; } } } /* 村のテントで寝る犬も中に入る */
       if ((p.area || 0) > 0 && (W.outposts || {})[p.area] && (p.state === "sleepout" || p.state === "rest" || p.state === "nap" || p.act === "テントに避難する")) { var tsT = tentSpot(p.area); if (Math.abs(p.x - tsT[0]) < 0.06 && Math.abs(p.y - tsT[1]) < 0.065) p.inTent = 1; } /* テントで寝る・避難する犬は中に入る */
       if (p.inTent && p.state !== "sleepout" && p.state !== "rest" && p.state !== "nap" && p.act !== "テントに避難する") p.inTent = 0;
