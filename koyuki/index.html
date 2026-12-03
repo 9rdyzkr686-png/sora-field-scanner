@@ -4325,6 +4325,14 @@ if (!W.campBuild) W.campBuild = {};
         var cdx = p.x - 0.64, cdy = p.y - 0.85;
         if (cdx * cdx + cdy * cdy < 0.0025) { p.expStage = 0; p.tx = 1.06; p.ty = 0.85; p.act = "未知の土地へ遠征"; }
       }
+      if (p.enRoute && !p.expedition && (p.stuck || 0) > 40) { /* 旅の途中ではさまったら、少しずらして進み直す（遠征と同じ作法） */
+        p.stuck = 0;
+        p.expJit = (p.expJit || 0) + 1;
+        if (p.expJit >= 3) { p.expPush = 3; p.expJit = 0; } /* 何度も塞がれたら、茂みをかき分けて進む */
+        var caJ = p.area || 0, goEJ = (p.destArea || 0) > caJ;
+        if (caJ === 1 && ((goEJ && p.x < 0.43) || (!goEJ && p.x > 0.57))) { p.tx = 0.45 + Math.random() * 0.10; p.ty = 0.775; }
+        else { p.tx = goEJ ? 1.06 : -0.04; p.ty = clamp(p.y + rnd(-0.06, 0.06), 0.58, 0.92); }
+      }
       if (p.expedition && (p.stuck || 0) > 40) { /* 木や川に引っかかったら、少しずらして進み直す */
         p.stuck = 0;
         p.expJit = (p.expJit || 0) + 1;
