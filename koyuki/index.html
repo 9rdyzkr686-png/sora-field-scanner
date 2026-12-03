@@ -1778,6 +1778,10 @@ function chooseTarget(p) {
       p.think = ripe2 ? "実った！ 収穫しよう" : "作物の様子を見よう"; p.timer = 9; return;
     }
   }
+  if (Math.random() < 0.11) { /* 小さな仕草：のび、ブルブル */
+    if (Math.random() < 0.55) { p.stretchT = 0.9; p.act = "のびをする"; } else { p.shakeT = 0.6; p.act = "ブルブルする"; }
+    p.tx = p.x; p.ty = p.y; p.state = "idle"; p.think = pick(["ふう、いい日だ", "なんだかうれしい", "今日もがんばるぞ"]); p.timer = 1.6; return;
+  }
   if (h >= 6 && h < 16 && r < 0.62) { /* 昼は天職に励む */
     var js = jobSpot(p) || SPOTS.plaza;
     p.tx = js.x + (Math.random() - 0.5) * 0.06; p.ty = js.y + (Math.random() - 0.5) * 0.04;
@@ -3896,6 +3900,9 @@ function drawDog(p, night) {
   if (p.inside) return;
   var B = BREEDS[p.breed] || BREEDS["柴犬"];
   var x = p.x * CW, y = p.y * CH;
+  if (p.jumpT > 0) y -= Math.abs(Math.sin(p.jumpT * 14)) * 5; /* うれしくて跳ねる */
+  if (p.shakeT > 0) x += Math.sin(Date.now() * 0.09) * 1.7; /* ブルブル震える */
+  else if ((W.weather === "雪" || W.weather === "大雪") && !p.inside) x += Math.sin(Date.now() * 0.07 + p.x * 40) * 0.8; /* 寒さで小刻みに震える */
   var age = ageYears(p);
   var s = B.size * (p.size || 1) * (age < 1 ? 0.45 : age < 4 ? 0.65 : age < 15 ? 0.85 : 1);
   if ((p.area || 0) === 3) s *= 0.80 + Math.max(0, p.y - 0.35) * 0.38; /* たかねの山では、高い所にいる犬ほど小さく見える（奥行き） */
@@ -3997,6 +4004,7 @@ function drawDog(p, night) {
   var hipY = groundY - legL;
   var torsoCY = hipY - torsoH * 0.5 + bob * 0.35;
   var bend = (p.state === "dig" || p.state === "drink") ? 2.8 * s : 0; /* 前かがみ */
+  if (p.stretchT > 0) bend += Math.sin(Math.min(1, (0.9 - p.stretchT) / 0.9) * Math.PI) * 2.4 * s; /* のび：前半身がぐーんと沈む */
   if (age > p.lifespan * 0.72) bend += 1.7 * s;              /* 老犬は少し腰が曲がる */
   if ((p.crouchT || 0) > 0) bend += 2.2 * s;
   if (p.shakeT > 0) { /* 振った水しぶき */
@@ -4607,6 +4615,15 @@ function tick() {
       var stormNow = (W.weather === "雷雨" || W.weather === "嵐" || W.weather === "大雪");
       if (stormNow && (W.stormDay || 0) !== W.day) { W.stormDay = W.day; addLog("⛈️ " + W.weather + "が来た！ みんな家やテントへ避難する"); }
       if (stormNow && !p.inside && !p.enRoute && !p.expedition && p.state !== "fight" && p.state !== "gohome" && p.state !== "sail" && !p.sailing && !p.traveling && !p.visitor) p.timer = Math.min(p.timer, 0.4); /* 嵐の日は、今の用事を切り上げて避難を優先する */
+      /* 感情のモーション：跳ねる、震える、のびをする */
+      if (p.shakeT > 0) p.shakeT -= dt;
+      if (p.stretchT > 0) p.stretchT -= dt;
+      if (p.jumpT > 0) p.jumpT -= dt;
+      if (p.inside) p.wasInside = 1; else if (p.wasInside) { p.wasInside = 0; if (W.hour >= 5 && W.hour < 11) p.stretchT = 0.9; } /* 朝、家から出たらまず「のび」 */
+      if (p.state === "soak") p.wasSoak = 1; else if (p.wasSoak) { p.wasSoak = 0; p.shakeT = 0.7; } /* 温泉から上がったらブルブル */
+      if (p.state === "play" && Math.random() < dt * 0.6) p.jumpT = 0.45; /* 遊ぶ子は跳ねる */
+      if (p.state === "dance" && Math.random() < dt * 0.35) p.jumpT = 0.4; /* 踊る犬は弾む */
+      if (ageYears(p) < 2 && p.state === "play" && Math.random() < dt * 0.30) { p.state = "spin"; p.timer = 1.1; p.act = "じゃれあって転がる"; } /* 子犬同士のもみ合い */
       if (p.herbTrip && (p.area || 0) === 0 && !p.enRoute) { /* 薬草を持ち帰った */
         if ((p.herbCarry || 0) > 0) { W.herbs = (W.herbs || 0) + p.herbCarry; addLog("🌿 " + p.name + " が薬草を持ち帰った（薬草+" + p.herbCarry + "）。病人の治りが早くなる", p); }
         p.herbTrip = 0; p.herbCarry = 0;
@@ -4810,7 +4827,7 @@ if (!W.campBuild) W.campBuild = {};
           var mm = pick(W.memorial);
           showBubble(p, "（" + mm.name + "の記憶）「" + mm.memory + "」");
         }
-        p.state = "idle"; p.timer = 5;
+        p.state = "idle"; p.timer = 2.4;
       }
       if (p.state === "gohome") {
         if (Math.abs(p.x - p.tx) < 0.01 && Math.abs(p.y - p.ty) < 0.01) { p.inside = true; if (!p.homeRest) p.act = "家で眠る"; }
