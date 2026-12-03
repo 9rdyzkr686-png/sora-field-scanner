@@ -1151,13 +1151,12 @@ function chooseTarget(p) {
       return;
     }
   }
-  if ((W.weather === "雷雨" || W.weather === "嵐") && !p.guardian && p.state !== "fight") { /* 雷雨と嵐は雨宿り */
+  if ((W.weather === "雷雨" || W.weather === "嵐" || W.weather === "大雪") && p.state !== "fight" && !p.sailing) { /* 嵐・雷雨・吹雪：全員、本当に家やテントへ避難する */
     if ((p.area || 0) === 0) {
-      var sh = pick(HOUSES);
-      p.tx = clamp(sh.x + rnd(-0.02, 0.02), 0.04, 0.96); p.ty = sh.y + 0.075;
-    } else if ((p.area || 0) === 1) { p.tx = 0.845; p.ty = 0.665; }
-    else { p.tx = clamp(p.x + rnd(-0.03, 0.03), 0.05, 0.95); p.ty = clamp(p.y + 0.02, 0.6, 0.9); }
-    p.state = "walk"; p.act = "雨宿り"; p.think = "雷が怖い…雨宿りしよう"; p.timer = 12;
+      var hh9 = HOUSES[p.home] || HOUSES[0];
+      p.tx = hh9.x; p.ty = hh9.y + 0.06; p.state = "gohome"; p.homeRest = 1; p.act = "家に避難する"; p.think = "嵐だ！ 家に帰らなきゃ"; p.timer = 30;
+    } else if ((p.area || 0) === 1) { p.tx = 0.845; p.ty = 0.665; p.state = "walk"; p.act = "祠に避難する"; p.think = "祠で嵐をやり過ごそう"; p.timer = 20; }
+    else { var tsp9 = tentSpot(p.area || 0); p.tx = tsp9[0]; p.ty = tsp9[1] + 0.03; p.state = "walk"; p.act = "テントに避難する"; p.think = "テントで嵐をやり過ごそう"; p.timer = 20; }
     return;
   }
   p.carry = 0;
@@ -4605,6 +4604,9 @@ function tick() {
         addLog("⛵ " + p.name + " が" + BOAT_NAMES[btier] + "で海へ漕ぎ出した" + (boat.dogs.length > 1 ? "（" + (boat.dogs.length - 1) + "頭が乗り合わせた）" : "") + (boat.cargo ? "（食料を積み込んだ）" : ""), p); renderLog();
         continue;
       }
+      var stormNow = (W.weather === "雷雨" || W.weather === "嵐" || W.weather === "大雪");
+      if (stormNow && (W.stormDay || 0) !== W.day) { W.stormDay = W.day; addLog("⛈️ " + W.weather + "が来た！ みんな家やテントへ避難する"); }
+      if (stormNow && !p.inside && !p.enRoute && !p.expedition && p.state !== "fight" && p.state !== "gohome" && p.state !== "sail" && !p.sailing && !p.traveling && !p.visitor) p.timer = Math.min(p.timer, 0.4); /* 嵐の日は、今の用事を切り上げて避難を優先する */
       if (p.herbTrip && (p.area || 0) === 0 && !p.enRoute) { /* 薬草を持ち帰った */
         if ((p.herbCarry || 0) > 0) { W.herbs = (W.herbs || 0) + p.herbCarry; addLog("🌿 " + p.name + " が薬草を持ち帰った（薬草+" + p.herbCarry + "）。病人の治りが早くなる", p); }
         p.herbTrip = 0; p.herbCarry = 0;
