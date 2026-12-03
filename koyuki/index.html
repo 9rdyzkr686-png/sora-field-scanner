@@ -1277,6 +1277,9 @@ function chooseTarget(p) {
     if (myArea === 3 && Math.random() < 0.16 && ageYears(p) >= 2) { /* 山の温泉に浸かる */
       p.tx = 0.16 + rnd(-0.02, 0.02); p.ty = 0.795; p.state = "soak"; p.act = "温泉に浸かる"; p.think = "温泉であったまろう"; p.timer = 13; return;
     }
+    if (seasonOf(W.day) === "秋" && myArea === 1 && ageYears(p) >= 2 && Math.random() < 0.20) { /* キノコ狩り：秋の森の恵み */
+      p.tx = rnd(0.15, 0.9); p.ty = rnd(0.6, 0.92); p.state = "dig"; p.gatherShroom = 1; p.act = "キノコ狩り"; p.think = "いい匂いのキノコ、ないかな"; p.timer = 7; return;
+    }
     if (ageYears(p) >= 3 && !p.sick && !p.herbTrip && Math.random() < ((W.food || 0) < W.people.length * 0.8 ? 0.30 : 0.15)) { /* 生き物を狩る：目の前のウサギやヤギが、本当に食料になる */
       var huntable = null; for (var hti = 0; hti < wildlife.length; hti++) { var wc9 = wildlife[hti]; if (wc9.area === myArea && (wc9.kind === "rabbit" || wc9.kind === "frog" || wc9.kind === "goat")) { huntable = wc9; break; } }
       if (huntable) { p.preyRef = huntable; p.state = "hunt"; p.tx = huntable.x; p.ty = huntable.y; p.act = WILD_JP[huntable.kind] + "を追う"; p.think = "今日のごちそうは、あれだ"; p.timer = 16; return; }
@@ -1397,6 +1400,12 @@ function chooseTarget(p) {
   }
   if (W.storehouse && seasonOf(W.day) === "秋" && (W.food || 0) > W.people.length && (W.stock || 0) < 40 && ageYears(p) >= 3 && Math.random() < 0.18) { /* 蔵へ備蓄を運ぶ */
     p.tx = 0.855; p.ty = 0.50; p.state = "work"; p.storeTrip = 1; p.carry = 3; p.act = "蔵へ備蓄を運ぶ"; p.think = "冬に備えて、しまっておこう"; p.timer = 7; return;
+  }
+  if (seasonOf(W.day) === "春" && h >= 9 && h < 16 && Math.random() < 0.10) { /* 花見：記憶の樹の下に集まる */
+    p.tx = 0.635 + rnd(-0.055, 0.055); p.ty = 0.535 + rnd(-0.012, 0.02); p.state = "idle"; p.act = "花見"; p.think = "花がきれいだなあ"; p.timer = 7; return;
+  }
+  if (seasonOf(W.day) === "夏" && h >= 10 && h < 17 && ageYears(p) >= 1 && Math.random() < 0.12) { /* 水遊び：池でぱしゃぱしゃ */
+    p.tx = 0.80 + rnd(-0.045, 0.045); p.ty = 0.815; p.state = "soak"; p.act = "池で水遊び"; p.think = "つめたくて気持ちいい！"; p.timer = 8; return;
   }
   if (!p.partner && ageYears(p) >= 18 && ageYears(p) <= 45 && p.bonds && Math.random() < 0.30) { /* 気になる相手と、並んで歩く */
     var bestB = null, bestV = 34;
@@ -4706,6 +4715,7 @@ function tick() {
       if (p.inside) p.wasInside = 1; else if (p.wasInside) { p.wasInside = 0; if (W.hour >= 5 && W.hour < 11) p.stretchT = 0.9; } /* 朝、家から出たらまず「のび」 */
       if (p.state === "soak") p.wasSoak = 1; else if (p.wasSoak) { p.wasSoak = 0; p.shakeT = 0.7; } /* 温泉から上がったらブルブル */
       if (p.state === "play" && Math.random() < dt * 0.6) p.jumpT = 0.45; /* 遊ぶ子は跳ねる */
+      if (p.state === "soak" && (p.area || 0) === 0 && Math.random() < dt * 2.2) fx.push({ x: p.x + rnd(-0.012, 0.012), y: p.y + 0.004, t: 0.5, dur: 0.5, kind: "puff", area: 0 }); /* 池の水遊びは水しぶき */
       if (p.state === "dance" && Math.random() < dt * 0.35) p.jumpT = 0.4; /* 踊る犬は弾む */
       if (ageYears(p) < 2 && p.state === "play" && Math.random() < dt * 0.30) { p.state = "spin"; p.timer = 1.1; p.act = "じゃれあって転がる"; } /* 子犬同士のもみ合い */
       if (p.preyRef) { /* 追跡：獲物の動きに合わせて追い、届いたら仕留める */
@@ -4947,6 +4957,10 @@ if (!W.campBuild) W.campBuild = {};
       if (p.state === "work" && p.storeTrip && p.timer <= 0) { /* 備蓄を蔵へしまった */
         p.storeTrip = 0; p.carry = 0;
         if ((W.food || 0) >= 2 && (W.stock || 0) < 40) { W.food -= 2; W.stock = (W.stock || 0) + 2; }
+      }
+      if (p.state === "dig" && p.gatherShroom && p.timer <= 0) { /* キノコを見つけた（たまに毒キノコで外す） */
+        p.gatherShroom = 0;
+        if (Math.random() < 0.65) { W.food = (W.food || 0) + 1; if (Math.random() < 0.25) addLog("🍄 " + p.name + " がキノコを採った（食料+1）", p); }
       }
       if (p.state === "dig" && p.gatherHerb && p.timer <= 0) { /* 薬草をひとつ摘んだ */
         p.gatherHerb = 0; p.herbCarry = (p.herbCarry || 0) + 1;
