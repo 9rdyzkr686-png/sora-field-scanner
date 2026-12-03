@@ -288,7 +288,7 @@ function villageStage() { /* 人の数で、住処の呼ばれ方が育ってい
   return n < 8 ? 0 : n < 18 ? 1 : n < 30 ? 2 : 3;
 }
 function crowded() { /* 村が手狭かどうか：家とテントの寝場所に対して、犬が多い */
-  var rbN = 0; if (W.houseRubble) for (var rbi2 in W.houseRubble) if (W.houseRubble[rbi2] > W.day) rbN++;
+  var rbN = 0; if (W.houseRubble) for (var rbi2 in W.houseRubble) if (W.houseRubble[rbi2]) rbN++;
   var manN = 0; if (W.mansion) for (var mni in W.mansion) if (W.mansion[mni]) manN++;
   var cap = (HOUSES.length - rbN) * 2 + manN * 6 + (W.villageTents || 0) * 2;
   var n = 0; for (var ci9 = 0; ci9 < W.people.length; ci9++) if (!W.people[ci9].visitor) n++;
@@ -685,6 +685,9 @@ function load() {
 }
 
 /* ---------- 閉じている間の進行（上限30日ぶん） ---------- */
+function finishHouseBuild(silent) { HOUSES.push(HOUSE_PLOTS[W.extraHouses || 0]); W.extraHouses = (W.extraHouses || 0) + 1; if (W.houseWear) W.houseWear.push(0); if (W.houseEra) W.houseEra.push(W.era || 0); W.building = 0; if (!silent) addLog("🏠 新しい家が完成した！ 村に明かりがひとつ増えた"); addCiv(3, false); }
+function finishCivic(silent) { if (W.civicBuild.kind === "hall") { W.townHall = 1; if (!silent) addLog("🏛️ 役所が完成した！ みんなの相談はここに集まる"); } else { W.hospital = 1; if (!silent) addLog("🏥 病院が完成した！ 病気の犬はここで診てもらえる"); } W.civicBuild = 0; addCiv(5, false); }
+function finishMansion(silent) { W.mansion = W.mansion || {}; W.mansion[W.mansionBuild.hi] = 1; W.mansionBuild = 0; if (!silent) addLog("🏢 マンションが完成した！ 何家族も住めるようになった"); addCiv(5, false); }
 function advanceDays(n, silent) {
   for (var d = 0; d < n; d++) {
     W.day++;
@@ -725,7 +728,7 @@ function advanceDays(n, silent) {
     if (W.leveeBuild > 0) { W.leveeBuild--; if (W.leveeBuild <= 0) { W.levee = 1; if (!silent) addLog("🌊 池の土手が完成した！ 次の洪水は軽くなるだろう"); } }
     if (W.fenceBuild > 0) { W.fenceBuild--; if (W.fenceBuild <= 0) { W.snowFence = 1; if (!silent) addLog("🏔️ 山に雪柵が立った！ 雪崩が起きにくくなった"); } }
     /* 湖の橋：渡れない湖には、橋をかける */
-    if (W.houseRubble) for (var rbi in W.houseRubble) { if (W.houseRubble[rbi] <= W.day) { if ((W.wood || 0) >= 4) { W.wood -= 4; delete W.houseRubble[rbi]; if (!silent) addLog("🔨 みんなで力を合わせ、壊れた家を建て直した！"); } else W.houseRubble[rbi] = W.day + 1; } }
+    if (W.houseRubble) { W.rubbleProg = W.rubbleProg || {}; for (var rbi in W.houseRubble) { W.rubbleProg[rbi] = (W.rubbleProg[rbi] || 0) + 0.5; if (W.rubbleProg[rbi] >= 5 && (W.wood || 0) >= 4) { W.wood -= 4; delete W.houseRubble[rbi]; delete W.rubbleProg[rbi]; if (!silent) addLog("🔨 みんなで力を合わせ、壊れた家を建て直した！"); } } }
     if (W.areaRubble) for (var rai in W.areaRubble) { if (W.areaRubble[rai] <= W.day) delete W.areaRubble[rai]; }
     if ((W.impactWinter || 0) > 0) { W.impactWinter--; W.coldDay = W.day; if (!silent && W.impactWinter === 5) addLog("🌫️ 空が灰に覆われ、昼でも薄暗く寒い…隕石の冬が来た"); }
     if ((W.ashDays || 0) > 0) { W.ashDays--; if (W.farmPlots) for (var asi = 0; asi < W.farmPlots.length; asi++) if (Math.random() < 0.4) W.farmPlots[asi].stage = Math.max(0, (W.farmPlots[asi].stage || 0) - 0.5); if (!silent && W.ashDays === 2) addLog("🌫️ 火山灰が降り積もり、畑が灰に埋もれている"); }
@@ -753,33 +756,20 @@ function advanceDays(n, silent) {
     }
     if (W.wish) wishProgress(0.5, silent);
     /* 公共の建物：町になれば役所が、人が増えて病気がちになれば病院が建つ */
-    if (W.civicBuild && W.civicBuild.days > 0) { W.civicBuild.days--;
-      if (W.civicBuild.days <= 0) { if (W.civicBuild.kind === "hall") { W.townHall = 1; if (!silent) addLog("🏛️ 役所が完成した！ みんなの相談はここに集まる"); } else { W.hospital = 1; if (!silent) addLog("🏥 病院が完成した！ 病気の犬はここで診てもらえる"); } W.civicBuild = 0; addCiv(5, false); } }
-    else if (!W.civicBuild && !W.townHall && (W.vstage || 0) >= 2 && (W.wood || 0) >= 8) { W.wood -= 8; W.civicBuild = { kind: "hall", days: 2 }; if (!silent) addLog("🏛️ 町のみんなで、役所を建てることになった"); }
-    else if (!W.civicBuild && W.townHall && !W.hospital && (W.era || 0) >= 2 && W.people.length >= 16 && (W.wood || 0) >= 8) { W.wood -= 8; W.civicBuild = { kind: "hospital", days: 2 }; if (!silent) addLog("🏥 病気で困ることが増えた。みんなで病院を建てることになった"); }
+    if (W.civicBuild) { if (typeof W.civicBuild.prog !== "number") W.civicBuild.prog = Math.max(0, (2 - (W.civicBuild.days || 2)) * 3); W.civicBuild.prog += 0.5; if (W.civicBuild.prog >= 6) finishCivic(silent); }
+    else if (!W.townHall && (W.vstage || 0) >= 2 && (W.wood || 0) >= 8) { W.wood -= 8; W.civicBuild = { kind: "hall", prog: 0 }; if (!silent) addLog("🏛️ 町のみんなで、役所を建てることになった"); }
+    else if (W.townHall && !W.hospital && (W.era || 0) >= 2 && W.people.length >= 16 && (W.wood || 0) >= 8) { W.wood -= 8; W.civicBuild = { kind: "hospital", prog: 0 }; if (!silent) addLog("🏥 病気で困ることが増えた。みんなで病院を建てることになった"); }
     /* マンション：建てる土地が尽きたら、上に伸ばす */
-    if (W.mansionBuild && W.mansionBuild.days > 0) { W.mansionBuild.days--;
-      if (W.mansionBuild.days <= 0) { W.mansion = W.mansion || {}; W.mansion[W.mansionBuild.hi] = 1; W.mansionBuild = 0; if (!silent) addLog("🏢 マンションが完成した！ 何家族も住めるようになった"); addCiv(5, false); } }
-    else if (!W.mansionBuild && !W.building && HOUSES.length >= 5 + HOUSE_PLOTS.length && (W.era || 0) >= 3 && (W.wood || 0) >= 10 && W.people.length > HOUSES.length * 2 + (W.villageTents || 0) * 2) { var manN2 = 0; if (W.mansion) for (var mni2 in W.mansion) if (W.mansion[mni2]) manN2++;
-      if (manN2 < 2) { var bestHi = -1, bestRes = -1; for (var mhi = 0; mhi < HOUSES.length; mhi++) { if (W.mansion && W.mansion[mhi]) continue; if (W.houseRubble && W.houseRubble[mhi] > W.day) continue; var resN = 0; for (var rdi2 = 0; rdi2 < W.people.length; rdi2++) if (W.people[rdi2].home === mhi) resN++; if (resN > bestRes) { bestRes = resN; bestHi = mhi; } }
-        if (bestHi >= 0) { W.wood -= 10; W.mansionBuild = { hi: bestHi, days: 3 }; if (!silent) addLog("🏢 土地が足りなくなった。一軒をマンションに建て替えることになった"); } } }
+    if (W.mansionBuild) { if (typeof W.mansionBuild.prog !== "number") W.mansionBuild.prog = Math.max(0, (3 - (W.mansionBuild.days || 3)) * 2.5); W.mansionBuild.prog += 0.5; if (W.mansionBuild.prog >= 8) finishMansion(silent); }
+    else if (!W.building && HOUSES.length >= 5 + HOUSE_PLOTS.length && (W.era || 0) >= 3 && (W.wood || 0) >= 10 && W.people.length > HOUSES.length * 2 + (W.villageTents || 0) * 2) { var manN2 = 0; if (W.mansion) for (var mni2 in W.mansion) if (W.mansion[mni2]) manN2++;
+      if (manN2 < 2) { var bestHi = -1, bestRes = -1; for (var mhi = 0; mhi < HOUSES.length; mhi++) { if (W.mansion && W.mansion[mhi]) continue; if (W.houseRubble && W.houseRubble[mhi]) continue; var resN = 0; for (var rdi2 = 0; rdi2 < W.people.length; rdi2++) if (W.people[rdi2].home === mhi) resN++; if (resN > bestRes) { bestRes = resN; bestHi = mhi; } }
+        if (bestHi >= 0) { W.wood -= 10; W.mansionBuild = { hi: bestHi, prog: 0 }; if (!silent) addLog("🏢 土地が足りなくなった。一軒をマンションに建て替えることになった"); } } }
     /* 新しい家：手狭になったら木材で建て、数日で完成する */
-    if (W.building && W.building.days > 0) {
-      W.building.days--;
-      if (W.building.days <= 0) {
-        HOUSES.push(HOUSE_PLOTS[W.extraHouses || 0]);
-        W.extraHouses = (W.extraHouses || 0) + 1;
-        if (W.houseWear) W.houseWear.push(0);
-        if (W.houseEra) W.houseEra.push(W.era || 0);
-        W.building = 0;
-        if (!silent) addLog("🏠 新しい家が完成した！ 村に明かりがひとつ増えた");
-        addCiv(3, false);
-      }
-    } else if (!W.building && HOUSES.length >= 5 + HOUSE_PLOTS.length && (W.villageTents || 0) < 4 && W.people.length > HOUSES.length * 2 + (W.villageTents || 0) * 2 && (W.wood || 0) >= 3) { /* 建てる場所が尽きたら、村のはしにテントを張る */
+    if (W.building) { if (typeof W.building.prog !== "number") W.building.prog = Math.max(0, (2 - (W.building.days || 2)) * 3); W.building.prog += 0.5; if (W.building.prog >= 6) finishHouseBuild(silent); } else if (!W.building && HOUSES.length >= 5 + HOUSE_PLOTS.length && (W.villageTents || 0) < 4 && W.people.length > HOUSES.length * 2 + (W.villageTents || 0) * 2 && (W.wood || 0) >= 3) { /* 建てる場所が尽きたら、村のはしにテントを張る */
       W.villageTents = (W.villageTents || 0) + 1; W.wood -= 3;
       if (!silent) addLog("⛺ 家が足りないので、村のはしにテントを張った（木材-3）。寝る場所はできた");
     } else if (!W.building && HOUSES.length < 5 + HOUSE_PLOTS.length && W.people.length >= HOUSES.length * 2 && (W.wood || 0) >= 6) {
-      W.building = { plot: HOUSES.length - 5, days: 2 };
+      W.building = { plot: HOUSES.length - 5, prog: 0 };
       W.wood -= 6;
       if (!silent) addLog("🏗️ 村が手狭になってきた。みんなで新しい家を建てることになった（木材-6）");
     }
@@ -1318,7 +1308,7 @@ function chooseTarget(p) {
     else { var tsp9 = tentSpot(p.area || 0); p.tx = tsp9[0]; p.ty = tsp9[1] + 0.03; p.state = "walk"; p.act = "テントに避難する"; p.think = "テントで嵐をやり過ごそう"; p.timer = 20; }
     return;
   }
-  if (!(p.carryFish > 0)) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.hospTrip = 0; p.officeTrip = 0;
+  if (!(p.carryFish > 0)) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0;
   var h = W.hour;
   var myArea = p.area || 0;
   /* 遠征：いちばん新しい土地にいる犬が、その先へ歩いて行って初めて「発見」になる */
@@ -1569,6 +1559,7 @@ function chooseTarget(p) {
       p.state = "idle"; p.act = "野営の準備"; p.think = "今夜はここでキャンプだ"; p.timer = 6;
       addLog("🏕️ " + p.name + " が " + AREAS[myArea].name + " で野営の焚き火を起こした", p); return;
     }
+    if ((W.coldDay === W.day || W.weather === "大雪" || W.weather === "雪") && ageYears(p) >= 2 && !p.sick && Math.random() < 0.18) { var fireP = (W.tempCamp && W.tempCamp.area === myArea && (W.tempCamp.day === W.day || W.tempCamp.day === W.day - 1)) ? [W.tempCamp.x, W.tempCamp.y] : ((W.outposts || {})[myArea] ? tentSpot(myArea) : null); if (fireP) { var fa2 = (hash(p.id) % 8) / 8 * Math.PI * 2; p.tx = fireP[0] + Math.cos(fa2) * 0.042; p.ty = fireP[1] + 0.02 + Math.sin(fa2) * 0.024; p.state = "idle"; p.fireSit = 1; p.act = "火にあたって暖まる"; p.think = "あったかい…"; p.timer = 11; return; } } /* 寒い土地でも、火のそばに座る */
     var aa = AREAS[myArea].acts;
     p.tx = 0.08 + Math.random() * 0.84; p.ty = 0.58 + Math.random() * 0.3;
     if (myArea === 3 && p.tx > 0.26 && p.tx < 0.80 && p.ty < 0.64) p.ty = 0.64 + Math.random() * 0.08; /* 山は裾野で暮らす。高い所へは登山道からだけ */
@@ -1761,6 +1752,16 @@ function chooseTarget(p) {
     }
   }
   if (myArea === 0 && (W.era || 0) >= 4 && (W.vstage || 0) >= 3 && h >= 7 && h < 9 && ageYears(p) >= 18 && ageYears(p) <= 50 && !p.sick && !p.inside && Math.random() < 0.10) { var ob = Math.random() < 0.5 ? 0.24 : 0.83; p.officeTrip = 1; p.officeX = ob; p.tx = ob; p.ty = 0.385; p.state = "gohome"; p.act = "ビルへ出勤"; p.think = "今日も仕事だ"; p.timer = 30; return; } /* 都市の朝：ビルへ通勤する犬もいる */
+  if (myArea === 0 && h >= 7 && h < 17 && ageYears(p) >= 3 && !p.sick && !p.inside) { /* 工事は、犬が現場で働いて進む（誰もいなければ進まない） */
+    var siteW = null;
+    if (W.houseRubble) for (var rhiW in W.houseRubble) { siteW = { k: "rubble", x: HOUSES[rhiW].x, y: HOUSES[rhiW].y + 0.055, id: +rhiW }; break; }
+    if (!siteW && W.building) { var bpW = HOUSE_PLOTS[W.building.plot]; if (bpW) siteW = { k: "house", x: bpW.x, y: bpW.y + 0.055 }; }
+    if (!siteW && W.mansionBuild) { var mhW = HOUSES[W.mansionBuild.hi]; if (mhW) siteW = { k: "mansion", x: mhW.x, y: mhW.y + 0.055 }; }
+    if (!siteW && W.civicBuild) siteW = W.civicBuild.kind === "hall" ? { k: "hall", x: 0.155, y: 0.427 } : { k: "hospital", x: 0.635, y: 0.402 };
+    if (siteW && Math.random() < 0.45) { p.tx = siteW.x + rnd(-0.025, 0.025); p.ty = siteW.y; p.state = "work"; p.buildWork = siteW.k; if (siteW.k === "rubble") p.buildHi = siteW.id; p.act = siteW.k === "rubble" ? "壊れた家を建て直す" : "工事を手伝う"; p.think = "みんなで建てるぞ"; p.timer = 13; return; }
+  }
+  if (myArea === 0 && ((W.coldDay === W.day) || W.weather === "大雪" || W.weather === "雪" || (seasonOf(W.day) === "冬" && (h < 7 || h >= 17))) && !p.sick && !p.inside && ageYears(p) >= 2 && Math.random() < 0.16) { var fa = (hash(p.id) % 8) / 8 * Math.PI * 2; p.tx = 0.50 + Math.cos(fa) * 0.045; p.ty = 0.70 + Math.sin(fa) * 0.028; p.state = "idle"; p.fireSit = 1; p.act = "焚き火にあたって暖まる"; p.think = pick(["あったかい…", "火はいいなあ", "手がかじかんできた"]); p.timer = 11; return; } /* 寒い日は火のまわりに座る */
+  if (myArea === 0 && W.people.length >= 14 && h >= 6 && h < 18 && ageYears(p) >= 2 && !p.sick && !p.inside && Math.random() < 0.08) { var esp = pick([[0.07, 0.60], [0.93, 0.55], [0.38, 0.43], [0.64, 0.425], [0.50, 0.955], [0.08, 0.90], [0.93, 0.90], [0.16, 0.44]]); p.tx = esp[0] + rnd(-0.02, 0.02); p.ty = esp[1]; p.state = "idle"; p.act = "村のはずれを散歩"; p.think = pick(["たまには外れもいい", "村が広くなったなあ", "静かな場所だ"]); p.timer = 10; return; } /* 混んできたら、外れにも出かける */
   if (myArea === 0 && h >= 7 && h < 17 && ageYears(p) >= 3 && !p.sick) { /* 服づくりと着替え：素材から作って、作ってから着る */
     if (!W.wardrobe) W.wardrobe = { cloak: 0, shirt: 0, hat: 0 };
     var wantCraft = null;
@@ -2158,7 +2159,7 @@ function dropCiv(n, why) { /* 大災害では、文明が後退することも�
   if ((W.era || 0) < before) addLog("🏚️ " + why + "の被害で、文明が「" + ERAS[W.era] + "」まで後退した…失われた知識もある");
 }
 function destroyHouse(hi, why) { /* 村の家が壊れる：住人は外へ、瓦礫は数日残る */
-  W.houseRubble = W.houseRubble || {}; W.houseRubble[hi] = W.day + 2;
+  W.houseRubble = W.houseRubble || {}; W.houseRubble[hi] = 1;
   for (var di = 0; di < W.people.length; di++) { var dp = W.people[di]; if (dp.home === hi) { dp.inside = false; if ((dp.area || 0) === 0 && Math.random() < 0.3) { dp.sick = 1; dp.sickDays = 0; dp.sickKind = "ケガ"; } } }
   addLog("🏚️ " + why + "で、家が一軒壊れてしまった…");
 }
@@ -2366,6 +2367,7 @@ function devMode() { /* 端末モード："6"は軽さ優先、"15"はなめら�
   return /iPhone OS 1[0-4]_|iPhone OS [5-9]_/.test(ua) ? "6" : "15";
 }
 var OVM = { x: 0.10, y: 0.13 };
+var labelSet = null; /* 混雑時の名前ラベルの間引き */
 function overviewActive() { return false; } /* 上から見る案は不採用：元の見た目に戻した */
 function overviewMargins() { var n = W.people.length, z = n >= 40 ? 0.34 : n >= 25 ? 0.26 : 0.18; return { x: z * 0.5, y: z * 0.62 }; }
 function drawBackdrop(season, h) { /* 村のまわりに見える土地：丘と、取り囲む森 */
@@ -3103,6 +3105,11 @@ function draw() {
   if (viewArea > 0) { var tsp9 = tentSpot(viewArea); dItems.push({ y: tsp9[1], k: 30, o: 0 });
     if (!((W.outposts || {})[viewArea] >= 1) && (W.campBuild || {})[viewArea] > 0) dItems.push({ y: tsp9[1] + 0.001, k: 31, o: 0 });
     var scafP = AREA_HOUSE_PLOTS[viewArea] || [], scafH = (W.areaHouses || {})[viewArea] || 0; if (((W.areaBuildProg || {})[viewArea] || 0) > 0 && scafH < scafP.length) dItems.push({ y: scafP[scafH][1], k: 36, o: 0 }); if (settlementStageRank(viewArea) >= 5) dItems.push({ y: tsp9[1] + 0.012, k: 40, o: 0 }); }
+  labelSet = {}; var lDogs = [];
+  for (var ldi3 = 0; ldi3 < dItems.length; ldi3++) if (dItems[ldi3].k === 0 && !dItems[ldi3].o.inside && !dItems[ldi3].o.inTent) lDogs.push(dItems[ldi3].o);
+  lDogs.sort(function (a, b) { return (selected === b ? 1 : 0) - (selected === a ? 1 : 0) || (hash(a.id) % 97) - (hash(b.id) % 97); });
+  var lAcc = [];
+  for (var ldi4 = 0; ldi4 < lDogs.length; ldi4++) { var ld = lDogs[ldi4], okL = true; for (var ldi5 = 0; ldi5 < lAcc.length; ldi5++) if (Math.abs(lAcc[ldi5].x - ld.x) < 0.052 && Math.abs(lAcc[ldi5].y - ld.y) < 0.034) { okL = false; break; } if (okL && lAcc.length < 18) { lAcc.push(ld); labelSet[ld.id] = 1; } }
   dItems.sort(function (m, n) { return m.y - n.y; });
   for (var dxi = 0; dxi < dItems.length; dxi++) { var dit = dItems[dxi];
     if (dit.k === 0) drawDog(dit.o, night);
@@ -3402,6 +3409,7 @@ function draw() {
   var vg = ctx.createRadialGradient(CW / 2, CH * 0.46, CH * 0.40, CW / 2, CH * 0.52, CH * 0.98);
   vg.addColorStop(0, "rgba(2,6,18,0)"); vg.addColorStop(1, "rgba(2,6,18,0.30)");
   ctx.fillStyle = vg; ctx.fillRect(0, 0, CW, CH);
+  labelSet = null;
   if (houseView >= 0 && (W.view || 0) === 0) drawHouseInterior();
   if (tentView >= 0 && (W.view || 0) === tentView) drawTentInterior();
   if (shakeT > 0) ctx.restore();
@@ -3985,7 +3993,7 @@ function drawRubble(px, py) { /* 壊れた家の瓦礫 */
   ctx.strokeStyle = "#5d4a36"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx9 - 10, ry9 + 2); ctx.lineTo(rx9 - 3, ry9 - 7); ctx.moveTo(rx9 + 9, ry9 + 2); ctx.lineTo(rx9 + 2, ry9 - 5); ctx.stroke(); ctx.lineWidth = 1;
 }
 function drawVillageHouse(hi, era, night, season) { /* 村の家1軒（前後関係のため、犬や木と足元のyで並べて描く） */
-    if (W.houseRubble && W.houseRubble[hi] > W.day) { drawRubble(HOUSES[hi].x, HOUSES[hi].y); return; } /* 壊れた家は瓦礫に */
+    if (W.houseRubble && W.houseRubble[hi]) { drawRubble(HOUSES[hi].x, HOUSES[hi].y); var rpr = Math.min(1, ((W.rubbleProg || {})[hi] || 0) / 5); if (rpr > 0) { ctx.fillStyle = "#b9a888"; ctx.fillRect(hx - 12, hy - 13 * rpr, 24, 13 * rpr); ctx.strokeStyle = "#6b5a44"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(hx - 15, hy); ctx.lineTo(hx - 15, hy - 17); ctx.moveTo(hx + 15, hy); ctx.lineTo(hx + 15, hy - 17); ctx.stroke(); ctx.lineWidth = 1; } return; } /* 壊れた家は瓦礫に（犬たちが少しずつ建て直す） */
     if (W.mansionBuild && W.mansionBuild.hi === hi) { /* マンションへの建て替え工事中 */
       ctx.fillStyle = "#a8a29a"; ctx.fillRect(hx - 14, hy - 22, 28, 22);
       ctx.strokeStyle = "#6b5a44"; ctx.lineWidth = 1.4; ctx.strokeRect(hx - 16, hy - 30, 32, 30); ctx.beginPath(); ctx.moveTo(hx - 16, hy - 15); ctx.lineTo(hx + 16, hy - 15); ctx.stroke(); ctx.lineWidth = 1;
@@ -4761,7 +4769,7 @@ function drawTentInterior() {
   ctx.fillText("⛺ " + AREAS[a].name + "の拠点の中（タップで閉じる）", x0 + 8, y0 + 12.5);
 }
 function drawDog(p, night) {
-  if (p.inside || p.atSea) return; /* 航海中の犬は、海のむこう */
+  if (p.inside || p.atSea || p.inTent) return; /* テントに入っている犬は外に描かない */ /* 航海中の犬は、海のむこう */
   var B = BREEDS[p.breed] || BREEDS["柴犬"];
   var x = p.x * CW, y = p.y * CH;
   if (p.jumpT > 0) y -= Math.abs(Math.sin(p.jumpT * 14)) * 5; /* うれしくて跳ねる */
@@ -4871,6 +4879,7 @@ function drawDog(p, night) {
     return;
   }
   var legL = 8.5 * B.leg * s;
+  if (p.fireSit) legL *= 0.38; /* 座る：脚を折って、火にあたる */
   var torsoH = 12.5 * s * (B.body > 1.15 ? 1.12 : 1) * (1 + stretchK * 0.22);
   if ((p.crouchT || 0) > 0) { torsoH *= 0.82; } /* 地震などで身をかがめる */
   if (p.shakeT > 0) x += Math.sin(Date.now() / 26) * 1.7; /* 濡れた体をブルブル振る */
@@ -5285,6 +5294,7 @@ function drawDog(p, night) {
   drawDogName(p, x, headY - 15.5 * s);
 }
 function drawDogName(p, x, topY) {
+  if (labelSet && !labelSet[p.id]) return; /* 近くの犬と重なる名前は間引く */
   var nm = p.name.split(" ")[0];
   ctx.font = "9px sans-serif";
   var nw = ctx.measureText(nm).width;
@@ -5476,10 +5486,10 @@ function tick() {
   OBS_CACHE = {};
   var now = Date.now();
   var rawGap = (now - prevT) / 1000;
-  if (rawGap > 30 && W.people && W.people.length) { /* 裏に回っていた間の時間も、丸ごと流す */
+  if (rawGap > 2 && W.people && W.people.length) { /* 裏に回っていた間の時間も、丸ごと流す（2秒以上の空白はすべて正確に数える） */
     var beforeG = W.people.length;
-    var cuG = catchUp(rawGap - 1);
-    if (cuG.days > 0) { addLog("📖 眠っているあいだに " + cuG.days + "日が過ぎていた（人口 " + beforeG + "→" + W.people.length + "）"); renderLog(); }
+    var cuG = catchUp(rawGap - Math.min(rawGap, 1));
+    if (cuG.days > 0) { addLog("📖 画面を閉じていた " + fmtDur(rawGap) + "のあいだに " + cuG.days + "日が過ぎていた（人口 " + beforeG + "→" + W.people.length + "）"); renderLog(); }
     save();
   }
   var dt = Math.min(rawGap, 1); prevT = now;
@@ -5516,6 +5526,8 @@ function tick() {
       if (p.shakeT > 0) p.shakeT -= dt;
       if (p.stretchT > 0) p.stretchT -= dt;
       if (p.jumpT > 0) p.jumpT -= dt;
+      if ((p.area || 0) > 0 && (W.outposts || {})[p.area] && (p.state === "sleepout" || p.state === "rest" || p.state === "nap" || p.act === "テントに避難する")) { var tsT = tentSpot(p.area); if (Math.abs(p.x - tsT[0]) < 0.06 && Math.abs(p.y - tsT[1]) < 0.065) p.inTent = 1; } /* テントで寝る・避難する犬は中に入る */
+      if (p.inTent && p.state !== "sleepout" && p.state !== "rest" && p.state !== "nap" && p.act !== "テントに避難する") p.inTent = 0;
       if (p.carryFish > 0) { p.carryFish -= dt; if (p.carryFish <= 0 && p.carry === 1) p.carry = 0; } /* 釣った魚をしばらく抱えている */
       if (p.inside) p.wasInside = 1; else if (p.wasInside) { p.wasInside = 0; if (W.hour >= 5 && W.hour < 11) p.stretchT = 0.9; } /* 朝、家から出たらまず「のび」 */
       if (p.state === "soak") p.wasSoak = 1; else if (p.wasSoak) { p.wasSoak = 0; p.shakeT = 0.7; } /* 温泉から上がったらブルブル */
@@ -5757,7 +5769,7 @@ if (!W.campBuild) W.campBuild = {};
         p.state = "idle"; p.timer = 2.4;
       }
       if (p.state === "gohome") {
-        if (Math.abs(p.x - p.tx) < 0.01 && Math.abs(p.y - p.ty) < 0.01) { if (p.hospTrip) { p.hospTrip = 0; p.hosp = 1; p.inside = true; p.act = "病院で休む"; } else if (p.officeTrip) { p.officeTrip = 0; p.office = 1; p.inside = true; p.act = "ビルで仕事中"; } else if (W.houseRubble && W.houseRubble[p.home] > W.day) { p.inside = false; p.state = "sleepout"; p.act = "壊れた家のそばで眠る"; } else { p.inside = true; if (!p.homeRest) p.act = "家で眠る"; } }
+        if (Math.abs(p.x - p.tx) < 0.01 && Math.abs(p.y - p.ty) < 0.01) { if (p.hospTrip) { p.hospTrip = 0; p.hosp = 1; p.inside = true; p.act = "病院で休む"; } else if (p.officeTrip) { p.officeTrip = 0; p.office = 1; p.inside = true; p.act = "ビルで仕事中"; } else if (W.houseRubble && W.houseRubble[p.home]) { p.inside = false; p.state = "sleepout"; p.act = "壊れた家のそばで眠る"; } else { p.inside = true; if (!p.homeRest) p.act = "家で眠る"; } }
       }
       if (p.state === "climb" && Math.abs(p.x - p.tx) < 0.012 && Math.abs(p.y - p.ty) < 0.012) p.timer = Math.min(p.timer, 0.05); /* 登山は目印に着いたらすぐ次へ */
       if (p.traveling) { /* 旅の間は村にいない。期日が来たら土産を持って帰る */
@@ -5804,6 +5816,11 @@ if (!W.campBuild) W.campBuild = {};
           else if (Math.random() < 0.3) addLog("🕳️ " + p.name + " が夢中で穴を掘った（何もなかったけど楽しかった）", p);
         }
       }
+      if (p.state === "work" && p.buildWork && p.timer <= 0) { var bw2 = p.buildWork; p.buildWork = 0; /* 工事が一歩進む */
+        if (bw2 === "house" && W.building) { W.building.prog = (W.building.prog || 0) + 1; if (W.building.prog >= 6) finishHouseBuild(false); }
+        else if (bw2 === "rubble" && W.houseRubble && W.houseRubble[p.buildHi]) { W.rubbleProg = W.rubbleProg || {}; W.rubbleProg[p.buildHi] = (W.rubbleProg[p.buildHi] || 0) + 1; if (W.rubbleProg[p.buildHi] >= 5 && (W.wood || 0) >= 4) { W.wood -= 4; delete W.houseRubble[p.buildHi]; delete W.rubbleProg[p.buildHi]; addLog("🔨 みんなで力を合わせ、壊れた家を建て直した！"); } }
+        else if (bw2 === "mansion" && W.mansionBuild) { W.mansionBuild.prog = (W.mansionBuild.prog || 0) + 1; if (W.mansionBuild.prog >= 8) finishMansion(false); }
+        else if ((bw2 === "hall" || bw2 === "hospital") && W.civicBuild) { W.civicBuild.prog = (W.civicBuild.prog || 0) + 1; if (W.civicBuild.prog >= 6) finishCivic(false); } }
       if (p.state === "work" && p.bridgeWork && p.timer <= 0) { p.bridgeWork = 0; /* 橋の工事が進む */
         W.lakeBridgeProg = Math.min(1, (W.lakeBridgeProg || 0) + 0.2);
         if (W.lakeBridgeProg >= 1 && !W.lakeBridge) { W.lakeBridge = 1; W.lakeBridgeBuild = 0; addLog(W.lakeBridgeRepair ? "🔨 湖の橋が直った！ また渡れるようになった" : "🌉 こおりの湖に木の橋がかかった！これで湖を渡って行き来できる", p); W.lakeBridgeRepair = 0; }
@@ -6359,6 +6376,7 @@ function offlineDayEvents(res) { /* 開いている間なら犬たちが歩い�
     }
   }
 }
+function fmtDur(sec) { sec = Math.floor(sec); if (sec < 60) return sec + "秒"; if (sec < 3600) return Math.floor(sec / 60) + "分"; if (sec < 86400) return Math.floor(sec / 3600) + "時間" + Math.floor((sec % 3600) / 60) + "分"; return Math.floor(sec / 86400) + "日" + Math.floor((sec % 86400) / 3600) + "時間"; }
 function catchUp(elapsedSec) {
   var res = { days: 0, deaths: 0, births: 0, founded: 0 };
   if (!W.people || !W.people.length) return res;
@@ -6386,10 +6404,10 @@ fitCanvas();
 window.addEventListener("resize", fitCanvas);
 if (load() && W.people) {
   var elapsedSec = (Date.now() - (W.savedAt || Date.now())) / 1000;
-  if (elapsedSec > DAY_SEC) {
+  if (elapsedSec > 5) {
     var before = W.people.length, areasB = W.areas || 1, eraB = W.era || 0, housesB = HOUSES.length;
     var cu = catchUp(elapsedSec);
-    if (cu.days > 0) addLog("📖 留守のあいだに " + cu.days + "日が過ぎた（人口 " + before + "→" + W.people.length + "）");
+    if (cu.days > 0) addLog("📖 留守にしていた " + fmtDur(elapsedSec) + "のあいだに " + cu.days + "日が過ぎた（人口 " + before + "→" + W.people.length + "）");
     if (cu.births > 0) addLog("👶 そのあいだに " + cu.births + " 頭の子犬が生まれた");
     if (cu.deaths > 0) addLog("🗿 そのあいだに " + cu.deaths + " 頭が天命を終え、お墓に眠った");
     if ((W.areas || 1) > areasB) addLog("🗺️ そのあいだに、新しい土地が見つかっていた");
