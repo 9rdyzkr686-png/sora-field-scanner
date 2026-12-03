@@ -685,6 +685,7 @@ function maybeBirth(silent) {
   if (m) m.tenmei = Math.max(60, m.tenmei - 6);
   W.people.push(child); W.births++; addCiv(3, silent);
   f.memory = "子どもが生まれた日"; if (m) m.memory = "子どもが生まれた日";
+  W.totalBirths = (W.totalBirths || 0) + 1; /* 世界人口の記録：生まれた命の総数 */
   if (!silent) addLog("👶 " + f.name + " と " + m.name + " の間に「" + child.name.split(" ")[0] + "」が生まれた");
 }
 function maybeMigrant(silent) {
@@ -861,6 +862,12 @@ function renderBoardInfo() {
   if (W.contestWinner) for (var ci3 = 0; ci3 < W.people.length; ci3++) if (W.people[ci3].id === W.contestWinner) champ = W.people[ci3];
   el.innerHTML = "📌 <b>村の掲示板</b><br>【掟】「" + (W.boardRule || "") + "」<br>" +
     "【村の様子】" + ERAS[W.era || 0] + "の時代｜犬 " + W.people.length + "頭｜家 " + HOUSES.length + "軒｜お墓 " + (W.graves || 0) + "｜宝の石 " + (W.crystals || 0) + "個" + (champ ? "｜大会の覇者：" + champ.name.split(" ")[0] : "") + "<br>" +
+    "【世界人口】" + (function () {
+      var ad = 0, pu = 0, el2 = null;
+      for (var pi9 = 0; pi9 < W.people.length; pi9++) { var pq = W.people[pi9]; if (ageYears(pq) < 6) pu++; else ad++; if (!el2 || ageYears(pq) > ageYears(el2)) el2 = pq; }
+      if (W.totalBirths == null) { var sd = 0; for (var si9 = 0; si9 < W.people.length; si9++) if (W.people[si9].father && W.people[si9].father !== "―") sd++; W.totalBirths = sd; }
+      return "いま <b>" + W.people.length + "頭</b>（大人 " + ad + "・子ども " + pu + "）｜生まれた命 のべ " + (W.totalBirths || 0) + "｜旅立った命 のべ " + (W.graves || 0) + (el2 ? "｜最長老 " + el2.name.split(" ")[0] + "（" + ageYears(el2) + "歳）" : "");
+    })() + "<br>" +
     "【近日の行事】" + festTxt + "まであと" + bestD + "日" + marketTxt + contestTxt + "<br>" +
     "【今日の空】" + W.weather + (W.weather === "嵐" ? "（嵐！ 家の傷みと倒木に注意）" : W.meteorNight ? "（今夜は流星群）" : W.storyNight ? "（今夜は昔話の夜）" : "");
 }
