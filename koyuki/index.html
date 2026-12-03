@@ -754,7 +754,8 @@ function advanceDays(n, silent) {
         p.sickDays = (p.sickDays || 0) + 1;
         var cureP = ageYears(p) > 55 ? 0.3 : ageYears(p) < 4 ? 0.38 : 0.5; /* 年寄りと子犬は治りにくい */
         if (p.sickDays > 5) cureP *= 0.7;                                    /* 長引くと重くなる */
-        if (Math.random() < cureP) { p.sick = 0; p.sickDays = 0; p.sickKind = ""; }
+        if ((W.herbs || 0) > 0 && p.sickKind !== "ケガ") cureP *= 1.5;        /* 薬草の蓄えがあれば、治りが早い */
+        if (Math.random() < cureP) { if ((W.herbs || 0) > 0 && p.sickKind !== "ケガ") W.herbs--; p.sick = 0; p.sickDays = 0; p.sickKind = ""; }
         else if (p.sickDays >= 7 && Math.random() < (ageYears(p) > 55 ? 0.10 : 0.035)) { killPerson(i, "病気（" + (p.sickKind || "熱") + "）に倒れた"); continue; }
         if (!p.chronic && ageYears(p) >= 56 && Math.random() < 0.006) { /* 老いの持病 */
           p.chronic = pick(["足腰が弱い", "目が霞む", "咳が続く"]);
@@ -1253,6 +1254,9 @@ function chooseTarget(p) {
     if (myArea === 3 && Math.random() < 0.16 && ageYears(p) >= 2) { /* 山の温泉に浸かる */
       p.tx = 0.16 + rnd(-0.02, 0.02); p.ty = 0.795; p.state = "soak"; p.act = "温泉に浸かる"; p.think = "温泉であったまろう"; p.timer = 13; return;
     }
+    if (p.herbTrip && myArea === 4 && h >= 7 && h < 17 && Math.random() < 0.55) { /* 薬草摘み：花のあいだを探して掘る */
+      p.tx = clamp(p.x + rnd(-0.14, 0.14), 0.06, 0.94); p.ty = clamp(0.55 + Math.random() * 0.3, 0.45, 0.92); p.state = "dig"; p.gatherHerb = 1; p.act = "薬草を摘む"; p.think = "この花の根が、薬になるんだ"; p.timer = 7; return;
+    }
     if (myArea === 4 && (W.era || 0) >= 1 && !p.wear && ageYears(p) >= 2 && Math.random() < 0.10) { /* 平原の花で首飾りを編む */
       p.tx = p.x + rnd(-0.02, 0.02); p.ty = p.y + rnd(-0.015, 0.015); p.state = "craft"; p.craftItem = "wearself:flower"; p.act = "花の首飾り作り"; p.think = "花を編んでみよう"; p.timer = 12; return;
     }
@@ -1351,6 +1355,10 @@ function chooseTarget(p) {
     if (frA > 0) { p.destArea = frA; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 200; p.act = "新しい土地を探しに（最前線へ）"; p.think = "村が手狭だ。新しい土地を見つけなきゃ";
       if ((W.scoutDay || 0) !== W.day) { W.scoutDay = W.day; addLog("🏕️ 村が混んできた。" + p.name + " が新しい土地を探しに、最前線の " + AREAS[frA].name + " へ出発した", p); }
       return; }
+  }
+  if ((W.era || 0) >= 1 && (W.areas || 1) > 4 && (p.area || 0) === 0 && !p.herbTrip && ageYears(p) >= 4 && (p.job === "お世話係" || (p.crafts || 0) >= 2 || Math.random() < 0.3) && Math.random() < 0.05) { /* 薬草取り：病人がいる、または薬草の蓄えが少ないとき */
+    var sickN = 0; for (var hbi = 0; hbi < W.people.length; hbi++) if (W.people[hbi].sick) sickN++;
+    if (sickN >= 1 || (W.herbs || 0) < 2) { p.herbTrip = 1; p.herbCarry = 0; p.destArea = 4; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 9999; p.act = "薬草取りに平原へ"; p.think = "薬草を摘んで、みんなを治すんだ"; addLog("🌿 " + p.name + " が薬草を摘みに、はなばたけ平原へ出かけた", p); return; }
   }
   if (W.leveeBuild > 0 && (p.area || 0) === 0 && ageYears(p) >= 3 && Math.random() < 0.22) { /* 土手作りの手伝い */
     p.tx = 0.70 + rnd(-0.05, 0.05); p.ty = 0.815; p.state = "work"; p.act = "土手を作る"; p.think = "次の洪水から村を守るんだ"; p.timer = 8; return;
@@ -4597,6 +4605,10 @@ function tick() {
         addLog("⛵ " + p.name + " が" + BOAT_NAMES[btier] + "で海へ漕ぎ出した" + (boat.dogs.length > 1 ? "（" + (boat.dogs.length - 1) + "頭が乗り合わせた）" : "") + (boat.cargo ? "（食料を積み込んだ）" : ""), p); renderLog();
         continue;
       }
+      if (p.herbTrip && (p.area || 0) === 0 && !p.enRoute) { /* 薬草を持ち帰った */
+        if ((p.herbCarry || 0) > 0) { W.herbs = (W.herbs || 0) + p.herbCarry; addLog("🌿 " + p.name + " が薬草を持ち帰った（薬草+" + p.herbCarry + "）。病人の治りが早くなる", p); }
+        p.herbTrip = 0; p.herbCarry = 0;
+      }
       if (p.caravan === "go" && (p.area || 0) === 0 && !p.enRoute) { /* キャラバン到着：集落の恵みが村に届く */
         p.caravan = "back"; p.carry = 2; W.food = (W.food || 0) + 4;
         p.destArea = p.homeArea || 0; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 9999; p.act = "交易キャラバン（木材を持ち帰る）";
@@ -4816,6 +4828,10 @@ if (!W.campBuild) W.campBuild = {};
       if (p.state === "travelout" && p.x >= 1.03) {
         p.traveling = true; p.inside = true; p.travelBack = W.day + 1 + rnd(3);
         continue;
+      }
+      if (p.state === "dig" && p.gatherHerb && p.timer <= 0) { /* 薬草をひとつ摘んだ */
+        p.gatherHerb = 0; p.herbCarry = (p.herbCarry || 0) + 1;
+        if (p.herbCarry >= 3) { p.destArea = 0; p.state = "exitArea"; p.tx = -0.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 9999; p.act = "薬草を持ち帰る"; }
       }
       if (p.state === "work" && p.wishWork && p.timer <= 0) { p.wishWork = 0; wishProgress(1, false); }
       if (p.state === "sumo" && p.timer <= 0 && p.sumoWith && p.id < p.sumoWith) { /* 相撲の決着 */
