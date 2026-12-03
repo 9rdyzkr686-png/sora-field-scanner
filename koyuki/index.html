@@ -285,7 +285,7 @@ function spawnSettlers() { /* 友好が深まると、むこうの村から移�
     sp.breed = "サルーキ"; /* 砂の土地の犬種 */
     sp.fromForeign = 1;
     sp.area = 5; sp.x = 0.28 + si * 0.035; sp.y = 0.79; sp.inside = false;
-    sp.state = "exitArea"; sp.destArea = 0; sp.tx = -0.04; sp.ty = 0.79; sp.timer = 60; /* 村はつながりの西の端：左へ歩く */
+    sp.state = "exitArea"; sp.destArea = 0; sp.tx = -0.04; sp.ty = 0.79; sp.timer = 60; sp.enRoute = 1; /* 村はつながりの西の端：左へ歩く */
     sp.act = "移住の旅（村へ向かう）"; sp.think = "あの村で暮らすんだ";
     sp.memory = "海のむこうの村から、船で移り住んだ日";
     if (!isChild) { var wk = Math.random() < 0.5 ? "shirt" : "shell"; sp.wear = { kind: wk, col: wk === "shirt" ? pick(["#e67e22", "#f39c12", "#e74c3c", "#fd79a8"]) : null, dur: 80 + Math.random() * 20 }; }
@@ -968,6 +968,14 @@ function pickDestArea(p) {
 function isFestival() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy === 18 || doy === 30 || doy === 42; }
 function festivalName() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy === 18 ? "夏祭り" : doy === 30 ? "収穫祭" : "降雪祭"; }
 function chooseTarget(p) {
+  if (p.enRoute && !p.sick && !p.visitor && p.destArea != null && p.destArea !== (p.area || 0)) { /* 移動中：何かに気を取られても、目的地へ歩き直す */
+    p.state = "exitArea";
+    p.tx = p.destArea > (p.area || 0) ? 1.06 : -0.04;
+    p.ty = clamp(p.y, 0.58, 0.92);
+    p.act = AREAS[p.destArea].name + "へ移動中";
+    p.timer = 60;
+    return;
+  }
   if (p.expedition) { /* 遠征中：何があっても未知の土地へ歩き続ける（森では橋を渡ってから） */
     p.state = "exitArea"; p.destArea = W.areas; p.timer = 60;
     if (p.expStage === 1) { p.tx = p.expBridgeX || 0.50; p.ty = 0.775; p.act = "橋を渡って遠征へ"; }
@@ -976,7 +984,7 @@ function chooseTarget(p) {
     return;
   }
   if (p.visitor) { /* むこうの村の使者：村を歩いて眺め、犬たちと挨拶する */
-    if ((p.area || 0) === 5 && Math.random() < 0.55) { p.state = "exitArea"; p.destArea = 0; p.tx = -0.06; p.ty = p.y; p.act = "ゆきむらへ案内してもらう"; p.timer = 40; return; }
+    if ((p.area || 0) === 5 && Math.random() < 0.55) { p.state = "exitArea"; p.destArea = 0; p.tx = -0.06; p.ty = p.y; p.act = "ゆきむらへ案内してもらう"; p.timer = 40; p.enRoute = 1; return; }
     p.tx = 0.1 + Math.random() * 0.8; p.ty = 0.6 + Math.random() * 0.28;
     p.state = "walk"; p.act = "むこうの村の使者（村を見て回る）"; p.think = "この村はにぎやかだなあ"; p.timer = 8;
     return;
@@ -1046,7 +1054,7 @@ function chooseTarget(p) {
       }
     }
     if ((p.awayT || 0) <= 0 && Math.random() < 0.06) { /* 村へ帰る */
-      p.state = "exitArea"; p.destArea = 0; p.tx = -0.06; p.ty = p.y; p.act = "ゆきむらへ帰る"; p.timer = 40; return;
+      p.state = "exitArea"; p.destArea = 0; p.tx = -0.06; p.ty = p.y; p.act = "ゆきむらへ帰る"; p.timer = 40; p.enRoute = 1; return;
     }
     if (myArea === 5 && (W.era || 0) >= 2 && !boat && !p.visitor && ageYears(p) >= 4 && Math.random() < 0.13) { /* 小舟で海へ */
       p.state = "sail"; p.act = "船で海へ出る"; p.think = "海のむこうを見てみたい"; p.tx = 0.30; p.ty = 0.775; p.timer = 40; return;
@@ -1101,7 +1109,7 @@ function chooseTarget(p) {
   if ((W.areas || 1) > 1 && h >= 6 && h < 17 && ageYears(p) >= 2 && awayN < Math.max(2, Math.floor(W.people.length * 0.55)) && Math.random() < exP) {
     p.destArea = pickDestArea(p);
     p.awayT = isTraveler ? 110 : 65; /* 旅は長めに：向こうで暮らしてから帰る */
-    p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 40;
+    p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 40; p.enRoute = 1;
     p.act = AREAS[p.destArea].name + "へ出発";
     return;
   }
@@ -4346,7 +4354,7 @@ if (!W.campBuild) W.campBuild = {};
           p.awayT = (p.awayT || 0) + 15; /* 移動の時間は滞在に数えない */
           p.act = AREAS[destA].name + "へ移動中（" + AREAS[stepA].name + "を通り抜け）";
         } else {
-          p.state = "walk"; p.timer = 1;
+          p.state = "walk"; p.timer = 1; p.enRoute = 0;
           p.tx = 0.3 + Math.random() * 0.4; p.ty = 0.62 + Math.random() * 0.2;
           p.act = AREAS[p.area].name + "に着いた";
         }
