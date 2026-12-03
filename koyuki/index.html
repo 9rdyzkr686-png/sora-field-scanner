@@ -3706,7 +3706,14 @@ function tick() {
   if (W.eco) { var nt = Date.now(); if (nt - ecoLast < 33) { requestAnimationFrame(tick); return; } ecoLast = nt; } /* 省電力：描画を約半分に間引く（dtは実時間で積算するので世界の速さは同じ） */
   OBS_CACHE = {};
   var now = Date.now();
-  var dt = Math.min((now - prevT) / 1000, 1); prevT = now;
+  var rawGap = (now - prevT) / 1000;
+  if (rawGap > 30 && W.people && W.people.length) { /* 裏に回っていた間の時間も、丸ごと流す */
+    var beforeG = W.people.length;
+    var cuG = catchUp(rawGap - 1);
+    if (cuG.days > 0) { addLog("📖 眠っているあいだに " + cuG.days + "日が過ぎていた（人口 " + beforeG + "→" + W.people.length + "）"); renderLog(); }
+    save();
+  }
+  var dt = Math.min(rawGap, 1); prevT = now;
   {
     W.hour += dt * (24 / DAY_SEC);
     if (W.hour >= 24) { W.hour -= 24; onNewDay(); }
@@ -4348,25 +4355,34 @@ if (!W.campBuild) W.campBuild = {};
   requestAnimationFrame(tick);
 }
 
+/* ---------- いない間の時間：閉じていても、裏で止まっていても、世界は丸ごと進む ---------- */
+function catchUp(elapsedSec) {
+  var res = { days: 0, deaths: 0, births: 0 };
+  if (!W.people || !W.people.length) return res;
+  var days = Math.floor(elapsedSec / DAY_SEC);
+  if (days > 20000) days = 20000; /* 安全上限（約400年ぶん） */
+  var gB = W.graves || 0, bB = W.totalBirths || 0;
+  if (days > 0) { advanceDays(days, true); res.days = days; }
+  W.hour += (elapsedSec / DAY_SEC - Math.floor(elapsedSec / DAY_SEC)) * 24;
+  while (W.hour >= 24) { W.hour -= 24; advanceDays(1, true); res.days++; }
+  res.deaths = (W.graves || 0) - gB;
+  res.births = (W.totalBirths || 0) - bB;
+  return res;
+}
 /* ---------- 起動：保存があれば「いない間」も世界は進んでいた ---------- */
 fitCanvas();
 window.addEventListener("resize", fitCanvas);
 if (load() && W.people) {
   var elapsedSec = (Date.now() - (W.savedAt || Date.now())) / 1000;
-  var elapsedDays = Math.floor(elapsedSec / DAY_SEC);
-  if (elapsedDays > 0) {
-    var before = W.people.length, gravesB = W.graves || 0, areasB = W.areas || 1, eraB = W.era || 0, housesB = HOUSES.length;
-    var advD = Math.min(elapsedDays, 60);
-    advanceDays(advD, true);
-    addLog("📖 留守のあいだに " + advD + "日が過ぎた（人口 " + before + "→" + W.people.length + "）");
-    if ((W.graves || 0) > gravesB) addLog("🗿 そのあいだに " + ((W.graves || 0) - gravesB) + " 頭が天命を終え、お墓に眠った");
+  if (elapsedSec > DAY_SEC) {
+    var before = W.people.length, areasB = W.areas || 1, eraB = W.era || 0, housesB = HOUSES.length;
+    var cu = catchUp(elapsedSec);
+    if (cu.days > 0) addLog("📖 留守のあいだに " + cu.days + "日が過ぎた（人口 " + before + "→" + W.people.length + "）");
+    if (cu.births > 0) addLog("👶 そのあいだに " + cu.births + " 頭の子犬が生まれた");
+    if (cu.deaths > 0) addLog("🗿 そのあいだに " + cu.deaths + " 頭が天命を終え、お墓に眠った");
     if ((W.areas || 1) > areasB) addLog("🗺️ そのあいだに、新しい土地が見つかっていた");
     if ((W.era || 0) > eraB) addLog("🏛️ そのあいだに文明が「" + ERAS[W.era || 0] + "」へ進んでいた");
     if (HOUSES.length > housesB) addLog("🏠 そのあいだに、新しい家が建っていた");
-    if (elapsedDays <= 60) { /* 端数のぶん、時計も進める */
-      W.hour += (elapsedSec / DAY_SEC - elapsedDays) * 24;
-      if (W.hour >= 24) { W.hour -= 24; advanceDays(1, true); }
-    }
   }
   if (!W.people.length) { var nw = firstWorld(); nw.day = W.day; W = nw; addLog("🌅 村の人々が移り住んできて、新しい暮らしが始まった"); }
 } else {
