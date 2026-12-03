@@ -79,11 +79,11 @@
   #btns button:active { background: #1d3a6e; }
   #btns button:disabled { opacity: 0.4; }
   #toast {
-    position: absolute; top: 8px; left: 50%; transform: translateX(-50%) translateY(-6px);
-    background: rgba(8,16,36,0.88); color: #bfe3ff; border: 1px solid #57d7ff;
-    font-size: 12.5px; padding: 6px 12px; border-radius: 6px; white-space: nowrap;
-    opacity: 0; transition: opacity 0.35s, transform 0.35s; pointer-events: none; z-index: 5;
-    max-width: 94%; overflow: hidden; text-overflow: ellipsis;
+    position: absolute; top: 62px; left: 50%; transform: translateX(-50%) translateY(-6px);
+    background: rgba(8,16,36,0.92); color: #bfe3ff; border: 1px solid #57d7ff;
+    font-size: 12.5px; padding: 6px 12px; border-radius: 6px; white-space: normal; text-align: center; line-height: 1.5;
+    opacity: 0; transition: opacity 0.35s, transform 0.35s; pointer-events: none; z-index: 8;
+    max-width: 88%;
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   #info { transition: background 0.3s; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
@@ -439,11 +439,15 @@ if (!W.memorial) W.memorial = [];
   if (W.trees.some(function (tq) { return tq.dead; })) W.trees = W.trees.filter(function (tq) { return !tq.dead; });
   /* 大木のそばに苗が増える＝森が広がる（村は増えすぎないよう控えめに） */
   for (var a = 0; a <= 1; a++) {
-    if (mature[a] > 0 && (count[a] || 0) < (a === 0 ? 4 : 20) && Math.random() < 0.22) {
+    if (mature[a] > 0 && (count[a] || 0) < (a === 0 ? 4 : 16) && Math.random() < 0.22) {
       var nx2 = 0.04 + Math.random() * 0.9, ny2 = 0.52 + Math.random() * 0.4;
       if (a === 0) { /* 村の苗は、家や広場を避けて村のはしに */
         if (Math.random() < 0.6) nx2 = Math.random() < 0.5 ? 0.04 + Math.random() * 0.08 : 0.88 + Math.random() * 0.08;
         else ny2 = 0.88 + Math.random() * 0.06;
+      }
+      if (a === 1) { /* 森の苗は、広場と橋の通り道を避ける（犬が見える森に） */
+        for (var ntry = 0; ntry < 6 && nx2 > 0.28 && nx2 < 0.72 && ny2 > 0.56; ntry++) { nx2 = 0.04 + Math.random() * 0.9; ny2 = 0.52 + Math.random() * 0.4; }
+        if (nx2 > 0.28 && nx2 < 0.72 && ny2 > 0.56) { nx2 = Math.random() < 0.5 ? 0.10 : 0.90; }
       }
       W.trees.push({ area: a, x: nx2, y: ny2, size: 0.2, hp: 3, stump: 0 });
       if (!silent && Math.random() < 0.4) addLog("🌲 " + (a === 0 ? "村" : "森") + "に新しい苗が育ち始めた");
@@ -1036,6 +1040,11 @@ function chooseTarget(p) {
         p.drillNeed = dtk === "icedrill" ? 6 : dtk === "pick" ? 9 : 12; /* 道具で速さが違う */
         p.timer = p.drillNeed; p.holeP = 0; return;
       }
+    }
+    if (myArea === 1 && h >= 7 && h < 17 && ageYears(p) >= 4 && (toolKind(p.tool) === "axe" || toolKind(p.tool) === "saw") && Math.random() < 0.55) { /* 森の広場の手入れ：通り道の木は間引いて、犬が見える森に保つ */
+      var bandT = null, bandN = 0;
+      for (var bti2 = 0; bti2 < (W.trees || []).length; bti2++) { var bt3 = W.trees[bti2]; if (bt3.area === 1 && !bt3.stump && bt3.x > 0.28 && bt3.x < 0.72 && bt3.y > 0.56) { bandN++; if (!bandT || bt3.size > bandT.size) bandT = bt3; } }
+      if (bandN >= 3 && bandT) { p.tx = bandT.x - 0.03; p.ty = bandT.y + 0.02; p.state = "chop"; p.chopTree = bandT; p.act = "森の広場を間引く"; p.think = "ここが開けてないと、みんな見えないからな"; p.timer = 16; return; }
     }
     var aa = AREAS[myArea].acts;
     p.tx = 0.08 + Math.random() * 0.84; p.ty = 0.58 + Math.random() * 0.3;
@@ -2708,6 +2717,16 @@ function drawTrees(area, night, season) {
     }
     var sc = 0.35 + tr.size * 0.30; /* size 0.2苗〜3.2大木 */
     ctx.fillStyle = "#5a4230"; ctx.fillRect(x - 1.8 * sc * 2, y - 2, 3.6 * sc * 2, 9 * sc * 2);
+    var fadeK = 1; /* 樹冠の下に犬がいたら、その木だけ透かして見せる */
+    if (tr.size > 0.9) {
+      for (var fdi = 0; fdi < W.people.length; fdi++) {
+        var fdp = W.people[fdi];
+        if (fdp.inside || (fdp.area || 0) !== area) continue;
+        var fdx = (fdp.x - tr.x) / (0.052 * sc), fdy = (fdp.y - (tr.y - 0.105 * sc)) / (0.115 * sc);
+        if (fdx * fdx + fdy * fdy < 1) { fadeK = 0.32; break; }
+      }
+    }
+    ctx.globalAlpha = fadeK;
     var fg = ctx.createLinearGradient(x, y - 46 * sc, x, y);
     fg.addColorStop(0, night ? "#1d6a41" : "#2e9e5b"); fg.addColorStop(1, night ? "#0d4023" : "#17663a");
     ctx.fillStyle = fg;
@@ -2725,6 +2744,7 @@ function drawTrees(area, night, season) {
     if (tr.hp < 3 && tr.hp > 0) { /* 斧の傷 */
       ctx.strokeStyle = "rgba(60,40,20,0.8)"; ctx.beginPath(); ctx.moveTo(x - 3, y - 3); ctx.lineTo(x + 2, y - 5.4); ctx.stroke();
     }
+    ctx.globalAlpha = 1;
   }
 }
 
