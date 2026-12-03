@@ -180,7 +180,15 @@ function pick(a) { return a[rnd(a.length)]; }
 function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; } return Math.abs(h); }
 
-var NAME_A = ["こゆき","はると","そら","ゆい","りく","あかり","つむぎ","かいと","ひまり","れん","すず","だいち","ほのか","しゅん","なぎさ","ゆうと","みお","こうき","さくら","とわ"];
+var NAME_A = ["こゆき","はると","そら","ゆい","りく","あかり","つむぎ","かいと","ひまり","れん","すず","だいち","ほのか","しゅん","なぎさ","ゆうと","みお","こうき","さくら","とわ",
+"ゆき","ふぶき","しも","ぎん","つき","ほし","あお","るり","こはく","ひなた","あさひ","ゆうひ","うみ","なみ","かぜ","はな","もも","りん","ちよ","まめ","こむぎ","きなこ","あんこ","もち","ゆず","かりん","あんず","わかば","あおば","かえで","つばき","うめ","たけ","まつ","とら","くま","ぽち","たろう","じろう","はなこ","ふく","まる","ころ","ちゃちゃ","ひめ","うた","ゆめ","ここ","なな","もか","みるく","ぷりん","まい","えま","りお","あおい","めい","らん","あん","のあ","せな","ゆら","はる","なつ","あき","しゅう","とう","れい","けい","そう","たい","りょう","はじめ","すすむ","まこと","ゆたか","みのる","いさむ","つよし","かおる","さとる","のぼる"];
+function freshName(surname) { /* 生きている犬とフルネームが被らない名前を選ぶ */
+  if (typeof W === "undefined" || !W.people) return pick(NAME_A) + " " + surname;
+  var used = {};
+  for (var i = 0; i < W.people.length; i++) used[W.people[i].name] = 1;
+  for (var t = 0; t < 24; t++) { var cand = pick(NAME_A); if (!used[cand + " " + surname]) return cand + " " + surname; }
+  return pick(NAME_A) + " " + surname;
+}
 var NAME_B = ["しろがね","ふゆもり","かざはな","ゆきみ","ほしの","しらゆき","つらら","かまくら","そらみ","ふぶき"];
 var JOBS_ADULT = ["狩人","木こり","運び屋","見張り番","穴掘り職人","お世話係","探検家","番犬","長老の助手","道具職人","農家","大工"];
 /* 道具：時代ごとに作れるものが増える。作った犬が持ち歩いて使う */
@@ -673,7 +681,7 @@ function maybeBirth(silent) {
   var f = pick(couples), m = null;
   for (var j = 0; j < W.people.length; j++) if (W.people[j].name === f.partner) m = W.people[j];
   if (!m) return;
-  var child = newPerson(pick(NAME_A) + " " + f.name.split(" ")[1], 0, "赤ちゃん", pick(TRAITS),
+  var child = newPerson(freshName(f.name.split(" ")[1]), 0, "赤ちゃん", pick(TRAITS),
     Math.random() < 0.5 ? f.color : m.color, f.home, "", "");
   child.father = (f.name < m.name ? f.name : m.name); child.mother = (f.name < m.name ? m.name : f.name);
   child.memory = "生まれた日。村中が集まって名前を呼んでくれた";
@@ -694,7 +702,7 @@ function maybeBirth(silent) {
 }
 function maybeMigrant(silent) {
   if (W.people.length >= 6 || Math.random() > 0.3) return;
-  var p = newPerson(pick(NAME_A) + " " + pick(NAME_B), 18 + rnd(20), pick(JOBS_ADULT), pick(TRAITS), pick(COLORS), rnd(5));
+  var p = newPerson(freshName(pick(NAME_B)), 18 + rnd(20), pick(JOBS_ADULT), pick(TRAITS), pick(COLORS), rnd(5));
   p.memory = "旅の末にこの村へたどり着いた日";
   W.people.push(p);
   if (!silent) addLog("🧳 旅人の " + p.name + " が村に移り住んだ（掟その五）");
