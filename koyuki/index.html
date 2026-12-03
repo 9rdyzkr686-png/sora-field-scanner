@@ -157,6 +157,7 @@
   <button id="giftBtn" type="button">🎁 差し入れ</button>
   <button id="logBtn" type="button">📖 記録</button>
   <button id="ecoBtn" type="button">📱 端末モード</button>
+  <button id="ovBtn" type="button">🔭 上から</button>
 </div>
 <script>
 "use strict";
@@ -2365,6 +2366,26 @@ function devMode() { /* 端末モード："6"は軽さ優先、"15"はなめら�
   try { ua = navigator.userAgent || ""; } catch (e) {}
   return /iPhone OS 1[0-4]_|iPhone OS [5-9]_/.test(ua) ? "6" : "15";
 }
+var OVM = { x: 0.10, y: 0.13 };
+function overviewActive() { /* 上から見る：村が混んできたら、カメラが引く */
+  if ((W.view || 0) !== 0 || houseView >= 0 || tentView >= 0) return false;
+  var m = W.overviewMode || "auto"; if (m === "off") return false; if (m === "on") return true;
+  return W.people.length >= 18;
+}
+function overviewMargins() { var n = W.people.length, z = n >= 40 ? 0.34 : n >= 25 ? 0.26 : 0.18; return { x: z * 0.5, y: z * 0.62 }; }
+function drawBackdrop(season, h) { /* 村のまわりに見える土地：丘と、取り囲む森 */
+  var winter = season === "冬";
+  ctx.fillStyle = winter ? "#aebfd0" : "#79a85e"; ctx.fillRect(0, 0, CW, CH);
+  ctx.fillStyle = winter ? "#c3d2df" : "#8cb96f"; ctx.fillRect(0, 0, CW, CH * 0.15);
+  var wx0 = OVM.x / (1 + 2 * OVM.x) * CW, wy0 = OVM.y / (1 + 2 * OVM.y) * CH, wx1 = CW - wx0, wy1 = CH - wy0;
+  ctx.fillStyle = winter ? "#5d7263" : "#3f7038";
+  function pine(px, py, ps) { ctx.beginPath(); ctx.moveTo(px - 6 * ps, py + 7 * ps); ctx.lineTo(px, py - 8 * ps); ctx.lineTo(px + 6 * ps, py + 7 * ps); ctx.closePath(); ctx.fill(); }
+  for (var bi = 0; bi < 9; bi++) { var bx = wx0 + (wx1 - wx0) * bi / 8 + ((bi * 37) % 11 - 5); pine(bx, wy0 - 7 - (bi % 3) * 4, 1); pine(bx + 9, wy1 + 9 + (bi % 3) * 4, 1.1); }
+  for (var bj = 0; bj < 5; bj++) { var byy = wy0 + (wy1 - wy0) * bj / 4; pine(wx0 - 9, byy, 1); pine(wx1 + 9, byy + 6, 1); }
+  if (h >= 17 || h < 6) { ctx.fillStyle = "rgba(10,16,40,0.35)"; ctx.fillRect(0, 0, CW, CH); }
+}
+function updOvBtn() { var b = document.getElementById("ovBtn"); if (!b) return; var m = W.overviewMode || "auto"; b.textContent = m === "on" ? "🔭 上から：入" : m === "off" ? "🔭 上から：切" : "🔭 上から：自動"; b.classList.toggle("on", m !== "off"); }
+document.getElementById("ovBtn").addEventListener("click", function () { var m = W.overviewMode || "auto"; W.overviewMode = m === "auto" ? "on" : m === "on" ? "off" : "auto"; updOvBtn(); save(); });
 function updModeBtn() { var b = document.getElementById("ecoBtn"); if (!b) return; var m = devMode(); b.textContent = m === "6" ? "📱 iPhone 6モード" : "🚀 15 Proモード"; b.classList.toggle("on", m === "6"); }
 function fitCanvas() {
   var w = cv.parentNode.clientWidth - 2;
@@ -2549,6 +2570,7 @@ function nightFactor(h) { /* 0=昼 1=真夜中 */
 }
 function draw() {
   var h = W.hour, season = seasonOf(W.day);
+  var ov = overviewActive(); if (ov) { OVM = overviewMargins(); drawBackdrop(season, h); ctx.save(); ctx.translate(OVM.x * CW / (1 + 2 * OVM.x), OVM.y * CH / (1 + 2 * OVM.y)); ctx.scale(1 / (1 + 2 * OVM.x), 1 / (1 + 2 * OVM.y)); } /* 人が増えたら、カメラが引く */
   var shakeT = 0; if (W.impactAnim) shakeT = Math.max(shakeT, Math.max(0, 1.2 - (Date.now() - W.impactAnim.t0) / 1000)); if (W.eruptAnim) shakeT = Math.max(shakeT, Math.max(0, 1.6 - (Date.now() - W.eruptAnim.t0) / 1000));
   if (shakeT > 0) { ctx.save(); ctx.translate((Math.random() - 0.5) * 7 * shakeT, (Math.random() - 0.5) * 5 * shakeT); } /* 大地の揺れ */
   var viewArea = W.view || 0;
@@ -3390,6 +3412,7 @@ function draw() {
   if (houseView >= 0 && (W.view || 0) === 0) drawHouseInterior();
   if (tentView >= 0 && (W.view || 0) === tentView) drawTentInterior();
   if (shakeT > 0) ctx.restore();
+  if (ov) ctx.restore();
 }
 /* 家の中：タップした家の断面。中の犬は本人の今の状態そのまま */
 function drawHouseInterior() {
@@ -5299,7 +5322,7 @@ var bubbleEl = document.getElementById("bubble");
 var bubbleOwner = null;
 function showBubble(p, text) {
   p.bubble = text; p.bubbleT = 4;
-  if ((p.area || 0) !== (W.view || 0) || p.inside) return; /* 見ていない場所の声は出さない */
+  if ((p.area || 0) !== (W.view || 0) || p.inside || overviewActive()) return; /* 見ていない場所の声は出さない（上から見ているときも） */
   bubbleOwner = p;
   bubbleEl.textContent = text;
   bubbleEl.style.display = "block";
@@ -5360,6 +5383,7 @@ function renderHead() {
 cv.addEventListener("click", function (ev) {
   var rect = cv.getBoundingClientRect();
   var mx = (ev.clientX - rect.left) / rect.width, my = (ev.clientY - rect.top) / rect.height;
+  if (overviewActive()) { mx = mx * (1 + 2 * OVM.x) - OVM.x; my = my * (1 + 2 * OVM.y) - OVM.y; } /* 引いたカメラのぶん、座標を戻す */
   if (houseView >= 0) { houseView = -1; renderInfo(); return; }
   if (tentView >= 0) { tentView = -1; renderInfo(); return; }
   var tspT = tentSpot(W.view || 0);
@@ -6145,7 +6169,7 @@ if (!W.campBuild) W.campBuild = {};
     for (var fxi = fx.length - 1; fxi >= 0; fxi--) { fx[fxi].t -= dt; if (fx[fxi].t <= 0) fx.splice(fxi, 1); }
     if (bubbleOwner) { /* 吹き出しは喋っている犬にくっついて動く */
       var bo = bubbleOwner;
-      if (bo.bubbleT <= 0 || (bo.area || 0) !== (W.view || 0) || bo.inside || bo.sailing || W.people.indexOf(bo) < 0) {
+      if (bo.bubbleT <= 0 || (bo.area || 0) !== (W.view || 0) || bo.inside || bo.sailing || overviewActive() || W.people.indexOf(bo) < 0) {
         bubbleEl.style.display = "none"; bubbleOwner = null;
       } else {
         bubbleEl.style.left = clamp(bo.x * CW - 20, 4, CW - 170) + "px";
