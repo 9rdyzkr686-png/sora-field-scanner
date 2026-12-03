@@ -916,7 +916,18 @@ function chooseTarget(p) {
   var myArea = p.area || 0;
   /* 村の外のエリアにいる犬の暮らし */
   if (myArea > 0) {
-    if (h < 5.5 || h >= 21) { p.state = "sleepout"; p.act = AREAS[myArea].name + "で丸くなって眠る"; p.tx = p.x; p.ty = p.y; p.timer = 6; return; }
+    if (h < 5.5 || h >= 21) { /* 夜：寝る場所まで帰る。なければ作ってから寝る */
+      if ((W.outposts || {})[myArea]) { /* 拠点がある土地では、テントまで帰ってから寝る */
+        var ddx = p.x - 0.15, ddy = p.y - 0.625;
+        if (ddx * ddx + ddy * ddy > 0.0036) { p.state = "walk"; p.act = "拠点へ帰る"; p.think = "テントで寝よう"; p.tx = 0.15 + rnd(-0.025, 0.025); p.ty = 0.625 + rnd(-0.012, 0.02); p.timer = 24; return; }
+        p.state = "sleepout"; p.act = "拠点のテントのそばで眠る"; p.tx = p.x; p.ty = p.y; p.timer = 6; return;
+      }
+      if (ageYears(p) >= 1) { /* 寝る場所がない土地では、まずテントを張る */
+        p.state = "buildcamp"; p.act = "テントを張る"; p.think = "寝る前にテントを張らなきゃ";
+        p.tx = 0.15 + rnd(-0.02, 0.02); p.ty = 0.615 + rnd(-0.01, 0.01); p.timer = 26; return;
+      }
+      p.state = "sleepout"; p.act = AREAS[myArea].name + "で丸くなって眠る"; p.tx = p.x; p.ty = p.y; p.timer = 6; return;
+    }
     p.inside = false;
     if (myArea === 3 && p.climbing) { /* 登山の続き：目印をたどって登り、頂で遠吠えして下りる */
       if (p.climbDown) {
@@ -2181,7 +2192,7 @@ function draw() {
   if (viewArea > 0) {
     var resN = 0;
     for (var rni = 0; rni < W.people.length; rni++) if ((W.people[rni].area || 0) === viewArea && !W.people[rni].visitor) resN++;
-    if (resN >= 2) {
+    if (resN >= 2 || ((W.outposts || {})[viewArea] || 0) >= 1) {
       var txp = CW * 0.15, typ = CH * 0.60;
       ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(txp, typ + 2, 17, 4.5, 0, 0, 7); ctx.fill();
       ctx.fillStyle = "#c8b28a"; ctx.beginPath(); ctx.moveTo(txp - 16, typ + 1); ctx.lineTo(txp, typ - 19); ctx.lineTo(txp + 16, typ + 1); ctx.closePath(); ctx.fill();
@@ -2200,6 +2211,12 @@ function draw() {
         if (night) { ctx.fillStyle = "rgba(255,215,106,0.20)"; ctx.beginPath(); ctx.arc(txp + 20, typ - 12, 9, 0, 7); ctx.fill(); }
       }
     }
+  }
+  if (viewArea > 0 && !((W.outposts || {})[viewArea] >= 1) && (W.campBuild || {})[viewArea] > 0) { /* テント建設中：骨組みに少しずつ布がかかる */
+    var cbp2 = W.campBuild[viewArea], ctxp = CW * 0.15, ctyp = CH * 0.60;
+    ctx.strokeStyle = "#6e5233"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(ctxp - 12, ctyp + 1); ctx.lineTo(ctxp, ctyp - 15); ctx.lineTo(ctxp + 12, ctyp + 1); ctx.stroke(); ctx.lineWidth = 1;
+    if (cbp2 > 0.45) { ctx.fillStyle = "rgba(200,178,138," + Math.min(1, (cbp2 - 0.45) * 1.6) + ")"; ctx.beginPath(); ctx.moveTo(ctxp - 16, ctyp + 1); ctx.lineTo(ctxp, ctyp - 19); ctx.lineTo(ctxp + 16, ctyp + 1); ctx.closePath(); ctx.fill(); }
   }
   if (viewArea === 0 && W.people.some(function (q) { return q.state === "sumo"; })) { /* 相撲の土俵 */
     ctx.fillStyle = "#e3d3a8"; ctx.beginPath(); ctx.ellipse(CW * 0.47, CH * 0.685, 26, 9, 0, 0, 7); ctx.fill();
@@ -3241,7 +3258,7 @@ function drawDog(p, night) {
     ctx.strokeStyle = "rgba(146,110,20,0.85)"; ctx.stroke();
   }
   /* 手前の腕と手に持つもの */
-  var using = (p.state === "chop" || p.state === "craft" || p.state === "work" || p.state === "dig" || p.state === "farm" || p.state === "drill");
+  var using = (p.state === "chop" || p.state === "craft" || p.state === "work" || p.state === "dig" || p.state === "farm" || p.state === "drill" || p.state === "buildcamp");
   var holding = using || p.carry || toolKind(p.tool);
   var handX, handY;
   if (p.state === "dance") { handX = x + f * 6.5 * s; handY = torsoCY - torsoH * 0.62; }
@@ -3706,6 +3723,22 @@ function tick() {
             if (Math.random() < 0.3) addLog("💌 " + p.name + " が " + rec2.name + " に手紙を渡した");
           }
         }
+        if (p.state === "buildcamp") { /* テント張り：現場に着いた犬から作業し、進み具合は土地ごとに貯まる */
+          var cbdx = p.x - 0.15, cbdy = p.y - 0.615;
+          if (cbdx * cbdx + cbdy * cbdy < 0.0016 && !(W.outposts && W.outposts[p.area || 0])) {
+            if (!W.campBuild) W.campBuild = {};
+            var cba = p.area || 0;
+            W.campBuild[cba] = (W.campBuild[cba] || 0) + dt / 25;
+            if (Math.random() < dt * 3) fx.push({ x: p.x + rnd(-0.02, 0.02), y: p.y, t: 0.5, dur: 0.5, kind: "chip", col: "#c8b28a", seed: Math.floor(Math.random() * 3), area: cba });
+            if (W.campBuild[cba] >= 1 && !(W.outposts && W.outposts[cba])) {
+              if (!W.outposts) W.outposts = {};
+if (!W.campBuild) W.campBuild = {};
+              W.outposts[cba] = 1; if (W.outpostDays) W.outpostDays[cba] = Math.max(1, W.outpostDays[cba] || 0);
+              delete W.campBuild[cba];
+              addLog("🏕️ " + AREAS[cba].name + " に初めてのテントが立った！ 今夜からはここで眠れる");
+            }
+          }
+        }
         if (p.state === "sumo") { /* 土俵の中での押し合い */
           p.x = clamp(p.x + (Math.random() - 0.5) * 0.0022, 0.425, 0.515);
           p.y = clamp(p.y + (Math.random() - 0.5) * 0.0008, 0.665, 0.695);
@@ -4015,7 +4048,7 @@ function tick() {
             p.printT = 0.34;
             prints.push({ x: p.x, y: p.y + 0.012, area: p.area || 0, life: 26, f: p.face || 1 });
           }
-          if (["work","play","chat","hunt","dig","howl","fetch","travelout","drink","spin","visitmem","farm","sail","soak","market","exitArea","craft","chop","eat","pray","heal","fight","gohome","climb","read","icefish","write","music","sweep","sketch","kite","stargaze","drill","sumo","boardgame"].indexOf(p.state) < 0) p.state = "walk";
+          if (["work","play","chat","hunt","dig","howl","fetch","travelout","drink","spin","visitmem","farm","sail","soak","market","exitArea","craft","chop","eat","pray","heal","fight","gohome","climb","read","icefish","write","music","sweep","sketch","kite","stargaze","drill","sumo","boardgame","buildcamp"].indexOf(p.state) < 0) p.state = "walk";
           p.face = dx >= 0 ? 1 : -1;
         } else if (p.state === "walk") { p.state = p.act === "家へ帰る" ? "gohome" : "idle"; }
         /* おしゃべりの吹き出し */
@@ -4296,6 +4329,7 @@ if (W.eco) { RS = 1.25; fitCanvas(); document.getElementById("ecoBtn").classList
 if (typeof W.civ !== "number") { W.civ = 0; W.era = 0; W.inventions = []; }
 if (!W.areas) W.areas = 1;
 if (!W.outposts) W.outposts = {};
+if (!W.campBuild) W.campBuild = {};
 if (!W.houseEra) { W.houseEra = []; for (var hei = 0; hei < HOUSES.length; hei++) W.houseEra[hei] = W.era || 0; }
 if (typeof W.summitFlag !== "number") W.summitFlag = 0;
 if (!W.outpostDays) W.outpostDays = {};
