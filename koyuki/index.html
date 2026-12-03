@@ -431,7 +431,7 @@ if (!W.memorial) W.memorial = [];
     var tr = W.trees[i];
     count[tr.area] = (count[tr.area] || 0) + 1;
     if (tr.stump > 0) { tr.stump--; if (tr.stump <= 0) {
-      if (tr.area === 0 && Math.random() < 0.45) { tr.dead = 1; if (!silent && Math.random() < 0.5) addLog("🧹 切り株を掘り起こした。村が少しすっきりした"); continue; } /* 村の切り株は半分ほど片づける */
+      if (tr.area === 0) { tr.dead = 1; if (!silent && Math.random() < 0.5) addLog("🧹 切り株を掘り起こした。村が少しすっきりした"); continue; } /* 村の切り株は必ず片づける（暮らす場所だから） */
       tr.size = 0.25; tr.hp = 3; if (!silent && Math.random() < 0.3) addLog("🌱 切り株から新しい芽が出た"); } continue; }
     tr.size = Math.min(3.2, tr.size + grow * (0.5 + Math.random()));
     if (tr.size > 2.2) mature[tr.area] = (mature[tr.area] || 0) + 1;
@@ -439,8 +439,13 @@ if (!W.memorial) W.memorial = [];
   if (W.trees.some(function (tq) { return tq.dead; })) W.trees = W.trees.filter(function (tq) { return !tq.dead; });
   /* 大木のそばに苗が増える＝森が広がる（村は増えすぎないよう控えめに） */
   for (var a = 0; a <= 1; a++) {
-    if (mature[a] > 0 && (count[a] || 0) < (a === 0 ? 5 : 20) && Math.random() < 0.22) {
-      W.trees.push({ area: a, x: 0.04 + Math.random() * 0.9, y: 0.52 + Math.random() * 0.4, size: 0.2, hp: 3, stump: 0 });
+    if (mature[a] > 0 && (count[a] || 0) < (a === 0 ? 4 : 20) && Math.random() < 0.22) {
+      var nx2 = 0.04 + Math.random() * 0.9, ny2 = 0.52 + Math.random() * 0.4;
+      if (a === 0) { /* 村の苗は、家や広場を避けて村のはしに */
+        if (Math.random() < 0.6) nx2 = Math.random() < 0.5 ? 0.04 + Math.random() * 0.08 : 0.88 + Math.random() * 0.08;
+        else ny2 = 0.88 + Math.random() * 0.06;
+      }
+      W.trees.push({ area: a, x: nx2, y: ny2, size: 0.2, hp: 3, stump: 0 });
       if (!silent && Math.random() < 0.4) addLog("🌲 " + (a === 0 ? "村" : "森") + "に新しい苗が育ち始めた");
     }
   }
@@ -1095,11 +1100,22 @@ function chooseTarget(p) {
     var rp = pick([[0.60, 0.52], [0.36, 0.66], [0.78, 0.70]]);
     p.tx = rp[0]; p.ty = rp[1]; p.state = "read"; p.act = "本を読む"; p.think = "この本、続きが気になる"; p.timer = 11; return;
   }
-  /* 村の木の手入れ：大きくなりすぎた木は、家や犬が隠れる前に切る（早めの木こり） */
-  if (myArea === 0 && h >= 7 && h < 16 && ageYears(p) >= 4 && toolKind(p.tool) === "axe" && Math.random() < (p.job === "大工" ? 0.85 : 0.5)) {
-    var bigT = null;
-    for (var bti = 0; bti < (W.trees || []).length; bti++) { var bt2 = W.trees[bti]; if (bt2.area === 0 && !bt2.stump && bt2.size > 2.0 && (!bigT || bt2.size > bigT.size)) bigT = bt2; }
-    if (bigT) { p.tx = bigT.x - 0.03; p.ty = bigT.y + 0.02; p.state = "chop"; p.chopTree = bigT; p.act = "大きくなりすぎた木を切る"; p.think = "家が隠れちゃう。早めに切ろう"; p.timer = 16; return; }
+  /* 村の木の手入れ：村の木は4本まで。多い時・大きくなりすぎた時は早めに間引く */
+  if (myArea === 0 && h >= 7 && h < 16 && ageYears(p) >= 4) {
+    var vStand = [];
+    for (var vti = 0; vti < (W.trees || []).length; vti++) { var vt2 = W.trees[vti]; if (vt2.area === 0 && !vt2.stump) vStand.push(vt2); }
+    vStand.sort(function (a2, b2) { return b2.size - a2.size; });
+    if (vStand.length > 4 || (vStand.length > 0 && vStand[0].size > 2.6)) {
+      if (!p.tool && W.tools) { /* 道具置き場に斧かノコギリがあれば借りてくる */
+        for (var sti2 = 0; sti2 < W.tools.length; sti2++) { var stk = toolKind(W.tools[sti2]); if (stk === "axe" || stk === "saw") { p.tool = W.tools.splice(sti2, 1)[0]; p.toolDur = 70; break; } }
+      }
+      var myTk = toolKind(p.tool);
+      if ((myTk === "axe" || myTk === "saw") && Math.random() < (p.job === "大工" ? 0.95 : 0.7)) {
+        var bigT2 = vStand[0];
+        p.tx = bigT2.x - 0.03; p.ty = bigT2.y + 0.02; p.state = "chop"; p.chopTree = bigT2;
+        p.act = vStand.length > 4 ? "村の木を間引く" : "大きくなりすぎた木を切る"; p.think = "家が隠れちゃう。早めに切ろう"; p.timer = 16; return;
+      }
+    }
   }
   if (myArea === 0 && h >= 7 && h < 17 && ageYears(p) >= 3 && !p.sick) { /* 服づくりと着替え：素材から作って、作ってから着る */
     if (!W.wardrobe) W.wardrobe = { cloak: 0, shirt: 0, hat: 0 };
