@@ -696,8 +696,14 @@ function advanceDays(n, silent) {
       if (!((W.outposts || {})[abi] >= 1)) continue;
       var resA = 0; for (var ari = 0; ari < W.people.length; ari++) if ((W.people[ari].homeArea || 0) === abi && !W.people[ari].visitor) resA++;
       var hsA = W.areaHouses[abi] || 0;
-      if (resA >= 2 && hsA < Math.min(3, Math.ceil(resA / 2)) && (W.wood || 0) >= 6) { W.wood -= 6; W.areaBuildProg[abi] = 0.01; if (!silent) addLog("🏗️ " + AREAS[abi].name + " で家づくりが始まった。住人たちが自分たちの家を建てる", abi); }
+      if (resA >= 2 && hsA < Math.min(6, Math.ceil(resA / 2)) && (W.wood || 0) >= 6) { W.wood -= 6; W.areaBuildProg[abi] = 0.01; if (!silent) addLog("🏗️ " + AREAS[abi].name + " で家づくりが始まった。住人たちが自分たちの家を建てる", abi); }
     }
+    /* 集落の成長：育ったら、呼び名も変わる */
+    if (!W.areaStage) W.areaStage = {};
+    for (var asi = 1; asi < (W.areas || 1); asi++) { var stgN = settlementStage(asi), stgO = W.areaStage[asi];
+      if (stgO == null) W.areaStage[asi] = stgN;
+      else if (SETTLE_RANKS.indexOf(stgN) > SETTLE_RANKS.indexOf(stgO)) { W.areaStage[asi] = stgN; if (!silent) addLog("🏘️ " + AREAS[asi].name + " は「" + stgN + "」になった！ 住人たちの暮らしが育っている", asi); }
+      else if (SETTLE_RANKS.indexOf(stgN) < SETTLE_RANKS.indexOf(stgO)) W.areaStage[asi] = stgN; }
     /* 新しい住処の森：誰かが住み始めた土地には、切り開くべき木々が待っている */
     if (!W.groveAreas) W.groveAreas = {};
     for (var gai = 1; gai < (W.areas || 1); gai++) {
@@ -938,6 +944,12 @@ function maybeBirth(silent) {
     child.starMark = 1; child.size = clamp(child.size * (Math.random() < 0.5 ? 1.10 : 0.92), 0.84, 1.20);
     if (!silent) addLog("🧬 " + child.name + " は額に星の印を持って生まれた！ 言い伝えでは、大きな変化のしるしらしい");
   }
+  var bha = f.homeArea || 0; /* 子は、親の暮らす土地に生まれる */
+  child.homeArea = bha; child.area = bha;
+  if (bha === (f.area || 0)) { child.x = clamp(f.x + rnd(-0.02, 0.02), 0.03, 0.97); child.y = clamp(f.y + rnd(-0.015, 0.015), 0.42, 0.95); }
+  else if (bha > 0) { var btsp = tentSpot(bha); child.x = btsp[0]; child.y = btsp[1] + 0.03; }
+  else { child.x = 0.5; child.y = 0.72; }
+  child.inside = false;
   f.lastBirth = W.day;
   f.tenmei = Math.max(60, f.tenmei - 22); /* 出産は体に負担がかかる */
   if (m) m.tenmei = Math.max(60, m.tenmei - 6);
@@ -948,7 +960,7 @@ function maybeBirth(silent) {
   if (Math.random() < 0.15) { /* たまに双子が生まれる */
     var twin = newPerson(freshName(f.name.split(" ")[1]), 0, "赤ちゃん", pick(TRAITS), Math.random() < 0.5 ? f.color : m.color, f.home, "", "");
     twin.father = child.father; twin.mother = child.mother; twin.memory = "双子として生まれた日"; twin.sparkleT = 9;
-    twin.breed = child.breed; twin.lifespan = child.lifespan; twin.size = clamp(child.size * (0.97 + Math.random() * 0.06), 0.86, 1.16); twin.pattern = child.pattern;
+    twin.breed = child.breed; twin.lifespan = child.lifespan; twin.size = clamp(child.size * (0.97 + Math.random() * 0.06), 0.86, 1.16); twin.pattern = child.pattern; twin.homeArea = child.homeArea; twin.area = child.area; twin.x = clamp(child.x + 0.02, 0.03, 0.97); twin.y = child.y; twin.inside = false;
     W.people.push(twin); W.births++; W.totalBirths = (W.totalBirths || 0) + 1;
     if (!silent) addLog("👶👶 なんと双子！ 「" + twin.name.split(" ")[0] + "」も生まれた", twin);
   }
@@ -968,7 +980,7 @@ function onWater(area, x, y) { /* その場所は「水や崖の上」か：畑�
   if (area === 0) { var px = (x - 0.80) / 0.105, py = (y - 0.78) / 0.075; return px * px + py * py < 1; } /* 村の池 */
   if (area === 1) { var dx = 1, dy = 0.665 - 0.875, tt = Math.max(0, Math.min(1, (x * dx + (y - 0.875) * dy) / (dx * dx + dy * dy))); var qx = dx * tt - x, qy = 0.875 + dy * tt - y; return qx * qx + qy * qy < 0.0009; } /* 森の川 */
   if (area === 2) { var lx = (x - 0.50) / 0.43, ly = (y - 0.74) / 0.235; return lx * lx + ly * ly < 1; } /* 湖（満水で判定：冬に氷の上へ作っても春に水に沈む） */
-  if (area === 5) return y >= 0.745; /* 海 */
+  if (area === 5) return y < 0.745; /* 海（海は画面の上側。陸は波打ち際から下） */
   if (area === 7) return y < 0.58; /* 氷壁の崖 */
   if (area === 9) { if (y < 0.67) return true; var bx = (x - 0.50) / 0.30, by = (y - 0.70) / 0.055; return bx * bx + by * by < 1; } /* 岩壁と滝つぼ */
   return false;
@@ -1072,24 +1084,28 @@ var HOUSE_PLOTS = [ /* 村が育ったら家が増える場所 */
 ];
 var TENT_SPOTS = { 1: [0.15, 0.60], 2: [0.08, 0.52], 3: [0.13, 0.64], 4: [0.15, 0.60], 5: [0.15, 0.86], 6: [0.13, 0.68], 7: [0.15, 0.68], 8: [0.13, 0.70], 9: [0.88, 0.82] }; /* 拠点の場所は土地ごとに陸の上（滝は滝つぼの下の乾いた土） */
 var AREA_HOUSE_PLOTS = { /* 集落の家が建つ場所：その土地の地形に合わせた、確かな陸の上だけ */
-  1: [[0.30, 0.60], [0.62, 0.55], [0.76, 0.64]],
-  2: [[0.20, 0.50], [0.32, 0.44], [0.86, 0.50]],
-  3: [[0.30, 0.86], [0.64, 0.88], [0.82, 0.80]],
-  4: [[0.35, 0.55], [0.55, 0.50], [0.72, 0.58]],
-  5: [[0.32, 0.86], [0.52, 0.90], [0.70, 0.85]],
-  6: [[0.35, 0.72], [0.55, 0.75], [0.74, 0.70]],
-  7: [[0.35, 0.72], [0.64, 0.75], [0.82, 0.70]],
-  8: [[0.35, 0.75], [0.62, 0.80], [0.82, 0.72]],
-  9: [[0.10, 0.86], [0.88, 0.86], [0.50, 0.90]]
+  1: [[0.30, 0.60], [0.62, 0.55], [0.76, 0.64], [0.45, 0.47], [0.18, 0.44], [0.88, 0.55]],
+  2: [[0.20, 0.50], [0.32, 0.44], [0.86, 0.50], [0.50, 0.43], [0.66, 0.46], [0.07, 0.45]],
+  3: [[0.30, 0.86], [0.64, 0.88], [0.82, 0.80], [0.45, 0.91], [0.14, 0.90], [0.74, 0.93]],
+  4: [[0.35, 0.55], [0.55, 0.50], [0.72, 0.58], [0.18, 0.47], [0.45, 0.65], [0.86, 0.49]],
+  5: [[0.32, 0.86], [0.52, 0.90], [0.70, 0.85], [0.15, 0.80], [0.62, 0.80], [0.85, 0.88]],
+  6: [[0.35, 0.72], [0.55, 0.75], [0.74, 0.70], [0.18, 0.79], [0.45, 0.83], [0.86, 0.77]],
+  7: [[0.35, 0.72], [0.64, 0.75], [0.82, 0.70], [0.18, 0.81], [0.50, 0.85], [0.70, 0.64]],
+  8: [[0.35, 0.75], [0.62, 0.80], [0.82, 0.72], [0.16, 0.83], [0.47, 0.67], [0.68, 0.89]],
+  9: [[0.10, 0.86], [0.88, 0.86], [0.50, 0.90], [0.27, 0.91], [0.66, 0.93], [0.36, 0.81]]
 };
-function settlementStage(a) { /* 集落の育ち具合：拠点→集落→小さな村→小さな町 */
-  var res = 0; for (var i = 0; i < W.people.length; i++) if ((W.people[i].homeArea || 0) === a && !W.people[i].visitor) res++;
-  var hs = (W.areaHouses || {})[a] || 0;
+var SETTLE_RANKS = ["拠点", "集落", "小さな村", "小さな町", "町", "大きな町"];
+function settlementRes(a) { var res = 0; for (var i = 0; i < W.people.length; i++) if ((W.people[i].homeArea || 0) === a && !W.people[i].visitor) res++; return res; }
+function settlementStage(a) { /* 集落の育ち具合：拠点→集落→小さな村→小さな町→町→大きな町 */
+  var res = settlementRes(a), hs = (W.areaHouses || {})[a] || 0;
+  if (hs >= 6 && res >= 16) return "大きな町";
+  if (hs >= 4 && res >= 10) return "町";
   if (hs >= 3 && res >= 6) return "小さな町";
   if (hs >= 2) return "小さな村";
   if (hs >= 1) return "集落";
   return "拠点";
 }
+function settlementStageRank(a) { return SETTLE_RANKS.indexOf(settlementStage(a)); }
 function leaveHole(p) { /* 掘った穴は、1日ほど世界に残る */
   if (!W.holes) W.holes = {};
   var a = p.area || 0;
@@ -2963,7 +2979,7 @@ function draw() {
   if (viewArea + 1 < (W.areas || 1)) dItems.push({ y: 0.70, k: 29, o: 0 }); /* 出口の看板 */
   if (viewArea > 0) { var tsp9 = tentSpot(viewArea); dItems.push({ y: tsp9[1], k: 30, o: 0 });
     if (!((W.outposts || {})[viewArea] >= 1) && (W.campBuild || {})[viewArea] > 0) dItems.push({ y: tsp9[1] + 0.001, k: 31, o: 0 });
-    var scafP = AREA_HOUSE_PLOTS[viewArea] || [], scafH = (W.areaHouses || {})[viewArea] || 0; if (((W.areaBuildProg || {})[viewArea] || 0) > 0 && scafH < scafP.length) dItems.push({ y: scafP[scafH][1], k: 36, o: 0 }); }
+    var scafP = AREA_HOUSE_PLOTS[viewArea] || [], scafH = (W.areaHouses || {})[viewArea] || 0; if (((W.areaBuildProg || {})[viewArea] || 0) > 0 && scafH < scafP.length) dItems.push({ y: scafP[scafH][1], k: 36, o: 0 }); if (settlementStageRank(viewArea) >= 5) dItems.push({ y: tsp9[1] + 0.012, k: 40, o: 0 }); }
   dItems.sort(function (m, n) { return m.y - n.y; });
   for (var dxi = 0; dxi < dItems.length; dxi++) { var dit = dItems[dxi];
     if (dit.k === 0) drawDog(dit.o, night);
@@ -3431,6 +3447,7 @@ function drawPropItem(dit, night, season, era, viewArea) { var o = dit.o;
     case 36: drawAreaScaffold(viewArea, night); break;
     case 37: drawConstruction(o, night, season, era, viewArea); break;
     case 38: drawTownLamp(o, night, season, era, viewArea); break;
+    case 40: drawAreaTower(o, night, season, era, viewArea); break;
   }
 }
 function drawPine(o, night, season, era, viewArea) {
@@ -3691,6 +3708,15 @@ function drawOutpostTent(o, night, season, era, viewArea) {
       ctx.fillStyle = "#ffd76a"; ctx.beginPath(); ctx.ellipse(fxx, fyy - 2.2, 1.3, 2.2, 0, 0, 7); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.font = "8px sans-serif"; ctx.textAlign = "center";
       ctx.fillText("みんなの拠点", txp, typ - 23);
+      var sRank = settlementStageRank(viewArea);
+      if (sRank >= 4) { /* 町になると、焚き火は石の輪とベンチのある広場になる */
+        ctx.fillStyle = "#7a7f8a"; for (var sri = 0; sri < 7; sri++) { var sra = sri / 7 * 6.283; ctx.beginPath(); ctx.arc(fxx + Math.cos(sra) * 7.5, fyy + 1 + Math.sin(sra) * 2.6, 1.7, 0, 7); ctx.fill(); }
+        ctx.fillStyle = "#8a6844"; ctx.fillRect(fxx - 13, fyy + 5, 9, 2.6); ctx.fillRect(fxx + 5, fyy + 5, 9, 2.6);
+      }
+      if (sRank >= 5) { /* 大きな町には、旗が立つ */
+        ctx.fillStyle = "#5a4632"; ctx.fillRect(txp - 26, typ - 16, 2, 18);
+        ctx.fillStyle = "#e8b64c"; ctx.beginPath(); ctx.moveTo(txp - 24, typ - 16); ctx.lineTo(txp - 24 + 8 + Math.sin(Date.now() / 300) * 1.2, typ - 13.6); ctx.lineTo(txp - 24, typ - 11.2); ctx.fill();
+      }
       if (((W.outposts || {})[viewArea] || 1) >= 2) { /* 育った拠点：もう一張りのテントとランタン */
         ctx.fillStyle = "#b7a67f"; ctx.beginPath(); ctx.moveTo(txp + 30, typ + 7); ctx.lineTo(txp + 42, typ - 8); ctx.lineTo(txp + 54, typ + 7); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#5d4830"; ctx.beginPath(); ctx.moveTo(txp + 39, typ + 7); ctx.lineTo(txp + 42, typ - 3); ctx.lineTo(txp + 45, typ + 7); ctx.closePath(); ctx.fill();
@@ -3775,6 +3801,14 @@ function drawSnowman(o, night, season, era, viewArea) {
     ctx.beginPath(); ctx.arc(snx, sny - 11, 5.5, 0, 7); ctx.fill();
     ctx.fillStyle = "#333"; ctx.fillRect(snx - 1, sny - 12, 1.6, 1.6); ctx.fillRect(snx + 2, sny - 12, 1.6, 1.6);
   }
+}
+function drawAreaTower(o, night, season, era, viewArea) { /* 大きな町の見張り台 */
+  var tsp = tentSpot(viewArea), tdx = tsp[0] > 0.85 ? -0.12 : 0.10, twx = CW * (tsp[0] + tdx), twy = CH * (tsp[1] - 0.01);
+  ctx.fillStyle = "#6e5233"; ctx.fillRect(twx - 7, twy - 4, 2.6, 12); ctx.fillRect(twx + 4.4, twy - 4, 2.6, 12);
+  ctx.fillStyle = "#8a6844"; ctx.fillRect(twx - 10, twy - 8, 20, 3.4);
+  ctx.beginPath(); ctx.moveTo(twx - 12, twy - 8); ctx.lineTo(twx, twy - 17); ctx.lineTo(twx + 12, twy - 8); ctx.fillStyle = "#a85f3c"; ctx.fill();
+  ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.moveTo(twx, twy - 17); ctx.lineTo(twx + 6 + Math.sin(Date.now() / 300) * 1.2, twy - 15.4); ctx.lineTo(twx, twy - 13.8); ctx.fill();
+  if (night) { ctx.fillStyle = "#ffd76a"; ctx.fillRect(twx - 1.6, twy - 6.4, 3.2, 3.2); ctx.fillStyle = "rgba(255,215,106,0.18)"; ctx.beginPath(); ctx.arc(twx, twy - 4.8, 8, 0, 7); ctx.fill(); }
 }
 function drawVillageHouse(hi, era, night, season) { /* 村の家1軒（前後関係のため、犬や木と足元のyで並べて描く） */
     var hx = HOUSES[hi].x * CW, hy = HOUSES[hi].y * CH;
@@ -3870,6 +3904,11 @@ function drawAreaHouseOne(area, i, night) { /* 集落の家1軒（前後関係�
     var lit = false;
     if (night) for (var qi = 0; qi < W.people.length; qi++) { var qp = W.people[qi]; if ((qp.homeArea || 0) === area && (qp.area || 0) === area && (qp.state === "sleepout" || qp.state === "sleep") && hash(qp.id) % Math.max(1, hs) === i) lit = true; }
     ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(px, py + 2, 17, 4.5, 0, 0, 7); ctx.fill();
+    if (settlementStageRank(area) >= 3) { /* 町らしくなると、家のそばに灯りが立つ */
+      ctx.fillStyle = "#4c3a26"; ctx.fillRect(px - 19, py - 8, 2, 10);
+      ctx.fillStyle = night ? "#ffca7a" : "#e8dcc2"; ctx.fillRect(px - 20.6, py - 12.4, 5.2, 4.6);
+      if (night) { ctx.fillStyle = "rgba(255,180,80,0.15)"; ctx.beginPath(); ctx.arc(px - 18, py - 10, 8.6, 0, 7); ctx.fill(); }
+    }
     if (era === 0) { /* まだ文明が浅い土地では、しっかりしたテント */
       ctx.fillStyle = "#c8b28a"; ctx.beginPath(); ctx.moveTo(px - 16, py + 1); ctx.lineTo(px, py - 19); ctx.lineTo(px + 16, py + 1); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#6e5638"; ctx.beginPath(); ctx.moveTo(px - 5, py + 1); ctx.lineTo(px, py - 9); ctx.lineTo(px + 5, py + 1); ctx.closePath(); ctx.fill();
@@ -5100,7 +5139,7 @@ function renderHead() {
   var va = W.view || 0;
   worldEl.innerHTML = "<b>" + yearOf(W.day) + "年 " + ((W.day - 1) % DAYS_PER_YEAR + 1) + "日</b> " +
     seasonOf(W.day) + "・" + W.weather + " " + h + "時ごろ ｜ 文明 <b>" + ERAS[W.era || 0] + "</b> ｜ 頭数 <b>" + W.people.length + "</b> ｜ 墓地の石 <b>" + W.graves + "</b>" +
-    "<br>📍観察中：<b>" + AREAS[va].name + "</b>（発見エリア " + (W.areas || 1) + "）" +
+    "<br>📍観察中：<b>" + AREAS[va].name + "</b>" + (va > 0 && settlementRes(va) > 0 ? "（" + settlementStage(va) + "）" : "") + "（発見エリア " + (W.areas || 1) + "）" +
     " ｜ 🌲木材 <b>" + Math.floor(W.wood || 0) + "</b> 石 <b>" + Math.floor(W.stone || 0) + "</b> 🍖食料 <b>" + Math.floor(W.food || 0) + "</b>" + ((W.meals || 0) >= 1 ? " 🍲料理 <b>" + Math.floor(W.meals) + "</b>" : "") + " 🔨道具 <b>" + (W.tools || []).length +  "</b>本" + ((W.ore || 0) > 0 ? " ⛏️鉱石 <b>" + Math.floor(W.ore) + "</b>" : "") + crystalText();
   document.getElementById("prevA").disabled = va <= 0;
   document.getElementById("nextA").disabled = va >= (W.areas || 1) - 1;
