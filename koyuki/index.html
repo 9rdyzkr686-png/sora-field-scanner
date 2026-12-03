@@ -233,15 +233,18 @@ var BREED_NAMES = [];
 for (var bk in BREEDS) BREED_NAMES.push(bk);
 BREED_NAMES = BREED_NAMES.filter(function (b) { return b !== "サルーキ" && b !== "シベリアンハスキー"; }); /* サルーキとハスキーは海のむこうの犬種：地元の子犬には生まれない（移住者の血は引く） */
 /* 文明の時代（進捗％は出さない。時代の名前だけが変わっていく） */
-var ERAS = ["原始時代","古代","中世","近代","現代","未来"];
-var ERA_NEED = [0, 40, 120, 260, 450, 700];
+var ERAS = ["原始時代","古代","中世","近代","現代","未来","宇宙時代","銀河時代","超越時代"]; /* 文明に終わりはない */
+var ERA_NEED = [0, 40, 120, 300, 550, 900, 1400, 2100, 3200]; /* 先の時代ほど、じっくり育つ */
 var INVENTIONS = [
   ["火を囲む暮らし","石の道具","骨の針"],
   ["土器","車輪","井戸","畑"],
   ["風車","ガラス窓","文字の看板","石畳の道"],
   ["電灯","水道","焼き物の窯","鐘の改鋳"],
   ["電話ごっこの糸電話","自転車","写真の看板","温室"],
-  ["配達ドローン","ソーラーパネル","ホログラム看板","自動給餌マシン"]
+  ["配達ドローン","ソーラーパネル","ホログラム看板","自動給餌マシン"],
+  ["月への信号","天文台","星図の完成"],
+  ["星間通信","軌道エレベーター","惑星の地図"],
+  ["時を刻む塔","夢の記録装置","世界樹の苗"]
 ];
 var OLD_JOB_MAP = { "木こり":"狩人", "パン屋":"お世話係", "大工":"穴掘り職人", "薬屋":"お世話係", "氷の漁師":"狩人", "先生":"長老の助手", "雪かき屋":"運び屋", "鍛冶屋":"穴掘り職人", "見習い":"見習い" };
 /* エリア：探検で発見されるたび → で観察に行けるようになる */
@@ -637,6 +640,9 @@ function addCiv(n, silent) {
     if (!silent && W.era === 1) addLog("🧹 定住の作法が生まれた。家の前を掃除する犬が現れるだろう");
     if (!silent && W.era === 2) addLog("📜 文字と笛が生まれた。手紙を書いたり、演奏したりする犬が現れるだろう");
     if (!silent && W.era === 3) addLog("📚 本が作られるようになった。読書や絵を描く犬が現れるだろう");
+    if (!silent && W.era === 6) addLog("🚀 空の向こうを目指す犬が現れるだろう。鐘楼に望遠鏡が据えられた");
+    if (!silent && W.era === 7) addLog("🌌 星々の海と通信する犬が現れるだろう");
+    if (!silent && W.era === 8) addLog("✨ 世界そのものを見つめる犬が現れるだろう");
   }
   var pool = INVENTIONS[W.era] || [];
   for (var i = 0; i < pool.length; i++) {
@@ -1346,10 +1352,14 @@ function chooseTarget(p) {
         p.timer = p.drillNeed; p.holeP = 0; return;
       }
     }
+    if (myArea === 1 && p.thinTrip) { /* 間伐隊：仕事が終わったら、ちゃんと村へ帰る */
+      var stN = 0; for (var sti9 = 0; sti9 < (W.trees || []).length; sti9++) if (W.trees[sti9].area === 1 && !W.trees[sti9].stump) stN++;
+      if (stN <= 9) { p.thinTrip = 0; p.destArea = 0; p.state = "exitArea"; p.tx = -0.06; p.ty = p.y; p.enRoute = 1; p.awayT = 9999; p.act = "間伐を終えて村へ帰る"; p.think = "森がすっきりした。帰ろう"; p.timer = 40; return; }
+    }
     if (myArea === 1 && h >= 7 && h < 17 && ageYears(p) >= 4) { /* 森の間伐：生い茂りすぎたら、一番大きな木から間引く */
       var allT = 0, bigT = null;
       for (var mti = 0; mti < (W.trees || []).length; mti++) { var mt3 = W.trees[mti]; if (mt3.area === 1 && !mt3.stump) { allT++; if (!bigT || mt3.size > bigT.size) bigT = mt3; } }
-      if (allT > 8 && bigT && Math.random() < 0.5) {
+      if (allT > 8 && bigT && Math.random() < (p.thinTrip ? 0.55 : 0.3)) {
         if (toolKind(p.tool) !== "axe" && toolKind(p.tool) !== "saw") { for (var mbi = 0; mbi < (W.tools || []).length; mbi++) { var mk9 = toolKind(W.tools[mbi]); if (mk9 === "axe" || mk9 === "saw") { p.tool = W.tools.splice(mbi, 1)[0]; p.toolDur = 70; break; } } }
         if (toolKind(p.tool) === "axe" || toolKind(p.tool) === "saw") { p.tx = bigT.x - 0.03; p.ty = bigT.y + 0.02; p.state = "chop"; p.chopTree = bigT; p.act = "森を間引く"; p.think = "生い茂りすぎだ。少し間引かないと"; p.timer = 16; return; }
       }
@@ -1471,11 +1481,12 @@ function chooseTarget(p) {
     for (var cki in p.bonds) { if (p.bonds[cki] > bestV) { var candB = null; for (var ckj = 0; ckj < W.people.length; ckj++) if (W.people[ckj].id === cki) candB = W.people[ckj]; if (candB && !candB.visitor && !candB.inside && (candB.area || 0) === 0 && ageYears(candB) >= 16) { bestV = p.bonds[cki]; bestB = candB; } } }
     if (bestB) { p.tx = clamp(bestB.x + (Math.random() < 0.5 ? -0.04 : 0.04), 0.04, 0.96); p.ty = clamp(bestB.y + 0.012, 0.5, 0.94); p.state = "chat"; p.chatWith = bestB; p.act = bestB.name.split(" ")[0] + "と並んで歩く"; p.think = "もっと話したいな"; p.timer = 5; return; }
   }
-  if ((p.area || 0) === 0 && ageYears(p) >= 4 && Math.random() < 0.30) { /* 森が大変なときは、村から間伐隊が出る */
+  if ((p.area || 0) === 0 && ageYears(p) >= 4 && Math.random() < 0.15) { /* 森が大変なときは、村から間伐隊が出る（最大で4人まで） */
     var fcnt = 0; for (var fci = 0; fci < (W.trees || []).length; fci++) if (W.trees[fci].area === 1 && !W.trees[fci].stump) fcnt++;
-    if (fcnt >= 11) {
+    var inForest = 0; for (var ifi = 0; ifi < W.people.length; ifi++) if ((W.people[ifi].area || 0) === 1 && !W.people[ifi].visitor && (W.people[ifi].homeArea || 0) !== 1) inForest++;
+    if (fcnt >= 11 && inForest < 4) {
       if (toolKind(p.tool) !== "axe" && toolKind(p.tool) !== "saw") { for (var fbi = 0; fbi < (W.tools || []).length; fbi++) { var fk9 = toolKind(W.tools[fbi]); if (fk9 === "axe" || fk9 === "saw") { p.tool = W.tools.splice(fbi, 1)[0]; p.toolDur = 70; break; } } }
-      if (toolKind(p.tool) === "axe" || toolKind(p.tool) === "saw") { p.destArea = 1; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.enRoute = 1; p.act = "森へ間伐に出発"; p.think = "森が大変だ。間引きに行かないと"; p.timer = 40; if (W.thinDay !== W.day) { W.thinDay = W.day; addLog("🪓 森が生い茂りすぎて、村から間伐隊が出発した", 0); } return; }
+      if (toolKind(p.tool) === "axe" || toolKind(p.tool) === "saw") { p.destArea = 1; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.enRoute = 1; p.awayT = 90; p.thinTrip = 1; p.act = "森へ間伐に出発"; p.think = "森が大変だ。間引きに行かないと"; p.timer = 40; if (W.thinDay !== W.day) { W.thinDay = W.day; addLog("🪓 森が生い茂りすぎて、村から間伐隊が出発した", 0); } return; }
     }
   }
   if (W.leveeBuild > 0 && (p.area || 0) === 0 && ageYears(p) >= 3 && Math.random() < 0.22) { /* 土手作りの手伝い */
@@ -2135,13 +2146,16 @@ var MUTTERS = [ /* つぶやきは、文明とともに賢くなる */
   ["手紙、届いたかな", "鐘の音が聞こえる", "文字って便利だな", "市で何を買おうかな", "歌を思いついた"],
   ["本で読んだ話、本当かな", "写真に残したいな", "星の動きを記録しよう", "もっと便利にならないかな", "歴史を書き留めよう"],
   ["電話で話したいな", "自転車で風になろう", "ニュースを伝えなきゃ", "海の向こうと交易したい"],
-  ["星の海へ、いつか行こう", "ドローン、便利だな", "この世界はどこまで広がるんだろう", "未来は自分たちで作るんだ"]
+  ["星の海へ、いつか行こう", "ドローン、便利だな", "この世界はどこまで広がるんだろう", "未来は自分たちで作るんだ"],
+  ["月が近く感じるな", "星図、完成させたい", "望遠鏡で見た星、きれいだった", "宇宙は広いなあ"],
+  ["星の海から返事が来た気がする", "軌道エレベーター、見に行こう", "惑星の地図、広げてみよう"],
+  ["時間って、なんだろう", "夢を記録する時代か…", "世界樹の苗、育つといいな", "世界はまだ育っている"]
 ];
 function updateMutters(dt) {
   if (Math.random() > dt * 0.10 || !W.people.length) return;
   var p = pick(W.people);
   if (!p || p.visitor || p.inside || p.sailing || (p.area || 0) !== (W.view || 0)) return;
-  var era = clamp(W.era || 0, 0, 5);
+  var era = clamp(W.era || 0, 0, ERAS.length - 1);
   var fromEra = Math.random() < 0.7 ? era : Math.floor(Math.random() * (era + 1));
   showBubble(p, "💭" + pick(MUTTERS[fromEra]));
 }
@@ -2503,6 +2517,13 @@ function draw() {
     if (era >= 5) { /* 未来：塔の上に、光の輪が浮かぶ */
       ctx.strokeStyle = "rgba(125,249,255," + (0.55 + Math.sin(Date.now() / 500) * 0.3) + ")"; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.ellipse(bx, by - 66 + Math.sin(Date.now() / 800) * 1.6, 9, 2.8, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
+    }
+    if (era >= 6) { /* 宇宙時代：鐘楼に望遠鏡が据わる */
+      ctx.save(); ctx.translate(bx + 13, by - 52); ctx.rotate(-0.6);
+      ctx.fillStyle = "#37414f"; ctx.fillRect(-1.6, -8, 3.2, 11);
+      ctx.fillStyle = "#57d7ff"; ctx.fillRect(-1.6, -8, 3.2, 2.4);
+      ctx.restore();
+      ctx.strokeStyle = "#37414f"; ctx.beginPath(); ctx.moveTo(bx + 13, by - 47); ctx.lineTo(bx + 10, by - 38); ctx.moveTo(bx + 13, by - 47); ctx.lineTo(bx + 16, by - 38); ctx.stroke();
     }
   } else {
     ctx.fillStyle = "#8d99ae";
@@ -3426,7 +3447,7 @@ function drawHouseInterior() {
   ctx.fillStyle = "rgba(4,6,14,0.52)"; ctx.fillRect(0, 0, CW, CH);
   var x0 = CW * 0.05, y0 = CH * 0.13, pw = CW * 0.90, ph = CH * 0.66;
   var floorY = y0 + ph * 0.74;
-  var WALLS = ["#6b543a", "#7d6244", "#a0855f", "#b59a6e", "#cfd6dd", "#dfe9f2"]; /* 壁は時代で変わる：土壁→木→漆喰→壁紙→現代→未来 */
+  var WALLS = ["#6b543a", "#7d6244", "#a0855f", "#b59a6e", "#cfd6dd", "#dfe9f2", "#e8f0f7", "#e6e2f2", "#f2ecd9"]; /* 壁は時代で変わる：土壁→木→漆喰→壁紙→現代→未来→宇宙→銀河→超越 */
   ctx.fillStyle = WALLS[era] || "#a0855f";
   ctx.fillRect(x0, y0, pw, ph);
   ctx.fillStyle = era === 0 ? "#5d4630" : "#6e5233"; ctx.fillRect(x0, floorY, pw, y0 + ph - floorY);
