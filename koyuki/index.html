@@ -1513,6 +1513,12 @@ function chooseTarget(p) {
       return;
     }
   }
+  if ((W.era || 0) >= 2 && h >= 15 && h < 21 && (isFestival() || W.storyNight) && Math.random() < 0.45) { /* 祭りと昔話の夜は、音楽隊が広場に集まる */
+    if ((p.crafts || 0) >= 2 || Math.random() < 0.3) { var bslot = pick([[0.455, 0.662], [0.545, 0.662], [0.50, 0.648]]); p.tx = bslot[0]; p.ty = bslot[1]; p.state = "music"; p.act = "音楽隊の演奏"; p.think = "みんなで奏でよう"; p.timer = 9; }
+    else { p.tx = SPOTS.plaza.x + (Math.random() - 0.5) * 0.17; p.ty = SPOTS.plaza.y + (Math.random() - 0.5) * 0.07; p.state = "dance"; p.act = "演奏に合わせて踊る"; p.think = "いい曲だなあ"; p.timer = 8; }
+    if ((W.bandDay || 0) !== W.day) { W.bandDay = W.day; addLog("🎶 " + (isFestival() ? "祭り" : "昔話") + "の夜、広場で音楽隊の演奏が始まった", 0); }
+    return;
+  }
   if (isFestival() && Math.random() < 0.85) { /* 祭りの日は広場で踊る */
     p.tx = SPOTS.plaza.x + (Math.random() - 0.5) * 0.16; p.ty = SPOTS.plaza.y + (Math.random() - 0.5) * 0.08;
     p.state = "dance"; p.act = "祭りで踊る"; p.think = "今日は祭りだ！ 踊ろう"; p.timer = 7 + rnd(5);
