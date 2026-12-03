@@ -1376,7 +1376,7 @@ function chooseTarget(p) {
     else { var tsp9 = tentSpot(p.area || 0); p.tx = tsp9[0]; p.ty = tsp9[1] + 0.03; p.state = "walk"; p.act = "テントに避難する"; p.think = "テントで嵐をやり過ごそう"; p.timer = 20; }
     return;
   }
-  if (!(p.carryFish > 0)) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.boatWork = 0; p.skiffWork = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0; p.clerkPost = 0;
+  if (!(p.carryFish > 0)) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.boatWork = 0; p.skiffWork = 0; p.fetchFire = 0; p.douseFire = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0; p.clerkPost = 0;
   var h = W.hour;
   var myArea = p.area || 0;
   /* 遠征：いちばん新しい土地にいる犬が、その先へ歩いて行って初めて「発見」になる */
@@ -1852,6 +1852,7 @@ function chooseTarget(p) {
     }
   }
   if (myArea === 0 && (W.era || 0) >= 4 && (W.vstage || 0) >= 3 && h >= 7 && h < 9 && ageYears(p) >= 18 && ageYears(p) <= 50 && !p.sick && !p.inside && Math.random() < 0.10) { var ob = Math.random() < 0.5 ? 0.24 : 0.83; p.officeTrip = 1; p.officeX = ob; p.tx = ob; p.ty = 0.385; p.state = "gohome"; p.act = "ビルへ出勤"; p.think = "今日も仕事だ"; p.timer = 30; return; } /* 都市の朝：ビルへ通勤する犬もいる */
+  if (myArea === 0 && (W.houseFire || W.houseFireB) && ageYears(p) >= 3 && !p.sick && !p.inside && Math.random() < 0.8) { var tf9 = W.houseFire || W.houseFireB; p.tx = 0.80; p.ty = 0.815; p.state = "work"; p.fetchFire = tf9.hi + 1; p.act = "火事だ！ 池へ水をくみに走る"; p.think = "早く消さなきゃ"; p.timer = 6; return; } /* 大火事：最優先でバケツリレー */
   if (myArea === 0 && h >= 7 && h < 17 && ageYears(p) >= 3 && !p.sick && !p.inside) { /* 工事は、犬が現場で働いて進む（誰もいなければ進まない） */
     var siteW = null;
     if (W.houseRubble) for (var rhiW in W.houseRubble) { siteW = { k: "rubble", x: HOUSES[rhiW].x, y: HOUSES[rhiW].y + 0.055, id: +rhiW }; break; }
@@ -2415,6 +2416,7 @@ function onNewDay() {
   if (season === "夏" && W.weather === "晴れ") W.dryDays = (W.dryDays || 0) + 1; else W.dryDays = 0;
   if (W.dryDays === 5) addLog("☀️ 干ばつだ。池の水が減って、畑がカラカラになっている");
   if (W.dryDays === 5) W.water = Math.min(W.water || 1, 0.72);
+  if ((W.dryDays || 0) >= 5 && !W.houseFire && HOUSES.length >= 2 && Math.random() < 0.05) { var fhi9 = Math.floor(Math.random() * HOUSES.length); if (!W.houseRubble || !W.houseRubble[fhi9]) { W.houseFire = { hi: fhi9, t: 0, stage: 0, water: 0 }; addLog("🔥 カラカラに乾いた日、家から火が出た！ みんなで池の水を運ばなきゃ！"); } } /* 大火事：乾いた日が続くと、家が燃え出す */
   /* 雨の蓄積：降り続いた雨と春の雪どけ水で池があふれる（洪水） */
   if (W.meteorDay && W.day >= W.meteorDay) { var mtg = W.meteorTarget; W.meteorDay = 0; W.meteorTarget = null; meteorImpact(mtg); }
   else if (!W.meteorDay && (W.areas || 1) >= 3 && W.day - (W.lastMeteor || -999) > 100 && Math.random() < 0.006) { var ta = Math.floor(Math.random() * (W.areas || 1)), tx9 = 0.3 + Math.random() * 0.4, ty9 = 0.6 + Math.random() * 0.2; for (var tw9 = 0; tw9 < 6 && onWater(ta, tx9, ty9); tw9++) { tx9 = 0.25 + Math.random() * 0.5; ty9 = 0.58 + Math.random() * 0.24; } W.meteorTarget = { area: ta, x: tx9, y: ty9 }; W.meteorDay = W.day + 1; addLog("🌠 今夜、ひときわ大きな星が流れた…なにか、胸騒ぎがする"); }
@@ -2439,6 +2441,12 @@ function onNewDay() {
   var quakeToday = false;
   if ((W.afterShock || 0) > 0) { W.afterShock--; if (Math.random() < 0.10) { W.quake = 1.4; quakeToday = true; addLog("💥 余震だ。小さく揺れている"); } }
   else if (Math.random() < 0.022) { W.quake = 2.4; quakeToday = true; W.afterShock = 2; addLog("💥 地震だ！ 大地が揺れて、みんな身をかがめた"); if (W.houseWear) { var qi2 = Math.floor(Math.random() * HOUSES.length); W.houseWear[qi2] = Math.min(100, W.houseWear[qi2] + 14); addLog("🏚️ 地震で家の壁にひびが入った！"); } }
+  if (quakeToday && (W.areas || 1) > 5 && Math.random() < 0.35) { /* 大地震のあとには津波：浜の犬は内陸へ逃げ、船着場や小舟が流される */
+    if (typeof CATCHING === "undefined" || !CATCHING) W.tsunamiAnim = { t0: Date.now() };
+    var fled9 = 0; for (var tsi = 0; tsi < W.people.length; tsi++) { var tsp = W.people[tsi]; if ((tsp.area || 0) === 5 && !tsp.sailing && !tsp.atSea && !tsp.visitor) { tsp.destArea = 4; tsp.state = "exitArea"; tsp.tx = -0.06; tsp.ty = tsp.y; tsp.enRoute = 1; tsp.awayT = 9999; tsp.timer = 60; tsp.act = "津波だ！ 内陸へ逃げる"; tsp.think = "波が来る、逃げなきゃ！"; fled9++; } }
+    var tdmg = []; if (W.dock && Math.random() < 0.5) { W.dock = 0; W.dockBuild = { prog: 0 }; tdmg.push("船着場が流された"); } if ((W.skiffs || 0) > 0 && Math.random() < 0.5) { W.skiffs--; tdmg.push("小舟が流された"); } if ((W.fleet || 1) > 1 && Math.random() < 0.25) { W.fleet--; tdmg.push("船が一隻流された"); }
+    addLog("🌊 大津波が うみべ を襲った！" + (fled9 ? " 浜の犬たちは内陸へ逃げた。" : "") + (tdmg.length ? "（" + tdmg.join("、") + "）" : ""));
+  }
   /* 雪崩：限界まで積もった山の雪が、暖気・新しい雪・地震の揺れのどれかで崩れる */
   if (W.snowLoad > (W.snowFence ? 0.92 : 0.78) && (W.weather === "晴れ" || W.weather === "大雪" || quakeToday) && Math.random() < 0.55) {
     W.snowLoad -= 0.5; W.avalanche = 3.2;
@@ -3225,7 +3233,7 @@ function draw() {
   dItems.sort(function (m, n) { return m.y - n.y; });
   for (var dxi = 0; dxi < dItems.length; dxi++) { var dit = dItems[dxi];
     if (dit.k === 0) drawDog(dit.o, night);
-    else if (dit.k === 1) drawVillageHouse(dit.o, era, night, season);
+    else if (dit.k === 1) { drawVillageHouse(dit.o, era, night, season); drawHouseFire(dit.o); }
     else if (dit.k === 2) drawAreaHouseOne(viewArea, dit.o, night);
     else if (dit.k === 4) drawNoticeBoard();
     else if (dit.k >= 20) drawPropItem(dit, night, season, era, viewArea);
@@ -3268,6 +3276,10 @@ function draw() {
         ctx.strokeStyle = "rgba(255,230,180," + (0.8 * (1 - ep)) + ")"; ctx.beginPath(); ctx.ellipse(ix, iy, 10 + ep * 62, (10 + ep * 62) * 0.36, 0, 0, 7); ctx.stroke(); }
       else { for (var smk = 0; smk < 4; smk++) { var sAge = it - 1.5 - smk * 0.8; if (sAge < 0) continue; var sx9 = ix + Math.sin(sAge * 1.3 + smk) * 5 + sAge * 3.2, sy9 = iy - 8 - sAge * 11, sr9 = 5 + sAge * 4.4;
         ctx.fillStyle = "rgba(70,64,60," + Math.max(0, 0.5 - sAge * 0.07) + ")"; ctx.beginPath(); ctx.arc(sx9, sy9, sr9, 0, 7); ctx.fill(); } } } }
+  if (W.tsunamiAnim && viewArea === 5) { var tw = (Date.now() - W.tsunamiAnim.t0) / 1000; /* 津波：海から大きな波が浜を呑む */
+    if (tw > 3.2) W.tsunamiAnim = null;
+    else { var wy = (-0.06 + tw * 0.30) * CH; ctx.fillStyle = "rgba(70,150,200,0.75)"; ctx.fillRect(0, wy - CH * 0.10, CW, CH * 0.10); ctx.fillStyle = "rgba(255,255,255,0.9)"; for (var wv = 0; wv < 9; wv++) { ctx.beginPath(); ctx.arc(CW * (0.06 + wv * 0.115), wy - 2 + Math.sin(Date.now() / 120 + wv * 1.9) * 2, 7 + (wv % 3) * 2.5, 0, 7); ctx.fill(); } ctx.fillStyle = "rgba(190,230,255,0.5)"; ctx.fillRect(0, wy, CW, CH * 0.03); }
+  }
   if (W.focusId && Date.now() < (W.focusUntil || 0)) { /* アナウンスから跳んできた印：関係する犬を金の輪で示す */
     var fd = null;
     for (var fdi9 = 0; fdi9 < W.people.length; fdi9++) if (W.people[fdi9].id === W.focusId) fd = W.people[fdi9];
@@ -4106,6 +4118,14 @@ function drawRubble(px, py) { /* 壊れた家の瓦礫 */
   ctx.fillStyle = "rgba(90,78,66,0.92)"; ctx.beginPath(); ctx.ellipse(rx9, ry9 + 3, 15, 5.5, 0, 0, 7); ctx.fill();
   ctx.fillStyle = "rgba(122,106,88,0.9)"; ctx.beginPath(); ctx.ellipse(rx9 - 4, ry9 + 1, 9, 4, 0, 0, 7); ctx.fill();
   ctx.strokeStyle = "#5d4a36"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx9 - 10, ry9 + 2); ctx.lineTo(rx9 - 3, ry9 - 7); ctx.moveTo(rx9 + 9, ry9 + 2); ctx.lineTo(rx9 + 2, ry9 - 5); ctx.stroke(); ctx.lineWidth = 1;
+}
+function drawHouseFire(hi) { /* 燃えている家の炎と煙（火の勢いは stage で変わる） */
+  var hf3 = null; if (W.houseFire && W.houseFire.hi === hi) hf3 = W.houseFire; if (W.houseFireB && W.houseFireB.hi === hi) hf3 = W.houseFireB; if (!hf3) return;
+  var hx = HOUSES[hi].x * CW, hy = HOUSES[hi].y * CH;
+  var top = (W.towerHomes && W.towerHomes[hi]) ? hy - 76 : ((W.mansion && W.mansion[hi]) ? hy - 46 : hy - 28);
+  var st3 = hf3.stage || 0, fl3 = 9 + st3 * 7;
+  for (var fi3 = 0; fi3 < 5; fi3++) { var fx3 = hx - 14 + fi3 * 7 + Math.sin(Date.now() / 90 + fi3 * 1.7) * 1.6, fh3 = fl3 + Math.sin(Date.now() / 70 + fi3 * 2.3) * 3.5; ctx.fillStyle = "rgba(255,110,30,0.85)"; ctx.beginPath(); ctx.ellipse(fx3, top - fh3 / 2, 3.6, fh3 / 2, 0, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,200,60,0.9)"; ctx.beginPath(); ctx.ellipse(fx3, top - fh3 / 3, 1.9, fh3 / 3, 0, 0, 7); ctx.fill(); }
+  for (var sm3 = 0; sm3 < 3; sm3++) { var sa3 = ((Date.now() / 900 + sm3 * 0.37) % 1); ctx.fillStyle = "rgba(60,58,55," + (0.45 * (1 - sa3)) + ")"; ctx.beginPath(); ctx.arc(hx + Math.sin(sa3 * 5 + hi) * 5, top - 8 - sa3 * 26, 4 + sa3 * 6, 0, 7); ctx.fill(); }
 }
 function drawVillageHouse(hi, era, night, season) { /* 村の家1軒（前後関係のため、犬や木と足元のyで並べて描く） */
     if (W.houseRubble && W.houseRubble[hi]) { drawRubble(HOUSES[hi].x, HOUSES[hi].y); var rpr = Math.min(1, ((W.rubbleProg || {})[hi] || 0) / 5); if (rpr > 0) { ctx.fillStyle = "#b9a888"; ctx.fillRect(hx - 12, hy - 13 * rpr, 24, 13 * rpr); ctx.strokeStyle = "#6b5a44"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(hx - 15, hy); ctx.lineTo(hx - 15, hy - 17); ctx.moveTo(hx + 15, hy); ctx.lineTo(hx + 15, hy - 17); ctx.stroke(); ctx.lineWidth = 1; } return; } /* 壊れた家は瓦礫に（犬たちが少しずつ建て直す） */
@@ -6170,6 +6190,8 @@ if (!W.campBuild) W.campBuild = {};
         wp8.stage = Math.min(2.9, wp8.stage + 0.8); wp8.watered = W.day;
         if (Math.random() < 0.3) addLog("💧 " + p.name + " が水をくんで畑にまいた", p);
       }
+      if (p.state === "work" && p.fetchFire && p.timer <= 0) { var ff9 = p.fetchFire - 1; p.fetchFire = 0; p.carry = 4; var fh9 = HOUSES[ff9]; p.tx = fh9 ? fh9.x : 0.5; p.ty = fh9 ? fh9.y + 0.03 : 0.6; p.state = "work"; p.douseFire = ff9 + 1; p.act = "バケツの水を火にかける"; p.timer = 8; } /* 水をくんだ→燃える家へ */
+      if (p.state === "work" && p.douseFire && p.timer <= 0) { var df9 = p.douseFire - 1; p.douseFire = 0; p.carry = 0; var dFire = (W.houseFire && W.houseFire.hi === df9) ? W.houseFire : ((W.houseFireB && W.houseFireB.hi === df9) ? W.houseFireB : null); if (dFire) { dFire.water = (dFire.water || 0) + 1; fx.push({ x: p.x, y: p.y - 0.02, t: 0.5, dur: 0.5, kind: "puff", area: 0 }); if (Math.random() < 0.35) showBubble(p, "🧯消えてくれ！"); } } /* バケツ一杯ぶん、火が弱まる */
       if (p.state === "work" && p.buildHouseArea && p.timer <= 0) { var bha = p.buildHouseArea; p.buildHouseArea = 0; buildProgress(bha, 1, p); }
       if (p.state === "work" && p.wishWork && p.timer <= 0) { p.wishWork = 0; wishProgress(1, false); }
       if (p.state === "sumo" && p.timer <= 0 && p.sumoWith && p.id < p.sumoWith) { /* 相撲の決着 */
@@ -6570,6 +6592,14 @@ if (!W.campBuild) W.campBuild = {};
           }
           W.boatAway = (W.voyages || []).length ? 1 : 0; boat = null;
         }
+      }
+    }
+    if (W.houseFire || W.houseFireB) { /* 火事の進行：広がり、延焼し、消えなければ焼け落ちる。バケツが届けば鎮火 */
+      var fireSlots = ["houseFire", "houseFireB"];
+      for (var fsl = 0; fsl < 2; fsl++) { var hf2 = W[fireSlots[fsl]]; if (!hf2) continue; hf2.t = (hf2.t || 0) + dt; var nst2 = Math.min(3, Math.floor(hf2.t / 25));
+        if (nst2 > (hf2.stage || 0)) { hf2.stage = nst2; if (nst2 === 1) addLog("🔥 火の手が広がってきた！"); if (nst2 === 2 && !W.houseFireB && fireSlots[fsl] === "houseFire" && HOUSES.length > 1) { for (var sphi = 0; sphi < HOUSES.length; sphi++) { var sph = (hf2.hi + 1 + sphi) % HOUSES.length; if (sph !== hf2.hi && (!W.houseRubble || !W.houseRubble[sph])) { W.houseFireB = { hi: sph, t: 0, stage: 0, water: 0 }; addLog("🔥 隣の家にも火が移った！"); break; } } } }
+        if ((hf2.water || 0) >= 3 + (hf2.stage || 0) * 2) { if (W.houseWear) W.houseWear[hf2.hi] = Math.min(100, (W.houseWear[hf2.hi] || 0) + 25); addLog("🧯 みんなのバケツリレーで、火は消えた！（家は少し焦げた）"); W[fireSlots[fsl]] = null; continue; }
+        if (hf2.t >= 78) { var bhi = hf2.hi; W[fireSlots[fsl]] = null; destroyHouse(bhi, "火事"); dropCiv(40, "大火事"); addLog("🔥 家が焼け落ちてしまった…"); }
       }
     }
     /* 地震：画面が揺れ、犬は身をかがめる */
