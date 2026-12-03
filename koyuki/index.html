@@ -947,7 +947,7 @@ function chooseTarget(p) {
       if (myArea === 3 && p.tx > 0.26 && p.tx < 0.80 && p.ty < 0.66) p.ty = 0.66; /* 山肌の高い所には入らない */
       spawnPrey(myArea); return;
     }
-    if (myArea === 3 && !p.climbing && ageYears(p) >= 3 && Math.random() < 0.30) { /* 登山に挑戦：登山道を頂まで */
+    if (myArea === 3 && !p.climbing && ageYears(p) >= 3 && (W.snowLoad || 0) < 0.7 && Math.random() < 0.30) { /* 登山に挑戦（雪が重い日は犬たちも登らない） */
       p.climbing = 1; p.climbDown = 0; p.climbNext = 1;
       p.tx = TRAIL[1][0]; p.ty = TRAIL[1][1]; p.state = "climb"; p.act = "登山中"; p.think = "今日こそ頂上まで行くぞ"; p.timer = 26; return;
     }
@@ -1438,6 +1438,18 @@ function onNewDay() {
   else if (W.weather === "晴れ") W.snowDepth = Math.max(0, W.snowDepth - 0.17);
   else W.snowDepth = Math.max(0, W.snowDepth - 0.07);
   if (W.weather === "大雪") addLog("🌨️ 大雪が降り積もった。村の道が雪に埋もれている");
+  /* 山の雪の重み：積もれば重くなり、限界が来ると崩れる（災害は原因の連鎖で起きる） */
+  if (typeof W.snowLoad !== "number") W.snowLoad = 0;
+  if (W.weather === "大雪") W.snowLoad = Math.min(1, W.snowLoad + 0.34);
+  else if (W.weather === "吹雪") W.snowLoad = Math.min(1, W.snowLoad + 0.24);
+  else if (W.weather === "雪") W.snowLoad = Math.min(1, W.snowLoad + 0.14);
+  else if (W.weather === "晴れ") W.snowLoad = Math.max(0, W.snowLoad - 0.10);
+  else W.snowLoad = Math.max(0, W.snowLoad - 0.04);
+  if (W.snowLoad > 0.7 && !W.snowWarn) { /* 前兆：犬たちは山から下りてくる */
+    W.snowWarn = 1; addLog("🏔️ たかねの山の雪が重くなってきた。時々、軋む音が谷に響く…");
+    for (var swl = 0; swl < W.people.length; swl++) if ((W.people[swl].area || 0) === 3 && W.people[swl].climbing) W.people[swl].climbDown = 1;
+  }
+  if (W.snowLoad < 0.45) W.snowWarn = 0;
   /* 掟破り：まれに、蓄えをこっそり食べてしまう犬がいる */
   if (Math.random() < 0.03 && (W.food || 0) > 6) {
     var tb = W.people.filter(function (q) { return ageYears(q) >= 6 && !q.guardian && !q.visitor; });
@@ -1481,8 +1493,35 @@ function onNewDay() {
   if (season === "夏" && W.weather === "晴れ") W.dryDays = (W.dryDays || 0) + 1; else W.dryDays = 0;
   if (W.dryDays === 5) addLog("☀️ 干ばつだ。池の水が減って、畑がカラカラになっている");
   if (W.dryDays === 5) W.water = Math.min(W.water || 1, 0.72);
-  /* 地震：まれに大地が揺れる */
-  if (Math.random() < 0.022) { W.quake = 2.4; addLog("💥 地震だ！ 大地が揺れて、みんな身をかがめた"); if (W.houseWear) { var qi2 = Math.floor(Math.random() * HOUSES.length); W.houseWear[qi2] = Math.min(100, W.houseWear[qi2] + 14); addLog("🏚️ 地震で家の壁にひびが入った！"); } }
+  /* 雨の蓄積：降り続いた雨と春の雪どけ水で池があふれる（洪水） */
+  if (typeof W.rainLoad !== "number") W.rainLoad = 0;
+  if (W.weather === "嵐" || W.weather === "雷雨") W.rainLoad = Math.min(1, W.rainLoad + 0.30);
+  else if (W.weather === "雨") W.rainLoad = Math.min(1, W.rainLoad + 0.20);
+  else if (season === "春" && (W.snowDepth || 0) > 0.25) W.rainLoad = Math.min(1, W.rainLoad + 0.13);
+  else W.rainLoad = Math.max(0, W.rainLoad - 0.09);
+  W.flood = 0;
+  if (W.rainLoad > 0.85) {
+    W.flood = 1; W.rainLoad -= 0.5; addLog("🌊 池の水があふれた！ 低い土地が水びたしだ");
+    var frn = 0;
+    if (W.farmPlots) for (var fri = 0; fri < W.farmPlots.length; fri++) if (W.farmPlots[fri].stage > 0.4 && Math.random() < 0.3) { W.farmPlots[fri].stage = 0.3; frn++; }
+    if (frn) addLog("🌾 畑の作物が水に浸かってしまった（" + frn + "区画）");
+  }
+  /* 地震：まれに大地が揺れる。本震のあとは数日、余震が続く */
+  var quakeToday = false;
+  if ((W.afterShock || 0) > 0) { W.afterShock--; if (Math.random() < 0.10) { W.quake = 1.4; quakeToday = true; addLog("💥 余震だ。小さく揺れている"); } }
+  else if (Math.random() < 0.022) { W.quake = 2.4; quakeToday = true; W.afterShock = 2; addLog("💥 地震だ！ 大地が揺れて、みんな身をかがめた"); if (W.houseWear) { var qi2 = Math.floor(Math.random() * HOUSES.length); W.houseWear[qi2] = Math.min(100, W.houseWear[qi2] + 14); addLog("🏚️ 地震で家の壁にひびが入った！"); } }
+  /* 雪崩：限界まで積もった山の雪が、暖気・新しい雪・地震の揺れのどれかで崩れる */
+  if (W.snowLoad > 0.78 && (W.weather === "晴れ" || W.weather === "大雪" || quakeToday) && Math.random() < 0.55) {
+    W.snowLoad -= 0.5; W.avalanche = 3.2;
+    addLog("🏔️💨 雪崩だ！ たかねの山の雪が崩れ落ちた");
+    for (var avi = 0; avi < W.people.length; avi++) { var avp2 = W.people[avi];
+      if ((avp2.area || 0) !== 3) continue;
+      var caught = avp2.climbing || avp2.y < 0.55;
+      avp2.climbing = 0; avp2.climbDown = 0;
+      avp2.state = "walk"; avp2.tx = 0.08 + Math.random() * 0.16; avp2.ty = 0.84 + Math.random() * 0.08; avp2.timer = 9; avp2.act = "雪崩から逃げる";
+      if (caught && Math.random() < 0.3 && !avp2.sick) { avp2.sick = 1; avp2.sickDays = 0; avp2.sickKind = "ケガ"; addLog("🩹 " + avp2.name + " が雪に巻かれてケガをした！ 村のみんなが駆けつける"); }
+    }
+  }
   if (isFestival()) addLog("🎆 今日は「" + festivalName() + "」！ 村中が広場に集まって踊る");
   if (seasonOf(W.day) === "冬" && (W.day - 1) % DAYS_PER_YEAR === 36 && !W.blueRose) {
     W.blueRose = 1;
@@ -1679,6 +1718,7 @@ function draw() {
   ctx.fillStyle = season === "夏" ? "#7ec3e8" : "#cfe6f7";
   ctx.beginPath(); ctx.ellipse(CW * 0.80, CH * 0.78, CW * 0.13 * (W.water || 1), CH * 0.10 * (W.water || 1), 0, 0, 7); ctx.fill();
   if ((W.water || 1) < 0.85) { ctx.strokeStyle = "rgba(150,120,80,0.65)"; ctx.beginPath(); ctx.ellipse(CW * 0.80, CH * 0.78, CW * 0.125, CH * 0.096, 0, 0, 7); ctx.stroke(); } /* 干上がりの泥の縁 */
+  if (W.flood) { ctx.fillStyle = "rgba(110,180,230,0.45)"; ctx.beginPath(); ctx.ellipse(CW * 0.80, CH * 0.79, CW * 0.185, CH * 0.135, 0, 0, 7); ctx.fill(); } /* 洪水：池があふれて広がる */
   ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.stroke();
   /* そり坂 */
   ctx.fillStyle = season === "冬" ? "#ffffff" : ground;
@@ -2704,6 +2744,12 @@ function drawAreaScenery(area, night, season) {
       ctx.strokeStyle = "#5a4632"; ctx.beginPath(); ctx.moveTo(sfx, sfy); ctx.lineTo(sfx, sfy - 11); ctx.stroke();
       ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.moveTo(sfx, sfy - 11); ctx.lineTo(sfx + 7 + Math.sin(Date.now() / 300) * 1.2, sfy - 8.6); ctx.lineTo(sfx, sfy - 6.2); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255," + (0.35 + Math.sin(Date.now() / 600) * 0.3) + ")"; ctx.beginPath(); ctx.arc(sfx + 9, sfy - 13, 1.6, 0, 7); ctx.fill(); /* 押せる合図のきらめき */
+    }
+    if ((W.avalanche || 0) > 0) { /* 雪崩：白い流れが斜面を下っていく */
+      var avp3 = 1 - W.avalanche / 3.2, avb3 = CH * (0.40 + avp3 * 0.34);
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.beginPath(); ctx.moveTo(CW * 0.60, CH * 0.40); ctx.lineTo(CW * 0.69, CH * 0.40); ctx.lineTo(CW * (0.69 + avp3 * 0.10), avb3); ctx.lineTo(CW * (0.60 - avp3 * 0.10), avb3); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.ellipse(CW * 0.645, avb3, CW * (0.06 + avp3 * 0.08), CH * 0.03, 0, 0, 7); ctx.fill();
     }
     /* 裾野の針葉樹 */
     var pines = [[0.335, 0.945, 13], [0.415, 0.90, 10], [0.875, 0.93, 12], [0.945, 0.885, 9], [0.30, 0.975, 10], [0.79, 0.965, 11]];
@@ -4091,6 +4137,13 @@ function tick() {
       W.quake -= dt;
       cv.parentNode.style.transform = "translate(" + ((Math.random() - 0.5) * 5) + "px," + ((Math.random() - 0.5) * 3) + "px)";
       if (W.quake <= 0) cv.parentNode.style.transform = "";
+    }
+    /* 雪崩：画面がごうっと揺れ、雪煙が斜面を下る */
+    if ((W.avalanche || 0) > 0) {
+      W.avalanche -= dt;
+      if (!((W.quake || 0) > 0)) cv.parentNode.style.transform = "translate(" + ((Math.random() - 0.5) * 2.5) + "px,0)";
+      if (W.avalanche <= 0 && !((W.quake || 0) > 0)) cv.parentNode.style.transform = "";
+      if (Math.random() < dt * 8) fx.push({ x: 0.45 + Math.random() * 0.35, y: 0.42 + Math.random() * 0.3, t: 0.7, dur: 0.7, kind: "chip", col: "#ffffff", seed: Math.floor(Math.random() * 3), area: 3 });
     }
     /* 落雷：雷雨の日、まれに木に落ちる */
     if (W.weather === "雷雨" && Math.random() < dt * 0.005 && (W.trees || []).length) {
