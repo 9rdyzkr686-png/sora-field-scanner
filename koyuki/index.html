@@ -109,11 +109,11 @@
     background: #12264a; color: #dfe9ff; border: 1px solid #57d7ff; border-radius: 8px;
     font-size: 13px; font-family: inherit; padding: 7px 12px;
   }
-  body.charOpen #charClose { display: block; top: calc(48vh + 10px); right: 10px; }
+  body.charOpen #charClose { display: block; top: auto; bottom: calc(52% - 14px); right: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.5); } /* 閉じるボタンは詳細シートの上端にまたがる（シートと同じ52%基準で置くので、端末が変わっても文字に被らない） */
   body.charOpen #info {
     position: fixed; top: auto; left: 0; right: 0; bottom: 0; height: 52%; z-index: 29;
     max-height: none; overflow-y: auto; background: rgba(7,13,28,0.97); border: 1px solid #57d7ff; border-radius: 14px 14px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,0.55); /* 詳細は下半分だけ：世界は上の半分で見える */
-    padding: 46px 12px 12px; font-size: 14.5px; line-height: 1.6; margin-top: 0; /* 上は閉じるボタンの分の余白（文字と被らないように） */
+    padding: 16px 12px 12px; font-size: 14.5px; line-height: 1.6; margin-top: 0;
   }
   body.charOpen #info .nm { font-size: 18px; }
   #ecoBtn.on { background: #1d4d2e; border-color: #57ff9a; color: #c9ffe0; }
