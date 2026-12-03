@@ -2167,11 +2167,15 @@ function draw() {
   }
   /* 入口の看板（タップで読める） */
   { var sgnX = CW * 0.055, sgnY = CH * 0.70;
-    ctx.fillStyle = "#6e5233"; ctx.fillRect(sgnX - 1.2, sgnY - 12, 2.4, 12);
-    ctx.fillStyle = "#a0855f"; ctx.fillRect(sgnX - 14, sgnY - 17.5, 28, 9.5);
-    ctx.strokeStyle = "#6e5233"; ctx.strokeRect(sgnX - 14, sgnY - 17.5, 28, 9.5);
-    ctx.fillStyle = "#3a2c1c"; ctx.font = "6.5px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(AREAS[viewArea].name, sgnX, sgnY - 10.4); ctx.textAlign = "left"; }
+    ctx.font = "6.5px sans-serif";
+    var snw = AREAS[viewArea].name.length * 6.5; /* 板の幅は地名に合わせ、左端で切れないよう寄せる */
+    try { var mw9 = ctx.measureText(AREAS[viewArea].name).width; if (isFinite(mw9) && mw9 > 0) snw = mw9; } catch (e9) {}
+    var sbw = Math.max(28, snw + 7), scx = Math.max(sbw / 2 + 2, sgnX);
+    ctx.fillStyle = "#6e5233"; ctx.fillRect(scx - 1.2, sgnY - 12, 2.4, 12);
+    ctx.fillStyle = "#a0855f"; ctx.fillRect(scx - sbw / 2, sgnY - 17.5, sbw, 9.5);
+    ctx.strokeStyle = "#6e5233"; ctx.strokeRect(scx - sbw / 2, sgnY - 17.5, sbw, 9.5);
+    ctx.fillStyle = "#3a2c1c"; ctx.textAlign = "center";
+    ctx.fillText(AREAS[viewArea].name, scx, sgnY - 10.4); ctx.textAlign = "left"; }
   /* 雪の足あと（冬だけ、しばらく残って消えていく） */
   if (season === "冬") {
     for (var fpi3 = footprints.length - 1; fpi3 >= 0; fpi3--) {
