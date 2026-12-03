@@ -416,13 +416,16 @@ if (!W.memorial) W.memorial = [];
   for (var i = 0; i < W.trees.length; i++) {
     var tr = W.trees[i];
     count[tr.area] = (count[tr.area] || 0) + 1;
-    if (tr.stump > 0) { tr.stump--; if (tr.stump <= 0) { tr.size = 0.25; tr.hp = 3; if (!silent && Math.random() < 0.3) addLog("🌱 切り株から新しい芽が出た"); } continue; }
+    if (tr.stump > 0) { tr.stump--; if (tr.stump <= 0) {
+      if (tr.area === 0 && Math.random() < 0.45) { tr.dead = 1; if (!silent && Math.random() < 0.5) addLog("🧹 切り株を掘り起こした。村が少しすっきりした"); continue; } /* 村の切り株は半分ほど片づける */
+      tr.size = 0.25; tr.hp = 3; if (!silent && Math.random() < 0.3) addLog("🌱 切り株から新しい芽が出た"); } continue; }
     tr.size = Math.min(3.2, tr.size + grow * (0.5 + Math.random()));
     if (tr.size > 2.2) mature[tr.area] = (mature[tr.area] || 0) + 1;
   }
-  /* 大木のそばに苗が増える＝森が広がる */
+  if (W.trees.some(function (tq) { return tq.dead; })) W.trees = W.trees.filter(function (tq) { return !tq.dead; });
+  /* 大木のそばに苗が増える＝森が広がる（村は増えすぎないよう控えめに） */
   for (var a = 0; a <= 1; a++) {
-    if (mature[a] > 0 && (count[a] || 0) < (a === 0 ? 10 : 20) && Math.random() < 0.22) {
+    if (mature[a] > 0 && (count[a] || 0) < (a === 0 ? 5 : 20) && Math.random() < 0.22) {
       W.trees.push({ area: a, x: 0.04 + Math.random() * 0.9, y: 0.52 + Math.random() * 0.4, size: 0.2, hp: 3, stump: 0 });
       if (!silent && Math.random() < 0.4) addLog("🌲 " + (a === 0 ? "村" : "森") + "に新しい苗が育ち始めた");
     }
@@ -624,11 +627,6 @@ function advanceDays(n, silent) {
           break;
         }
       }
-    }
-    if ((W.areas || 1) < AREAS.length && Math.random() < 0.035 && W.people.length) {
-      var ex = null;
-      for (var ei = 0; ei < W.people.length; ei++) if (W.people[ei].job === "探検家") ex = W.people[ei];
-      discoverArea(ex ? ex.name : pick(W.people).name, silent);
     }
     if (Math.random() < 0.25) W.snowmen = Math.max(0, W.snowmen + (Math.random() < 0.6 ? 1 : -1));
   }
@@ -894,6 +892,13 @@ function pickDestArea(p) {
 function isFestival() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy === 18 || doy === 30 || doy === 42; }
 function festivalName() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy === 18 ? "夏祭り" : doy === 30 ? "収穫祭" : "降雪祭"; }
 function chooseTarget(p) {
+  if (p.expedition) { /* 遠征中：何があっても未知の土地へ歩き続ける（森では橋を渡ってから） */
+    p.state = "exitArea"; p.destArea = W.areas; p.timer = 60;
+    if (p.expStage === 1) { p.tx = p.expBridgeX || 0.50; p.ty = 0.775; p.act = "橋を渡って遠征へ"; }
+    else if (p.expStage === 2) { p.tx = 0.64; p.ty = 0.85; p.act = "川を渡って遠征へ"; }
+    else { p.tx = 1.06; p.ty = p.y; p.act = "未知の土地へ遠征"; }
+    return;
+  }
   if (p.visitor) { /* むこうの村の使者：村を歩いて眺め、犬たちと挨拶する */
     if ((p.area || 0) === 5 && Math.random() < 0.55) { p.state = "exitArea"; p.destArea = 0; p.tx = -0.06; p.ty = p.y; p.act = "ゆきむらへ案内してもらう"; p.timer = 40; return; }
     p.tx = 0.1 + Math.random() * 0.8; p.ty = 0.6 + Math.random() * 0.28;
@@ -921,6 +926,16 @@ function chooseTarget(p) {
   p.carry = 0;
   var h = W.hour;
   var myArea = p.area || 0;
+  /* 遠征：いちばん新しい土地にいる犬が、その先へ歩いて行って初めて「発見」になる */
+  if (!W.people.some(function (q) { return q.expedition; }) && myArea === (W.areas || 1) - 1 && (W.areas || 1) < AREAS.length && h >= 7 && h < 17 && ageYears(p) >= 4 && !p.sick && Math.random() < (p.job === "探検家" ? 0.16 : 0.03)) {
+    p.expedition = 1; p.expStage = myArea === 1 ? 1 : 0; p.expBridgeX = 0.50; /* 森の川は橋でしか渡れない */
+    p.state = "exitArea"; p.destArea = W.areas;
+    if (p.expStage === 1) { p.tx = 0.50; p.ty = 0.775; p.act = "橋を渡って遠征へ"; }
+    else { p.tx = 1.06; p.ty = p.y; p.act = "未知の土地へ遠征"; }
+    p.think = "この先に、何かあるはず…"; p.timer = 60;
+    addLog("🧭 " + p.name + " が " + AREAS[myArea].name + " の先へ、遠征に出た");
+    return;
+  }
   /* 村の外のエリアにいる犬の暮らし */
   if (myArea > 0) {
     if (h < 5.5 || h >= 21) { /* 夜：寝る場所まで帰る。なければ作ってから寝る */
@@ -1043,6 +1058,12 @@ function chooseTarget(p) {
   if (h >= 9 && h < 17 && (W.era || 0) >= 3 && ageYears(p) >= 5 && Math.random() < 0.07) { /* 読書は本の文化（近代〜） */
     var rp = pick([[0.60, 0.52], [0.36, 0.66], [0.78, 0.70]]);
     p.tx = rp[0]; p.ty = rp[1]; p.state = "read"; p.act = "本を読む"; p.think = "この本、続きが気になる"; p.timer = 11; return;
+  }
+  /* 村の木の手入れ：大きくなりすぎた木は、家や犬が隠れる前に切る（早めの木こり） */
+  if (myArea === 0 && h >= 7 && h < 16 && ageYears(p) >= 4 && toolKind(p.tool) === "axe" && Math.random() < (p.job === "大工" ? 0.85 : 0.5)) {
+    var bigT = null;
+    for (var bti = 0; bti < (W.trees || []).length; bti++) { var bt2 = W.trees[bti]; if (bt2.area === 0 && !bt2.stump && bt2.size > 2.0 && (!bigT || bt2.size > bigT.size)) bigT = bt2; }
+    if (bigT) { p.tx = bigT.x - 0.03; p.ty = bigT.y + 0.02; p.state = "chop"; p.chopTree = bigT; p.act = "大きくなりすぎた木を切る"; p.think = "家が隠れちゃう。早めに切ろう"; p.timer = 16; return; }
   }
   /* 相撲：広場の土俵で一番（古代〜）。相手を見つけて両方で取り組む */
   if (h >= 10 && h < 16 && (W.era || 0) >= 1 && ageYears(p) >= 4 && !p.sumoWith && Math.random() < 0.05) {
@@ -3576,7 +3597,7 @@ function renderInfo() {
     "<div id='tenmeiBar'><div id='tenmeiFill' style='width:" + tenmeiPct + "%'></div></div>" +
     "いま：" + p.act + "（📍" + AREAS[p.area || 0].name + "）" + (p.tool ? "　｜　🔨愛用の道具：「" + p.tool + "」" + (p.toolName ? p.toolName : "") + (p.toolDur != null && p.toolDur < 30 ? "（ヒビが入っている）" : "") : "") + (p.chronic ? "　🩺持病：" + p.chronic : "") + (fam.length ? "　｜　" + fam.join("　") : "") +
     "<br>💭考えていること：「" + (p.think || "ぼんやりしている") + "」" + (p.goal ? "　🎯願い：「" + p.goal + "」" : "") +
-    "　天職の熟練度：" + Math.floor(p.skill || 0) + (p.master ? "（🏅匠）" : "") + (p.guardian ? "（🛡️守護犬）" : "") + (W.leaderId === p.id ? "（👑群れのリーダー）" : "") + (W.travelerId === p.id ? "（🧳旅犬）" : "") + (p.starMark ? "（🧬星の印）" : "") + (p.summits ? "（🏔️登頂" + p.summits + "回）" : "") + (p.fish ? "（🐟釣果" + p.fish + "匹）" : "") + (p.sumoWins ? "（🤼相撲" + p.sumoWins + "勝）" : "") + (p.gameWins ? "（🎲盤" + p.gameWins + "勝）" : "") + (p.treasure ? "（🎁宝物：" + p.treasure + "）" : "") + (p.injured ? "　🩹ケガ療養中" : "") +
+    "　天職の熟練度：" + Math.floor(p.skill || 0) + (p.master ? "（🏅匠）" : "") + (p.guardian ? "（🛡️守護犬）" : "") + (W.leaderId === p.id ? "（👑群れのリーダー）" : "") + (W.travelerId === p.id ? "（🧳旅犬）" : "") + (p.starMark ? "（🧬星の印）" : "") + (p.summits ? "（🏔️登頂" + p.summits + "回）" : "") + (p.fish ? "（🐟釣果" + p.fish + "匹）" : "") + (p.sumoWins ? "（🤼相撲" + p.sumoWins + "勝）" : "") + (p.gameWins ? "（🎲盤" + p.gameWins + "勝）" : "") + (p.discovers ? "（🗺️発見" + p.discovers + "）" : "") + (p.treasure ? "（🎁宝物：" + p.treasure + "）" : "") + (p.injured ? "　🩹ケガ療養中" : "") +
     (epithetOf(p) ? "<br>二つ名：「" + epithetOf(p) + "」" : "") +
     "<br><span class='mem'>大切な思い出：「" + p.memory + "」</span>";
 }
@@ -3893,7 +3914,6 @@ if (!W.campBuild) W.campBuild = {};
           var souvenir = pick(["光る石","遠くの村の鈴","大きな松ぼっくり","見たことのない種","旅先の地図"]);
           p.memory = "旅先で「" + souvenir + "」を持ち帰った日";
           addLog("🎒 " + p.name + " が旅から帰ってきた。土産は「" + souvenir + "」");
-          if (Math.random() < 0.4) discoverArea(p.name, false);
           addCiv(4, false); renderLog();
         } else { continue; }
       }
@@ -3998,11 +4018,34 @@ if (!W.campBuild) W.campBuild = {};
         }
       }
       if ((p.awayT || 0) > 0) p.awayT -= dt;
+      if ((p.expPush || 0) > 0) p.expPush -= dt;
       if (p.timer <= 0 && !p.inside) chooseTarget(p);
       if (p.timer <= 0 && p.inside && W.hour >= 6 && W.hour < 21) { p.inside = false; p.homeRest = 0; p.stretchT = 1.2; chooseTarget(p); }
+      if (p.expedition && p.expStage === 1 && p.x > 0.44 && p.x < 0.56 && p.y > 0.76) { /* 橋を渡り切った */
+        p.expStage = 2; p.tx = 0.64; p.ty = 0.85; p.act = "川を渡って遠征へ";
+      }
+      if (p.expedition && p.expStage === 2) {
+        var cdx = p.x - 0.64, cdy = p.y - 0.85;
+        if (cdx * cdx + cdy * cdy < 0.0025) { p.expStage = 0; p.tx = 1.06; p.ty = 0.85; p.act = "未知の土地へ遠征"; }
+      }
+      if (p.expedition && (p.stuck || 0) > 40) { /* 木や川に引っかかったら、少しずらして進み直す */
+        p.stuck = 0;
+        p.expJit = (p.expJit || 0) + 1;
+        if (p.expJit >= 3) { p.expPush = 3; p.expJit = 0; } /* 何度も塞がれたら、茂みをかき分けて進む */
+        if (p.expStage === 1) { p.expBridgeX = 0.45 + Math.random() * 0.10; p.tx = p.expBridgeX; p.ty = 0.775; }
+        else if (p.expStage === 2) { p.tx = 0.60 + Math.random() * 0.12; p.ty = 0.83 + Math.random() * 0.05; }
+        else { p.tx = 1.06; p.ty = clamp(p.y + rnd(-0.06, 0.06), 0.58, 0.92); }
+      }
       if (p.state === "exitArea" && (p.x >= 1.02 || p.x <= -0.02)) { /* エリア移動 */
         var exitedRight = p.x >= 1.02;
         p.area = p.destArea || 0;
+        if (p.expedition) { /* 未知の土地に足を踏み入れた瞬間が、本当の発見 */
+          p.expedition = 0;
+          p.discovers = (p.discovers || 0) + 1;
+          discoverArea(p.name, false);
+          p.memory = "新しい土地『" + AREAS[p.area].name + "』を発見した日";
+          p.awayT = 30;
+        }
         p.x = exitedRight ? -0.02 : 1.02;
         p.state = "walk"; p.timer = 1;
         p.tx = 0.3 + Math.random() * 0.4; p.ty = 0.62 + Math.random() * 0.2;
@@ -4047,7 +4090,7 @@ if (!W.campBuild) W.campBuild = {};
         if (p.state === "hunt") sp *= 1.25;
         if (dist > 0.004 && !((p.crouchT || 0) > 0.25 && (W.quake || 0) > 0.8)) {
           var mvx = p.x + dx / dist * Math.min(sp, dist), mvy = p.y + dy / dist * Math.min(sp, dist);
-          var moved = collideMove(p, mvx, mvy);
+          var moved = (p.expPush || 0) > 0 ? [mvx, mvy] : collideMove(p, mvx, mvy); /* 遠征の押し通し中は茂みを進める */
           p.x = moved[0]; p.y = moved[1];
           if (p.stuck > 90) { p.stuck = 0; chooseTarget(p); } /* 行き詰まったら考え直す */
           p.printT = (p.printT || 0) - dt;
