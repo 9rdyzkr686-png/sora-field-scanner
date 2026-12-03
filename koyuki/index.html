@@ -1212,6 +1212,10 @@ function chooseTarget(p) {
     if (myArea === 5 && (W.era || 0) >= 1 && !boat && !p.visitor && ageYears(p) >= 4 && Math.random() < (boatTier() === 0 ? 0.07 : 0.13)) { /* 船で海へ（文明で姿が変わる） */
       p.state = "sail"; p.act = "船で海へ出る"; p.think = "海のむこうを見てみたい"; p.tx = 0.30; p.ty = 0.775; p.timer = 40; return;
     }
+    if (isResident && (W.caravanDay || 0) !== W.day && h >= 7 && h < 16 && ageYears(p) >= 3 && Math.random() < 0.05) { /* 交易キャラバン：集落の恵みを村へ、村の木材を持ち帰る */
+      var resN2 = 0; for (var crn = 0; crn < W.people.length; crn++) if ((W.people[crn].homeArea || 0) === myArea && !W.people[crn].visitor) resN2++;
+      if (resN2 >= 2) { W.caravanDay = W.day; p.caravan = "go"; p.carry = 3; p.destArea = 0; p.state = "exitArea"; p.tx = -0.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 9999; p.act = "交易キャラバン（村へ荷を運ぶ）"; p.think = "村のみんなに、こっちの恵みを届けるんだ"; addLog("🐾 " + p.name + " が " + AREAS[myArea].name + " から交易の荷を背負って、村へ出発した", p); return; }
+    }
     if (isResident && h >= 7 && h < 17 && ageYears(p) >= 3) { /* 移住した犬の開拓：畑を作り、実らせ、苗木を植える */
       var tspC = tentSpot(myArea), clrT = null; /* 土地を切り開く：拠点の近くの木を倒して、場所を整える */
       for (var cli = 0; cli < (W.trees || []).length; cli++) { var ct9 = W.trees[cli]; if (ct9.area === myArea && !ct9.stump && Math.abs(ct9.x - tspC[0]) < 0.15 && Math.abs(ct9.y - tspC[1]) < 0.13) { clrT = ct9; break; } }
@@ -4079,6 +4083,12 @@ function drawDog(p, night) {
     ctx.fillStyle = "#8a6844"; ctx.fillRect(x - 10 * s, torsoCY - torsoH * 0.52, 20 * s, 3.6 * s);
     ctx.fillStyle = "#d9b380"; ctx.beginPath(); ctx.ellipse(x + 10 * s, torsoCY - torsoH * 0.52 + 1.8 * s, 1.8 * s, 1.8 * s, 0, 0, 7); ctx.fill();
   }
+  /* 交易の荷袋：背中に結んだ大きな袋 */
+  if (p.carry === 3) {
+    ctx.fillStyle = "#b08954"; ctx.beginPath(); ctx.ellipse(x - f * 6.4 * s, torsoCY - torsoH * 0.30, 5.6 * s, 4.8 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#8a6844"; ctx.fillRect(x - f * 6.4 * s - 1, torsoCY - torsoH * 0.30 - 5.6 * s, 2.2, 3 * s);
+    ctx.fillStyle = "#d9b380"; ctx.beginPath(); ctx.arc(x - f * 6.4 * s + 2 * s, torsoCY - torsoH * 0.30 - 2 * s, 1.6 * s, 0, 7); ctx.fill();
+  }
   /* 獲物を両手で抱えている */
   if (p.carry === 1) {
     ctx.fillStyle = "#e8e4da"; ctx.beginPath(); ctx.ellipse(handX + f * 2.4 * s, handY + 1 * s, 5 * s, 3.2 * s, 0, 0, 7); ctx.fill();
@@ -4580,6 +4590,13 @@ function tick() {
         if (btier >= 2 && (W.food || 0) >= 4) { boat.cargo = 4; W.food -= 4; } /* 大きな船は、食料を積んで交易に出る */
         addLog("⛵ " + p.name + " が" + BOAT_NAMES[btier] + "で海へ漕ぎ出した" + (boat.dogs.length > 1 ? "（" + (boat.dogs.length - 1) + "頭が乗り合わせた）" : "") + (boat.cargo ? "（食料を積み込んだ）" : ""), p); renderLog();
         continue;
+      }
+      if (p.caravan === "go" && (p.area || 0) === 0 && !p.enRoute) { /* キャラバン到着：集落の恵みが村に届く */
+        p.caravan = "back"; p.carry = 2; W.food = (W.food || 0) + 4;
+        p.destArea = p.homeArea || 0; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 9999; p.act = "交易キャラバン（木材を持ち帰る）";
+        addLog("🐾 " + p.name + " が交易の荷を村に届けた（食料+4）。帰りは木材を担いでいく", p); renderLog();
+      } else if (p.caravan === "back" && (p.area || 0) === (p.homeArea || 0) && (p.homeArea || 0) > 0 && !p.enRoute) {
+        p.caravan = 0; p.carry = 0; W.wood = (W.wood || 0) + 3; p.memory = "交易キャラバンで村と集落を結んだ日";
       }
       p.timer -= dt;
       if (p.bubbleT > 0) { p.bubbleT -= dt; if (p.bubbleT <= 0) bubbleEl.style.display = "none"; }
