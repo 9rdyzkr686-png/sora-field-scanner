@@ -541,6 +541,7 @@ function growNature(silent) {
       if (fpl.stage < 3) fpl.stage = Math.min(3, fpl.stage + ((W.water || 1) >= 0.85 ? 0.30 : 0.10));
     }
   }
+  if (W.areaFarms) { for (var afa2 in W.areaFarms) { var afl6 = W.areaFarms[afa2]; for (var afi6 = afl6.length - 1; afi6 >= 0; afi6--) if (onWater(+afa2, afl6[afi6].x, afl6[afi6].y)) afl6.splice(afi6, 1); } } /* 水の上にできてしまった畑は取り除く（陸にまた作り直される） */
   if (W.areaFarms && seasonOf(W.day) !== "冬") { /* 開拓地の畑も同じリズムで育つ */
     for (var afa in W.areaFarms) { var afl5 = W.areaFarms[afa]; for (var afi5 = 0; afi5 < afl5.length; afi5++) if (afl5[afi5].stage < 3) afl5[afi5].stage = Math.min(3, afl5[afi5].stage + ((W.water || 1) >= 0.85 ? 0.30 : 0.10)); }
   }
@@ -960,6 +961,15 @@ function maybeMigrant(silent) {
 }
 /* ---------- 自然と建物は「物」：犬は通り抜けられない ---------- */
 var OBS_CACHE = {};
+function onWater(area, x, y) { /* その場所は「水や崖の上」か：畑・穴・苗木などを置いてはいけない場所。季節で変わらない地形そのもので判定する */
+  if (area === 0) { var px = (x - 0.80) / 0.105, py = (y - 0.78) / 0.075; return px * px + py * py < 1; } /* 村の池 */
+  if (area === 1) { var dx = 1, dy = 0.665 - 0.875, tt = Math.max(0, Math.min(1, (x * dx + (y - 0.875) * dy) / (dx * dx + dy * dy))); var qx = dx * tt - x, qy = 0.875 + dy * tt - y; return qx * qx + qy * qy < 0.0009; } /* 森の川 */
+  if (area === 2) { var lx = (x - 0.50) / 0.43, ly = (y - 0.74) / 0.235; return lx * lx + ly * ly < 1; } /* 湖（満水で判定：冬に氷の上へ作っても春に水に沈む） */
+  if (area === 5) return y >= 0.745; /* 海 */
+  if (area === 7) return y < 0.58; /* 氷壁の崖 */
+  if (area === 9) { if (y < 0.67) return true; var bx = (x - 0.50) / 0.30, by = (y - 0.70) / 0.055; return bx * bx + by * by < 1; } /* 岩壁と滝つぼ */
+  return false;
+}
 function obstaclesFor(area) {
   if (OBS_CACHE[area]) return OBS_CACHE[area];
   var obs = [], i;
@@ -1079,6 +1089,7 @@ function settlementStage(a) { /* 集落の育ち具合：拠点→集落→小�
 function leaveHole(p) { /* 掘った穴は、1日ほど世界に残る */
   if (!W.holes) W.holes = {};
   var a = p.area || 0;
+  if (onWater(a, p.x, p.y)) return; /* 水の上には穴は残らない */
   if (!W.holes[a]) W.holes[a] = [];
   W.holes[a].push({ x: p.x, y: p.y, day: W.day });
   W.holes[a] = W.holes[a].filter(function (hh) { return W.day - hh.day < 2; }).slice(-8);
@@ -1218,7 +1229,7 @@ function festivalName() { var doy = (W.day - 1) % DAYS_PER_YEAR + 1; return doy 
 function chooseTarget(p) {
   if (!HOUSES[p.home]) p.home = 0; /* 家の番号が合わない犬は、いちばん古い家を仮の家に（世界が育って家が増減しても落ちないように） */
   if (p.enRoute && !p.sick && !p.visitor && p.destArea != null && p.destArea !== (p.area || 0)) { /* 移動中：何かに気を取られても、目的地へ歩き直す */
-    var caR = p.area || 0, goEast = p.destArea > caR;
+    var caR = p.area || 0, goEast = p.destArea > caR; p.inside = false; /* 旅の途中の犬が家の中にいるはずがない */
     p.state = "exitArea";
     if (caR === 1 && ((goEast && p.x < 0.43) || (!goEast && p.x > 0.57))) { p.tx = 0.50; p.ty = 0.775; p.act = "橋を渡って" + AREAS[p.destArea].name + "へ移動中"; } /* 森の川は橋で渡る */
     else { p.tx = goEast ? 1.06 : -0.04; p.ty = clamp(p.y, 0.58, 0.92); p.act = AREAS[p.destArea].name + "へ移動中"; }
@@ -1227,7 +1238,7 @@ function chooseTarget(p) {
   }
   if (p.expedition && (W.areas || 1) >= AREAS.length) p.expedition = 0; /* もう未知の土地が残っていない */
   if (p.expedition) { /* 遠征中：何があっても未知の土地へ歩き続ける（森では橋を渡ってから） */
-    p.state = "exitArea"; p.destArea = W.areas; p.timer = 60;
+    p.state = "exitArea"; p.destArea = W.areas; p.timer = 60; p.inside = false;
     if (p.expStage === 1) { p.tx = p.expBridgeX || 0.50; p.ty = 0.775; p.act = "橋を渡って遠征へ"; }
     else if (p.expStage === 2) { p.tx = 0.64; p.ty = 0.85; p.act = "川を渡って遠征へ"; }
     else { p.tx = 1.06; p.ty = p.y; p.act = "未知の土地へ遠征"; }
@@ -1340,18 +1351,18 @@ function chooseTarget(p) {
       var ripeF = null, tendF = null;
       for (var afi9 = 0; afi9 < afl.length; afi9++) { if (afl[afi9].stage >= 3) ripeF = afl[afi9]; else if (!tendF) tendF = afl[afi9]; }
       if (ripeF && Math.random() < 0.34) { p.state = "farm"; p.farmMode = "harvest"; p.farmPlot = ripeF; p.tx = ripeF.x; p.ty = ripeF.y + 0.02; p.act = "畑の収穫"; p.timer = 7; return; }
-      if (afl.length < 3 && Math.random() < 0.10) { var npl = { x: Math.min(0.92, tspF[0] + 0.07 + afl.length * 0.06), y: Math.min(0.93, tspF[1] + 0.06), stage: 0.2 }; afl.push(npl); if (afl.length === 1) addLog("🌾 " + p.name + " が " + AREAS[myArea].name + " に畑を作り始めた", p); p.state = "farm"; p.farmMode = "tend"; p.farmPlot = npl; p.tx = npl.x; p.ty = npl.y + 0.02; p.act = "畑を耕す"; p.timer = 8; return; }
+      if (afl.length < 3 && Math.random() < 0.10) { var npl = null, offsF = [[0.07, 0.06], [0.13, 0.06], [0.19, 0.06], [0.07, -0.05], [0.13, -0.05], [0.02, 0.11], [-0.03, -0.05], [0.05, 0.13]]; for (var ofi = 0; ofi < offsF.length && !npl; ofi++) { var cnx = clamp(tspF[0] + offsF[ofi][0], 0.05, 0.93), cny = clamp(tspF[1] + offsF[ofi][1], 0.42, 0.93); if (!onWater(myArea, cnx, cny) && !pointBlocked(myArea, cnx, cny, p) && !afl.some(function (ep) { return Math.abs(ep.x - cnx) < 0.045 && Math.abs(ep.y - cny) < 0.03; })) npl = { x: cnx, y: cny, stage: 0.2 }; } if (npl) { afl.push(npl); if (afl.length === 1) addLog("🌾 " + p.name + " が " + AREAS[myArea].name + " に畑を作り始めた", p); p.state = "farm"; p.farmMode = "tend"; p.farmPlot = npl; p.tx = npl.x; p.ty = npl.y + 0.02; p.act = "畑を耕す"; p.timer = 8; return; } }
       if (tendF && tendF.stage < 2.4 && tendF.watered !== W.day && WATER_SPOTS[myArea] && seasonOf(W.day) !== "冬" && Math.random() < 0.30) { /* 水辺から水をくんで、畑にまく */
         p.tx = WATER_SPOTS[myArea][0]; p.ty = WATER_SPOTS[myArea][1]; p.state = "work"; p.fetchWaterFor = tendF; p.act = "水くみ"; p.think = "畑に水をやろう"; p.timer = 6; return;
       }
       if (tendF && Math.random() < 0.22) { p.state = "farm"; p.farmMode = "tend"; p.farmPlot = tendF; p.tx = tendF.x; p.ty = tendF.y + 0.02; p.act = "畑仕事"; p.timer = 7; return; }
       var treesHere = 0; if (W.trees) for (var thi9 = 0; thi9 < W.trees.length; thi9++) if (W.trees[thi9].area === myArea && !W.trees[thi9].stump) treesHere++;
       if (myArea !== 2 && myArea !== 5 && treesHere < 12 && Math.random() < 0.09) { /* 植林：その土地に森を育てる */
-        var plx = rnd(0.12, 0.88), ply = myArea === 3 ? rnd(0.68, 0.90) : rnd(0.60, 0.90);
-        if (!W.trees) W.trees = [];
-        W.trees.push({ area: myArea, x: plx, y: ply, size: 0.35, hp: 3, stump: 0 });
+        var plx = rnd(0.12, 0.88), ply = myArea === 3 ? rnd(0.68, 0.90) : rnd(0.60, 0.90), plTries = 0;
+        while (onWater(myArea, plx, ply) && plTries < 4) { plx = rnd(0.12, 0.88); ply = myArea === 3 ? rnd(0.68, 0.90) : rnd(0.60, 0.90); plTries++; }
+        if (!onWater(myArea, plx, ply)) { if (!W.trees) W.trees = []; W.trees.push({ area: myArea, x: plx, y: ply, size: 0.35, hp: 3, stump: 0 });
         if (Math.random() < 0.25) addLog("🌱 " + p.name + " が " + AREAS[myArea].name + " に苗木を植えた", p);
-        p.state = "walk"; p.tx = plx; p.ty = ply; p.act = "苗木を植える"; p.timer = 8; return;
+        p.state = "walk"; p.tx = plx; p.ty = ply; p.act = "苗木を植える"; p.timer = 8; return; }
       }
     }
     if (Math.random() < (p.job === "狩人" ? 0.42 : 0.22) && ageYears(p) >= 2) { /* そのエリアで狩り（狩人は本気） */
@@ -1560,7 +1571,7 @@ function chooseTarget(p) {
     var yng = W.people.filter(function (q) { return q !== p && !q.visitor && (q.area || 0) === 0 && ageYears(q) >= 4 && ageYears(q) <= 15 && !q.toolName; });
     if (yng.length) { var yt2 = pick(yng); p.giveTo = yt2.id; p.tx = yt2.x; p.ty = yt2.y; p.state = "walk"; p.act = "道具を譲りに行く"; p.think = "あの子に譲ろう"; p.timer = 6; return; }
   }
-  if (crowded() && (W.areas || 1) > 1 && (p.homeArea || 0) === 0 && ageYears(p) >= 4 && ageYears(p) <= 40 && h >= 7 && h < 15 && Math.random() < 0.06) { /* 混んできた村を出て、新しい土地を探しに行く */
+  if (myArea === 0 && !p.inside && crowded() && (W.areas || 1) > 1 && (p.homeArea || 0) === 0 && ageYears(p) >= 4 && ageYears(p) <= 40 && h >= 7 && h < 15 && Math.random() < 0.06) { /* 混んできた村を出て、新しい土地を探しに行く：村にいて、家の外にいる犬だけが「出発」できる */
     var frA = (W.areas || 1) - 1;
     if (frA > 0) { p.destArea = frA; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 60; p.enRoute = 1; p.awayT = 200; p.scout = 1; p.act = "新しい土地を探しに（最前線へ）"; p.think = "村が手狭だ。新しい土地を見つけなきゃ";
       if ((W.scoutDay || 0) !== W.day) { W.scoutDay = W.day; addLog("🏕️ 村が混んできた。" + p.name + " が新しい土地を探しに、最前線の " + AREAS[frA].name + " へ出発した", p); }
@@ -1639,7 +1650,7 @@ function chooseTarget(p) {
       p.homeArea = tgtA; p.destArea = tgtA; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 40; p.enRoute = 1; p.awayT = 9999;
       p.act = AREAS[tgtA].name + "へ移住"; p.memory = AREAS[tgtA].name + " へ移り住むと決めた日";
       var followName = "";
-      if (p.partnerId) { for (var pfi = 0; pfi < W.people.length; pfi++) { var pq = W.people[pfi]; if (pq.id === p.partnerId && (pq.area || 0) === 0 && (pq.homeArea || 0) === 0 && !pq.visitor) { pq.homeArea = tgtA; pq.destArea = tgtA; pq.state = "exitArea"; pq.tx = 1.06; pq.ty = pq.y; pq.timer = 44; pq.enRoute = 1; pq.awayT = 9999; pq.act = AREAS[tgtA].name + "へ移住"; pq.memory = p.name + " と一緒に " + AREAS[tgtA].name + " へ移り住む日"; followName = "（伴侶の " + pq.name + " も一緒に）"; } } }
+      if (p.partnerId) { for (var pfi = 0; pfi < W.people.length; pfi++) { var pq = W.people[pfi]; if (pq.id === p.partnerId && (pq.area || 0) === 0 && (pq.homeArea || 0) === 0 && !pq.visitor) { pq.homeArea = tgtA; pq.destArea = tgtA; pq.inside = false; pq.state = "exitArea"; pq.tx = 1.06; pq.ty = pq.y; pq.timer = 44; pq.enRoute = 1; pq.awayT = 9999; pq.act = AREAS[tgtA].name + "へ移住"; pq.memory = p.name + " と一緒に " + AREAS[tgtA].name + " へ移り住む日"; followName = "（伴侶の " + pq.name + " も一緒に）"; } } }
       addLog("🏠 " + p.name + " が " + AREAS[tgtA].name + " への移住を決めた" + followName + "。新しい暮らしが始まる", p);
       return;
     }
@@ -2827,25 +2838,7 @@ function draw() {
     ctx.fillStyle = "#fd79a8"; ctx.beginPath(); ctx.arc(stx - 6.8, sty + 8.6, 1.3, 0, 7); ctx.fill();
     ctx.fillStyle = "#ffeaa7"; ctx.beginPath(); ctx.arc(stx + 7.2, sty + 9.2, 1.2, 0, 7); ctx.fill();
   }
-  /* 村の掲示板：掟や知らせの紙が貼られる */
-  if (viewArea === 0) {
-    var nbx = CW * 0.605, nby = CH * 0.628;
-    ctx.fillStyle = "#6e5233"; ctx.fillRect(nbx - 11, nby - 12, 2.6, 14); ctx.fillRect(nbx + 8.4, nby - 12, 2.6, 14);
-    ctx.fillStyle = "#8a6844"; ctx.fillRect(nbx - 13, nby - 16, 26, 15);
-    ctx.fillStyle = "#a9743f"; ctx.beginPath(); ctx.moveTo(nbx - 15, nby - 16); ctx.lineTo(nbx + 15, nby - 16); ctx.lineTo(nbx, nby - 22); ctx.fill();
-    ctx.fillStyle = "rgba(255,230,150," + (0.45 + Math.sin(Date.now() / 420) * 0.35) + ")";
-    ctx.beginPath(); ctx.arc(nbx + 14.6, nby - 21, 1.7, 0, 7); ctx.fill();
-    var papers = ["#f5efdd", "#eef3ff", "#ffeef2"];
-    for (var npi = 0; npi < 3; npi++) {
-      ctx.save(); ctx.translate(nbx - 7.4 + npi * 7.4, nby - 12.4); ctx.rotate((npi - 1) * 0.07);
-      ctx.fillStyle = papers[npi]; ctx.fillRect(-2.9, 0, 5.8, 7.6);
-      ctx.strokeStyle = "rgba(90,90,90,0.6)"; ctx.lineWidth = 0.6;
-      ctx.beginPath(); ctx.moveTo(-1.8, 2.2); ctx.lineTo(1.8, 2.2); ctx.moveTo(-1.8, 4.2); ctx.lineTo(1.4, 4.2); ctx.stroke();
-      ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(0, 0.9, 0.9, 0, 7); ctx.fill();
-      ctx.restore();
-    }
-    ctx.lineWidth = 1;
-  }
+  /* 掲示板は奥行きパスで描く（家に隠れないように） */
   /* 晴れた日：洗濯物がはためき、干物が揺れる（暮らしの小物） */
   if (viewArea === 0 && !night && W.weather === "晴れ") {
     ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1;
@@ -3216,11 +3209,13 @@ function draw() {
   if (viewArea === 0) { for (var dhi = 0; dhi < HOUSES.length; dhi++) dItems.push({ y: HOUSES[dhi].y + 0.012, k: 1, o: dhi }); }
   else { var dap = AREA_HOUSE_PLOTS[viewArea] || [], dah = Math.min((W.areaHouses || {})[viewArea] || 0, dap.length); for (var dai = 0; dai < dah; dai++) dItems.push({ y: dap[dai][1] + 0.012, k: 2, o: dai }); }
   if (viewArea === 0 || viewArea === 1) { var dtr = W.trees || []; for (var dti = 0; dti < dtr.length; dti++) if (dtr[dti].area === viewArea) dItems.push({ y: dtr[dti].y, k: 3, o: dtr[dti] }); }
+  if (viewArea === 0) dItems.push({ y: 0.628, k: 4, o: null }); /* 掲示板も前後関係のなかへ */
   dItems.sort(function (m, n) { return m.y - n.y; });
   for (var dxi = 0; dxi < dItems.length; dxi++) { var dit = dItems[dxi];
     if (dit.k === 0) drawDog(dit.o, night);
     else if (dit.k === 1) drawVillageHouse(dit.o, era, night, season);
     else if (dit.k === 2) drawAreaHouseOne(viewArea, dit.o, night);
+    else if (dit.k === 4) drawNoticeBoard();
     else drawOneTree(dit.o, night, season);
   }
   drawWildlife(viewArea);
@@ -3640,6 +3635,25 @@ function drawHouseInterior() {
   ctx.fillText(famName ? "🏠 " + famName + "家のなか（" + ERAS[era] + "）" : "🏠 家の中", x0 + 7, y0 + 12.4);
   ctx.font = "10px sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.textAlign = "right";
   ctx.fillText("タップで閉じる", x0 + pw - 7, y0 + 12.4); ctx.textAlign = "left";
+}
+function drawNoticeBoard() { /* 村の掲示板：家や犬との前後関係をそろえて描く */
+
+    var nbx = CW * 0.605, nby = CH * 0.628;
+    ctx.fillStyle = "#6e5233"; ctx.fillRect(nbx - 11, nby - 12, 2.6, 14); ctx.fillRect(nbx + 8.4, nby - 12, 2.6, 14);
+    ctx.fillStyle = "#8a6844"; ctx.fillRect(nbx - 13, nby - 16, 26, 15);
+    ctx.fillStyle = "#a9743f"; ctx.beginPath(); ctx.moveTo(nbx - 15, nby - 16); ctx.lineTo(nbx + 15, nby - 16); ctx.lineTo(nbx, nby - 22); ctx.fill();
+    ctx.fillStyle = "rgba(255,230,150," + (0.45 + Math.sin(Date.now() / 420) * 0.35) + ")";
+    ctx.beginPath(); ctx.arc(nbx + 14.6, nby - 21, 1.7, 0, 7); ctx.fill();
+    var papers = ["#f5efdd", "#eef3ff", "#ffeef2"];
+    for (var npi = 0; npi < 3; npi++) {
+      ctx.save(); ctx.translate(nbx - 7.4 + npi * 7.4, nby - 12.4); ctx.rotate((npi - 1) * 0.07);
+      ctx.fillStyle = papers[npi]; ctx.fillRect(-2.9, 0, 5.8, 7.6);
+      ctx.strokeStyle = "rgba(90,90,90,0.6)"; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(-1.8, 2.2); ctx.lineTo(1.8, 2.2); ctx.moveTo(-1.8, 4.2); ctx.lineTo(1.4, 4.2); ctx.stroke();
+      ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(0, 0.9, 0.9, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    ctx.lineWidth = 1;
 }
 function drawVillageHouse(hi, era, night, season) { /* 村の家1軒（前後関係のため、犬や木と足元のyで並べて描く） */
     var hx = HOUSES[hi].x * CW, hy = HOUSES[hi].y * CH;
@@ -5258,7 +5272,11 @@ if (!W.campBuild) W.campBuild = {};
         if (p.state === "nap") { p.mind.e = 10; }
         if (p.state === "pray") { p.tenmei = clamp(p.tenmei + 14, 0, p.tenmeiMax); if (Math.random() < 0.4) addLog("🔔 " + p.name + " が鐘楼で祈った。天命が少し回復した"); }
         if (p.state === "visitmem") { W.graveFlowers = Math.min(12, (W.graveFlowers || 0) + 1); }
-        if (p.state === "soak") { p.mind.e = 12; p.tenmei = clamp(p.tenmei + 5, 0, p.tenmeiMax); p.wet = 1; if (Math.random() < 0.5) addLog("♨️ " + p.name + " が山の温泉であったまった"); }
+        if (p.state === "soak") { p.mind.e = 12; p.wet = 1; var sa9 = p.area || 0;
+          if (sa9 === 3) { p.tenmei = clamp(p.tenmei + 5, 0, p.tenmeiMax); if (Math.random() < 0.5) addLog("♨️ " + p.name + " が山の温泉であったまった", p); }
+          else if (sa9 === 9) { if (Math.random() < 0.4) addLog("💦 " + p.name + " が滝つぼで泳いだ", p); }
+          else if (sa9 === 0) { if (Math.random() < 0.4) addLog("💦 " + p.name + " が池で水遊びした", p); }
+          else if (Math.random() < 0.3) addLog("💦 " + p.name + " が水浴びした", p); }
       }
       /* 神聖術の看病（近づいて詠唱→光→回復） */
       if (p.state === "heal") {
