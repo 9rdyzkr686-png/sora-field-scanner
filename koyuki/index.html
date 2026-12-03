@@ -1482,6 +1482,14 @@ function chooseTarget(p) {
       for (var bti2 = 0; bti2 < (W.trees || []).length; bti2++) { var bt3 = W.trees[bti2]; if (bt3.area === 1 && !bt3.stump && bt3.x > 0.28 && bt3.x < 0.72 && bt3.y > 0.56) { bandN++; if (!bandT || bt3.size > bandT.size) bandT = bt3; } }
       if (bandN >= 3 && bandT) { p.tx = bandT.x - 0.03; p.ty = bandT.y + 0.02; p.state = "chop"; p.chopTree = bandT; p.act = "森の広場を間引く"; p.think = "ここが開けてないと、みんな見えないからな"; p.timer = 16; return; }
     }
+    if (myArea >= 2 && isResident && h >= 7 && h < 17 && ageYears(p) >= 4) { /* どの土地でも、住人は「木が多いな」と思ったら自分で間引く */
+      var allT2 = 0, bigT3 = null;
+      for (var mti2 = 0; mti2 < (W.trees || []).length; mti2++) { var mt4 = W.trees[mti2]; if (mt4.area === myArea && !mt4.stump) { allT2++; if (!bigT3 || mt4.size > bigT3.size) bigT3 = mt4; } }
+      if (allT2 > 7 && bigT3 && Math.random() < 0.35) {
+        if (toolKind(p.tool) !== "axe" && toolKind(p.tool) !== "saw") { for (var mbi2 = 0; mbi2 < (W.tools || []).length; mbi2++) { var mk8 = toolKind(W.tools[mbi2]); if (mk8 === "axe" || mk8 === "saw") { p.tool = W.tools.splice(mbi2, 1)[0]; p.toolDur = 70; break; } } }
+        if (toolKind(p.tool) === "axe" || toolKind(p.tool) === "saw") { p.tx = bigT3.x - 0.03; p.ty = bigT3.y + 0.02; p.state = "chop"; p.chopTree = bigT3; p.act = "まわりを間引く"; p.think = pick(["木が増えすぎたな。間引こう", "家まわりが暗くなってきた", "これ以上は多すぎるな"]); p.timer = 16; return; }
+      }
+    }
     /* 冒険の暮らし：焚き火キャンプ、宝探しの穴掘り、石切り、洞窟の採掘、滝つぼ泳ぎ */
     if (ageYears(p) >= 2 && ageYears(p) < 15 && Math.random() < 0.30) { /* 若い犬は、働く匠のそばで見学して学ぶ */
       var omaster = null, omsk = -1;
