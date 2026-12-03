@@ -2365,6 +2365,70 @@ function draw() {
     ctx.fillStyle = "#333"; ctx.fillRect(snx - 1, sny - 12, 1.6, 1.6); ctx.fillRect(snx + 2, sny - 12, 1.6, 1.6);
   }
   } else { drawAreaScenery(viewArea, night, season); }
+  /* その土地の小さな命の動き（状態を持たない、時刻だけの景色） */
+  if (viewArea === 1 && season !== "冬") { /* 森：葉や花びらが舞う */
+    ctx.fillStyle = season === "春" ? "#f7b8d0" : season === "秋" ? "#e8a34f" : "#8fce6e";
+    for (var lf = 0; lf < 5; lf++) {
+      var lt2 = Date.now() / 1000;
+      var lx = ((hash("leaf" + lf) % 100) / 100 + lt2 * 0.008 * (1 + lf * 0.13)) % 1, ly2 = 0.34 + ((hash("leafy" + lf) % 55) / 100 + 0.05 * Math.sin(lt2 * 0.9 + lf * 2.1));
+      ctx.save(); ctx.translate(lx * CW, Math.min(0.92, ly2) * CH); ctx.rotate(lt2 * (0.6 + lf * 0.2));
+      ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 1.7, 0, 0, 7); ctx.fill(); ctx.restore(); ctx.globalAlpha = 1;
+    }
+  }
+  if (viewArea === 2 && season !== "冬") { /* 湖：魚が跳ねる */
+    var cyc = Math.floor(Date.now() / 9000), ph = (Date.now() % 9000) / 900;
+    if (ph < 1) {
+      var fx1 = (0.2 + (hash("fish" + cyc) % 60) / 100) * CW, fy1 = (0.46 + (hash("fishy" + cyc) % 14) / 100) * CH;
+      ctx.strokeStyle = "rgba(255,255,255," + (0.7 * (1 - ph)).toFixed(2) + ")";
+      ctx.beginPath(); ctx.ellipse(fx1, fy1, 4 + ph * 14, (4 + ph * 14) * 0.36, 0, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(fx1, fy1, 2 + ph * 8, (2 + ph * 8) * 0.36, 0, 0, 7); ctx.stroke();
+      ctx.fillStyle = "#cfe8ff";
+      ctx.save(); ctx.translate(fx1, fy1 - Math.sin(ph * Math.PI) * CH * 0.05); ctx.rotate((ph - 0.5) * 1.6);
+      ctx.beginPath(); ctx.ellipse(0, 0, 5, 2.2, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-4.5, 0); ctx.lineTo(-8, -2.6); ctx.lineTo(-8, 2.6); ctx.fill();
+      ctx.restore();
+    }
+  }
+  if (viewArea === 3) { /* 山：雲が峰を流れる */
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    for (var cd = 0; cd < 3; cd++) {
+      var cxd = (((Date.now() / (90000 + cd * 30000)) + cd * 0.37) % 1.3 - 0.15) * CW, cyd = CH * (0.10 + cd * 0.055);
+      ctx.beginPath(); ctx.ellipse(cxd, cyd, 34, 7, 0, 0, 7); ctx.ellipse(cxd + 18, cyd + 2, 24, 5.4, 0, 0, 7); ctx.ellipse(cxd - 20, cyd + 2.4, 20, 4.8, 0, 0, 7); ctx.fill();
+    }
+  }
+  if (viewArea === 4 && season !== "冬") { /* 平原：蝶が舞う */
+    for (var bf = 0; bf < 2; bf++) {
+      var bt = Date.now() / 1000 + bf * 37;
+      var bx = (0.5 + 0.34 * Math.sin(bt * 0.23 + bf * 2.4)) * CW;
+      var by = (0.68 + 0.13 * Math.sin(bt * 0.41 + bf * 1.7) + 0.03 * Math.sin(bt * 2.1)) * CH;
+      var flap = Math.abs(Math.sin(Date.now() / 90 + bf));
+      ctx.fillStyle = bf ? "#ffd166" : "#f7a8d8";
+      ctx.beginPath(); ctx.ellipse(bx - 2.4, by, 1 + 2.4 * flap, 2.6, -0.5, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(bx + 2.4, by, 1 + 2.4 * flap, 2.6, 0.5, 0, 7); ctx.fill();
+      ctx.fillStyle = "#4a3527"; ctx.fillRect(bx - 0.6, by - 2.4, 1.2, 4.8);
+    }
+  }
+  if (viewArea === 5) { /* 海辺：カニが横歩き、カモメが渡る */
+    var ct5 = (Date.now() / 24000) % 1, cx5 = (ct5 < 0.5 ? 0.15 + ct5 * 1.1 : 1.25 - ct5 * 1.1) * CW, cy5 = CH * 0.865;
+    var legP = Math.sin(Date.now() / 70) * 1.4;
+    ctx.strokeStyle = "#c96f4a"; ctx.lineWidth = 1;
+    for (var cl = -1; cl <= 1; cl++) { ctx.beginPath(); ctx.moveTo(cx5 + cl * 3, cy5); ctx.lineTo(cx5 + cl * 4.4, cy5 + 2.6 + (cl % 2 ? legP : -legP)); ctx.stroke(); }
+    ctx.fillStyle = "#e07a4e"; ctx.beginPath(); ctx.ellipse(cx5, cy5 - 1.4, 5, 3, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#3a2c1c"; ctx.beginPath(); ctx.arc(cx5 - 1.8, cy5 - 3.6, 0.8, 0, 7); ctx.arc(cx5 + 1.8, cy5 - 3.6, 0.8, 0, 7); ctx.fill();
+    var gt5 = (Date.now() / 26000) % 1;
+    if (gt5 < 0.6) { var gx5 = (gt5 / 0.6) * CW * 1.1 - CW * 0.05, gy5 = CH * (0.13 + 0.03 * Math.sin(gt5 * 9)), gw = Math.sin(Date.now() / 130) * 4;
+      ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(gx5 - 7, gy5 + gw * 0.4); ctx.quadraticCurveTo(gx5 - 3, gy5 - 3 - gw, gx5, gy5); ctx.quadraticCurveTo(gx5 + 3, gy5 - 3 + gw, gx5 + 7, gy5 + gw * 0.4); ctx.stroke(); ctx.lineWidth = 1; }
+  }
+  if (viewArea >= 6) { /* 遠い土地：光の粒がまたたく（遺跡は金、氷壁は青、洞窟は緑） */
+    var twCol = viewArea === 6 ? "255,230,170" : viewArea === 7 ? "190,230,255" : "140,255,220";
+    for (var tw = 0; tw < 7; tw++) {
+      var twx = ((hash("tw" + viewArea + "x" + tw) % 88) / 100 + 0.06) * CW, twy = ((hash("tw" + viewArea + "y" + tw) % 55) / 100 + 0.3) * CH;
+      var twa = 0.25 + 0.55 * Math.abs(Math.sin(Date.now() / (700 + tw * 130) + tw * 1.7));
+      ctx.fillStyle = "rgba(" + twCol + "," + twa.toFixed(2) + ")";
+      ctx.beginPath(); ctx.arc(twx, twy, 1.5, 0, 7); ctx.fill();
+    }
+  }
   /* そらからの光（声をかけた時） */
   if (beamT > 0 && selected && (selected.area || 0) === viewArea && !selected.inside) {
     var grd = ctx.createLinearGradient(selected.x * CW, 0, selected.x * CW, selected.y * CH);
