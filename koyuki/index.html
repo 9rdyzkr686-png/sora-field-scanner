@@ -1007,12 +1007,12 @@ function chooseTarget(p) {
   }
   /* 村にいる犬が、発見済みエリアへ出かける */
   var awayN = 0; for (var awi = 0; awi < W.people.length; awi++) if ((W.people[awi].area || 0) > 0 && !W.people[awi].visitor) awayN++;
-  var isTraveler = p.job === "探検家" || p.goal === "世界を旅したい" || p.id === W.travelerId;
+  var isTraveler = p.job === "探検家" || p.goal === "世界を旅したい" || p.id === W.travelerId || (p.discovers || 0) > 0 || (p.summits || 0) >= 2; /* 冒険家は天職だけでなく、実績からも生まれる */
   var isHomeJob = p.job === "番犬" || p.job === "見張り番" || p.job === "お世話係" || p.job === "大工";
-  var exP = isTraveler ? 0.55 : isHomeJob ? 0.10 : (W.people.length >= 12 ? 0.38 : 0.30);
-  if ((W.areas || 1) > 1 && h >= 6 && h < 16 && ageYears(p) >= 2 && awayN < Math.max(2, Math.floor(W.people.length * 0.45)) && Math.random() < exP) {
+  var exP = isTraveler ? 0.6 : isHomeJob ? 0.10 : (W.people.length >= 12 ? 0.46 : 0.42);
+  if ((W.areas || 1) > 1 && h >= 6 && h < 17 && ageYears(p) >= 2 && awayN < Math.max(2, Math.floor(W.people.length * 0.55)) && Math.random() < exP) {
     p.destArea = pickDestArea(p);
-    p.awayT = isTraveler ? 55 : 26; /* 旅する犬は長く、ふつうの犬もしばらく向こうで暮らす */
+    p.awayT = isTraveler ? 110 : 65; /* 旅は長めに：向こうで暮らしてから帰る */
     p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.timer = 40;
     p.act = AREAS[p.destArea].name + "へ出発";
     return;
