@@ -256,6 +256,11 @@ var AREAS = [
   { name: "くらやみ洞窟", acts: ["探検", "きらめく石探し", "キノコ狩り", "コウモリを見る"] },
   { name: "しぶきの滝", acts: ["滝を眺める", "水しぶきを浴びる", "淵で泳ぐ", "虹を探す"] }
 ];
+var PROP_DEFS = { /* 発明が「形」になるもの：建つ場所（ゆきむら） */
+  "井戸": { x: 0.685, y: 0.845 }, "温室": { x: 0.885, y: 0.60 },
+  "自動給餌マシン": { x: 0.545, y: 0.655 }, "ソーラーパネル": { x: 0.375, y: 0.475 },
+  "石畳の道": { x: 0.50, y: 0.70 }, "電灯": { x: 0.50, y: 0.70 }
+};
 function discoverArea(byName, silent) {
   if ((W.areas || 1) >= AREAS.length) return false;
   W.areas = (W.areas || 1) + 1;
@@ -567,6 +572,11 @@ function addCiv(n, silent) {
       if (!inv && invs.length) inv = pick(invs);
       if (inv) { inv.crafts = (inv.crafts || 0) + 1; inv.sparkleT = 1.6; if (!inv.memory) inv.memory = "「" + pool[i] + "」を発明した"; }
       if (!silent) addLog(inv ? "💡 " + inv.name + " が「" + pool[i] + "」を思いついた！ 村に広まっていく" : "💡 発明：「" + pool[i] + "」が村に広まった");
+      if (inv && (inv.area || 0) === 0 && (pool[i] === "自転車" || PROP_DEFS[pool[i]]) && !(W.builtProps || {})[pool[i]]) { /* 思いついたら、作り始める */
+        var bsp = PROP_DEFS[pool[i]] || SPOTS.bench;
+        inv.craftItem = pool[i]; inv.state = "craft"; inv.tx = bsp.x + 0.03; inv.ty = bsp.y + 0.035; inv.timer = 16;
+        inv.act = pool[i] + "を作る"; inv.think = "思いついたものを、形にするんだ";
+      }
       break;
     }
   }
@@ -824,6 +834,7 @@ function obstaclesFor(area) {
     obs.push({ x: 0.50, y: 0.415, r: 0.020 });              /* 鐘楼・立石 */
     obs.push({ x: 0.635, y: 0.452, r: 0.019 });             /* 記憶の樹 */
     obs.push({ x: 0.50, y: 0.70, r: 0.027 });               /* 焚き火・噴水 */
+    if ((W.builtProps || {})["井戸"]) obs.push({ x: 0.685, y: 0.838, r: 0.020 }); /* 建った井戸 */
     obs.push({ x: 0.945, y: 0.375, r: 0.028 });             /* 墓地 */
     if ((W.era || 0) >= 2) obs.push({ x: 0.665, y: 0.478, r: 0.016 }); /* 風車 */
     for (i = 0; i < Math.min(W.snowmen, 4); i++) obs.push({ x: 0.40 + i * 0.05, y: 0.845, r: 0.013 });
@@ -1450,6 +1461,9 @@ function chooseTarget(p) {
     p.state = "travelout"; p.act = "旅へ出発"; p.tx = 1.06; p.ty = 0.68; p.timer = 30;
     addLog("🎒 " + p.name + "（" + p.breed + "）がリュックを背負って旅に出た");
     renderLog(); return;
+  }
+  if (h >= 6 && h < 16 && (W.era || 0) >= 4 && (W.inventions || []).indexOf("自転車") >= 0 && (W.bicycles || 0) < 3 && !p.bicycle && ageYears(p) >= 2 && Math.random() < 0.05) { /* 広まった自転車を、他の犬も作る */
+    p.tx = SPOTS.bench.x; p.ty = SPOTS.bench.y; p.state = "craft"; p.craftItem = "自転車"; p.act = "自転車作り"; p.think = "あれ、便利そうだったな"; p.timer = 14; return;
   }
   if (h >= 6 && h < 16 && r < 0.30 && ageYears(p) >= 4) { /* 道具作り：作業台でトントン */
     var set = TOOL_SETS[W.era || 0];
@@ -2540,6 +2554,51 @@ function draw() {
     ctx.fillStyle = "#e3d3a8"; ctx.beginPath(); ctx.ellipse(CW * 0.47, CH * 0.685, 26, 9, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = "#b08954"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.ellipse(CW * 0.47, CH * 0.685, 26, 9, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
   }
+  if (viewArea === 0 && W.builtProps) { /* 発明が形になったものたち：村の景色として残る */
+    if (W.builtProps["井戸"]) { var wx = CW * 0.685, wy = CH * 0.845;
+      ctx.fillStyle = "#8d99a6"; ctx.beginPath(); ctx.ellipse(wx, wy, 10, 5, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#22303c"; ctx.beginPath(); ctx.ellipse(wx, wy - 0.5, 7, 3.4, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#6e5233"; ctx.fillRect(wx - 9, wy - 13, 2.2, 9); ctx.fillRect(wx + 6.8, wy - 13, 2.2, 9);
+      ctx.fillStyle = "#a85f3c"; ctx.beginPath(); ctx.moveTo(wx - 12, wy - 12); ctx.lineTo(wx, wy - 18); ctx.lineTo(wx + 12, wy - 12); ctx.fill();
+      ctx.fillStyle = "#b08954"; ctx.fillRect(wx - 2.4, wy - 8, 4.8, 3.6);
+    }
+    if (W.builtProps["温室"]) { var gx = CW * 0.885, gy = CH * 0.60;
+      ctx.fillStyle = "rgba(190,230,255,0.35)"; ctx.fillRect(gx - 15, gy - 14, 30, 17);
+      ctx.strokeStyle = "rgba(230,245,255,0.85)"; ctx.strokeRect(gx - 15, gy - 14, 30, 17);
+      ctx.beginPath(); ctx.moveTo(gx - 15, gy - 14); ctx.lineTo(gx, gy - 21); ctx.lineTo(gx + 15, gy - 14); ctx.stroke();
+      ctx.fillStyle = "#5da24f"; ctx.beginPath(); ctx.ellipse(gx - 7, gy - 1, 4, 2.4, 0, 0, 7); ctx.ellipse(gx + 5, gy - 2, 5, 3, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#e88bb0"; ctx.beginPath(); ctx.arc(gx + 9, gy - 6, 1.8, 0, 7); ctx.fill();
+    }
+    if (W.builtProps["自動給餌マシン"]) { var fx2 = CW * 0.545, fy2 = CH * 0.655;
+      ctx.fillStyle = "#7f8c9b"; ctx.fillRect(fx2 - 6, fy2 - 13, 12, 13);
+      ctx.fillStyle = "#aeb9c6"; ctx.fillRect(fx2 - 6, fy2 - 13, 12, 4);
+      ctx.fillStyle = Math.sin(Date.now() / 500) > 0 ? "#7be495" : "#3f7a52"; ctx.beginPath(); ctx.arc(fx2 + 3.4, fy2 - 11, 1.3, 0, 7); ctx.fill();
+      ctx.fillStyle = "#5d6b7a"; ctx.beginPath(); ctx.ellipse(fx2, fy2 + 1.5, 7, 2.6, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#c98d54"; ctx.beginPath(); ctx.arc(fx2 - 2, fy2 + 1, 1.1, 0, 7); ctx.arc(fx2 + 1.6, fy2 + 1.6, 1.1, 0, 7); ctx.arc(fx2 + 0.2, fy2 + 0.4, 1.1, 0, 7); ctx.fill();
+    }
+    if (W.builtProps["ソーラーパネル"]) { var sx2 = CW * 0.375, sy2 = CH * 0.475;
+      ctx.fillStyle = "#4a5568"; ctx.fillRect(sx2 - 1, sy2 - 2, 2, 6); ctx.fillRect(sx2 + 11, sy2 - 2, 2, 6);
+      ctx.save(); ctx.translate(sx2 + 6, sy2 - 6); ctx.rotate(-0.32);
+      ctx.fillStyle = "#1d3a6e"; ctx.fillRect(-13, -5, 26, 10);
+      ctx.strokeStyle = "#7fb2ff"; ctx.strokeRect(-13, -5, 26, 10);
+      ctx.beginPath(); ctx.moveTo(-4.3, -5); ctx.lineTo(-4.3, 5); ctx.moveTo(4.3, -5); ctx.lineTo(4.3, 5); ctx.moveTo(-13, 0); ctx.lineTo(13, 0); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "rgba(255,255,255," + (0.25 + Math.sin(Date.now() / 700) * 0.2) + ")"; ctx.beginPath(); ctx.ellipse(sx2 + 2, sy2 - 9, 4, 1.6, -0.32, 0, 7); ctx.fill();
+    }
+  }
+  if (viewArea === 0 && (W.builtProps || {})["石畳の道"]) { /* 石畳：広場から池と入口へ、石の道が敷かれた */
+    ctx.fillStyle = "rgba(200,205,215,0.5)";
+    var pathPts = [[0.50, 0.70], [0.575, 0.715], [0.65, 0.735], [0.725, 0.755], [0.79, 0.765], [0.44, 0.705], [0.375, 0.71], [0.31, 0.715], [0.245, 0.715], [0.18, 0.71], [0.115, 0.705]];
+    for (var ppi = 0; ppi < pathPts.length; ppi++) { ctx.beginPath(); ctx.ellipse(CW * pathPts[ppi][0], CH * pathPts[ppi][1], 9, 3.6, 0, 0, 7); ctx.fill(); }
+  }
+  if (viewArea === 0 && (W.builtProps || {})["電灯"]) { /* 電灯：夕方からは、ほわりと灯る */
+    var lampPts = [[0.44, 0.665], [0.565, 0.665], [0.115, 0.685], [0.79, 0.72]];
+    for (var lpi = 0; lpi < lampPts.length; lpi++) { var lx = CW * lampPts[lpi][0], ly = CH * lampPts[lpi][1];
+      ctx.fillStyle = "#3c4654"; ctx.fillRect(lx - 1, ly - 12, 2, 12);
+      if (night) { ctx.fillStyle = "rgba(255,196,90,0.20)"; ctx.beginPath(); ctx.arc(lx, ly - 13, 11, 0, 7); ctx.fill(); }
+      ctx.fillStyle = night ? "#ffd98a" : "#cfd8e2"; ctx.beginPath(); ctx.arc(lx, ly - 13, 2.6, 0, 7); ctx.fill();
+    }
+  }
   /* 入口の看板（タップで読める） */
   { var sgnX = CW * 0.055, sgnY = CH * 0.70;
     ctx.font = "6.5px sans-serif";
@@ -3484,6 +3543,16 @@ function drawDog(p, night) {
   var legSwing = moving ? Math.sin(t) * 3.6 * s : 0;
   var bob = moving ? Math.abs(Math.sin(t)) * 1.3 * s : Math.sin(Date.now() / 600 + hash(p.id)) * 0.35;
   if (p.state === "dance") bob = Math.abs(Math.sin(Date.now() / 170 + hash(p.id))) * 3.2 * s;
+  if (p.riding) { /* 自転車：車輪とフレームを足元に（ペダルの小刻みな揺れ付き） */
+    bob += Math.sin(Date.now() / 90 + hash(p.id)) * 0.5 * s;
+    var wob = Math.sin(Date.now() / 60 + hash(p.id)) * 0.8 * s;
+    ctx.strokeStyle = "#37414f"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(x - 7 * s, y + 6.5 * s, 4.4 * s, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + 7 * s, y + 6.5 * s, 4.4 * s, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x - 7 * s, y + 6.5 * s); ctx.lineTo(x - 1 * s, y + 0.5 * s); ctx.lineTo(x + 5.5 * s, y + 6.5 * s); ctx.moveTo(x - 1 * s, y + 0.5 * s); ctx.lineTo(x + 7 * s, y + 6.5 * s); ctx.moveTo(x + 5 * s, y + 6.5 * s); ctx.lineTo(x + 6 * s, y - 0.5 * s + wob * 0.2); ctx.stroke();
+    ctx.lineWidth = 1;
+  }
   if (p.hopT > 0) bob += Math.sin(clamp((0.45 - p.hopT) / 0.45, 0, 1) * Math.PI) * 4.6 * s; /* 驚いて跳ぶ */
   if (p.sparkleT > 0) { /* 生まれたてのきらめき */
     ctx.fillStyle = "rgba(255,240,170," + (0.5 + Math.sin(Date.now() / 130) * 0.4) + ")";
@@ -4433,6 +4502,20 @@ if (!W.campBuild) W.campBuild = {};
           p.dressKind = null; p.state = "walk";
         }
       }
+      if (p.state === "craft" && p.timer <= 0 && p.craftItem && (p.craftItem === "自転車" || PROP_DEFS[p.craftItem])) { /* 発明品が完成した：道具ではなく、世界に残る */
+        if (p.craftItem === "自転車") {
+          W.bicycles = (W.bicycles || 0) + 1; p.bicycle = 1;
+          p.memory = "自転車を作って、風のように走った日";
+          addLog("🚲 " + p.name + " が自転車を完成させた！ 旅の足がずっと速くなる", p);
+        } else {
+          if (!W.builtProps) W.builtProps = {};
+          W.builtProps[p.craftItem] = 1;
+          p.memory = "「" + p.craftItem + "」を村に建てた日";
+          addLog("🏗️ " + p.name + " が「" + p.craftItem + "」を完成させた！ 村の景色が変わった", p);
+        }
+        p.crafts = (p.crafts || 0) + 1; addCiv(2, false); renderLog();
+        p.craftItem = null; p.state = "walk";
+      }
       if (p.state === "craft" && p.timer <= 0 && p.craftItem) { /* 道具が完成した */
         if (!W.tools) W.tools = [];
         W.tools.push(p.craftItem);
@@ -4591,7 +4674,8 @@ if (!W.campBuild) W.campBuild = {};
       }
       if (!p.inside) {
         var dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.sqrt(dx * dx + dy * dy);
-        var sp = 0.055 * dt * (ageYears(p) >= 60 ? 0.6 : 1) * (1 - 0.38 * (W.snowDepth || 0) * (p.wear && p.wear.kind === "cloak" ? 0.45 : 1)) * (p.chronic === "足腰が弱い" ? 0.68 : 1) * (p.state === "exitArea" ? 1.35 : 1); /* 毛皮のマントは深雪でも歩きやすい／移動中の犬は目的を持って速く歩く */
+        p.riding = (p.bicycle && p.state === "exitArea") ? 1 : 0;
+        var sp = 0.055 * dt * (p.riding ? 1.7 : 1) * (ageYears(p) >= 60 ? 0.6 : 1) * (1 - 0.38 * (W.snowDepth || 0) * (p.wear && p.wear.kind === "cloak" ? 0.45 : 1)) * (p.chronic === "足腰が弱い" ? 0.68 : 1) * (p.state === "exitArea" ? 1.35 : 1); /* 毛皮のマントは深雪でも歩きやすい／移動中の犬は目的を持って速く歩く */
         if (p.state === "hunt" && toolKind(p.tool) === "spear") sp *= 1.5; /* 槍や弓があると速い */
         if (p.state === "hunt") sp *= 1.25;
         if (dist > 0.004 && !((p.crouchT || 0) > 0.25 && (W.quake || 0) > 0.8)) {
