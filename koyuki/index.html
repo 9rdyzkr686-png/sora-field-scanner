@@ -279,6 +279,11 @@ var TRAILS = { /* 村からそれぞれの土地へ、道が伸びていく */
   4: [[0.0, 0.79], [0.3, 0.72], [0.55, 0.66], [0.8, 0.60]],
   5: [[0.0, 0.80], [0.15, 0.79], [0.30, 0.775]]
 };
+var STAGE_NAMES = ["集落", "村", "町", "都市"];
+function villageStage() { /* 人の数で、住処の呼ばれ方が育っていく */
+  var n = 0; for (var vsi = 0; vsi < W.people.length; vsi++) if (!W.people[vsi].visitor) n++;
+  return n < 8 ? 0 : n < 18 ? 1 : n < 30 ? 2 : 3;
+}
 function crowded() { /* 村が手狭かどうか：家とテントの寝場所に対して、犬が多い */
   var cap = HOUSES.length * 2 + (W.villageTents || 0) * 2;
   var n = 0; for (var ci9 = 0; ci9 < W.people.length; ci9++) if (!W.people[ci9].visitor) n++;
@@ -690,6 +695,10 @@ function advanceDays(n, silent) {
     /* 災害への備え：やられたら、次は自分たちで守る */
     if (W.leveeBuild > 0) { W.leveeBuild--; if (W.leveeBuild <= 0) { W.levee = 1; if (!silent) addLog("🌊 池の土手が完成した！ 次の洪水は軽くなるだろう"); } }
     if (W.fenceBuild > 0) { W.fenceBuild--; if (W.fenceBuild <= 0) { W.snowFence = 1; if (!silent) addLog("🏔️ 山に雪柵が立った！ 雪崩が起きにくくなった"); } }
+    /* 住処の成長：人が増えると、呼ばれ方も景色も育っていく */
+    var vst9 = villageStage();
+    if ((W.vstage || 0) < vst9) { W.vstage = vst9; if (!silent) addLog("🏘️ 人が増えて、ここは「" + STAGE_NAMES[vst9] + "」と呼ばれるようになった"); }
+    else W.vstage = vst9;
     /* 日々の鍛錬：生きているあいだに、少しずつ腕が上がっていく */
     for (var pri = 0; pri < W.people.length; pri++) { var pp9 = W.people[pri];
       if (!pp9.visitor && ageYears(pp9) >= 6 && ageYears(pp9) <= 50 && Math.random() < 0.16) { pp9.crafts = Math.min(12, (pp9.crafts || 0) + 1);
@@ -2965,6 +2974,20 @@ function draw() {
       ctx.beginPath(); ctx.moveTo(-4.3, -5); ctx.lineTo(-4.3, 5); ctx.moveTo(4.3, -5); ctx.lineTo(4.3, 5); ctx.moveTo(-13, 0); ctx.lineTo(13, 0); ctx.stroke();
       ctx.restore();
       ctx.fillStyle = "rgba(255,255,255," + (0.25 + Math.sin(Date.now() / 700) * 0.2) + ")"; ctx.beginPath(); ctx.ellipse(sx2 + 2, sy2 - 9, 4, 1.6, -0.32, 0, 7); ctx.fill();
+    }
+  }
+  if (viewArea === 0 && (W.vstage || 0) >= 1) { /* 村の花壇：育った住処の彩り */
+    ctx.fillStyle = "#7a5a38"; ctx.fillRect(CW * 0.415, CH * 0.735, 15, 5); ctx.fillRect(CW * 0.575, CH * 0.735, 15, 5);
+    var flc = ["#f28bb4", "#ffd35e", "#c39bff"];
+    for (var fli = 0; fli < 6; fli++) { ctx.fillStyle = flc[fli % 3]; ctx.beginPath(); ctx.arc(CW * (0.419 + (fli % 3) * 0.006 + Math.floor(fli / 3) * 0.16), CH * 0.733, 1.7, 0, 7); ctx.fill(); }
+  }
+  if (viewArea === 0 && (W.vstage || 0) >= 2) { /* 町の街灯：道ぞいに並び、夜に灯る */
+    var lampPts = [[0.28, 0.725], [0.50, 0.745], [0.72, 0.725]];
+    for (var lpi = 0; lpi < lampPts.length; lpi++) { var lx = CW * lampPts[lpi][0], ly = CH * lampPts[lpi][1];
+      ctx.fillStyle = "#3a3f47"; ctx.fillRect(lx - 1, ly - 13, 2, 13);
+      if (night) { ctx.fillStyle = "rgba(255,205,110,0.20)"; ctx.beginPath(); ctx.arc(lx, ly - 14.5, 8.5, 0, 7); ctx.fill(); ctx.fillStyle = "#ffd576"; }
+      else ctx.fillStyle = "#cfd8de";
+      ctx.beginPath(); ctx.arc(lx, ly - 14.5, 2.6, 0, 7); ctx.fill();
     }
   }
   if (viewArea === 0 && W.storehouse) { /* 食料の蔵：白壁と、備蓄の袋の山 */
