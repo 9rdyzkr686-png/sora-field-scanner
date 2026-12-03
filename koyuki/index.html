@@ -1014,6 +1014,14 @@ function chooseTarget(p) {
     var rp = pick([[0.60, 0.52], [0.36, 0.66], [0.78, 0.70]]);
     p.tx = rp[0]; p.ty = rp[1]; p.state = "read"; p.act = "本を読む"; p.think = "この本、続きが気になる"; p.timer = 11; return;
   }
+  /* 凧揚げ：風の日に凧を揚げる（中世〜） */
+  if (h >= 10 && h < 16 && (W.era || 0) >= 2 && ageYears(p) >= 3 && (seasonOf(W.day) === "春" || W.weather === "嵐") && Math.random() < 0.05) {
+    p.tx = 0.30 + Math.random() * 0.3; p.ty = 0.72; p.state = "kite"; p.act = "凧揚げ"; p.think = "もっと高く…！"; p.timer = 12; return;
+  }
+  /* 星見：夜、望遠鏡で星を見る（近代〜） */
+  if (h >= 19 && h < 23 && (W.era || 0) >= 3 && ageYears(p) >= 5 && Math.random() < 0.09) {
+    p.tx = 0.585; p.ty = 0.52; p.state = "stargaze"; p.act = "望遠鏡で星を見る"; p.think = "あの星、名前をつけたいな"; p.timer = 11; return;
+  }
   /* 手紙を書く：パートナーや親友へ */
   if (h >= 9 && h < 16 && (W.era || 0) >= 2 && ageYears(p) >= 5 && !p.hasLetter && !p.letterTo && Math.random() < 0.055) { /* 手紙は文字の文化（中世〜） */
     var lt = null;
@@ -3136,6 +3144,21 @@ function drawDog(p, night) {
     ctx.fillStyle = "#e8e4da"; ctx.beginPath(); ctx.ellipse(handX + f * 2.4 * s, handY + 1 * s, 5 * s, 3.2 * s, 0, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.arc(handX + f * 6.4 * s, handY - 0.8 * s, 2.4 * s, 0, 7); ctx.fill();
   }
+  if (p.state === "kite") { /* 凧：空高く、糸と尾が揺れる */
+    var ktx = x + (p.face || 1) * 26 * s + Math.sin(Date.now() / 700 + p.id) * 6, kty = y - 52 * s + Math.cos(Date.now() / 900 + p.id) * 4;
+    ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.beginPath(); ctx.moveTo(x + (p.face || 1) * 4 * s, y - 4 * s); ctx.lineTo(ktx, kty + 5); ctx.stroke();
+    ctx.fillStyle = "#e17055"; ctx.beginPath(); ctx.moveTo(ktx, kty - 5); ctx.lineTo(ktx + 4.6, kty); ctx.lineTo(ktx, kty + 5); ctx.lineTo(ktx - 4.6, kty); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#fdcb6e"; ctx.beginPath(); ctx.moveTo(ktx, kty + 5);
+    for (var kti = 1; kti <= 3; kti++) ctx.lineTo(ktx + Math.sin(Date.now() / 300 + kti * 1.4 + p.id) * 2.4, kty + 5 + kti * 3.2);
+    ctx.stroke();
+  }
+  if (p.state === "stargaze") { /* 望遠鏡：三脚と筒、星空へ */
+    var sgx = x + (p.face || 1) * 7 * s;
+    ctx.strokeStyle = "#4a4a55"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(sgx, y + 4.6 * s); ctx.lineTo(sgx + (p.face || 1) * 2.4 * s, y - 3.4 * s); ctx.lineTo(sgx - (p.face || 1) * 2.4 * s, y + 4.6 * s); ctx.stroke();
+    ctx.strokeStyle = "#2f3542"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(sgx - (p.face || 1) * 1.6 * s, y - 1.2 * s); ctx.lineTo(sgx + (p.face || 1) * 4.6 * s, y - 6.8 * s); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = "rgba(255,255,255," + (0.5 + Math.sin(Date.now() / 500 + p.id) * 0.4) + ")"; ctx.fillRect(sgx + (p.face || 1) * 5.2 * s, y - 8.6 * s, 1.6, 1.6);
+  }
   if (p.state === "sweep") { /* ほうきと土ぼこり */
     var swf = p.face || 1, swx = x + swf * (6 + Math.sin(Date.now() / 300 + p.id) * 2.4) * s;
     ctx.strokeStyle = "#8a6844"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x + swf * 3 * s, y - 5 * s); ctx.lineTo(swx, y + 4.4 * s); ctx.stroke(); ctx.lineWidth = 1;
@@ -3820,7 +3843,7 @@ function tick() {
             p.printT = 0.34;
             prints.push({ x: p.x, y: p.y + 0.012, area: p.area || 0, life: 26, f: p.face || 1 });
           }
-          if (["work","play","chat","hunt","dig","howl","fetch","travelout","drink","spin","visitmem","farm","sail","soak","market","exitArea","craft","chop","eat","pray","heal","fight","gohome","climb","read","icefish","write","music","sweep","sketch"].indexOf(p.state) < 0) p.state = "walk";
+          if (["work","play","chat","hunt","dig","howl","fetch","travelout","drink","spin","visitmem","farm","sail","soak","market","exitArea","craft","chop","eat","pray","heal","fight","gohome","climb","read","icefish","write","music","sweep","sketch","kite","stargaze"].indexOf(p.state) < 0) p.state = "walk";
           p.face = dx >= 0 ? 1 : -1;
         } else if (p.state === "walk") { p.state = p.act === "家へ帰る" ? "gohome" : "idle"; }
         /* おしゃべりの吹き出し */
