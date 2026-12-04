@@ -1810,6 +1810,14 @@ function civDay() {
       if (!st.constr) st.constr = { name: "学校", stage: 0, need: 3 };
       else { st.buildings.push("学校"); jlog("「" + st.name + "」に 学校 ができた", 0, "⌂"); chron("「" + st.name + "」に学校ができた"); histNote(st, "学校ができた"); }
     }
+    if (!S.horses) S.horses = [];
+    if (st.stage >= 2 && S.horses.length < 6 && !S.horses.some(function (hh) { return hh.settle === st.name; }) && Math.random() < 0.008) {
+      var keeper5 = null, ki5; for (ki5 = 0; ki5 < residents.length; ki5++) if (residents[ki5].skill === "farm" || residents[ki5].occ === "農夫") { keeper5 = residents[ki5]; break; }
+      if (keeper5) { var hnm = ["カゼ", "ツキ", "ホシ", "ハヤテ", "モモ", "リン", "ユキ", "ソラ"][Math.abs(hashStr("horse" + st.name)) % 8]; S.horses.push({ id: "h" + dayOf() + "_" + st.region, name: hnm, settle: st.name, region: st.region, bornDay: dayOf(), keeperUid: keeper5.uid }); jlog("「" + st.name + "」に馬の「" + hnm + "」がやってきた。" + keeper5.name + "が世話をすることになった", 1, "🐴"); }
+    }
+    if (isCoastal(st.region) && st.stage >= 1 && (kn.sail || 0) >= 3 && st.buildings.indexOf("船着き場") < 0 && !st.constr) {
+      st.constr = { name: "船着き場", stage: 0, need: 3 }; jlog("「" + st.name + "」で船着き場の工事が始まった", 0, "⛵");
+    }
     if (S.civStage >= 4 && st.stage >= 3 && st.buildings.indexOf("学校") >= 0 && st.buildings.indexOf("星見の塔") >= 0 && Math.random() < 0.02) {
       var rk9 = pick(["build", "star", "sail", "med"]);
       if ((kn[rk9] || 0) < 8) { kn[rk9]++; if (Math.random() < 0.3) jlog("「" + st.name + "」で「" + SKILLS[rk9] + "」の新しい研究が進んだ", 0, "☆"); }
@@ -3279,6 +3287,7 @@ function chooseTarget(a) {
     return;
   }
   /* friend */
+  if (a.fishSpot) { a.st = "fish"; a.tx = a.x; a.ty = a.y; return; }
   var kuu = actorByKind("kuu");
   if (kuu && kuu.st === "meet") { a.st = "meet"; a.tx = kuu.x + (a.x < kuu.x ? 24 : -24); a.ty = kuu.y + 2; return; }
   if (Math.random() < 0.18) {
@@ -3337,6 +3346,8 @@ function drawActor(c, a) {
   var hop = (a.st === "play") ? Math.abs(Math.sin(frameN * 0.45 + a.seed)) * 4 : ((a.st === "wander" || a.st === "run") ? Math.abs(Math.sin(frameN * 0.5 + a.seed)) * 1.6 : 0);
   var injuredA = (a.kind === "kuu" && S.kuuInj > 0) || (a.ref && a.ref.inj > 0);
   if (injuredA && (a.st === "wander" || a.st === "run")) hop = (frameN % 8 < 4) ? hop * 1.7 : hop * 0.25;
+  if (a.st === "farm") hop = Math.abs(Math.sin(frameN * 0.35 + a.seed)) * 1.3;
+  if (a.st === "trade") hop = (frameN % 26 < 3) ? 1.6 : 0;
   if (a.st === "dance") {
     hop = Math.abs(Math.sin(frameN * 0.38 + a.seed)) * 4.2;
     a.flip = (Math.floor(frameN / 7 + a.seed) % 2) ? 1 : 0;
@@ -3345,6 +3356,14 @@ function drawActor(c, a) {
   var dy = a.y - h - hop;
   c.fillStyle = "rgba(15,56,15,.32)";
   c.fillRect(a.x - w / 3, a.y - 1, w * 2 / 3, 2.4);
+  if (a.mount) {
+    /* 乗馬：馬を下に描き、乗り手を持ち上げる */
+    var hspr = sprCanvas(HORSE_MAP, HORSE_SP.pal, HORSE_SP), hw9 = 50, hh9 = 23;
+    c.fillStyle = "rgba(15,56,15,.3)"; c.fillRect(a.x - hw9 / 3, a.y - 1, hw9 * 2 / 3, 2.4);
+    if (a.flip) { c.save(); c.translate(a.x, 0); c.scale(-1, 1); c.drawImage(hspr, -hw9 / 2, a.y - hh9 - Math.abs(Math.sin(frameN * 0.4 + a.seed)) * 1.4, hw9, hh9); c.restore(); }
+    else c.drawImage(hspr, a.x - hw9 / 2, a.y - hh9 - Math.abs(Math.sin(frameN * 0.4 + a.seed)) * 1.4, hw9, hh9);
+    dy -= 13;
+  }
   var outl = sprOutline(a.sp.map, a.sp.pal);
   if (a.flip) {
     c.save(); c.translate(a.x, 0); c.scale(-1, 1);
@@ -3366,6 +3385,21 @@ function drawActor(c, a) {
   if (a.st === "build") {
     var hsw = (frameN % 10 < 5) ? -3 : 1, hx9 = a.x + (a.flip ? -w * 0.42 : w * 0.42);
     R2(c, hx9, dy + h * 0.5 + hsw, 2, 6, "#6d4c41"); R2(c, hx9 - 1, dy + h * 0.5 + hsw - 2, 5, 3, "#9aa5a1");
+  }
+  if (a.st === "farm") {
+    var fsw = Math.sin(frameN * 0.35 + a.seed) * 3, fx9 = a.x + (a.flip ? -w * 0.44 : w * 0.44);
+    R2(c, fx9, dy + h * 0.52 + fsw, 2, 7, "#6d4c41"); R2(c, fx9 - 2, dy + h * 0.52 + fsw + 6, 6, 2, "#9aa5a1");
+    if (frameN % 14 === 0) particles.push({ x: fx9, y: a.y - 1, t: 6, kind: "dust" });
+  }
+  if (a.st === "fish") {
+    var rx9 = a.x + (a.flip ? -w * 0.5 : w * 0.5), ry9 = dy + h * 0.3;
+    c.strokeStyle = "#6d4c41"; c.beginPath(); c.moveTo(rx9, ry9 + 6); c.lineTo(rx9 + (a.flip ? -13 : 13), ry9 - 6); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,.65)"; c.beginPath(); var bob9 = ry9 + 12 + Math.sin(frameN * 0.2 + a.seed) * 1.6; c.moveTo(rx9 + (a.flip ? -13 : 13), ry9 - 6); c.lineTo(rx9 + (a.flip ? -15 : 15), bob9); c.stroke();
+    R2(c, rx9 + (a.flip ? -16 : 14), bob9, 2.4, 2.4, "#c33c28");
+  }
+  if (a.st === "trade") {
+    var bx9 = a.x + (a.flip ? -w * 0.62 : w * 0.62);
+    R2(c, bx9 - 4, a.y - 7, 9, 7, "#a1887f"); R2(c, bx9 - 4, a.y - 7, 9, 2, "#8d6e63"); R2(c, bx9 - 1, a.y - 11, 3, 4, "#57b24a");
   }
   if (a.kind === "kuu") {
     /* 主人公の目印：頭上に小さな星がゆらゆら（誰がクーか一目で分かる） */
@@ -4735,6 +4769,20 @@ function drawPeek() {
    旅の途中は風景ライブ、集落にいる時は集落のぞき見に自動で切り替わる。
    どちらも実在の状態（場所・集落・住民・季節・昼夜）だけを描く。 */
 var _liveBg = null, _liveKey = "", liveActors = [], liveLoc = -1, liveMode = "", _vilSmoke = [], _liveCapTxt = "";
+var HORSE_MAP = [
+"........................",
+"......SSSS..............",
+".....SSSSSS.............",
+".....SMMSSSS...........",
+"....SMMMMMMMMMMMM......",
+"...MMMMMMMMMMMMMMMMM....",
+"...MMMMMMMMMMMMMMMMMM...",
+"....MM..MM....MM...MM...",
+"....MM..MM....MM...MM...",
+"....MM..MM....MM...MM...",
+"....WW..WW....WW...WW..."];
+var HORSE_SP = { key: "HORSE", name: "馬", map: HORSE_MAP, pal: { M: "#a1887f", S: "#5d4037", P: "#c33c28" }, size: 1, mark: 0, belly: 0 };
+function horseOf(settleName) { if (!S.horses) return null; for (var i = 0; i < S.horses.length; i++) if (S.horses[i].settle === settleName) return S.horses[i]; return null; }
 function renderVillageBgInto(cv, loc, st) {
   var c = ctxOf(cv);
   c.setTransform(cv.width / 320, 0, 0, cv.width / 320, 0, 0);
@@ -4761,6 +4809,15 @@ function renderVillageBgInto(cv, loc, st) {
   var fx = [8, 196, 262], fi2;
   if (st.stage === 0) { c.fillStyle = "#f8b800"; c.beginPath(); c.moveTo(120, 138); c.lineTo(148, 138); c.lineTo(134, 120); c.closePath(); c.fill(); }
   for (fi2 = 0; fi2 < nf; fi2++) vHouse(fx[fi2], 128, 1.25, fi2 + 2, false);
+  if (st.constr) {
+    /* 工事現場：本当に建築中（st.constr）の時だけ、進み具合に合わせて骨組みが育つ */
+    var cp9 = st.constr.stage / Math.max(1, st.constr.need), sx8 = 116, sy8 = 134;
+    R2(c, sx8 - 12, sy8 - 3, 12, 3, "#8d6e63"); R2(c, sx8 - 12, sy8 - 6, 10, 3, "#a1887f");
+    R2(c, sx8, sy8 - 16, 2.4, 16, "#6d4c41"); R2(c, sx8 + 24, sy8 - 16, 2.4, 16, "#6d4c41");
+    if (cp9 >= 0.34) { R2(c, sx8, sy8 - 8, 26, 8, "#fff3d6"); R2(c, sx8 + 11, sy8 - 8, 4, 8, "#6d4c41"); }
+    if (cp9 >= 0.67) { c.strokeStyle = "#c33c28"; c.beginPath(); c.moveTo(sx8 - 2, sy8 - 16); c.lineTo(sx8 + 13, sy8 - 24); c.lineTo(sx8 + 28, sy8 - 16); c.stroke(); R2(c, sx8 - 3, sy8 - 17, 32, 1.6, "#8d6e63"); }
+    if (cp9 >= 0.9) R2(c, sx8 + 4, sy8 - 12, 5, 5, "#ffe082");
+  }
   treeDraw(c, 148, 118, season, winter); treeDraw(c, 158, 120, season, winter);
   R2(c, 156, 128, 10, 8, "#90a4ae"); R2(c, 154, 126, 14, 2, "#6d4c41"); R2(c, 159, 122, 4, 4, "#78909c");
   if (st.buildings.indexOf("畑") >= 0) { R2(c, 236, 148, 52, 20, "#8bc34a"); R2(c, 240, 153, 44, 2, "#558b2f"); R2(c, 240, 159, 44, 2, "#558b2f"); R2(c, 240, 165, 44, 2, "#558b2f"); }
@@ -4769,10 +4826,16 @@ function renderVillageBgInto(cv, loc, st) {
   if (st.buildings.indexOf("星見の塔") >= 0) towerDraw(c, 2, 140, true);
   if (st.buildings.indexOf("工房") >= 0) { R2(c, 108, 96, 6, 14, "#78909c"); R2(c, 107, 92, 8, 4, "#cfd8dc"); _vilSmoke.push({ x: 111, y: 90 }); }
   var fi3; for (fi3 = 0; fi3 < 9; fi3++) R2(c, 14 + fi3 * 36, 147, 2, 6, "#6d4c41");
+  if (horseOf(st.name)) {
+    /* 馬小屋と放牧柵：本当に馬がいる集落だけに描く */
+    R2(c, 8, 148, 96, 2, "#8d6e63"); R2(c, 8, 158, 96, 2, "#8d6e63");
+    var pf; for (pf = 0; pf < 5; pf++) R2(c, 10 + pf * 24, 146, 3, 16, "#6d4c41");
+    R2(c, 88, 150, 14, 10, "#8d6e63"); R2(c, 86, 147, 18, 3, "#c33c28"); R2(c, 92, 153, 6, 4, "#f8b800");
+  }
 }
 function buildLiveActors(mode, st) {
   liveActors = [];
-  liveActors.push(mkActor("kuu", kuuSp(), 52, 160, null));
+  liveActors.push(mkActor("kuu", kuuSp(), mode === "vil" ? 168 : 52, 160, null));
   var i, added = 0;
   if (mode === "vil" && st) {
     for (i = 0; i < S.people.length && added < 7; i++) {
@@ -4781,7 +4844,15 @@ function buildLiveActors(mode, st) {
       var csp = spFromKey(cp.key); if (!csp) continue;
       if (cp.kuuChild) csp = { key: csp.key, name: csp.name, map: csp.map, pal: csp.pal, size: (csp.size || 1) * 0.72, mark: csp.mark, belly: csp.belly };
       var ra = mkActor("friend", csp, 36 + ((added * 37) % 240), 154 + (added % 3) * 6, cp);
-      if (cp.role === "builder") ra.st = "build";
+      /* 職業モーション：本人の本当の職業（occ/skill）で仕事場と仕事を決める */
+      var occ = cp.occ || "", skl = cp.skill || "";
+      if (st.constr && (occ === "大工" || skl === "build" || cp.role === "builder")) { ra.job = "build"; ra.jobX = 132; ra.jobY = 146; }
+      else if (occ === "農夫" || skl === "farm") { if (st.buildings.indexOf("畑") >= 0) { ra.job = "farm"; ra.jobX = 252; ra.jobY = 160; } }
+      else if ((occ === "商人" || skl === "sail") && st.buildings.indexOf("市場") >= 0) { ra.job = "trade"; ra.jobX = 82; ra.jobY = 152; }
+      else if (cp.kuuChild || cp.ageSt === 0) { ra.job = "play"; ra.jobX = 150; ra.jobY = 158; }
+      if (ra.job) { ra.st = ra.job; ra.x = ra.jobX + rnd(21) - 10; ra.y = ra.jobY + rnd(5) - 2; ra.tx = ra.x; ra.ty = ra.y; }
+      var hr9 = horseOf(st.name);
+      if (hr9 && cp.uid === hr9.keeperUid) ra.keeperOf = hr9.id;
       liveActors.push(ra); added++;
     }
   }
@@ -4790,12 +4861,47 @@ function buildLiveActors(mode, st) {
     var sp2 = spFromKey(tf[i].key);
     if (sp2) { var fa = mkActor("friend", sp2, 110 + i * 30, 162, tf[i]); fa.pack = 1; liveActors.push(fa); }
   }
+  if (mode === "vil" && st) {
+    var hr8 = horseOf(st.name);
+    if (hr8) { var ha = mkActor("horse", HORSE_SP, 52, 168, hr8); ha.horseId = hr8.id; liveActors.push(ha); }
+  }
+}
+function liveTick(a) {
+  /* 集落のぞき見専用の行動：仕事のある者は仕事場で働き、ときどき休憩する（実在の職業と建築状態だけが根拠） */
+  a.t--;
+  if (a.kind === "horse") {
+    if (a.rideOut) { a.tx = a.x; a.ty = a.y; return; }
+    if (a.t <= 0) { a.t = 40 + rnd(60); if (Math.random() < 0.55) { a.st = "graze"; a.tx = a.x; a.ty = a.y; } else { a.st = "wander"; a.tx = 20 + rnd(76); a.ty = 164 + rnd(9); } }
+    var hdx = a.tx - a.x, hdy = a.ty - a.y, hd = Math.sqrt(hdx * hdx + hdy * hdy);
+    if (hd > 2) { a.x += hdx / hd * Math.min(0.34, hd); a.y += hdy / hd * Math.min(0.34, hd); a.flip = hdx < 0 ? 1 : 0; }
+    a.bub = "";
+    return;
+  }
+  if (a.ref && a.ref.sick > 0) { a.st = "rest"; a.tx = a.x; a.ty = a.y; a.mount = 0; }
+  else if (a.t <= 0) {
+    a.t = 30 + rnd(46);
+    if (a.keeperOf && Math.random() < 0.14) { a.st = "ride"; a.mount = 1; a.tx = 56 + rnd(190); a.ty = 156 + rnd(8); }
+    else if (a.job && Math.random() < 0.78) { a.st = a.job; a.mount = 0; a.tx = a.jobX + rnd(17) - 8; a.ty = a.jobY + rnd(7) - 3; }
+    else if (Math.random() < 0.4) { a.mount = 0; var kuu3 = liveActors[0]; if (kuu3 && a !== kuu3) { a.st = "meet"; a.tx = kuu3.x + (a.x < kuu3.x ? -24 : 24); a.ty = kuu3.y; } else { a.st = "wander"; a.tx = 24 + rnd(270); a.ty = 140 + rnd(28); } }
+    else if (Math.random() < 0.25) { a.mount = 0; a.st = "rest"; a.tx = a.x; a.ty = a.y; }
+    else { a.mount = 0; a.st = "wander"; a.tx = 24 + rnd(270); a.ty = 140 + rnd(28); }
+  }
+  if (a.kind === "kuu") { actorTick(a); return; }
+  var dx = a.tx - a.x, dy = a.ty - a.y, dist = Math.sqrt(dx * dx + dy * dy);
+  var spd = a.st === "ride" ? 1.55 : (a.st === "run" ? 1.7 : (a.st === "play" ? 1.15 : (a.st === "meet" ? 0.9 : 0.42)));
+  if (a.job && a.st === a.job && dist > 24) spd = 1.25; /* 仕事場が遠い時は小走りで向かう */
+  if (a.ref && a.ref.inj > 0) spd *= 0.55;
+  if (dist > 2) { a.x += dx / dist * Math.min(spd, dist); a.y += dy / dist * Math.min(spd, dist); a.flip = dx < 0 ? 1 : 0; }
+  else if (a.st === "build") a.bub = (frameN % 9 === 0) ? "✦" : "";
+  else if (a.st === "meet") a.bub = (Math.floor(frameN / 8) % 2 === 0) ? "♥" : "♪";
+  else if (a.st === "rest") a.bub = (Math.floor(frameN / 10) % 3 === 0) ? "Z" : "";
+  else a.bub = "";
 }
 function drawLive() {
   var cv = el("liveCanvas"); if (!cv || !cv.getContext) return;
   var c = ctxOf(cv);
   var st = settlementAt(S.loc), mode = st ? "vil" : "land";
-  var key = bgKeyFor(S.loc) + "|" + mode + (st ? "|" + st.stage + "|" + st.buildings.join(",") + "|" + (st.damage > 0 ? 1 : 0) : "");
+  var key = bgKeyFor(S.loc) + "|" + mode + (st ? "|" + st.stage + "|" + st.buildings.join(",") + "|" + (st.damage > 0 ? 1 : 0) + (st.constr ? "|" + st.constr.name + ":" + st.constr.stage : "") + (horseOf(st.name) ? "|horse" : "") : "");
   if (!_liveBg) { _liveBg = document.createElement("canvas"); _liveBg.width = 960; _liveBg.height = 540; }
   if (key !== _liveKey) { _liveKey = key; if (mode === "vil") renderVillageBgInto(_liveBg, S.loc, st); else renderBgInto(_liveBg, S.loc); }
   if (liveLoc !== S.loc || liveMode !== mode) { liveLoc = S.loc; liveMode = mode; if (mode === "vil") buildLiveActors(mode, st); else buildActors(); }
@@ -4805,13 +4911,25 @@ function drawLive() {
   frameN++;
   var cast = (mode === "vil") ? liveActors : actors;
   if (mode === "land" && (!cast.length || actorsLoc !== S.loc)) { buildActors(); cast = actors; }
-  var i; for (i = 0; i < cast.length; i++) actorTick(cast[i]);
+  var i;
+  if (mode === "land") {
+    var terrL = regionInfo(S.loc).terr, waterL = (terrL === "湖" || terrL === "湖畔");
+    for (i = 0; i < cast.length; i++) { var ca = cast[i]; if (ca.ref && (ca.ref.occ === "漁師" || ca.ref.occ === "船乗り") && waterL) ca.fishSpot = 1; else if (ca.fishSpot) ca.fishSpot = 0; actorTick(ca); }
+  } else for (i = 0; i < cast.length; i++) liveTick(cast[i]);
   var SSC = (cv.width >= 320) ? cv.width / 320 : 3;
   c.save();
   c.setTransform(SSC, 0, 0, SSC, 0, 0);
   var sway = Math.sin(frameN * 0.008) * 3;
   c.drawImage(_liveBg, -6 + sway, 0, 332, 180);
   if (mode === "land") {
+    var stL = settlementAt(S.loc), terrW = regionInfo(S.loc).terr;
+    if ((terrW === "湖" || terrW === "湖畔") && stL && (stL.buildings.indexOf("船着き場") >= 0 || S.ferryDay === dayOf())) {
+      /* 船着き場のある集落（または渡し船の日）には、本物の船が浮かぶ */
+      var bobB = Math.sin(frameN * 0.06) * 1.6, bxB = 238, byB = 128 + bobB;
+      R2(c, bxB, byB, 34, 5, "#8d6e63"); R2(c, bxB + 3, byB - 3, 28, 3, "#a1887f"); R2(c, bxB + 16, byB - 14, 2, 11, "#6d4c41");
+      c.fillStyle = "#fff3d6"; c.beginPath(); c.moveTo(bxB + 18, byB - 14); c.lineTo(bxB + 18, byB - 4); c.lineTo(bxB + 27, byB - 4); c.closePath(); c.fill();
+      R2(c, bxB + 6, byB + 6, 22, 1.4, "rgba(255,255,255,.5)");
+    }
     if (!isNight()) {
       c.fillStyle = "rgba(255,255,255,.75)";
       for (i = 0; i < 3; i++) { var clx = (i * 130 + frameN * 0.14) % 360 - 30, cly = 16 + (i * 13) % 22; c.fillRect(clx, cly, 26, 5); c.fillRect(clx + 6, cly - 3, 13, 3); }
@@ -4825,8 +4943,13 @@ function drawLive() {
       for (ph = 0; ph < 3; ph++) { var pr = ((frameN * 0.02 + ph / 3 + sm.x * 0.01) % 1); c.fillStyle = "rgba(240,240,235," + (0.5 * (1 - pr)).toFixed(2) + ")"; c.fillRect(sm.x + pr * 5 - 1.5, sm.y - pr * 15, 3 + pr * 3, 3 + pr * 3); }
     }
   }
+  if (mode === "vil") {
+    var kp9 = null, ha9 = null;
+    for (i = 0; i < cast.length; i++) { if (cast[i].keeperOf) kp9 = cast[i]; if (cast[i].kind === "horse") ha9 = cast[i]; }
+    if (ha9) { ha9.rideOut = (kp9 && kp9.st === "ride") ? 1 : 0; if (ha9.rideOut) { ha9.x = kp9.x; ha9.y = kp9.y; } }
+  }
   var sorted = cast.slice().sort(function (a, b) { return a.y - b.y; });
-  for (i = 0; i < sorted.length; i++) drawActor(c, sorted[i]);
+  for (i = 0; i < sorted.length; i++) { if (sorted[i].rideOut) continue; drawActor(c, sorted[i]); }
   c.restore();
 }
 var frameTimer = null;
