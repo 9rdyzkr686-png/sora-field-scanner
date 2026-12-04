@@ -141,6 +141,7 @@ body.tod-night #termHead { color: var(--crt-cyan); }
   </div>
   <canvas id="liveCanvas" class="pix" width="960" height="540"></canvas>
   <div id="liveCaption" class="small"></div>
+  <div id="liveNav" class="small"><button class="sub2" id="livePrev" onclick="liveBrowse(-1)">◀ 前のエリア</button> <button class="sub2" id="liveNext" onclick="liveBrowse(1)">次のエリア ▶</button> <button class="sub2 hidden" id="liveBack" onclick="liveFollow()">★ クーのエリアに戻る</button> <span id="liveAreaName"></span></div>
   <div id="tickerLine" class="small"></div>
   <div class="panel">
     <div><span id="nowAct"></span></div>
@@ -398,6 +399,12 @@ var DREAMS = [{ k: "sail", t: "船乗り", skill: "sail" }, { k: "learn", t: "�
 var ARTIFACTS = ["星の石板", "古代の水晶", "刻まれた骨笛", "錆びた羅針盤", "星図の断片", "古代の種", "月の石の欠片"];
 var LEGEND_TALES = ["古老が語った：旅のクーは大嵐を一声で止めた", "古老が語った：旅のクーは星の獣を連れて歩いた", "古老が語った：旅のクーは死んでも次の姿で戻ってくる", "古老が語った：旅のクーは海の果てまで歩いて行った"];
 var INVENTIONS = [{ n: "水車", skill: "build", spec: "craft" }, { n: "暦の石", skill: "star", spec: "learn" }, { n: "改良船", skill: "sail", spec: "trade" }, { n: "レンガ窯", skill: "build", spec: "craft" }, { n: "薬草園", skill: "med", spec: "med" }, { n: "風見鶏", skill: "star", spec: "art" }, { n: "改良鋤", skill: "farm", spec: "agri" }];
+/* WAVE3: 道具（大工が作る実在の道具）と自律チャレンジの定義 */
+var TOOL_DEFS = [{ n: "丈夫な鋤" }, { n: "釣り竿" }, { n: "大工ハンマー" }, { n: "森の斧" }, { n: "船の帆布" }, { n: "薬草かご" }, { n: "つるはし" }];
+var CHAL_DEFS = [{ t: "新しい道具の試作", skill: "build", tool: "試作ハンマー" }, { t: "大きな船の設計", skill: "sail", tool: "船の帆布" }, { t: "遠くの湖への旅の計画", skill: "sail", tool: "" }, { t: "新しい薬草の発見", skill: "med", tool: "薬草かご" }, { t: "改良鋤の試作", skill: "farm", tool: "丈夫な鋤" }, { t: "星の暦作り", skill: "star", tool: "" }, { t: "丈夫な斧の試作", skill: "build", tool: "森の斧" }, { t: "洞窟の奥を調べる挑戦", skill: "build", tool: "つるはし" }];
+/* WAVE3-5: 山岳の洞窟の発見物と、採掘で得られる鉱石の定義 */
+var CAVE_FINDS = ["地下の湖", "古代の遺跡", "水晶の群生", "宝石の原石の鉱脈", "鉄の鉱脈", "不思議な地底の花畑", "古代の骨と道具"];
+var ORE_DEFS = [{ n: "石材", w: 5 }, { n: "鉄鉱石", w: 3 }, { n: "水晶", w: 1 }, { n: "宝石の原石", w: 1 }];
 var IN_WORLD_LETTERS = ["げんきにしています。集落の畑がよく育ちました", "こちらの町はお祭りでした。クーのことを思い出しました", "新しい家が建ちました。今度見に来てください", "子どもが生まれました。名前はクーの旅の話から取りました", "星見の塔から、そちらが見える気がします", "名産ができました。次に会えたら渡しますね"];
 var CAUSES = { age: "寿命", ill: "病気", dis: "災害", hurt: "戦いの傷" };
 var KUU_MAP2 = [
@@ -910,7 +917,7 @@ function makePerson(o) {
     lifespan: o.lifespan || (75 + rnd(55)), loc: (typeof o.loc === "number") ? o.loc : S.loc, settle: o.settle || "",
     occ: o.occ || "住人", skill: o.skill || "", skillLv: o.skillLv || 0, role: o.role || "folk",
     parentUid: o.parentUid || 0, parentName: o.parentName || "", children: [], diedDay: 0, cause: "",
-    sick: 0, notable: o.notable ? 1 : 0, taught: 0, kuuChild: o.kuuChild ? 1 : 0, dream: o.dream || "", dreamDone: 0, masterUid: 0, apprenticeDay: 0, hist: [{ d: dayOf(), t: o.histNote || "記録に現れた" }] };
+    sick: 0, notable: o.notable ? 1 : 0, taught: 0, kuuChild: o.kuuChild ? 1 : 0, dream: o.dream || "", dreamDone: 0, chal: null, chalCd: 0, explore: null, exploreCd: 0, masterUid: 0, apprenticeDay: 0, hist: [{ d: dayOf(), t: o.histNote || "記録に現れた" }] };
   if (!p.key) { var rs = S.regions[p.loc]; var pool = rs ? rs.sp : null; p.key = pool && pool.length ? pool[rnd(pool.length)] : "Lmori"; }
   if (p.skill && p.occ === "住人") p.occ = occForSkill(p.skill);
   S.people.push(p);
@@ -1505,12 +1512,14 @@ function dayTick() {
     var pst = p.settle ? settlementByName(p.settle) : null;
     if (p.sick > 0) {
       p.sick--;
+      var hosp3 = !!(pst && pst.buildings.indexOf("病院") >= 0);
+      if (hosp3 && p.sick > 0 && Math.random() < (countTools(p.settle, "薬草かご") > 0 ? 0.75 : 0.5)) p.sick--;
       var pdch = illnessDeathChance(pst ? knowOf(pst).med : 0, page2 / p.lifespan, pst && pst.epi > 0);
       if (Math.random() < pdch) { killPerson(p, "ill"); continue; }
-      if (p.sick === 0) p.hist.push({ d: dayOf(), t: "病気が治った" });
+      if (p.sick === 0) p.hist.push({ d: dayOf(), t: hosp3 ? "病院で手当てを受けて治った" : "病気が治った" });
     } else {
       var pch = 0.006 + (page2 > p.lifespan * 0.7 ? 0.01 : 0) + (winter ? 0.004 : 0) + (pst && pst.pop > 150 ? 0.004 : 0) + (pst && pst.epi > 0 ? 0.06 : 0);
-      if (Math.random() < pch) { p.sick = 2 + rnd(4); if (p.settle === (cst ? cst.name : "")) jlog("「" + p.name + "」が病気にかかった", 0, "✚"); }
+      if (Math.random() < pch) { p.sick = 2 + rnd(4); if (p.settle === (cst ? cst.name : "")) { jlog("「" + p.name + "」が病気にかかった", 0, "✚"); if (pst && pst.buildings.indexOf("病院") >= 0) jlog("「" + p.name + "」は「" + pst.name + "」の病院で手当てを受けている", 0, "✚"); } }
     }
     if (p.kuuChild && p.occ === "こども" && page2 >= 12) p.occ = "旅人";
     while (p.hist.length > 8) p.hist.shift();
@@ -1791,18 +1800,18 @@ function civDay() {
     /* --- v5: civilization specialty growth + sailing + fishing + climate fortune --- */
     var sp5 = specOf(st), terr5 = regionInfo(st.region).terr;
     var drv = {
-      agri: ((terr5 === "平原" || terr5 === "草原" || terr5 === "湖畔") ? 0.07 : 0.01) + (st.buildings.indexOf("畑") >= 0 ? 0.05 : 0) + kn.farm * 0.015,
-      craft: (st.buildings.indexOf("工房") >= 0 ? 0.07 : 0.01) + kn.build * 0.015,
-      med: kn.med * 0.03 + (st.epi > 0 ? 0.03 : 0),
+      agri: ((terr5 === "平原" || terr5 === "草原" || terr5 === "湖畔") ? 0.07 : 0.01) + (st.buildings.indexOf("畑") >= 0 ? 0.05 : 0) + kn.farm * 0.015 + toolBonus(st.name, "丈夫な鋤") * 0.03,
+      craft: (st.buildings.indexOf("工房") >= 0 ? 0.07 : 0.01) + kn.build * 0.015 + toolBonus(st.name, "森の斧") * 0.03 + oreBonus(st.name, "鉄鉱石") * 0.02,
+      med: kn.med * 0.03 + (st.epi > 0 ? 0.03 : 0) + toolBonus(st.name, "薬草かご") * 0.03,
       learn: kn.star * 0.03 + (st.buildings.indexOf("星見の塔") >= 0 ? 0.05 : 0) + (st.buildings.indexOf("学校") >= 0 ? 0.04 : 0),
       art: st.stage * 0.012 + ((S.festivalFx && S.festivalFx.region === st.region) ? 0.08 : 0),
-      trade: (st.buildings.indexOf("市場") >= 0 ? 0.06 : 0) + (isMarketDay(st) ? 0.10 : 0)
+      trade: (st.buildings.indexOf("市場") >= 0 ? 0.06 : 0) + (isMarketDay(st) ? 0.10 : 0) + toolBonus(st.name, "船の帆布") * 0.03 + oreBonus(st.name, "宝石の原石") * 0.02
     };
     var ri3;
     for (ri3 = 0; ri3 < residents.length; ri3++) { var rp5 = residents[ri3]; if (rp5.skill) { var mk5 = { farm: "agri", build: "craft", med: "med", star: "learn", sail: "trade" }[rp5.skill]; if (mk5) drv[mk5] += 0.02; } }
     var spk5;
     for (spk5 in drv) { if (drv.hasOwnProperty(spk5) && Math.random() < drv[spk5] && sp5[spk5] < 45) sp5[spk5]++; }
-    if (isCoastal(st.region) && st.stage >= 1 && (kn.sail || 0) < 5 && Math.random() < 0.05) { kn.sail = (kn.sail || 0) + 1; if (kn.sail === 2) jlog("「" + st.name + "」で航海の技が育ってきた", 0, "⛵"); }
+    if (isCoastal(st.region) && st.stage >= 1 && (kn.sail || 0) < 5 && Math.random() < 0.05 + toolBonus(st.name, "釣り竿") * 0.02) { kn.sail = (kn.sail || 0) + 1; if (kn.sail === 2) jlog("「" + st.name + "」で航海の技が育ってきた", 0, "⛵"); }
     if (isCoastal(st.region)) st.growth += 1;
     var rsDry = S.regions[st.region];
     if (rsDry && typeof rsDry.w === "number" && rsDry.w < 25 && st.growth > 0) st.growth = Math.max(0, st.growth - 2);
@@ -1818,6 +1827,115 @@ function civDay() {
     if (isCoastal(st.region) && st.stage >= 1 && (kn.sail || 0) >= 3 && st.buildings.indexOf("船着き場") < 0 && !st.constr) {
       st.constr = { name: "船着き場", stage: 0, need: 3 }; jlog("「" + st.name + "」で船着き場の工事が始まった", 0, "⛵");
     }
+    /* --- WAVE3: 病院・道具作り・自律チャレンジ（すべて実在の状態が根拠） --- */
+    if (!S.tools) S.tools = [];
+    if (st.stage >= 2 && st.growth >= 200 && st.buildings.indexOf("病院") < 0 && !st.constr) {
+      var medP = null, mi3;
+      for (mi3 = 0; mi3 < residents.length; mi3++) if (residents[mi3].skill === "med" && residents[mi3].skillLv >= 1) { medP = residents[mi3]; break; }
+      if (medP && (kn.med || 0) >= 2) { st.constr = { name: "病院", stage: 0, need: 3 }; jlog("「" + st.name + "」で病院の工事が始まった（薬師 " + medP.name + " の願いから）", 1, "✚"); }
+    }
+    if (dayOf() - (st.craftDay || -99) >= 3) {
+      var crafter = null, ci3;
+      for (ci3 = 0; ci3 < residents.length; ci3++) { var cr3 = residents[ci3]; if (cr3.skill === "build" && cr3.skillLv >= 1 && cr3.sick <= 0 && (!crafter || cr3.skillLv > crafter.skillLv)) crafter = cr3; }
+      if (crafter && Math.random() < (st.buildings.indexOf("工房") >= 0 ? 0.34 : 0.12)) {
+        var td3 = pick(TOOL_DEFS);
+        if (countTools(st.name, td3.n) < 3) {
+          S.tools.push({ n: td3.n, settle: st.name, makerUid: crafter.uid, makerName: crafter.name, day: dayOf() });
+          st.craftDay = dayOf(); st.craftUid = crafter.uid;
+          crafter.hist.push({ d: dayOf(), t: "道具「" + td3.n + "」を作った" });
+          while (crafter.hist.length > 8) crafter.hist.shift();
+          jlog("「" + st.name + "」で " + crafter.name + " が道具「" + td3.n + "」を作った", 0, "⚒");
+        }
+      }
+    }
+    var ri9;
+    for (ri9 = 0; ri9 < residents.length; ri9++) {
+      var rp9 = residents[ri9];
+      if (rp9.chal) {
+        if (dayOf() - rp9.chal.start >= rp9.chal.need) {
+          var ch9 = rp9.chal; rp9.chal = null; rp9.chalCd = dayOf() + 6;
+          if (Math.random() < Math.min(0.9, 0.4 + 0.13 * rp9.skillLv)) {
+            if (rp9.skillLv < 5) rp9.skillLv++;
+            rp9.notable = 1;
+            rp9.hist.push({ d: dayOf(), t: "挑戦「" + ch9.t + "」を成し遂げた！" });
+            jlog("「" + rp9.name + "」が挑戦「" + ch9.t + "」を成し遂げた！", 1, "★");
+            chron("「" + rp9.name + "」が挑戦「" + ch9.t + "」を成し遂げた");
+            if (ch9.tool) { S.tools.push({ n: ch9.tool, settle: st.name, makerUid: rp9.uid, makerName: rp9.name, day: dayOf() }); jlog("挑戦の成果として道具「" + ch9.tool + "」が生まれた", 0, "⚒"); }
+          } else {
+            rp9.hist.push({ d: dayOf(), t: "挑戦「" + ch9.t + "」はうまくいかなかった" });
+            jlog("「" + rp9.name + "」の挑戦「" + ch9.t + "」はうまくいかなかった…またいつか", 0, "▽");
+          }
+          while (rp9.hist.length > 8) rp9.hist.shift();
+        }
+        continue;
+      }
+      if (!rp9.skill || rp9.sick > 0 || dayOf() - rp9.bornDay < 15 || dayOf() < (rp9.chalCd || 0)) continue;
+      if (Math.random() < 0.006) {
+        var cands9 = [], di9;
+        for (di9 = 0; di9 < CHAL_DEFS.length; di9++) if (CHAL_DEFS[di9].skill === rp9.skill) cands9.push(CHAL_DEFS[di9]);
+        if (rp9.dream) { var drC = dreamByKey(rp9.dream); if (drC && drC.skill && drC.skill === rp9.skill) cands9.push({ t: "夢「" + drC.t + "」への新しい一歩", skill: rp9.skill, tool: "" }); }
+        if (cands9.length) {
+          var cd9 = pick(cands9);
+          rp9.chal = { t: cd9.t, skill: cd9.skill, tool: cd9.tool || "", start: dayOf(), need: 3 + rnd(4) };
+          rp9.hist.push({ d: dayOf(), t: "新しい挑戦「" + cd9.t + "」を始めた" });
+          jlog("「" + rp9.name + "」が新しい挑戦「" + cd9.t + "」を始めた", 0, "★");
+        }
+      }
+    }
+    /* --- WAVE3-5: 山岳の洞窟・採掘・探検（地形・つるはし・洞窟データが根拠） --- */
+    if (isMountainRegion(st.region)) {
+      if (!S.ores) S.ores = [];
+      var cave5 = ensureCave(st.region);
+      var mi5, miner5 = null, expl5 = null;
+      for (mi5 = 0; mi5 < residents.length; mi5++) {
+        var mp5 = residents[mi5];
+        if (mp5.explore) {
+          if (dayOf() - mp5.explore.start >= mp5.explore.need) {
+            mp5.explore = null; mp5.exploreCd = dayOf() + 8;
+            if (Math.random() < 0.75 && cave5 && cave5.depth < cave5.maxDepth) {
+              cave5.depth++;
+              var fd5 = null, fi5b;
+              for (fi5b = 0; fi5b < CAVE_FINDS.length; fi5b++) if (cave5.finds.indexOf(CAVE_FINDS[fi5b]) < 0) { fd5 = CAVE_FINDS[fi5b]; break; }
+              if (!fd5) fd5 = "新しい横穴";
+              cave5.finds.push(fd5);
+              mp5.notable = 1;
+              mp5.hist.push({ d: dayOf(), t: "洞窟探検で「" + fd5 + "」を見つけた（深さ" + cave5.depth + "）" });
+              jlog(mp5.name + " が「" + st.name + "」の洞窟の奥で「" + fd5 + "」を見つけた！（深さ" + cave5.depth + "/" + cave5.maxDepth + "）", 1, "◆");
+              chron("「" + mp5.name + "」が洞窟の奥で「" + fd5 + "」を発見した");
+            } else {
+              mp5.hist.push({ d: dayOf(), t: "洞窟探検は途中で引き返した" });
+              jlog(mp5.name + " は洞窟の奥で道に迷いかけ、引き返してきた", 0, "▽");
+              if (Math.random() < 0.3) mp5.sick = Math.max(mp5.sick || 0, 2);
+            }
+            while (mp5.hist.length > 8) mp5.hist.shift();
+          }
+          continue;
+        }
+        if (!miner5 && mp5.skill === "build" && mp5.skillLv >= 1 && mp5.sick <= 0) miner5 = mp5;
+        if (!expl5 && !mp5.chal && mp5.sick <= 0 && dayOf() - mp5.bornDay >= 15 && dayOf() >= (mp5.exploreCd || 0)) expl5 = mp5;
+      }
+      if (cave5 && !cave5.found && Math.random() < 0.05) {
+        cave5.found = 1; cave5.foundDay = dayOf();
+        jlog("「" + st.name + "」の裏山で、洞窟の入り口が見つかった！", 1, "◆");
+        chron("「" + st.name + "」の裏山で洞窟の入り口が発見された");
+        histNote(st, "洞窟の入り口が見つかった");
+      }
+      if (miner5 && countTools(st.name, "つるはし") >= 1 && dayOf() - (st.mineDay || -99) >= 2 && Math.random() < 0.3) {
+        var tot5 = 0, wi5; for (wi5 = 0; wi5 < ORE_DEFS.length; wi5++) tot5 += ORE_DEFS[wi5].w;
+        var roll5 = Math.random() * tot5, ore5 = ORE_DEFS[0];
+        for (wi5 = 0; wi5 < ORE_DEFS.length; wi5++) { roll5 -= ORE_DEFS[wi5].w; if (roll5 <= 0) { ore5 = ORE_DEFS[wi5]; break; } }
+        S.ores.push({ n: ore5.n, settle: st.name, region: st.region, minerUid: miner5.uid, minerName: miner5.name, day: dayOf() });
+        st.mineDay = dayOf(); st.mineUid = miner5.uid;
+        miner5.hist.push({ d: dayOf(), t: "崖で採掘して「" + ore5.n + "」を掘り出した" });
+        while (miner5.hist.length > 8) miner5.hist.shift();
+        jlog("「" + st.name + "」で " + miner5.name + " が崖を採掘し「" + ore5.n + "」を掘り出した", 0, "⛏");
+      }
+      if (cave5 && cave5.found && cave5.depth < cave5.maxDepth && expl5 && Math.random() < 0.012) {
+        expl5.explore = { region: st.region, start: dayOf(), need: 2 + rnd(3) };
+        expl5.hist.push({ d: dayOf(), t: "洞窟探検に出発した" });
+        jlog(expl5.name + " が「" + st.name + "」の洞窟探検に出発した", 1, "◆");
+      }
+    }
     if (S.civStage >= 4 && st.stage >= 3 && st.buildings.indexOf("学校") >= 0 && st.buildings.indexOf("星見の塔") >= 0 && Math.random() < 0.02) {
       var rk9 = pick(["build", "star", "sail", "med"]);
       if ((kn[rk9] || 0) < 8) { kn[rk9]++; if (Math.random() < 0.3) jlog("「" + st.name + "」で「" + SKILLS[rk9] + "」の新しい研究が進んだ", 0, "☆"); }
@@ -1825,6 +1943,8 @@ function civDay() {
     if (st.rebuild > 0) st.rebuild--;
     if (st.constr) {
       st.constr.stage++;
+      if (countTools(st.name, "大工ハンマー") > 0 && Math.random() < 0.4) st.constr.stage++;
+      if (countOres(st.name, "石材") > 0 && Math.random() < 0.3) st.constr.stage++;
       if (st.constr.stage >= st.constr.need) {
         var cnm = st.constr.name; st.constr = null;
         if (st.buildings.indexOf(cnm) < 0) { st.buildings.push(cnm); jlog("「" + st.name + "」に " + cnm + " が完成した！", 1, "⌂"); chron("「" + st.name + "」に" + cnm + "が完成した"); histNote(st, cnm + "が完成した"); }
@@ -3086,7 +3206,7 @@ function treeDraw(c, x, y, season, snow) {
 var _bgCv = null, _bgKey = "";
 function bgKeyFor(loc) {
   var st = settlementAt(loc), gp = groupAt(loc), rn = ruinAt(loc);
-  return [loc, S.worldSeed, seasonNow(), isNight() ? 1 : 0, st ? st.stage : -1, st ? st.buildings.join(",") : "", st ? st.damage : 0, gp ? 1 : 0, rn ? 1 : 0, (S.festivalFx && S.festivalFx.region === loc) ? 1 : 0, (S.caravan && S.caravan.region === loc) ? 1 : 0].join("|");
+  return [loc, S.worldSeed, seasonNow(), isNight() ? 1 : 0, st ? st.stage : -1, st ? st.buildings.join(",") : "", st ? st.damage : 0, gp ? 1 : 0, rn ? 1 : 0, (S.festivalFx && S.festivalFx.region === loc) ? 1 : 0, (S.caravan && S.caravan.region === loc) ? 1 : 0, caveOf(loc) ? (caveOf(loc).found ? "cv" + caveOf(loc).depth : "cv0") : ""].join("|");
 }
 var _sceneBgMemo = { k: "", v: "" };
 function sceneBgKey() { var _k = S.loc + "|" + S.steps; if (_sceneBgMemo.k === _k) return _sceneBgMemo.v; var _v = bgKeyFor(S.loc); _sceneBgMemo.k = _k; _sceneBgMemo.v = _v; return _v; }
@@ -3131,6 +3251,19 @@ function renderBgInto(cv, loc) {
       c.fillStyle = "#78909c"; c.beginPath(); c.moveTo(24, gy); c.lineTo(92, 40); c.lineTo(160, gy); c.closePath(); c.fill();
       c.fillStyle = "#90a4ae"; c.beginPath(); c.moveTo(168, gy); c.lineTo(242, 28); c.lineTo(316, gy); c.closePath(); c.fill();
       R2(c, 232, 40, 20, 8, "#ffffff"); R2(c, 84, 50, 16, 7, "#ffffff");
+      /* 崖：岩肌の断面（地層の線と割れ目）で、ただの丘ではない「崖」と分かるように */
+      c.fillStyle = "#6d7f88"; c.beginPath(); c.moveTo(196, gy); c.lineTo(242, 28); c.lineTo(272, gy); c.closePath(); c.fill();
+      c.fillStyle = "#8196a0"; c.beginPath(); c.moveTo(56, gy); c.lineTo(92, 40); c.lineTo(118, gy); c.closePath(); c.fill();
+      R2(c, 210, 66, 34, 3, "rgba(38,50,56,.45)"); R2(c, 218, 82, 26, 3, "rgba(38,50,56,.4)"); R2(c, 224, 97, 18, 3, "rgba(38,50,56,.35)");
+      R2(c, 74, 70, 22, 3, "rgba(38,50,56,.4)"); R2(c, 80, 86, 16, 3, "rgba(38,50,56,.35)");
+      c.strokeStyle = "rgba(38,50,56,.55)"; c.beginPath(); c.moveTo(238, 44); c.lineTo(232, 66); c.lineTo(238, 88); c.moveTo(88, 58); c.lineTo(84, 78); c.stroke();
+      var cv5 = caveOf(loc);
+      if (cv5 && cv5.found) {
+        /* 洞窟の入り口：本当に発見された洞窟のときだけ描く */
+        R2(c, 246, gy - 17, 26, 17, "#546e7a");
+        c.fillStyle = "#10181c"; c.beginPath(); c.moveTo(250, gy); c.lineTo(250, gy - 9); c.lineTo(259, gy - 15); c.lineTo(268, gy - 9); c.lineTo(268, gy); c.closePath(); c.fill();
+        if (cv5.depth > 0) R2(c, 256, gy - 6, 2, 2, "#ffe082");
+      }
     } else if (terr === "草原" || terr === "平原") {
       var gx = [26, 66, 262, 298], gi;
       for (gi = 0; gi < gx.length; gi++) { R2(c, gx[gi], 104, 2, 8, "#2e7d32"); R2(c, gx[gi] + 4, 102, 2, 10, "#2e7d32"); }
@@ -3347,6 +3480,9 @@ function drawActor(c, a) {
   var injuredA = (a.kind === "kuu" && S.kuuInj > 0) || (a.ref && a.ref.inj > 0);
   if (injuredA && (a.st === "wander" || a.st === "run")) hop = (frameN % 8 < 4) ? hop * 1.7 : hop * 0.25;
   if (a.st === "farm") hop = Math.abs(Math.sin(frameN * 0.35 + a.seed)) * 1.3;
+  if (a.st === "craft") hop = Math.abs(Math.sin(frameN * 0.4 + a.seed)) * 1.2;
+  if (a.st === "mine") hop = Math.abs(Math.sin(frameN * 0.42 + a.seed)) * 1.5;
+  if (a.st === "heal") hop = (frameN % 30 < 3) ? 1.4 : 0;
   if (a.st === "trade") hop = (frameN % 26 < 3) ? 1.6 : 0;
   if (a.st === "dance") {
     hop = Math.abs(Math.sin(frameN * 0.38 + a.seed)) * 4.2;
@@ -3382,7 +3518,7 @@ function drawActor(c, a) {
   c.textAlign = "left";
   if (a.pack) R2(c, a.x + (a.flip ? w * 0.30 : -w * 0.30) - 2, dy + h * 0.4, 4, 6, "#8d6e63");
   if (injuredA) { R2(c, a.x - 4, dy + 1, 9, 2.4, "#ffffff"); R2(c, a.x - 1, dy + 1, 2, 2.4, "#e57373"); }
-  if (a.st === "build") {
+  if (a.st === "build" || a.st === "craft" || a.st === "mine") {
     var hsw = (frameN % 10 < 5) ? -3 : 1, hx9 = a.x + (a.flip ? -w * 0.42 : w * 0.42);
     R2(c, hx9, dy + h * 0.5 + hsw, 2, 6, "#6d4c41"); R2(c, hx9 - 1, dy + h * 0.5 + hsw - 2, 5, 3, "#9aa5a1");
   }
@@ -3397,6 +3533,11 @@ function drawActor(c, a) {
     c.strokeStyle = "rgba(255,255,255,.65)"; c.beginPath(); var bob9 = ry9 + 12 + Math.sin(frameN * 0.2 + a.seed) * 1.6; c.moveTo(rx9 + (a.flip ? -13 : 13), ry9 - 6); c.lineTo(rx9 + (a.flip ? -15 : 15), bob9); c.stroke();
     R2(c, rx9 + (a.flip ? -16 : 14), bob9, 2.4, 2.4, "#c33c28");
   }
+  if (a.st === "heal") {
+    var hx2 = a.x + (a.flip ? -w * 0.5 : w * 0.5);
+    R2(c, hx2 - 3, a.y - 8, 7, 6, "#ffffff"); R2(c, hx2 - 1, a.y - 7, 3, 1.6, "#c33c28"); R2(c, hx2 - 0.2, a.y - 7.8, 1.6, 3.4, "#c33c28");
+  }
+  if (a.chal && a.kind !== "kuu") { c.fillStyle = "#ffd54f"; c.font = "8px monospace"; c.textAlign = "center"; c.fillText("★", a.x + w * 0.42, dy - 3); c.textAlign = "left"; }
   if (a.st === "trade") {
     var bx9 = a.x + (a.flip ? -w * 0.62 : w * 0.62);
     R2(c, bx9 - 4, a.y - 7, 9, 7, "#a1887f"); R2(c, bx9 - 4, a.y - 7, 9, 2, "#8d6e63"); R2(c, bx9 - 1, a.y - 11, 3, 4, "#57b24a");
@@ -4765,8 +4906,10 @@ function drawPeek() {
   }
   c.restore();
 }
-/* ============ ぼうけんタブの新しい眺める画面：風景ライブ／集落のぞき見 ============
-   旅の途中は風景ライブ、集落にいる時は集落のぞき見に自動で切り替わる。
+/* ============ ぼうけんタブ：エリアライブ（各エリアの実況映像） ============
+   選んだエリアそのもののライブ映像：集落のあるエリアは集落のぞき見、野外は風景ライブ。
+   そらの窓の sceneCanvas（クーの寄りの場面・drawScene）とは別の描画経路で、
+   クーがいるエリアでもクーは「エリアのキャストの一人」として星の目印つきで映る。
    どちらも実在の状態（場所・集落・住民・季節・昼夜）だけを描く。 */
 var _liveBg = null, _liveKey = "", liveActors = [], liveLoc = -1, liveMode = "", _vilSmoke = [], _liveCapTxt = "";
 var HORSE_MAP = [
@@ -4783,6 +4926,40 @@ var HORSE_MAP = [
 "....WW..WW....WW...WW..."];
 var HORSE_SP = { key: "HORSE", name: "馬", map: HORSE_MAP, pal: { M: "#a1887f", S: "#5d4037", P: "#c33c28" }, size: 1, mark: 0, belly: 0 };
 function horseOf(settleName) { if (!S.horses) return null; for (var i = 0; i < S.horses.length; i++) if (S.horses[i].settle === settleName) return S.horses[i]; return null; }
+/* WAVE3 helpers: 道具は S.tools に実在する分だけ数える */
+function countTools(settleName, toolName) { if (!S.tools) return 0; var n = 0, i; for (i = 0; i < S.tools.length; i++) if (S.tools[i].settle === settleName && S.tools[i].n === toolName) n++; return n; }
+function toolBonus(settleName, toolName) { return Math.min(3, countTools(settleName, toolName)); }
+function hospitalOf(settleName) { var st = settlementByName(settleName); return !!(st && st.buildings.indexOf("病院") >= 0); }
+/* WAVE3-5 helpers: 山・崖・洞窟・採掘（すべて実在の地形とデータが根拠） */
+function isMountainRegion(loc) { var t = regionInfo(loc).terr; return t === "山" || t === "洞窟"; }
+function caveOf(region) { if (!S.caves || !isMountainRegion(region)) return null; return S.caves[region] || null; }
+function ensureCave(region) {
+  if (!isMountainRegion(region)) return null;
+  if (!S.caves) S.caves = {};
+  if (!S.caves[region]) { var mx = 3 + Math.abs(hashStr("cave" + region + ":" + S.worldSeed)) % 4; S.caves[region] = { found: 0, foundDay: 0, depth: 0, maxDepth: mx, finds: [] }; }
+  return S.caves[region];
+}
+function countOres(settleName, oreName) { if (!S.ores) return 0; var n = 0, i; for (i = 0; i < S.ores.length; i++) if (S.ores[i].settle === settleName && S.ores[i].n === oreName) n++; return n; }
+function oreBonus(settleName, oreName) { return Math.min(3, countOres(settleName, oreName)); }
+/* WAVE3: エリア観察（クーを動かさない、見るだけの切替） */
+var liveView = -1;
+function liveViewLoc() { return liveView >= 0 ? liveView : S.loc; }
+function liveAreaList() {
+  var out = [], seen = {}, k, i, id;
+  for (k in S.regions) { if (S.regions.hasOwnProperty(k)) { id = parseInt(k, 10); if (!seen[id]) { seen[id] = 1; out.push(id); } } }
+  for (i = 0; i < S.settlements.length; i++) { id = S.settlements[i].region; if (!seen[id]) { seen[id] = 1; out.push(id); } }
+  if (!seen[S.loc]) out.push(S.loc);
+  out.sort(function (a, b) { var sa = settlementAt(a) ? 0 : 1, sb = settlementAt(b) ? 0 : 1; return sa - sb || a - b; });
+  return out;
+}
+function liveBrowse(dir) {
+  var list = liveAreaList(); if (!list.length) return;
+  var cur = liveViewLoc(), idx = list.indexOf(cur); if (idx < 0) idx = 0;
+  idx = (idx + dir + list.length) % list.length;
+  liveView = list[idx]; liveLoc = -1; liveMode = "";
+  var bk = el("liveBack"); if (bk) bk.className = (liveView === S.loc) ? "sub2 hidden" : "sub2";
+}
+function liveFollow() { liveView = -1; liveLoc = -1; liveMode = ""; var bk = el("liveBack"); if (bk) bk.className = "sub2 hidden"; }
 function renderVillageBgInto(cv, loc, st) {
   var c = ctxOf(cv);
   c.setTransform(cv.width / 320, 0, 0, cv.width / 320, 0, 0);
@@ -4795,6 +4972,14 @@ function renderVillageBgInto(cv, loc, st) {
   R2(c, 0, 100, 320, 80, winter ? "#eef6fb" : (season === 2 ? "#c9a24a" : "#69b96b"));
   R2(c, 0, 126, 320, 22, winter ? "#d8e2ea" : "#c9a86a");
   R2(c, 108, 118, 118, 34, winter ? "#e2d9c8" : "#d9ba7d");
+  if (isMountainRegion(loc)) {
+    /* 山の集落：崖の岩場（採掘の舞台）。洞窟の口は発見済みのときだけ描く */
+    c.fillStyle = "#78909c"; c.beginPath(); c.moveTo(0, 126); c.lineTo(14, 92); c.lineTo(34, 80); c.lineTo(52, 126); c.closePath(); c.fill();
+    c.fillStyle = "#6d7f88"; c.beginPath(); c.moveTo(20, 126); c.lineTo(34, 80); c.lineTo(52, 126); c.closePath(); c.fill();
+    R2(c, 12, 102, 26, 3, "rgba(38,50,56,.4)"); R2(c, 18, 114, 20, 3, "rgba(38,50,56,.35)");
+    var vcv = caveOf(loc);
+    if (vcv && vcv.found) { R2(c, 30, 112, 15, 14, "#10181c"); c.fillStyle = "#263238"; c.beginPath(); c.moveTo(30, 126); c.lineTo(30, 117); c.lineTo(37, 111); c.lineTo(45, 117); c.lineTo(45, 126); c.closePath(); c.fill(); }
+  }
   var walls = ["#fff3d6", "#ffe9c9", "#f7e3c0", "#eef0da", "#f3e2ee"];
   var dh = hashStr("vil" + loc + ":" + S.worldSeed), dmg = st.damage > 0;
   _vilSmoke = [];
@@ -4825,6 +5010,13 @@ function renderVillageBgInto(cv, loc, st) {
   if (st.buildings.indexOf("みまわり塔") >= 0 || st.buildings.indexOf("まもり塔") >= 0) towerDraw(c, 300, 140, false);
   if (st.buildings.indexOf("星見の塔") >= 0) towerDraw(c, 2, 140, true);
   if (st.buildings.indexOf("工房") >= 0) { R2(c, 108, 96, 6, 14, "#78909c"); R2(c, 107, 92, 8, 4, "#cfd8dc"); _vilSmoke.push({ x: 111, y: 90 }); }
+  if (st.buildings.indexOf("病院") >= 0) {
+    /* 病院：白い壁＋赤い屋根＋赤十字（本当に病院が建った集落だけ） */
+    R2(c, 282, 116, 30, 16, "#ffffff"); R2(c, 282, 116, 30, 3, "#e8e4da");
+    c.fillStyle = "#c33c28"; c.beginPath(); c.moveTo(280, 116); c.lineTo(297, 104); c.lineTo(314, 116); c.closePath(); c.fill();
+    R2(c, 294, 121, 6, 2.4, "#c33c28"); R2(c, 295.8, 119.2, 2.4, 6, "#c33c28");
+    R2(c, 288, 124, 5, 8, "#6d4c41"); R2(c, 302, 124, 5, 5, "#ffe082");
+  }
   var fi3; for (fi3 = 0; fi3 < 9; fi3++) R2(c, 14 + fi3 * 36, 147, 2, 6, "#6d4c41");
   if (horseOf(st.name)) {
     /* 馬小屋と放牧柵：本当に馬がいる集落だけに描く */
@@ -4833,14 +5025,16 @@ function renderVillageBgInto(cv, loc, st) {
     R2(c, 88, 150, 14, 10, "#8d6e63"); R2(c, 86, 147, 18, 3, "#c33c28"); R2(c, 92, 153, 6, 4, "#f8b800");
   }
 }
-function buildLiveActors(mode, st) {
+function buildLiveActors(mode, st, vLoc) {
   liveActors = [];
-  liveActors.push(mkActor("kuu", kuuSp(), mode === "vil" ? 168 : 52, 160, null));
+  var follow = (typeof vLoc !== "number" || vLoc === S.loc);
+  if (follow) liveActors.push(mkActor("kuu", kuuSp(), mode === "vil" ? 168 : 52, 160, null));
   var i, added = 0;
   if (mode === "vil" && st) {
     for (i = 0; i < S.people.length && added < 7; i++) {
       var cp = S.people[i];
       if (cp.diedDay || cp.settle !== st.name) continue;
+      if (cp.explore) continue; /* 洞窟探検中は集落にいない */
       var csp = spFromKey(cp.key); if (!csp) continue;
       if (cp.kuuChild) csp = { key: csp.key, name: csp.name, map: csp.map, pal: csp.pal, size: (csp.size || 1) * 0.72, mark: csp.mark, belly: csp.belly };
       var ra = mkActor("friend", csp, 36 + ((added * 37) % 240), 154 + (added % 3) * 6, cp);
@@ -4850,13 +5044,18 @@ function buildLiveActors(mode, st) {
       else if (occ === "農夫" || skl === "farm") { if (st.buildings.indexOf("畑") >= 0) { ra.job = "farm"; ra.jobX = 252; ra.jobY = 160; } }
       else if ((occ === "商人" || skl === "sail") && st.buildings.indexOf("市場") >= 0) { ra.job = "trade"; ra.jobX = 82; ra.jobY = 152; }
       else if (cp.kuuChild || cp.ageSt === 0) { ra.job = "play"; ra.jobX = 150; ra.jobY = 158; }
+      if ((skl === "med" || occ === "薬師") && st.buildings.indexOf("病院") >= 0) { ra.job = "heal"; ra.jobX = 290; ra.jobY = 158; }
+      if (st.craftDay === dayOf() && cp.uid === st.craftUid) { ra.job = "craft"; ra.jobX = 122; ra.jobY = 152; }
+      if (st.mineDay === dayOf() && cp.uid === st.mineUid && isMountainRegion(st.region)) { ra.job = "mine"; ra.jobX = 30; ra.jobY = 154; }
       if (ra.job) { ra.st = ra.job; ra.x = ra.jobX + rnd(21) - 10; ra.y = ra.jobY + rnd(5) - 2; ra.tx = ra.x; ra.ty = ra.y; }
+      if (cp.sick > 0 && st.buildings.indexOf("病院") >= 0) { ra.x = 272 + rnd(24); ra.y = 160 + rnd(5); ra.tx = ra.x; ra.ty = ra.y; }
+      if (cp.chal) ra.chal = 1;
       var hr9 = horseOf(st.name);
       if (hr9 && cp.uid === hr9.keeperUid) ra.keeperOf = hr9.id;
       liveActors.push(ra); added++;
     }
   }
-  var tf = travFriends();
+  var tf = follow ? travFriends() : [];
   for (i = 0; i < tf.length && i < 3; i++) {
     var sp2 = spFromKey(tf[i].key);
     if (sp2) { var fa = mkActor("friend", sp2, 110 + i * 30, 162, tf[i]); fa.pack = 1; liveActors.push(fa); }
@@ -4892,29 +5091,71 @@ function liveTick(a) {
   if (a.job && a.st === a.job && dist > 24) spd = 1.25; /* 仕事場が遠い時は小走りで向かう */
   if (a.ref && a.ref.inj > 0) spd *= 0.55;
   if (dist > 2) { a.x += dx / dist * Math.min(spd, dist); a.y += dy / dist * Math.min(spd, dist); a.flip = dx < 0 ? 1 : 0; }
-  else if (a.st === "build") a.bub = (frameN % 9 === 0) ? "✦" : "";
+  else if (a.st === "build" || a.st === "craft") a.bub = (frameN % 9 === 0) ? "✦" : "";
+  else if (a.st === "mine") a.bub = (frameN % 9 === 0) ? "⛏" : "";
+  else if (a.st === "heal") a.bub = (Math.floor(frameN / 10) % 3 === 0) ? "✚" : "";
   else if (a.st === "meet") a.bub = (Math.floor(frameN / 8) % 2 === 0) ? "♥" : "♪";
   else if (a.st === "rest") a.bub = (Math.floor(frameN / 10) % 3 === 0) ? "Z" : "";
   else a.bub = "";
 }
+var liveLandActors = [], liveLandLoc = -1;
+function buildLiveLandActors(vLoc) {
+  /* エリアライブ専用キャスト：そのエリアに実在する人と野生の姿＋（クーのエリアなら）クーと旅の仲間。
+     そらの窓の actors（クーの寄りの場面用）とは別に組み立てる */
+  liveLandActors = []; liveLandLoc = vLoc;
+  var i, added = 0;
+  if (vLoc === S.loc) {
+    var ka6 = mkActor("kuu", kuuSp(), 52, 160, null); ka6.areaCast = 1; liveLandActors.push(ka6);
+    var tf6 = travFriends();
+    for (i = 0; i < tf6.length && i < 3; i++) { var tsp6 = spFromKey(tf6[i].key); if (tsp6) { var ta6 = mkActor("friend", tsp6, 110 + i * 30, 162, tf6[i]); ta6.pack = 1; ta6.areaCast = 1; liveLandActors.push(ta6); } }
+  }
+  for (i = 0; i < S.people.length && added < 5; i++) {
+    var ep = S.people[i];
+    if (ep.diedDay || ep.loc !== vLoc) continue;
+    var esp = spFromKey(ep.key); if (!esp) continue;
+    var ea = mkActor("wild", esp, 60 + added * 44, 148 + (added % 3) * 7, ep); ea.wild = 1; liveLandActors.push(ea); added++;
+  }
+  if (!added) {
+    var rs = S.regions[vLoc], pool = rs ? rs.sp : null;
+    if (pool && pool.length) {
+      for (i = 0; i < 2; i++) {
+        var wsp = spFromKey(pool[Math.abs(hashStr("wild" + vLoc + ":" + i)) % pool.length]);
+        if (wsp) { var wa = mkActor("wild", wsp, 90 + i * 90, 150 + i * 8, null); wa.wild = 1; liveLandActors.push(wa); }
+      }
+    }
+  }
+}
+function liveLandTick(a) {
+  a.t--;
+  if (a.ref && a.ref.sick > 0) { a.st = "rest"; a.tx = a.x; a.ty = a.y; a.bub = (Math.floor(frameN / 10) % 3 === 0) ? "…" : ""; return; }
+  if (a.t <= 0) { a.t = 30 + rnd(50); if (Math.random() < 0.3) { a.st = "rest"; a.tx = a.x; a.ty = a.y; } else { a.st = "wander"; a.tx = 24 + rnd(270); a.ty = 132 + rnd(34); } }
+  var dx = a.tx - a.x, dy = a.ty - a.y, dist = Math.sqrt(dx * dx + dy * dy);
+  if (dist > 2) { a.x += dx / dist * Math.min(0.42, dist); a.y += dy / dist * Math.min(0.42, dist); a.flip = dx < 0 ? 1 : 0; }
+  a.bub = (a.st === "rest") ? ((Math.floor(frameN / 10) % 3 === 0) ? "Z" : "") : "";
+}
 function drawLive() {
   var cv = el("liveCanvas"); if (!cv || !cv.getContext) return;
   var c = ctxOf(cv);
-  var st = settlementAt(S.loc), mode = st ? "vil" : "land";
-  var key = bgKeyFor(S.loc) + "|" + mode + (st ? "|" + st.stage + "|" + st.buildings.join(",") + "|" + (st.damage > 0 ? 1 : 0) + (st.constr ? "|" + st.constr.name + ":" + st.constr.stage : "") + (horseOf(st.name) ? "|horse" : "") : "");
+  var vLoc = liveViewLoc();
+  var st = settlementAt(vLoc), mode = st ? "vil" : "land";
+  var key = bgKeyFor(vLoc) + "|" + mode + (st ? "|" + st.stage + "|" + st.buildings.join(",") + "|" + (st.damage > 0 ? 1 : 0) + (st.constr ? "|" + st.constr.name + ":" + st.constr.stage : "") + (horseOf(st.name) ? "|horse" : "") : "");
+  key += (caveOf(vLoc) ? "|cv" + (caveOf(vLoc).found ? caveOf(vLoc).depth : 0) : "");
   if (!_liveBg) { _liveBg = document.createElement("canvas"); _liveBg.width = 960; _liveBg.height = 540; }
-  if (key !== _liveKey) { _liveKey = key; if (mode === "vil") renderVillageBgInto(_liveBg, S.loc, st); else renderBgInto(_liveBg, S.loc); }
-  if (liveLoc !== S.loc || liveMode !== mode) { liveLoc = S.loc; liveMode = mode; if (mode === "vil") buildLiveActors(mode, st); else buildActors(); }
+  if (key !== _liveKey) { _liveKey = key; if (mode === "vil") renderVillageBgInto(_liveBg, vLoc, st); else renderBgInto(_liveBg, vLoc); }
+  if (liveLoc !== vLoc || liveMode !== mode) { liveLoc = vLoc; liveMode = mode; if (mode === "vil") buildLiveActors(mode, st, vLoc); else buildLiveLandActors(vLoc); }
   var cap = el("liveCaption");
-  var capTxt = mode === "vil" ? "■ 集落のぞき見 ― " + st.name + "（住民の暮らし）" : "■ 風景ライブ ― " + regionInfo(S.loc).n;
+  var capTxt = mode === "vil" ? "■ エリアライブ ― " + regionInfo(vLoc).n + "（集落：" + st.name + "の暮らし）" : "■ エリアライブ ― " + regionInfo(vLoc).n + "（風景）";
+  if (vLoc !== S.loc) capTxt += "（観察中 ― クーはいま " + regionInfo(S.loc).n + " にいる）";
   if (cap && capTxt !== _liveCapTxt) { _liveCapTxt = capTxt; cap.textContent = capTxt; }
+  var anm = el("liveAreaName");
+  if (anm) { var anTxt = "エリアライブ中：" + regionInfo(vLoc).n + (st ? "（" + st.name + "）" : "") + (vLoc === S.loc ? " ― クーのいるエリア" : ""); if (anm.textContent !== anTxt) anm.textContent = anTxt; }
   frameN++;
-  var cast = (mode === "vil") ? liveActors : actors;
-  if (mode === "land" && (!cast.length || actorsLoc !== S.loc)) { buildActors(); cast = actors; }
+  var cast = (mode === "vil") ? liveActors : liveLandActors;
+  if (mode === "land" && liveLandLoc !== vLoc) { buildLiveLandActors(vLoc); cast = liveLandActors; }
   var i;
   if (mode === "land") {
-    var terrL = regionInfo(S.loc).terr, waterL = (terrL === "湖" || terrL === "湖畔");
-    for (i = 0; i < cast.length; i++) { var ca = cast[i]; if (ca.ref && (ca.ref.occ === "漁師" || ca.ref.occ === "船乗り") && waterL) ca.fishSpot = 1; else if (ca.fishSpot) ca.fishSpot = 0; actorTick(ca); }
+    /* エリアライブの作法で全員を動かす（クーだけは本人の行動＝actorTickで） */
+    for (i = 0; i < cast.length; i++) { var ca = cast[i]; if (ca.kind === "kuu") actorTick(ca); else liveLandTick(ca); }
   } else for (i = 0; i < cast.length; i++) liveTick(cast[i]);
   var SSC = (cv.width >= 320) ? cv.width / 320 : 3;
   c.save();
@@ -4922,7 +5163,7 @@ function drawLive() {
   var sway = Math.sin(frameN * 0.008) * 3;
   c.drawImage(_liveBg, -6 + sway, 0, 332, 180);
   if (mode === "land") {
-    var stL = settlementAt(S.loc), terrW = regionInfo(S.loc).terr;
+    var stL = settlementAt(vLoc), terrW = regionInfo(vLoc).terr;
     if ((terrW === "湖" || terrW === "湖畔") && stL && (stL.buildings.indexOf("船着き場") >= 0 || S.ferryDay === dayOf())) {
       /* 船着き場のある集落（または渡し船の日）には、本物の船が浮かぶ */
       var bobB = Math.sin(frameN * 0.06) * 1.6, bxB = 238, byB = 128 + bobB;
@@ -5109,6 +5350,7 @@ function personCard(p) {
   if (p.skill) h += '<div class="small">技：' + SKILLS[p.skill] + " Lv" + p.skillLv + "</div>";
   if (p.parentName) h += '<div class="small">親：' + esc(p.parentName) + "</div>";
   if (p.dream) h += '<div class="small">夢：' + esc(dreamByKey(p.dream) ? dreamByKey(p.dream).t : p.dream) + (p.dreamDone ? "（叶えた！）" : "") + "</div>";
+  if (p.chal) h += '<div class="small">挑戦中：' + esc(p.chal.t) + "</div>";
   h += '<div class="hist">';
   var hi;
   for (hi = 0; hi < p.hist.length; hi++) h += p.hist[hi].d + "日目 " + esc(p.hist[hi].t) + "<br>";
@@ -5992,6 +6234,7 @@ function openPersonCardFor(p) {
   if (!p.diedDay) h += '<div class="small">今は：' + esc(personActText(p)) + "</div>";
   if (p.skill) h += '<div class="small">技：' + SKILLS[p.skill] + " Lv" + p.skillLv + "</div>";
   if (p.dream) h += '<div class="small">夢：' + esc(dreamByKey(p.dream) ? dreamByKey(p.dream).t : p.dream) + (p.dreamDone ? "（叶えた！）" : "") + "</div>";
+  if (p.chal) h += '<div class="small">挑戦中：' + esc(p.chal.t) + "</div>";
   if (p.work) h += '<div class="small">名品：『' + esc(p.work) + "」を作った</div>";
   if (p.parentUid || p.parentName) h += '<div class="small">親：' + (p.parentUid ? '<a href="javascript:void(0)" onclick="showPersonUid(' + p.parentUid + ')">「' + esc(p.parentName || "親") + "」</a>" : esc(p.parentName)) + "</div>";
   if (p.children && p.children.length) {
