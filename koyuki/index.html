@@ -798,6 +798,17 @@ function advanceDays(n, silent) {
     for (var wli = 0; wli < W.people.length; wli++) { var wl9 = W.people[wli]; if (wl9.visitor) continue; witSum += wl9.wit || 30; witN++;
       if (ageYears(wl9) < 15 && (wl9.wit || 30) < 40 + (W.era || 0) * 6 && Math.random() < 0.25) { for (var wlj = 0; wlj < W.people.length; wlj++) { var eld = W.people[wlj]; if (eld !== wl9 && !eld.visitor && (eld.area || 0) === (wl9.area || 0) && ageYears(eld) >= 40) { wl9.wit = Math.min(100, (wl9.wit || 30) + 1); break; } } } }
     if (witN >= 5) { var avgWit = witSum / witN; if (avgWit >= 65) addCiv(2, true); else if (avgWit >= 50) addCiv(1, true); }
+    /* 弟子入り：若い犬が職人について数日学ぶ。師弟の名前は記録に残る */
+    for (var api = 0; api < W.people.length; api++) { var apq = W.people[api];
+      if (apq.visitor || apq.apprenticed) continue;
+      if (apq.apprenticeTo) { var apm2 = null; for (var apj = 0; apj < W.people.length; apj++) if (W.people[apj].id === apq.apprenticeTo) apm2 = W.people[apj];
+        if (!apm2) { apq.apprenticeTo = null; apq.apprenticeDays = 0; apq.memory = "師匠を亡くした。教わったことは忘れない"; }
+        else { apq.apprenticeDays = (apq.apprenticeDays || 0) + 1;
+          if (apq.apprenticeDays >= 6) { apq.crafts = Math.min(12, (apq.crafts || 0) + 2); apq.wit = Math.min(100, (apq.wit || 30) + 2); apq.apprenticed = 1; apq.memory = apm2.name + " の弟子を卒業した日"; apm2.memory = apq.name.split(" ")[0] + " が弟子を卒業した日"; if (!silent) addLog("🎓 " + apq.name + " は " + apm2.name + " の弟子を卒業した"); apq.apprenticeTo = null; apq.apprenticeDays = 0; } }
+        continue; }
+      if (ageYears(apq) >= 8 && ageYears(apq) <= 14 && Math.random() < 0.25) { var apm3 = null;
+        for (var apk = 0; apk < W.people.length; apk++) { var aq3 = W.people[apk]; if (aq3 === apq || aq3.visitor || aq3.sick || ageYears(aq3) < 20 || (aq3.homeArea || 0) !== (apq.homeArea || 0)) continue; if (!((aq3.crafts || 0) >= 6 || aq3.master)) continue; var taken = false; for (var apt = 0; apt < W.people.length; apt++) if (W.people[apt].apprenticeTo === aq3.id) { taken = true; break; } if (!taken) { apm3 = aq3; break; } }
+        if (apm3) { apq.apprenticeTo = apm3.id; apq.apprenticeDays = 0; apq.memory = apm3.name + " に弟子入りした日"; if (!silent) addLog("🔨 " + apq.name + " は " + apm3.name + " に弟子入りした"); } } }
     /* みんなの願い：住人が自分で願いを出し、自分たちで叶えていく */
     if (!W.wish && Math.random() < 0.10) {
       var cand = WISH_DEFS.filter(function (wd2) { return (W.era || 0) >= wd2.era && !(W.wishDone || {})[wd2.id]; });
@@ -981,6 +992,7 @@ function killPerson(idx, cause) {
     if (!W.wardrobe) W.wardrobe = { cloak: 0, shirt: 0, hat: 0 };
     W.wardrobe[p.wear.kind] = (W.wardrobe[p.wear.kind] || 0) + 1;
   }
+  for (var api2 = 0; api2 < W.people.length; api2++) if (W.people[api2].apprenticeTo === p.id) { W.people[api2].apprenticeTo = null; W.people[api2].apprenticeDays = 0; W.people[api2].memory = "師匠を亡くした。教わったことは忘れない"; }
   W.people.splice(idx, 1);
   W.graves++;
   if (!W.memorial) W.memorial = [];
@@ -1292,7 +1304,7 @@ function renderBoardInfo() {
   var fests = [[18, "夏祭り"], [30, "収穫祭"], [42, "降雪祭"]], festTxt = "";
   var bestD = 999;
   for (var fi3 = 0; fi3 < 3; fi3++) { var dd = (fests[fi3][0] - doy + 48) % 48; if (dd < bestD) { bestD = dd; festTxt = fests[fi3][1]; } }
-  var marketTxt = (W.era || 0) >= 2 ? "｜市まであと" + ((12 - (W.day % 12)) % 12) + "日" : "";
+  var mkD = ((6 - (W.day % 12)) + 12) % 12; var marketTxt = (W.era || 0) >= 2 ? (mkD === 0 ? "｜今日は市の日！" : "｜市まであと" + mkD + "日") : "";
   var contestTxt = "｜キノコ大会まであと" + ((30 - (W.day % 48) + 48) % 48) + "日";
   var wishTxt = "";
   if (W.wish) { var wdB = wishDef(W.wish.id); if (wdB) wishTxt = "【みんなの願い】「" + wdB.title + "」（言い出しっぺ：" + (W.wish.by || "") + "）作業 " + Math.floor(W.wish.work || 0) + "/" + wdB.need + "<br>"; }
@@ -1379,9 +1391,16 @@ function chooseTarget(p) {
     else { var tsp9 = tentSpot(p.area || 0); p.tx = tsp9[0]; p.ty = tsp9[1] + 0.03; p.state = "walk"; p.act = "テントに避難する"; p.think = "テントで嵐をやり過ごそう"; p.timer = 20; }
     return;
   }
-  if (!(p.carryFish > 0)) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.boatWork = 0; p.skiffWork = 0; p.fetchFire = 0; p.douseFire = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0; p.clerkPost = 0;
+  if (!(p.carryFish > 0)) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.boatWork = 0; p.skiffWork = 0; p.fetchFire = 0; p.douseFire = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0; p.clerkPost = 0; p.stallSell = 0;
   var h = W.hour;
   var myArea = p.area || 0;
+  /* 弟子入り：師匠のそばで学ぶ。働いていれば見学し、遠くにいれば追いかける */
+  if (p.apprenticeTo && !p.sick && !p.inside && h >= 6 && h < 19) { var apm = null; for (var ami = 0; ami < W.people.length; ami++) if (W.people[ami].id === p.apprenticeTo) apm = W.people[ami];
+    if (!apm) { p.apprenticeTo = null; }
+    else if ((apm.area || 0) !== (p.area || 0) && !apm.inside && !apm.sailing && !apm.atSea) { p.destArea = apm.area || 0; p.state = "exitArea"; p.tx = p.destArea > myArea ? 1.06 : -0.06; p.ty = p.y; p.enRoute = 1; p.awayT = 9999; p.act = "師匠を追いかける"; return; }
+    else if ((apm.area || 0) === (p.area || 0) && !apm.inside && !apm.sailing && !apm.atSea) { var apd = Math.abs(apm.x - p.x) + Math.abs(apm.y - p.y);
+      if (["work", "craft", "chop", "dig", "farm"].indexOf(apm.state) >= 0 && apd < 0.09) { p.tx = apm.x - 0.045; p.ty = apm.y + 0.025; p.state = "chat"; p.chatWith = apm; p.act = apm.name.split(" ")[0] + "の仕事を見学"; p.timer = 8; return; }
+      p.tx = apm.x + rnd(-0.02, 0.02); p.ty = apm.y + 0.03; p.state = "walk"; p.act = "師匠についていく"; p.timer = 6; return; } }
   /* 遠征：いちばん新しい土地にいる犬が、その先へ歩いて行って初めて「発見」になる */
   if (!W.people.some(function (q) { return q.expedition; }) && myArea === (W.areas || 1) - 1 && (W.areas || 1) < AREAS.length && h >= 7 && h < 17 && ageYears(p) >= 4 && !p.sick && Math.random() < (p.job === "探検家" ? 0.16 : 0.03) * (crowded() ? 3 : 1)) { /* 混んでいるほど、未知への一歩は早まる */
     p.expedition = 1; p.expStage = myArea === 1 ? 1 : 0; p.expBridgeX = 0.50; /* 森の川は橋でしか渡れない */
@@ -1420,6 +1439,13 @@ function chooseTarget(p) {
     }
     p.inside = false;
     if (p.msgTrip && myArea > 0 && myArea === (p.msgFrom || 0)) { p.destArea = 0; p.state = "exitArea"; p.tx = -0.06; p.ty = p.y; p.enRoute = 1; p.awayT = 9999; p.timer = 60; p.act = "村へ伝言を届けに走る"; p.think = "みんなに知らせなきゃ"; return; } /* 伝言の旅：集落の困りごとを村へ */
+    /* 市の日：集落の犬も、朝に村の市へ出かける */
+    if (W.day % 12 === 6 && (W.era || 0) >= 2 && h >= 6 && h < 10 && ageYears(p) >= 4 && !p.sick && (p.homeArea || 0) > 0 && (p.area || 0) === (p.homeArea || 0) && Math.random() < 0.25) { p.destArea = 0; p.state = "exitArea"; p.tx = -0.06; p.ty = p.y; p.enRoute = 1; p.awayT = 300; p.act = "市へ出かける"; return; }
+    /* 郵便屋さん：預かった手紙を、宛先のいる土地まで届けに行く */
+    if (p.postTrip) { var prc = null; for (var pri2 = 0; pri2 < W.people.length; pri2++) if (W.people[pri2].id === p.postTrip) prc = W.people[pri2];
+      if (!prc || prc.visitor) { p.postTrip = null; }
+      else if ((prc.area || 0) === myArea) { p.tx = prc.x; p.ty = prc.y; p.state = "walk"; p.act = "手紙を届ける"; p.timer = 6; return; }
+      else if (!p.enRoute) { p.destArea = prc.area || 0; p.state = "exitArea"; p.tx = p.destArea > myArea ? 1.06 : -0.06; p.ty = p.y; p.enRoute = 1; p.awayT = 9999; p.act = "手紙を届けに旅立つ"; return; } }
     if (p.tourPause) { p.tourPause = 0; p.destArea = p.tourNext != null ? p.tourNext : 0; p.state = "exitArea"; p.tx = p.destArea > myArea ? 1.06 : -0.06; p.ty = p.y; p.enRoute = 1; p.awayT = 9999; p.timer = 40; p.act = "世界一周の旅（次は" + AREAS[p.destArea].name + "）"; p.think = "まだ見ぬ土地へ"; return; } /* 世界一周：見学したら次の土地へ */
     if (p.fallsLeg != null || p.caveLeg != null || p.swimLeg != null) { /* お楽しみの挑戦の続き：滝の裏・洞窟の最深部・湖の遠泳 */
       var rtKey = p.fallsLeg != null ? "fallsLeg" : (p.caveLeg != null ? "caveLeg" : "swimLeg");
@@ -1717,7 +1743,8 @@ function chooseTarget(p) {
   if (p.hasLetter) { /* 手紙を届けに行く */
     var rec = null;
     for (var lri = 0; lri < W.people.length; lri++) if (W.people[lri].id === p.letterTo) rec = W.people[lri];
-    if (!rec || (rec.area || 0) !== 0 || rec.visitor) { p.hasLetter = 0; p.letterTo = null; }
+    if (!rec || rec.visitor) { p.hasLetter = 0; p.letterTo = null; }
+    else if ((rec.area || 0) !== 0) { if (!W.mailbox) W.mailbox = []; if (W.mailbox.length >= 8) W.mailbox.shift(); W.mailbox.push({ from: p.id, to: rec.id, day: W.day }); p.hasLetter = 0; p.letterTo = null; showBubble(p, "ポストに入れてきた"); if (Math.random() < 0.3) addLog("📮 " + p.name + " が手紙をポストに入れた"); }
     else { p.tx = rec.x; p.ty = rec.y; p.state = "walk"; p.act = rec.name.split(" ")[0] + "に手紙を届ける"; p.timer = 6; return; }
   }
   if (myArea === 0 && h >= 16.5 && h < 18.5 && ageYears(p) >= 4 && W.nextWeather && Math.random() < 0.06) { /* 夕方の空読み：明日の天気を匂いで読む */
@@ -1915,8 +1942,27 @@ function chooseTarget(p) {
   /* 手紙を書く：パートナーや親友へ */
   if (h >= 9 && h < 16 && (W.era || 0) >= 2 && ageYears(p) >= 5 && !p.hasLetter && !p.letterTo && Math.random() < 0.055) { /* 手紙は文字の文化（中世〜） */
     var lt = null;
-    for (var lti = 0; lti < W.people.length; lti++) { var lq = W.people[lti]; if ((lq.name === p.partner || lq.id === p.bestFriend) && (lq.area || 0) === 0 && !lq.visitor) { lt = lq; break; } }
+    for (var lti = 0; lti < W.people.length; lti++) { var lq = W.people[lti]; if ((lq.name === p.partner || lq.id === p.bestFriend) && !lq.visitor) { lt = lq; break; } }
     if (lt) { p.state = "write"; p.act = "手紙を書く"; p.think = lt.name.split(" ")[0] + "に手紙を書こう"; p.letterTo = lt.id; p.tx = p.x; p.ty = p.y; p.timer = 7; return; }
+  /* 郵便屋さん：ポストの手紙を預かり、宛先の土地まで届けに行く（手紙は中世〜の文化） */
+  if ((W.era || 0) >= 2 && (W.mailbox || []).length > 0 && h >= 8 && h < 16 && ageYears(p) >= 8 && !p.sick && !p.postTrip && Math.random() < (p.job === "運び屋" ? 0.8 : 0.3)) {
+    var hasPost = false; for (var hpi = 0; hpi < W.people.length; hpi++) if (W.people[hpi].postTrip) { hasPost = true; break; }
+    if (!hasPost) { var lm = W.mailbox[0], lrec = null; for (var lri2 = 0; lri2 < W.people.length; lri2++) if (W.people[lri2].id === lm.to) lrec = W.people[lri2];
+      if (!lrec || lrec.visitor) { W.mailbox.shift(); }
+      else { W.mailbox.shift(); p.postTrip = lrec.id; p.postFrom = lm.from; if ((lrec.area || 0) === 0) { p.tx = lrec.x; p.ty = lrec.y; p.state = "walk"; p.act = "手紙を届ける"; p.timer = 6; } else { p.destArea = lrec.area || 0; p.state = "exitArea"; p.tx = 1.06; p.ty = p.y; p.enRoute = 1; p.awayT = 9999; p.act = "手紙を届けに旅立つ"; } showBubble(p, "手紙、届けてくるよ"); return; } } }
+  /* 市の日：広場の店を見て回る。売る犬は屋台の後ろに立ち、買う犬は前で品を見る */
+  if (W.day % 12 === 6 && (W.era || 0) >= 2 && h >= 8 && h < 16 && ageYears(p) >= 4 && Math.random() < 0.50) {
+    var stalls = [[0.40, 0.665], [0.52, 0.655], [0.64, 0.665]];
+    var stl = pick(stalls);
+    var canSell = (p.job === "農家" || p.job === "狩人" || p.job === "道具職人" || (p.crafts || 0) >= 3) && ((p.fish || 0) >= 2 || p.job === "道具職人" || (p.crafts || 0) >= 4);
+    if (canSell && Math.random() < 0.45) { p.tx = stl[0] + rnd(-0.01, 0.01); p.ty = stl[1] - 0.028; p.state = "market"; p.act = "市で店を出す"; p.think = "今日は市だ。いいもの、持ってきたよ"; p.timer = 10; p.stallSell = 1; return; }
+    p.tx = stl[0] + rnd(-0.015, 0.015); p.ty = stl[1] + 0.045; p.state = "market"; p.act = "市で店を見て回る"; p.think = "今日は市だ！ 何かいいものあるかな"; p.timer = 7;
+    if (Math.random() < 0.3) { /* ささやかな交換 */
+      if ((W.food || 0) > 5 && Math.random() < 0.5) { W.food -= 2; W.wood = (W.wood || 0) + 2; }
+      else if ((W.wood || 0) > 5) { W.wood -= 2; W.food = (W.food || 0) + 2; }
+    }
+    return;
+  }
   }
   /* 演奏：夕方、広場で笛を吹く。近くの犬が聞きに集まる */
   if (h >= 16 && h < 20 && (W.era || 0) >= 2 && ageYears(p) >= 5 && Math.random() < 0.06) { /* 演奏は笛の文化（中世〜） */
@@ -2081,17 +2127,7 @@ function chooseTarget(p) {
       return;
     }
   }
-  /* 市の日：広場の店を見て回り、ときどき交換する */
-  if (W.day % 12 === 6 && (W.era || 0) >= 2 && h >= 8 && h < 16 && ageYears(p) >= 4 && Math.random() < 0.30) {
-    var stalls = [[0.40, 0.665], [0.52, 0.655], [0.64, 0.665]];
-    var stl = pick(stalls);
-    p.tx = stl[0] + rnd(-0.015, 0.015); p.ty = stl[1] + 0.045; p.state = "market"; p.act = "市で店を見て回る"; p.think = "今日は市だ！ 何かいいものあるかな"; p.timer = 7;
-    if (Math.random() < 0.3) { /* ささやかな交換 */
-      if ((W.food || 0) > 5 && Math.random() < 0.5) { W.food -= 2; W.wood = (W.wood || 0) + 2; }
-      else if ((W.wood || 0) > 5) { W.wood -= 2; W.food = (W.food || 0) + 2; }
-    }
-    return;
-  }
+  /* 市の日の枝は、手紙・演奏の枝のあと（村の流れの早い方）へ移した。ここだと後の確率の連鎖に埋もれて、市の日に誰も来ない */
   /* 村の困りごとを自分で考えて動く：食料が少なければ狩り・畑・釣り、木材が少なければ伐採 */
   if (h >= 6 && h < 17 && ageYears(p) >= 4) {
     var foodLow = (W.food || 0) < W.people.length * 1.1, woodLow = (W.wood || 0) < (seasonOf(W.day) === "冬" ? Math.max(5, Math.ceil(W.people.length * 0.9)) : 5);
@@ -3208,6 +3244,8 @@ function draw() {
   else { var dap = AREA_HOUSE_PLOTS[viewArea] || [], dah = Math.min((W.areaHouses || {})[viewArea] || 0, dap.length); for (var dai = 0; dai < dah; dai++) dItems.push({ y: dap[dai][1] + 0.012, k: 2, o: dai }); }
   if (viewArea === 0 || viewArea === 1) { var dtr = W.trees || []; for (var dti = 0; dti < dtr.length; dti++) if (dtr[dti].area === viewArea) dItems.push({ y: dtr[dti].y, k: 3, o: dtr[dti] }); }
   if (viewArea === 0) dItems.push({ y: 0.628, k: 4, o: null }); /* 掲示板も前後関係のなかへ */
+    if (viewArea === 0 && (W.era || 0) >= 2) dItems.push({ y: 0.655, k: 43, o: 0 }); /* ポスト（手紙は中世〜の文化） */
+    if (viewArea === 0 && (W.era || 0) >= 2 && W.day % 12 === 6) { for (var sti = 0; sti < 3; sti++) dItems.push({ y: [0.665, 0.655, 0.665][sti], k: 44, o: sti }); } /* 市の日の屋台 */
   if (viewArea === 0 && (W.townHall || (W.civicBuild && W.civicBuild.kind === "hall"))) dItems.push({ y: 0.402, k: 41, o: 0 }); /* 役所 */
   if (viewArea === 0 && (W.hospital || (W.civicBuild && W.civicBuild.kind === "hospital"))) dItems.push({ y: 0.377, k: 42, o: 0 }); /* 病院 */
   if (viewArea === 0) { /* 村の小物たちも、足元のyで奥行きに並ぶ */
@@ -3688,6 +3726,28 @@ function drawHouseInterior() {
   ctx.font = "10px sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.textAlign = "right";
   ctx.fillText("タップで閉じる", x0 + pw - 7, y0 + 12.4); ctx.textAlign = "left";
 }
+function drawMailbox(night) { /* 村のポスト：手紙が入っていると旗が上がる */
+  var x = 0.565 * CW, y = 0.655 * CH;
+  ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(x, y + 8, 9, 2.6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#5a4632"; ctx.fillRect(x - 5, y + 4, 2, 6); ctx.fillRect(x + 3, y + 4, 2, 6);
+  ctx.fillStyle = "#c0392b"; ctx.fillRect(x - 7, y - 10, 14, 15);
+  ctx.beginPath(); ctx.arc(x, y - 10, 7, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 4, y - 4, 8, 1.6);
+  var hasMail = (W.mailbox || []).length > 0;
+  ctx.fillStyle = hasMail ? "#e74c3c" : "#9aa0a6"; ctx.fillRect(x + 6, y - 16, 1.4, 7);
+  ctx.beginPath(); ctx.moveTo(x + 7.4, y - 16); ctx.lineTo(x + 13, y - 13.5); ctx.lineTo(x + 7.4, y - 11); ctx.closePath(); ctx.fill();
+  if (night) { ctx.fillStyle = "rgba(255,220,120,0.85)"; ctx.beginPath(); ctx.arc(x + 5, y - 6, 1.4, 0, 7); ctx.fill(); } }
+function drawMarketStall(o, night) { /* 市の屋台：縞の天幕と品物（市のある日だけ） */
+  var sp = [[0.40, 0.665], [0.52, 0.655], [0.64, 0.665]][o];
+  var x = sp[0] * CW, y = sp[1] * CH;
+  var awn = [["#d95f5f", "#ffffff"], ["#5f7fd9", "#ffffff"], ["#5fae5f", "#fff8dc"]][o];
+  ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(x, y + 6, 17, 3, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#6b4a2a"; ctx.fillRect(x - 14, y - 2, 28, 7); ctx.fillRect(x - 13, y + 5, 2, 4); ctx.fillRect(x + 11, y + 5, 2, 4);
+  if (o === 0) { ctx.fillStyle = "#7fb3e8"; for (var fi = 0; fi < 3; fi++) { ctx.beginPath(); ctx.ellipse(x - 8 + fi * 8, y - 5, 4, 2.4, 0, 0, 7); ctx.fill(); } ctx.fillStyle = "#e88a4a"; ctx.beginPath(); ctx.ellipse(x + 2, y - 5, 3.4, 2.2, 0, 0, 7); ctx.fill(); }
+  else if (o === 1) { ctx.fillStyle = "#9aa0a6"; ctx.fillRect(x - 10, y - 8, 7, 2.4); ctx.fillRect(x - 2, y - 8, 7, 2.4); ctx.beginPath(); ctx.arc(x + 9, y - 6, 2.6, 0, 7); ctx.fill(); ctx.fillStyle = "#c9a86a"; ctx.fillRect(x - 6, y - 4, 12, 1.6); }
+  else { ctx.fillStyle = "#ff9ecb"; for (var fl = 0; fl < 4; fl++) { ctx.beginPath(); ctx.arc(x - 9 + fl * 6, y - 5, 2.2, 0, 7); ctx.fill(); } ctx.fillStyle = "#7fb3e8"; ctx.fillRect(x - 4, y - 8, 8, 2.6); }
+  for (var ai = 0; ai < 6; ai++) { ctx.fillStyle = awn[ai % 2]; ctx.fillRect(x - 15 + ai * 5, y - 16, 5, 8); }
+  ctx.fillStyle = "#5a4632"; ctx.fillRect(x - 15, y - 16, 1.4, 14); ctx.fillRect(x + 13.6, y - 16, 1.4, 14); }
 function drawNoticeBoard() { /* 村の掲示板：家や犬との前後関係をそろえて描く */
 
     var nbx = CW * 0.605, nby = CH * 0.628;
@@ -3731,6 +3791,8 @@ function drawPropItem(dit, night, season, era, viewArea) { var o = dit.o;
     case 40: drawAreaTower(o, night, season, era, viewArea); break;
     case 41: drawCivic(0.155, 0.40, night, !!(W.civicBuild && W.civicBuild.kind === "hall")); break;
     case 42: drawCivicHosp(0.635, 0.375, night, !!(W.civicBuild && W.civicBuild.kind === "hospital")); break;
+    case 43: drawMailbox(night); break;
+    case 44: drawMarketStall(o, night); break;
   }
 }
 function drawCivic(px, py, night, scaffold) { /* 役所：町の相談と集まりの場所 */
@@ -5482,6 +5544,10 @@ function drawDog(p, night) {
       }
     }
   }
+  if (p.postTrip) { /* 郵便袋：背中に小さな茶色の袋を背負う */
+    ctx.fillStyle = "#8a6844"; ctx.beginPath(); ctx.ellipse(hx2 - f * 7 * s, hy2 - 4 * s, 5 * s, 6.5 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#a8845c"; ctx.fillRect(hx2 - f * 11 * s, hy2 - 9 * s, 8 * s, 3.5 * s);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(hx2 - f * 8.5 * s, hy2 - 8 * s, 3 * s, 2 * s); }
   /* 状態の絵 */
   if (p.state === "dig") { /* 土が後ろへ飛ぶ */
     ctx.fillStyle = "#7a5a36";
@@ -5686,7 +5752,7 @@ function renderInfo() {
     "<div id='tenmeiBar'><div id='tenmeiFill' style='width:" + tenmeiPct + "%'></div></div>" +
     "いま：" + p.act + "（📍" + AREAS[p.area || 0].name + "）" + (p.tool ? "　｜　🔨愛用の道具：「" + p.tool + "」" + (p.toolName ? p.toolName : "") + (p.toolDur != null && p.toolDur < 30 ? "（ヒビが入っている）" : "") : "") + (p.chronic ? "　🩺持病：" + p.chronic : "") + (fam.length ? "　｜　" + fam.join("　") : "") +
     "<br>💭考えていること：「" + (p.think || "ぼんやりしている") + "」" + (p.goal ? "　🎯願い：「" + p.goal + "」" : "") +
-    "　賢さ：" + (p.wit || 30) + "　天職の熟練度：" + Math.floor(p.skill || 0) + (p.master ? "（🏅匠）" : "") + (p.guardian ? "（🛡️守護犬）" : "") + (W.leaderId === p.id ? "（👑群れのリーダー）" : "") + (W.travelerId === p.id ? "（🧳旅犬）" : "") + (p.starMark ? "（🧬星の印）" : "") + (p.fromForeign ? "（🌍海のむこう出身）" : "") + ((p.homeArea || 0) > 0 ? "（🏠" + AREAS[p.homeArea].name + "に移住）" : "") + (p.summits ? "（🏔️登頂" + p.summits + "回）" : "") + (p.iceTops ? "（🧗氷壁登頂" + p.iceTops + "回）" : "") + (p.fallsIn ? "（🚿滝の裏" + p.fallsIn + "回）" : "") + (p.lakeSwims ? "（🏊湖の遠泳" + p.lakeSwims + "回）" : "") + (p.caveDeep ? "（🔦洞窟最深部" + p.caveDeep + "回）" : "") + (p.tours ? "（🌍世界一周" + p.tours + "回）" : "") + (p.fish ? "（🐟釣果" + p.fish + "匹）" : "") + (p.sumoWins ? "（🤼相撲" + p.sumoWins + "勝）" : "") + (p.gameWins ? "（🎲盤" + p.gameWins + "勝）" : "") + (p.discovers ? "（🗺️発見" + p.discovers + "）" : "") + (p.wear ? "（👕" + WEAR_NAMES[p.wear.kind] + ((p.wear.dur || 100) < 35 ? "・ボロボロ" : "") + "）" : "") + (p.treasure ? "（🎁宝物：" + p.treasure + "）" : "") + (p.injured ? "　🩹ケガ療養中" : "") +
+    "　賢さ：" + (p.wit || 30) + "　天職の熟練度：" + Math.floor(p.skill || 0) + (p.master ? "（🏅匠）" : "") + (p.guardian ? "（🛡️守護犬）" : "") + (W.leaderId === p.id ? "（👑群れのリーダー）" : "") + (W.travelerId === p.id ? "（🧳旅犬）" : "") + (p.starMark ? "（🧬星の印）" : "") + (p.fromForeign ? "（🌍海のむこう出身）" : "") + ((p.homeArea || 0) > 0 ? "（🏠" + AREAS[p.homeArea].name + "に移住）" : "") + (p.summits ? "（🏔️登頂" + p.summits + "回）" : "") + (p.iceTops ? "（🧗氷壁登頂" + p.iceTops + "回）" : "") + (p.fallsIn ? "（🚿滝の裏" + p.fallsIn + "回）" : "") + (p.lakeSwims ? "（🏊湖の遠泳" + p.lakeSwims + "回）" : "") + (p.caveDeep ? "（🔦洞窟最深部" + p.caveDeep + "回）" : "") + (p.tours ? "（🌍世界一周" + p.tours + "回）" : "") + (p.fish ? "（🐟釣果" + p.fish + "匹）" : "") + (p.sumoWins ? "（🤼相撲" + p.sumoWins + "勝）" : "") + (p.gameWins ? "（🎲盤" + p.gameWins + "勝）" : "") + (p.discovers ? "（🗺️発見" + p.discovers + "）" : "") + (p.wear ? "（👕" + WEAR_NAMES[p.wear.kind] + ((p.wear.dur || 100) < 35 ? "・ボロボロ" : "") + "）" : "") + (p.treasure ? "（🎁宝物：" + p.treasure + "）" : "")  + (p.injured ? "　🩹ケガ療養中" : "") + (p.apprenticeTo ? "　🔨弟子入り中" : "") + (p.apprenticed ? "　🎓弟子卒業" : "") + (p.postTrip ? "　📮配達中" : "") +
     (epithetOf(p) ? "<br>二つ名：「" + epithetOf(p) + "」" : "") +
     "<br><span class='mem'>大切な思い出：「" + p.memory + "」</span>";
   var pcv = document.getElementById("portraitCv"); if (pcv) drawPortrait(p, pcv.getContext("2d"));
@@ -5950,6 +6016,16 @@ function tick() {
             if (Math.random() < 0.3) addLog("💌 " + p.name + " が " + rec2.name + " に手紙を渡した");
           }
         }
+        if (p.state === "market" && p.timer <= 0 && !p.stallSell) { /* 市で品を見つけて、持ち帰る */
+          if (Math.random() < 0.35) { p.carry = 1; p.carryFish = 2; if (Math.random() < 0.4) addLog("🛍️ " + p.name + " は市でいいものを見つけて持ち帰った"); }
+          p.state = "idle"; }
+        if (p.postTrip) { var prc2 = null; for (var pr2 = 0; pr2 < W.people.length; pr2++) if (W.people[pr2].id === p.postTrip) prc2 = W.people[pr2];
+          if (!prc2) { p.postTrip = null; }
+          else if ((prc2.area || 0) === (p.area || 0) && Math.abs(p.x - prc2.x) < 0.035 && Math.abs(p.y - prc2.y) < 0.035) { var pw = null; for (var pw2 = 0; pw2 < W.people.length; pw2++) if (W.people[pw2].id === p.postFrom) pw = W.people[pw2];
+            p.postTrip = null; p.postFrom = null; p.awayT = 20; p.emote = "wag"; p.emoteT = 2; p.jumpT = 0.8;
+            fx.push({ x: prc2.x, y: prc2.y - 0.06, t: 1.2, kind: "heart", area: prc2.area || 0 });
+            showBubble(prc2, "手紙だ…！"); prc2.memory = (pw ? pw.name : "誰か") + " から手紙をもらった日。大事にしまってある"; prc2.emote = "wag"; prc2.emoteT = 2;
+            if (Math.random() < 0.4) addLog("📮 " + p.name + " が " + prc2.name + " に手紙を届けた"); } }
         if (p.giveTo && p.tool) { /* 道具の譲渡：若い犬のそばで手渡す */
           var grc2 = null;
           for (var gri = 0; gri < W.people.length; gri++) if (W.people[gri].id === p.giveTo) grc2 = W.people[gri];
