@@ -782,9 +782,12 @@ function advanceDays(n, silent) {
     var seasonNow9 = seasonOf(W.day);
     if (W.storeBuild > 0) { W.storeBuild--; if (W.storeBuild <= 0) { W.storehouse = 1; if (!silent) addLog("🏠 食料の蔵が完成した！ 秋になると、備蓄を運び込むようになる"); } }
     if (!W.storehouse && !W.storeBuild && (W.era || 0) >= 1 && seasonNow9 === "秋" && (W.food || 0) >= 22) { W.storeBuild = 2; if (!silent) addLog("🍂 実りの秋。冬に備えて、食料の蔵を建てることになった"); }
+    if (!W.wildPop) W.wildPop = {}; for (var wdi = 0; wdi < WILD_DEFS.length; wdi++) { var wd9 = WILD_DEFS[wdi], wdk = wd9.area + ":" + wd9.kind, wcap = wd9.n + (seasonNow9 === "春" ? 2 : 0), wcur = (W.wildPop[wdk] == null ? wd9.n : W.wildPop[wdk]); if (wcur < wcap && Math.random() < 0.34) W.wildPop[wdk] = wcur + 1; else if (W.wildPop[wdk] == null) W.wildPop[wdk] = wcur; } /* 野生動物は少しずつ戻り、春は増える */
+    if (!W.lostItem && Math.random() < 0.05) { var lcands = []; for (var lci2 = 0; lci2 < W.people.length; lci2++) { var lq = W.people[lci2]; if (lq.wear && !lq.visitor) lcands.push(lq); } if (lcands.length) { var lp9 = pick(lcands); W.lostItem = { area: lp9.area || 0, x: lp9.x, y: lp9.y, kind: lp9.wear.kind, owner: lp9.id, day: W.day }; lp9.wear = null; if (!silent && Math.random() < 0.5) addLog("💧 " + lp9.name + " が " + (WEAR_NAMES[W.lostItem.kind] || "持ち物") + " を落としたみたいだ", lp9); } } /* 落とし物：身につけていた物が、ぽろっと落ちる */
+    if (W.storehouse && (W.stock || 0) > 0 && Math.random() < 0.10) { var sp9 = Math.min(W.stock, 1 + Math.floor(Math.random() * 3)); W.stock -= sp9; W.spoilBin = (W.spoilBin || 0) + sp9; if (!silent && Math.random() < 0.5) addLog("🦠 蔵の備蓄が " + sp9 + " 傷んでいた"); } /* 保存食にも期限がある */
     if (seasonNow9 === "冬" && (W.stock || 0) > 0 && (W.food || 0) < W.people.length * 0.6) { var drw9 = Math.min(W.stock, 6); W.stock -= drw9; W.food = (W.food || 0) + drw9; if (!silent) addLog("❄️ 蔵の備蓄を出した（食料+" + drw9 + "）"); }
     /* 災害への備え：やられたら、次は自分たちで守る */
-    if (W.leveeBuild > 0) { W.leveeBuild--; if (W.leveeBuild <= 0) { W.levee = 1; if (!silent) addLog("🌊 池の土手が完成した！ 次の洪水は軽くなるだろう"); } }
+    if (W.leveeBuild > 0) { W.leveeBuild--; if (W.leveeBuild <= 0) { W.levee = 1; W.leveeDamaged = 0; if (!silent) addLog("🌊 池の土手が完成した！ 次の洪水は軽くなるだろう"); } }
     if (W.fenceBuild > 0) { W.fenceBuild--; if (W.fenceBuild <= 0) { W.snowFence = 1; if (!silent) addLog("🏔️ 山に雪柵が立った！ 雪崩が起きにくくなった"); } }
     /* 湖の橋：渡れない湖には、橋をかける */
     if (W.houseRubble) { W.rubbleProg = W.rubbleProg || {}; for (var rbi in W.houseRubble) { W.rubbleProg[rbi] = (W.rubbleProg[rbi] || 0) + 0.5; if (W.rubbleProg[rbi] >= 5 && (W.wood || 0) >= 4) { W.wood -= 4; delete W.houseRubble[rbi]; delete W.rubbleProg[rbi]; if (!silent) addLog("🔨 みんなで力を合わせ、壊れた家を建て直した！"); } } }
@@ -1046,10 +1049,11 @@ function doBirth(f, silent) {
   for (var j = 0; j < W.people.length; j++) if (W.people[j].name === f.partner) m = W.people[j];
   if (!m) return;
   f.pregnant = 0;
-  var child = newPerson(freshName(f.name.split(" ")[1]), 0, "赤ちゃん", pick(TRAITS),
+  var inheritNm = null; if (Math.random() < 0.18) { var gps = [f.father, f.mother, m && m.father, m && m.mother].filter(Boolean); if (gps.length) { var gpn = pick(gps).split(" ")[0], fullNm = gpn + " " + f.name.split(" ")[1], taken = false; for (var tki = 0; tki < W.people.length; tki++) if (W.people[tki].name === fullNm) taken = true; if (!taken) inheritNm = fullNm; } } /* 祖父母の名前を受け継ぐことがある */
+  var child = newPerson(inheritNm || freshName(f.name.split(" ")[1]), 0, "赤ちゃん", pick(TRAITS),
     Math.random() < 0.5 ? f.color : m.color, f.home, "", "");
   child.father = (f.name < m.name ? f.name : m.name); child.mother = (f.name < m.name ? m.name : f.name);
-  child.memory = "生まれた日。村中が集まって名前を呼んでくれた";
+  child.memory = inheritNm ? "祖父母の名前を受け継いで生まれた日" : "生まれた日。村中が集まって名前を呼んでくれた";
   child.sparkleT = 9; /* しばらく生まれたてのきらめきに包まれる */
   child.breed = Math.random() < 0.5 ? f.breed : (m ? m.breed : child.breed);
   if (m) child.lifespan = clamp(Math.round((f.lifespan + m.lifespan) / 2 + (Math.random() * 12 - 6)), 45, 105); /* 寿命は親から受け継ぐ */
@@ -1418,7 +1422,7 @@ function chooseTarget(p) {
     else { var tsp9 = tentSpot(p.area || 0); p.tx = tsp9[0]; p.ty = tsp9[1] + 0.03; p.state = "walk"; p.act = "テントに避難する"; p.think = "テントで嵐をやり過ごそう"; p.timer = 20; }
     return;
   }
-  if (!(p.carryFish > 0) && !p.driftLog) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.boatWork = 0; p.skiffWork = 0; p.fetchFire = 0; p.douseFire = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0; p.clerkPost = 0; p.stallSell = 0; p.scareWork = 0; p.fetchTreeFire = 0; p.douseTreeFire = 0; p.driftPick = null; p.graveStory = 0; p.shellPick = 0; p.salmonRun = 0;
+  if (!(p.carryFish > 0) && !p.driftLog) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.boatWork = 0; p.skiffWork = 0; p.fetchFire = 0; p.douseFire = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0; p.clerkPost = 0; p.stallSell = 0; p.scareWork = 0; p.fetchTreeFire = 0; p.douseTreeFire = 0; p.driftPick = null; p.graveStory = 0; p.shellPick = 0; p.salmonRun = 0; p.spoilPick = 0; p.spoilDump = 0; p.seekLost = 0;
   var h = W.hour;
   var myArea = p.area || 0;
   /* 弟子入り：師匠のそばで学ぶ。働いていれば見学し、遠くにいれば追いかける */
@@ -1429,6 +1433,8 @@ function chooseTarget(p) {
       if (["work", "craft", "chop", "dig", "farm"].indexOf(apm.state) >= 0 && apd < 0.09) { p.tx = apm.x - 0.045; p.ty = apm.y + 0.025; p.state = "chat"; p.chatWith = apm; p.act = apm.name.split(" ")[0] + "の仕事を見学"; p.timer = 8; return; }
       p.tx = apm.x + rnd(-0.02, 0.02); p.ty = apm.y + 0.03; p.state = "walk"; p.act = "師匠についていく"; p.timer = 6; return; } }
   if (p.expecting && h >= 8 && h < 18 && Math.random() < 0.22) { if (myArea === 0) { var eh9 = HOUSES[p.home]; if (eh9) { p.tx = eh9.x + rnd(-0.01, 0.01); p.ty = eh9.y + 0.05; p.state = "gohome"; p.homeRest = 1; p.act = "お腹の子のために休む"; p.timer = 25; return; } } else if ((W.outposts || {})[myArea]) { var et9 = tentSpot(myArea); p.tx = et9[0]; p.ty = et9[1] + 0.03; p.state = "idle"; p.act = "お腹の子のために休む"; p.timer = 9; return; } }
+  if (W.lostItem && !p.foundItem && (p.area || 0) === W.lostItem.area && ageYears(p) >= 2 && Math.random() < 0.5 && Math.abs(p.x - W.lostItem.x) + Math.abs(p.y - W.lostItem.y) < 0.30) { p.tx = W.lostItem.x; p.ty = W.lostItem.y; p.state = "walk"; p.seekLost = 1; p.act = "落とし物を拾いに行く"; p.timer = 6; return; }
+  if (p.foundItem) { var fo = null; for (var foi = 0; foi < W.people.length; foi++) if (String(W.people[foi].id) === String(p.foundItem.owner)) fo = W.people[foi]; if (!fo || fo.visitor) { if (p.foundItem.kind && W.wardrobe) W.wardrobe[p.foundItem.kind] = (W.wardrobe[p.foundItem.kind] || 0) + 1; p.foundItem = null; } else if ((fo.area || 0) === (p.area || 0) && !fo.inside) { p.tx = fo.x; p.ty = fo.y; p.state = "walk"; p.act = "落とし物を届ける"; p.timer = 5; return; } }
   if (p.needTool && !p.tool && ageYears(p) >= 3 && h >= 7 && h < 17 && Math.random() < 0.5) { p.tx = p.x + rnd(-0.02, 0.02); p.ty = p.y + rnd(-0.015, 0.015); p.state = "craft"; p.craftItem = pick(TOOL_SETS[W.era || 0]); p.act = "道具作り（" + p.craftItem + "）"; p.think = "道具がないと始まらない"; p.timer = 14; return; }
   /* ケガの介助：ケガをした犬の横について、一緒に歩く */
   if (!p.injured && !p.sick && !p.inside && ageYears(p) >= 4 && h >= 6 && h < 20 && Math.random() < Math.min(0.9, 0.5 * traitK(p, "help"))) { var ip = null, ipd = 0.30; /* 優しい犬は、介助に真っ先に来る */
@@ -1932,6 +1938,7 @@ function chooseTarget(p) {
     if (!siteW && W.civicBuild) siteW = W.civicBuild.kind === "hall" ? { k: "hall", x: 0.155, y: 0.427 } : { k: "hospital", x: 0.635, y: 0.402 };
     if (siteW && Math.random() < (p.job === "大工" ? 0.85 : (focusOn("build") ? 0.8 : 0.45 * traitK(p, "work")))) { /* がんばり屋は工事によく来る */ p.tx = siteW.x + rnd(-0.025, 0.025); p.ty = siteW.y; p.state = "work"; p.buildWork = siteW.k; if (siteW.k === "rubble") p.buildHi = siteW.id; p.act = siteW.k === "rubble" ? "壊れた家を建て直す" : "工事を手伝う"; p.think = "みんなで建てるぞ"; if ((p.wit || 0) >= 65 && Math.random() < 0.4) showBubble(p, "💡任せて"); p.timer = 13; if (Math.random() < 0.45) askHelp(p, function (q) { q.tx = siteW.x + rnd(-0.03, 0.03); q.ty = siteW.y; q.state = "work"; q.buildWork = siteW.k; if (siteW.k === "rubble") q.buildHi = siteW.id; q.act = p.name.split(" ")[0] + "に頼まれて工事を手伝う"; q.think = "頼まれたら、やるしかない"; q.timer = 13; }); return; }
   }
+  if (myArea === 0 && (W.spoilBin || 0) > 0 && ageYears(p) >= 3 && !p.sick && h >= 7 && h < 17 && Math.random() < 0.35) { p.tx = 0.855; p.ty = 0.50; p.state = "work"; p.spoilPick = 1; p.act = "傷んだ備蓄を運び出す"; p.timer = 6; return; }
   if (myArea === 0 && p.partner && h >= 7 && h < 19 && Math.random() < 0.4) { var pw = null; for (var pwi = 0; pwi < W.people.length; pwi++) if (W.people[pwi].name === p.partner) pw = W.people[pwi]; if (pw && pw.expecting && (pw.area || 0) === 0) { var ph9 = HOUSES[pw.home]; if (ph9) { p.tx = ph9.x + rnd(-0.02, 0.02); p.ty = ph9.y + 0.055; p.state = "idle"; p.act = "玄関先で待つ"; p.think = "大丈夫かな…"; p.timer = 8; return; } } }
   /* お墓の昔話：長老が墓地で、亡くなった仲間の話を子犬に聞かせる。聞いた話は、子犬の思い出になる */
   if (myArea === 0 && h >= 14 && h < 18 && (W.memorial || []).length && Math.random() < 0.10) {
@@ -2519,8 +2526,10 @@ function onNewDay() {
   else if (season === "春" && (W.snowDepth || 0) > 0.25) W.rainLoad = Math.min(1, W.rainLoad + 0.13);
   else W.rainLoad = Math.max(0, W.rainLoad - 0.09);
   W.flood = 0;
+  if (W.levee && W.weather === "嵐" && Math.random() < 0.25) { W.levee = 0; W.leveeBuild = 2; W.leveeDamaged = 1; addLog("🌊 嵐で池の土手が傷んだ！ 犬たちが直し始めた"); }
   if (W.rainLoad > (W.levee ? 0.95 : 0.85)) {
     W.flood = 1; W.rainLoad -= 0.5; addLog("🌊 池の水があふれた！ 低い土地が水びたしだ");
+    if (W.levee) { W.levee = 0; W.leveeBuild = 2; W.leveeDamaged = 1; addLog("🌊 土手が洪水で傷んだ！ 犬たちが直し始めた"); }
     if (Math.random() < 0.5) bridgeDamage("大雨");
     if (!W.levee && !W.leveeBuild) { W.leveeBuild = 2; addLog("🌊 このままでは危ない。みんなで池に土手を作ることになった"); }
     var frn = 0;
@@ -2623,8 +2632,9 @@ var WILD_DEFS = [
   { kind: "butterfly", area: 0, n: 2, x0: 0.12, x1: 0.92, y0: 0.55, y1: 0.90 }
 ];
 var WILD_JP = { rabbit: "ウサギ", frog: "カエル", goat: "ヤギ", sparrow: "スズメ", butterfly: "チョウ" };
+function wildTarget(area, kind) { var k = area + ":" + kind; if (W.wildPop && W.wildPop[k] != null) return W.wildPop[k]; for (var wi = 0; wi < WILD_DEFS.length; wi++) if (WILD_DEFS[wi].area === area && WILD_DEFS[wi].kind === kind) return WILD_DEFS[wi].n; return 0; }
 function wildSpawn(def) {
-  return { kind: def.kind, area: def.area, x: rnd(def.x0, def.x1), y: rnd(def.y0, def.y1), tx: 0, ty: 0, mode: "sit", t: rnd(1, 4), fly: 0, seed: Math.random() * 10 };
+  return { kind: def.kind, area: def.area, x: rnd(def.x0, def.x1), y: rnd(def.y0, def.y1), tx: 0, ty: 0, mode: "sit", juv: (seasonOf(W.day) === "春" && Math.random() < 0.4) ? 1 : 0, t: rnd(1, 4), fly: 0, seed: Math.random() * 10 };
 }
 var MUTTERS = [ /* つぶやきは、文明とともに賢くなる */
   ["お腹すいた", "ねむい…", "あそぼ！", "寒い…", "いい匂いがする", "あっち行こう"],
@@ -2648,7 +2658,7 @@ function updateMutters(dt) {
 function updateWildlife(dt) {
   for (var di = 0; di < WILD_DEFS.length; di++) { var def = WILD_DEFS[di]; if (def.area >= (W.areas || 6)) continue;
     var cnt = 0; for (var ci = 0; ci < wildlife.length; ci++) if (wildlife[ci].kind === def.kind && wildlife[ci].area === def.area) cnt++;
-    if (cnt < def.n && Math.random() < dt * 0.3) { var nw = wildSpawn(def); nw.tx = nw.x; nw.ty = nw.y; wildlife.push(nw); }
+    if (cnt < wildTarget(def.area, def.kind) && Math.random() < dt * 0.3) { var nw = wildSpawn(def); nw.tx = nw.x; nw.ty = nw.y; wildlife.push(nw); } /* 頭数は、その土地の個体数ぶんだけ */
   }
   for (var i = 0; i < wildlife.length; i++) { var c = wildlife[i];
     if (c.fly > 0) c.fly -= dt;
@@ -2699,6 +2709,7 @@ function drawWildlife(area) {
     if (c.fly > 0) y -= Math.sin(clamp(c.fly / 1.3, 0, 1) * Math.PI) * CH * 0.10;
     y -= hopY;
     ctx.fillStyle = "rgba(40,50,40,0.18)"; ctx.beginPath(); ctx.ellipse(x, c.y * CH + 2.5, 4.5, 1.5, 0, 0, 7); ctx.fill();
+    if (c.juv) { ctx.save(); ctx.translate(x, c.y * CH + 2.5); ctx.scale(0.62, 0.62); ctx.translate(-x, -(c.y * CH + 2.5)); } /* 春生まれの子は小さい */
     if (c.kind === "sparrow") {
       ctx.fillStyle = "#8a6f4d"; ctx.beginPath(); ctx.ellipse(x, y, 4.6, 3.2, 0, 0, 7); ctx.fill();
       ctx.fillStyle = "#a8895e"; ctx.beginPath(); ctx.arc(x + f * 4, y - 2.4, 2.5, 0, 7); ctx.fill();
@@ -2726,6 +2737,7 @@ function drawWildlife(area) {
       ctx.beginPath(); ctx.ellipse(x - 2.4, y - 1 - bw * 0.4, 3, 1.8, -0.5, 0, 7); ctx.ellipse(x + 2.4, y - 1 - bw * 0.4, 3, 1.8, 0.5, 0, 7); ctx.fill();
       ctx.fillStyle = "#5a4230"; ctx.fillRect(x - 0.6, y - 2.6, 1.2, 3.6);
     }
+    if (c.juv) ctx.restore();
   }
 }
 var flock = null;
@@ -3244,6 +3256,10 @@ function draw() {
     ctx.fillStyle = "#6d9e57";
     for (var lvj = 0; lvj < 6; lvj++) { ctx.beginPath(); ctx.ellipse(CW * (0.665 + lvj * 0.038), CH * (0.838 + Math.sin(lvj * 1.2) * 0.006), 7, 2.4, 0, 0, 7); ctx.fill(); }
   }
+  if (viewArea === 0 && W.leveeDamaged) { /* 傷んだ土手：土の山が崩れて、切れ目ができている */
+    ctx.fillStyle = "#8a6f4d";
+    for (var dli = 0; dli < 6; dli++) { if (dli === 2 || dli === 3) continue; ctx.beginPath(); ctx.ellipse(CW * (0.665 + dli * 0.038), CH * (0.845 + Math.sin(dli * 2.1) * 0.004), 11, 4.6, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "rgba(70,50,30,0.5)"; ctx.beginPath(); ctx.ellipse(CW * 0.72, CH * 0.848, 13, 3, 0, 0, 7); ctx.fill(); }
   if (viewArea === 0 && W.wishDone) { /* 叶った願いは、村の景色に残る */
     if (W.wishDone["flowers"]) { /* 花壇：広場の四隅に花の輪 */
       var fbed = [[0.435, 0.652], [0.565, 0.652], [0.435, 0.748], [0.565, 0.748]];
@@ -4418,6 +4434,12 @@ function drawAreaScaffold(area, night) { /* 集落の建築中の足場だけ（
   }
 }
 function drawAdventureSites(area, night) { /* 冒険の痕跡：掘った穴は残り、野営の火は夜を照らす */
+  if (W.lostItem && W.lostItem.area === area) { var lx9 = W.lostItem.x * CW, ly9 = W.lostItem.y * CH; /* 落とし物：地面で小さく光る */
+    ctx.fillStyle = "rgba(255,240,180," + (0.35 + 0.25 * Math.sin(Date.now() / 300)) + ")"; ctx.beginPath(); ctx.arc(lx9, ly9 - 2, 5.5, 0, 7); ctx.fill();
+    if (W.lostItem.kind === "flower") { ctx.fillStyle = "#ef8fa8"; for (var lfp = 0; lfp < 5; lfp++) { ctx.beginPath(); ctx.arc(lx9 + Math.cos(lfp * 1.26) * 2.2, ly9 - 2 + Math.sin(lfp * 1.26) * 2.2, 1.7, 0, 7); ctx.fill(); } ctx.fillStyle = "#ffd94d"; ctx.beginPath(); ctx.arc(lx9, ly9 - 2, 1.2, 0, 7); ctx.fill(); }
+    else if (W.lostItem.kind === "hat") { ctx.fillStyle = "#e8cf7a"; ctx.beginPath(); ctx.ellipse(lx9, ly9 - 1, 5.4, 1.8, 0, 0, 7); ctx.fill(); }
+    else if (W.lostItem.kind === "gem") { ctx.fillStyle = "#7ee2c0"; ctx.beginPath(); ctx.moveTo(lx9, ly9 - 5); ctx.lineTo(lx9 + 2.6, ly9 - 1.6); ctx.lineTo(lx9, ly9 + 0.6); ctx.lineTo(lx9 - 2.6, ly9 - 1.6); ctx.closePath(); ctx.fill(); }
+    else { ctx.fillStyle = "#f5e0e6"; ctx.beginPath(); ctx.arc(lx9, ly9 - 1, 3, Math.PI, 0); ctx.fill(); } }
   if (W.crater && W.crater.area === area) { var cx9 = W.crater.x * CW, cy9 = W.crater.y * CH; /* 隕石のクレーターは、世界の傷として残る */
     ctx.fillStyle = "rgba(38,30,26,0.85)"; ctx.beginPath(); ctx.ellipse(cx9, cy9, 30, 11, 0, 0, 7); ctx.fill();
     ctx.fillStyle = "rgba(12,10,9,0.9)"; ctx.beginPath(); ctx.ellipse(cx9, cy9, 19, 7, 0, 0, 7); ctx.fill();
@@ -5576,8 +5598,8 @@ function drawDog(p, night) {
     ctx.beginPath(); ctx.arc(hx2 + f * 1.6 * s, hy2 - 3.6 * s, 0.95 * s, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.arc(hx2 - f * 2.2 * s, hy2 - 3.6 * s, 0.95 * s, 0, 7); ctx.fill();
   }
-  /* 鼻づらと鼻（鼻はツヤあり） */
-  ctx.fillStyle = B.fur2; ctx.beginPath(); ctx.ellipse(hx2 + f * 4.9 * s, hy2 + 1.7 * s, 3.6 * s, 2.4 * s, 0, 0, 7); ctx.fill();
+  /* 鼻づらと鼻（鼻はツヤあり）。老犬は鼻づらが白くなる */
+  ctx.fillStyle = ageYears(p) > (p.lifespan || 80) * 0.72 ? "#e9e5dc" : B.fur2; ctx.beginPath(); ctx.ellipse(hx2 + f * 4.9 * s, hy2 + 1.7 * s, 3.6 * s, 2.4 * s, 0, 0, 7); ctx.fill();
   ctx.fillStyle = "#22252b"; ctx.beginPath(); ctx.arc(hx2 + f * 7.8 * s, hy2 + 1 * s, 1.3 * s, 0, 7); ctx.fill();
   ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.beginPath(); ctx.arc(hx2 + f * 7.5 * s, hy2 + 0.6 * s, 0.44 * s, 0, 7); ctx.fill();
   /* 目（まばたきする） */
@@ -6059,7 +6081,7 @@ function tick() {
           if (Math.abs(p.x - pr9.x) < 0.024 && Math.abs(p.y - pr9.y) < 0.024) {
             if (pr9.kind === "butterfly") { pr9.fly = 1.4; pr9.ty = clamp(pr9.y - 0.2, 0.3, 0.9); pr9.mode = "move"; p.jumpT = 0.45; p.preyRef = null; p.timer = Math.min(p.timer, 1); }
             else if (pr9.kind === "goat" && Math.random() < 0.45) { pr9.flee = 1; pr9.tx = clamp(pr9.x + (pr9.x > p.x ? 0.3 : -0.3), 0.05, 0.95); pr9.mode = "move"; p.think = "逃げられた！ 大きいな…"; }
-            else { wildlife.splice(wildlife.indexOf(pr9), 1); var fv9 = pr9.kind === "rabbit" ? 2 : pr9.kind === "goat" ? 4 : 1; W.food = (W.food || 0) + fv9; p.carry = 1; p.preyRef = null; p.state = "walk"; p.timer = Math.min(p.timer, 2); p.act = "獲物をくわえて帰る"; if (p.favFood === "肉") { p.jumpT = 0.9; if (Math.random() < 0.6) showBubble(p, "大好物！"); } p.memory = WILD_JP[pr9.kind] + "を仕留めた日"; addLog("🐾 " + p.name + " が" + WILD_JP[pr9.kind] + "を仕留めた（食料+" + fv9 + "）", p); }
+            else { wildlife.splice(wildlife.indexOf(pr9), 1); if (!W.wildPop) W.wildPop = {}; var wpk = (pr9.area || 0) + ":" + pr9.kind; W.wildPop[wpk] = Math.max(0, wildTarget(pr9.area || 0, pr9.kind) - 1); var fv9 = pr9.kind === "rabbit" ? 2 : pr9.kind === "goat" ? 4 : 1; W.food = (W.food || 0) + fv9; p.carry = 1; p.preyRef = null; p.state = "walk"; p.timer = Math.min(p.timer, 2); p.act = "獲物をくわえて帰る"; if (p.favFood === "肉") { p.jumpT = 0.9; if (Math.random() < 0.6) showBubble(p, "大好物！"); } p.memory = WILD_JP[pr9.kind] + "を仕留めた日"; addLog("🐾 " + p.name + " が" + WILD_JP[pr9.kind] + "を仕留めた（食料+" + fv9 + "）", p); }
           }
         }
       }
@@ -6346,6 +6368,10 @@ if (!W.campBuild) W.campBuild = {};
       if (p.state === "work" && p.boatWork && p.timer <= 0) { p.boatWork = 0; if (W.dockBuild) { W.dockBuild.prog = (W.dockBuild.prog || 0) + 1; if (W.dockBuild.prog >= 6) finishDock(false); } else if (W.boatBuild) { W.boatBuild.prog = (W.boatBuild.prog || 0) + 1; if (W.boatBuild.prog >= 6) finishBoatBuild(false); } } /* 船着場と造船が進む */
       if (p.state === "work" && p.driftPick != null && p.timer <= 0) { var dpx = p.driftPick; p.driftPick = null; if (W.driftwood) { for (var dwi2 = 0; dwi2 < W.driftwood.length; dwi2++) if (W.driftwood[dwi2].x === dpx) { W.driftwood.splice(dwi2, 1); break; } } p.carry = 2; p.driftLog = 1; p.act = "流木を村へ運ぶ"; }
       if (p.state === "work" && p.shellPick && p.timer <= 0) { p.shellPick = 0; W.food = (W.food || 0) + 1; p.jumpT = 0.6; if (Math.random() < 0.3) addLog("🐚 " + p.name + " が干潮の浜で貝を拾った（食料+1）", p); }
+      if (p.state === "work" && p.spoilPick && p.timer <= 0) { p.spoilPick = 0; p.carry = 3; p.spoilDump = 1; p.tx = 0.905; p.ty = 0.44; p.state = "work"; p.act = "蔵の裏に捨てに行く"; p.timer = 8; }
+      if (p.seekLost && W.lostItem && (p.area || 0) === W.lostItem.area && Math.abs(p.x - W.lostItem.x) < 0.02 && Math.abs(p.y - W.lostItem.y) < 0.02) { p.seekLost = 0; p.foundItem = W.lostItem; W.lostItem = null; showBubble(p, "あ、落とし物だ"); }
+      if (p.foundItem) { var fo2 = null; for (var foi2 = 0; foi2 < W.people.length; foi2++) if (String(W.people[foi2].id) === String(p.foundItem.owner)) fo2 = W.people[foi2]; if (fo2 && (fo2.area || 0) === (p.area || 0) && Math.abs(p.x - fo2.x) < 0.035 && Math.abs(p.y - fo2.y) < 0.035) { var fit = p.foundItem; p.foundItem = null; if (!fo2.wear) { fo2.wear = { kind: fit.kind, col: null, dur: 60 }; } else if (W.wardrobe) W.wardrobe[fit.kind] = (W.wardrobe[fit.kind] || 0) + 1; showBubble(fo2, "ありがとう！"); fo2.emote = "wag"; fo2.emoteT = 2; p.memory = fo2.name + " に落とし物を届けた日"; if (Math.random() < 0.4) addLog("🔍 " + p.name + " が " + fo2.name + " の落とし物を届けた", p); } }
+      if (p.state === "work" && p.spoilDump && p.timer <= 0) { p.spoilDump = 0; p.carry = 0; W.spoilBin = 0; fx.push({ x: p.x, y: p.y - 0.02, t: 0.8, dur: 0.8, kind: "leaf", area: 0 }); if (Math.random() < 0.5) addLog("🗑️ " + p.name + " が傷んだ備蓄を運び出した", p); }
       if (p.state === "work" && p.skiffWork && p.timer <= 0) { p.skiffWork = 0; if (W.skiffBuild) { W.skiffBuild.prog = (W.skiffBuild.prog || 0) + 1; if (W.skiffBuild.prog >= 5) finishSkiff(false); } } /* 小舟づくりが進む */
       if (p.state === "work" && p.fishing && p.timer <= 0) { p.fishing = 0; /* 釣りの成果 */
         if (Math.random() < (p.fishRod ? 0.55 : 0.25)) { W.food = (W.food || 0) + 1; p.fish = (p.fish || 0) + 1; p.hopT = 0.45; p.jumpT = 1; if (p.salmonRun) { W.food += 1; p.jumpT = 1.2; if (Math.random() < 0.6) showBubble(p, "鮭だ！"); } p.carry = 1; p.carryFish = 2.5; fx.push({ x: p.x + (p.face || 1) * 0.05, y: p.y + 0.012, tx2: p.x, ty2: p.y - 0.02, t: 0.8, dur: 0.8, kind: "catch", area: p.area || 0 }); if (Math.random() < 0.5) showBubble(p, p.favFood === "魚" ? "大好物！ 釣れた！" : "釣れた！"); if (p.favFood === "魚") p.jumpT = 1; if (Math.random() < 0.15) { W.food += 1; addLog("🐟 " + p.name + " が大きな魚を釣り上げた！（食料+2）", p); } }
