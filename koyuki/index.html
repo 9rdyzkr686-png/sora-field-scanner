@@ -670,7 +670,7 @@ function addCiv(n, silent) {
   var pool = INVENTIONS[W.era] || [];
   for (var i = 0; i < pool.length; i++) {
     if (W.inventions.indexOf(pool[i]) < 0 && W.civ >= ERA_NEED[W.era] + (i + 1) * 14 && Math.random() < 0.5) {
-      W.inventions.push(pool[i]);
+      W.inventions.push(pool[i]); if (pool[i] === "世界樹の苗" && !W.worldTreeDay) W.worldTreeDay = W.day;
       var invs = W.people.filter(function (q) { return !q.visitor && ageYears(q) >= 3; });
       var inv = null;
       for (var ivi = 0; ivi < invs.length; ivi++) if (invs[ivi].goal === "新しい発明をしたい" || invs[ivi].job === "道具職人") { inv = invs[ivi]; break; }
@@ -1422,7 +1422,7 @@ function chooseTarget(p) {
     else { var tsp9 = tentSpot(p.area || 0); p.tx = tsp9[0]; p.ty = tsp9[1] + 0.03; p.state = "walk"; p.act = "テントに避難する"; p.think = "テントで嵐をやり過ごそう"; p.timer = 20; }
     return;
   }
-  if (!(p.carryFish > 0) && !p.driftLog) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.boatWork = 0; p.skiffWork = 0; p.fetchFire = 0; p.douseFire = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0; p.clerkPost = 0; p.stallSell = 0; p.scareWork = 0; p.fetchTreeFire = 0; p.douseTreeFire = 0; p.driftPick = null; p.graveStory = 0; p.shellPick = 0; p.salmonRun = 0; p.spoilPick = 0; p.spoilDump = 0; p.seekLost = 0;
+  if (!(p.carryFish > 0) && !p.driftLog) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.boatWork = 0; p.skiffWork = 0; p.fetchFire = 0; p.douseFire = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0; p.clerkPost = 0; p.stallSell = 0; p.scareWork = 0; p.fetchTreeFire = 0; p.douseTreeFire = 0; p.driftPick = null; p.graveStory = 0; p.shellPick = 0; p.salmonRun = 0; p.spoilPick = 0; p.spoilDump = 0; p.seekLost = 0; p.phoneWith = 0;
   var h = W.hour;
   var myArea = p.area || 0;
   /* 弟子入り：師匠のそばで学ぶ。働いていれば見学し、遠くにいれば追いかける */
@@ -1763,6 +1763,7 @@ function chooseTarget(p) {
     return;
   }
   if (p.job === "赤ちゃん") { p.inside = true; p.act = "家で眠る"; return; }
+  if (myArea === 0 && invented("月への信号") && (h >= 19 || h < 4) && (W.weather === "晴れ" || W.weather === "快晴") && ageYears(p) >= 5 && Math.random() < 0.06) { p.tx = 0.50; p.ty = 0.465; p.state = "idle"; p.act = "月に信号を送る"; p.think = "届くかな…"; p.timer = 8; W.signalT = Date.now() + 5000; if (invented("星間通信") && Math.random() < 0.22 && W.signalDay !== W.day) { W.signalDay = W.day; W.signalReply = Date.now() + 11000; addLog("📡 星の向こうから、返事のような光が届いた", p); p.memory = "星の向こうと光で話した夜"; } return; }
   if (h < 5.5 || h >= 21) { /* 夜は家で眠る。たまに月に遠吠え */
     if (p.guardian && Math.random() < 0.45) { /* 守護犬は夜の見回りをする */
       var pw = pick([[0.16, 0.55], [0.84, 0.55], [0.5, 0.86], [0.16, 0.84], [0.84, 0.84]]);
@@ -1938,6 +1939,7 @@ function chooseTarget(p) {
     if (!siteW && W.civicBuild) siteW = W.civicBuild.kind === "hall" ? { k: "hall", x: 0.155, y: 0.427 } : { k: "hospital", x: 0.635, y: 0.402 };
     if (siteW && Math.random() < (p.job === "大工" ? 0.85 : (focusOn("build") ? 0.8 : 0.45 * traitK(p, "work")))) { /* がんばり屋は工事によく来る */ p.tx = siteW.x + rnd(-0.025, 0.025); p.ty = siteW.y; p.state = "work"; p.buildWork = siteW.k; if (siteW.k === "rubble") p.buildHi = siteW.id; p.act = siteW.k === "rubble" ? "壊れた家を建て直す" : "工事を手伝う"; p.think = "みんなで建てるぞ"; if ((p.wit || 0) >= 65 && Math.random() < 0.4) showBubble(p, "💡任せて"); p.timer = 13; if (Math.random() < 0.45) askHelp(p, function (q) { q.tx = siteW.x + rnd(-0.03, 0.03); q.ty = siteW.y; q.state = "work"; q.buildWork = siteW.k; if (siteW.k === "rubble") q.buildHi = siteW.id; q.act = p.name.split(" ")[0] + "に頼まれて工事を手伝う"; q.think = "頼まれたら、やるしかない"; q.timer = 13; }); return; }
   }
+  if (myArea === 0 && invented("電話ごっこの糸電話") && ageYears(p) >= 3 && ageYears(p) <= 40 && h >= 8 && h < 17 && Math.random() < 0.05) { var phm = null, phd = 9; for (var phi9 = 0; phi9 < W.people.length; phi9++) { var pq9 = W.people[phi9]; if (pq9 !== p && (pq9.area || 0) === 0 && !pq9.visitor && !pq9.inside && ageYears(pq9) >= 3 && (pq9.state === "idle" || pq9.state === "walk" || pq9.state === "chat")) { var pd9 = Math.abs(pq9.x - p.x) + Math.abs(pq9.y - p.y); if (pd9 < phd) { phd = pd9; phm = pq9; } } } if (phm && phd < 0.22) { var pdir = p.x > 0.88 ? -1 : 1; phm.tx = p.x + 0.07 * pdir; phm.ty = p.y; phm.state = "chat"; phm.phoneWith = p.id; phm.face = -pdir; phm.act = "糸電話でお話し"; phm.timer = 9; p.state = "chat"; p.phoneWith = phm.id; p.face = pdir; p.act = "糸電話でお話し"; p.think = "もしもし、聞こえる？"; p.timer = 9; return; } }
   if (myArea === 0 && (W.spoilBin || 0) > 0 && ageYears(p) >= 3 && !p.sick && h >= 7 && h < 17 && Math.random() < 0.35) { p.tx = 0.855; p.ty = 0.50; p.state = "work"; p.spoilPick = 1; p.act = "傷んだ備蓄を運び出す"; p.timer = 6; return; }
   if (myArea === 0 && p.partner && h >= 7 && h < 19 && Math.random() < 0.4) { var pw = null; for (var pwi = 0; pwi < W.people.length; pwi++) if (W.people[pwi].name === p.partner) pw = W.people[pwi]; if (pw && pw.expecting && (pw.area || 0) === 0) { var ph9 = HOUSES[pw.home]; if (ph9) { p.tx = ph9.x + rnd(-0.02, 0.02); p.ty = ph9.y + 0.055; p.state = "idle"; p.act = "玄関先で待つ"; p.think = "大丈夫かな…"; p.timer = 8; return; } } }
   /* お墓の昔話：長老が墓地で、亡くなった仲間の話を子犬に聞かせる。聞いた話は、子犬の思い出になる */
@@ -2632,6 +2634,7 @@ var WILD_DEFS = [
   { kind: "butterfly", area: 0, n: 2, x0: 0.12, x1: 0.92, y0: 0.55, y1: 0.90 }
 ];
 var WILD_JP = { rabbit: "ウサギ", frog: "カエル", goat: "ヤギ", sparrow: "スズメ", butterfly: "チョウ" };
+function invented(n) { return (W.inventions || []).indexOf(n) >= 0; } /* その発明が、もう生まれているか */
 function wildTarget(area, kind) { var k = area + ":" + kind; if (W.wildPop && W.wildPop[k] != null) return W.wildPop[k]; for (var wi = 0; wi < WILD_DEFS.length; wi++) if (WILD_DEFS[wi].area === area && WILD_DEFS[wi].kind === kind) return WILD_DEFS[wi].n; return 0; }
 function wildSpawn(def) {
   return { kind: def.kind, area: def.area, x: rnd(def.x0, def.x1), y: rnd(def.y0, def.y1), tx: 0, ty: 0, mode: "sit", juv: (seasonOf(W.day) === "春" && Math.random() < 0.4) ? 1 : 0, t: rnd(1, 4), fly: 0, seed: Math.random() * 10 };
@@ -2758,6 +2761,7 @@ function spawnPrey(area) {
     vx: 0, vy: 0, deer: Math.random() < 0.25, hop: Math.random() * 6 });
 }
 var selected = null, paused = false, beamT = 0, giftT = 0, giftPerson = null;
+var drone = null; /* 配達ドローン（保存しない） */
 var ecoLast = 0;
 var houseView = -1; /* 家の中を覗く（-1=閉じている） */
 var areaHouseView = -1, civicView = "", vtView = -1; /* 集落の家・公共の建物・村のテントの中 */
@@ -2824,6 +2828,11 @@ function draw() {
       ctx.fillStyle = "rgba(240,244,255," + (0.10 + ml2 * 0.30) + ")"; ctx.beginPath(); ctx.arc(mx2, my2, mr2 + 6 + ml2 * 5, 0, 7); ctx.fill();
       ctx.fillStyle = "#e9edf6"; ctx.beginPath(); ctx.arc(mx2, my2, mr2, 0, 7); ctx.fill();
       ctx.fillStyle = "rgba(23,30,56,0.88)"; ctx.beginPath(); ctx.arc(mx2 + Math.cos((((W.day - 1) % 12) / 12) * Math.PI * 2) * mr2 * 1.05, my2, mr2 * 0.9, 0, 7); ctx.fill(); }
+    if (viewArea === 0 && W.signalT && W.signalT > Date.now()) { /* 月への信号：鐘楼から月へ、光の点が走る */
+      ctx.strokeStyle = "rgba(160,220,255,0.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(CW * 0.50, CH * 0.40); ctx.lineTo(CW * 0.80, CH * 0.12); ctx.stroke();
+      for (var sgk = 0; sgk < 3; sgk++) { var sgf = ((Date.now() / 1600 + sgk / 3) % 1); ctx.fillStyle = "rgba(190,235,255,0.95)"; ctx.beginPath(); ctx.arc(CW * (0.50 + sgf * 0.30), CH * (0.40 - sgf * 0.28), 1.8, 0, 7); ctx.fill(); } }
+    if (viewArea === 0 && W.signalReply && W.signalReply > Date.now()) { /* 星間通信の返事：月より遠くから、琥珀の点が戻ってくる */
+      for (var srk = 0; srk < 3; srk++) { var srf = ((Date.now() / 2100 + srk / 3) % 1); ctx.fillStyle = "rgba(255,200,90,0.95)"; ctx.beginPath(); ctx.arc(CW * (0.80 - srf * 0.30), CH * (0.12 + srf * 0.28), 1.8, 0, 7); ctx.fill(); } }
     /* 星座 */
     ctx.strokeStyle = "rgba(180,210,255,0.30)";
     var CONST = [[[0.10,0.10],[0.16,0.07],[0.22,0.11],[0.27,0.08]], [[0.58,0.06],[0.63,0.11],[0.69,0.09],[0.74,0.14],[0.79,0.12]]];
@@ -2922,6 +2931,27 @@ function draw() {
   /* そり坂 */
   ctx.fillStyle = season === "冬" ? "#ffffff" : ground;
   ctx.beginPath(); ctx.moveTo(CW * 0.06, CH * 0.92); ctx.lineTo(CW * 0.20, CH * 0.70); ctx.lineTo(CW * 0.30, CH * 0.92); ctx.fill();
+  if (viewArea === 0 && invented("焼き物の窯")) { /* 焼き物の窯：ドームと煙突、夜は火口が光る */
+    var kx9 = CW * 0.24, ky9 = CH * 0.605; ctx.fillStyle = "#9c6b4f"; ctx.beginPath(); ctx.arc(kx9, ky9 + 4, 11, Math.PI, 0); ctx.fill(); ctx.fillRect(kx9 + 6, ky9 - 12, 3.4, 7);
+    ctx.fillStyle = night ? "rgba(255,150,50,0.95)" : "#5a3a28"; ctx.beginPath(); ctx.arc(kx9, ky9 + 2, 3.4, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(200,205,215,0.3)"; ctx.beginPath(); ctx.arc(kx9 + 8 + Math.sin(Date.now() / 700) * 1.4, ky9 - 15 - (Date.now() / 90 % 6), 2.2, 0, 7); ctx.fill(); }
+  if (viewArea === 0 && invented("水道")) { /* 水道：蛇口の立つ水飲み場。たまに雫が落ちる */
+    var wx9 = CW * 0.70, wy9 = CH * 0.795; ctx.fillStyle = "#7d8aa0"; ctx.fillRect(wx9 - 1.4, wy9 - 11, 2.8, 11); ctx.fillRect(wx9 - 1.4, wy9 - 11, 6.4, 2.4);
+    ctx.fillStyle = "#5a6a80"; ctx.beginPath(); ctx.ellipse(wx9 + 2, wy9 + 1, 6.4, 1.8, 0, 0, 7); ctx.fill();
+    if ((Date.now() / 1400 + 0.4) % 1 < 0.12) { ctx.fillStyle = "rgba(150,200,255,0.9)"; ctx.beginPath(); ctx.arc(wx9 + 5, wy9 - 6 + ((Date.now() / 1400) % 0.12) * 40, 0.9, 0, 7); ctx.fill(); } }
+  if (viewArea === 0 && invented("写真の看板")) { /* 写真の看板：村の犬の顔が描かれた、記念撮影の板 */
+    var px9 = CW * 0.36, py9 = CH * 0.632; ctx.fillStyle = "#6e5233"; ctx.fillRect(px9 - 13, py9 - 2, 2.6, 10); ctx.fillRect(px9 + 10.4, py9 - 2, 2.6, 10);
+    ctx.fillStyle = "#c9a44f"; ctx.fillRect(px9 - 15, py9 - 17, 30, 16); ctx.strokeStyle = "#8a6f3a"; ctx.lineWidth = 1; ctx.strokeRect(px9 - 15, py9 - 17, 30, 16);
+    ctx.fillStyle = "#b98d5f"; ctx.beginPath(); ctx.arc(px9, py9 - 9.4, 5.2, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(px9 - 5.4, py9 - 12.4); ctx.lineTo(px9 - 3.4, py9 - 16.6); ctx.lineTo(px9 - 1.6, py9 - 12.8); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(px9 + 5.4, py9 - 12.4); ctx.lineTo(px9 + 3.4, py9 - 16.6); ctx.lineTo(px9 + 1.6, py9 - 12.8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#22252b"; ctx.beginPath(); ctx.arc(px9 - 1.9, py9 - 10, 0.75, 0, 7); ctx.arc(px9 + 1.9, py9 - 10, 0.75, 0, 7); ctx.fill();
+    ctx.fillStyle = "#d94f4f"; ctx.fillRect(px9 - 5.2, py9 - 4.6, 10.4, 2.2); }
+  if (viewArea === 0 && invented("世界樹の苗") && W.worldTreeDay) { /* 世界樹の苗：日々すこしずつ育つ、光る若木（記憶の樹のそば） */
+    var gs9 = 0.4 + Math.min(1.7, (W.day - W.worldTreeDay) * 0.008), gx9 = CW * 0.668, gy9 = CH * 0.49;
+    ctx.strokeStyle = "#7a5c38"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(gx9, gy9); ctx.quadraticCurveTo(gx9 + 1, gy9 - 6 * gs9, gx9, gy9 - 10 * gs9); ctx.stroke();
+    ctx.fillStyle = "#7ed492"; ctx.beginPath(); ctx.arc(gx9, gy9 - 11 * gs9, 4.6 * gs9, 0, 7); ctx.arc(gx9 - 3.6 * gs9, gy9 - 8.4 * gs9, 3.2 * gs9, 0, 7); ctx.arc(gx9 + 3.6 * gs9, gy9 - 8.4 * gs9, 3.2 * gs9, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,190," + (0.4 + 0.3 * Math.sin(Date.now() / 500)) + ")"; ctx.beginPath(); ctx.arc(gx9 + Math.sin(Date.now() / 800) * 4, gy9 - 9 * gs9, 1.1, 0, 7); ctx.fill(); }
   if (viewArea === 0 && (W.scarecrow || W.scarecrowFallen)) { /* カカシ：風に揺れる。古くなると倒れる */
     var scx = CW * 0.60, scy = CH * 0.878, sway = Math.sin(Date.now() / 900) * 1.6;
     ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(scx, scy + 4, 8, 2.2, 0, 0, 7); ctx.fill();
@@ -3256,6 +3286,13 @@ function draw() {
     ctx.fillStyle = "#6d9e57";
     for (var lvj = 0; lvj < 6; lvj++) { ctx.beginPath(); ctx.ellipse(CW * (0.665 + lvj * 0.038), CH * (0.838 + Math.sin(lvj * 1.2) * 0.006), 7, 2.4, 0, 0, 7); ctx.fill(); }
   }
+  if (viewArea === 0 && invented("ホログラム看板")) { /* ホログラム看板：掲示板の上に浮かぶ、光のサイン */
+    var hx9 = CW * 0.605, hy9 = CH * (0.565 + Math.sin(Date.now() / 900) * 0.004);
+    ctx.fillStyle = night ? "rgba(87,215,255,0.30)" : "rgba(87,215,255,0.18)"; ctx.fillRect(hx9 - 17, hy9 - 9, 34, 13);
+    ctx.strokeStyle = "rgba(87,215,255,0.65)"; ctx.lineWidth = 0.8; ctx.strokeRect(hx9 - 17, hy9 - 9, 34, 13);
+    ctx.fillStyle = "rgba(230,255,255,0.9)"; ctx.beginPath(); ctx.arc(hx9 - 3, hy9 - 3.4, 2.2, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx9 - 7.4, hy9 - 6.2, 1.15, 0, 7); ctx.arc(hx9 - 4.6, hy9 - 7.6, 1.15, 0, 7); ctx.arc(hx9 - 1.4, hy9 - 7.4, 1.15, 0, 7); ctx.arc(hx9 + 0.8, hy9 - 5.6, 1.15, 0, 7); ctx.fill(); /* 肉球マーク */
+    ctx.fillRect(hx9 + 4, hy9 - 6.6, 9, 1.4); ctx.fillRect(hx9 + 4, hy9 - 3.8, 7, 1.4); }
   if (viewArea === 0 && W.leveeDamaged) { /* 傷んだ土手：土の山が崩れて、切れ目ができている */
     ctx.fillStyle = "#8a6f4d";
     for (var dli = 0; dli < 6; dli++) { if (dli === 2 || dli === 3) continue; ctx.beginPath(); ctx.ellipse(CW * (0.665 + dli * 0.038), CH * (0.845 + Math.sin(dli * 2.1) * 0.004), 11, 4.6, 0, 0, 7); ctx.fill(); }
@@ -3320,6 +3357,11 @@ function draw() {
   var sorted = W.people.filter(function (q) { return (q.area || 0) === viewArea && !tentHide[q.id]; }).sort(function (a, b) { return a.y - b.y; });
   if ((W.era || 0) >= 1 && TRAILS[viewArea]) drawRoad(TRAILS[viewArea], W.era || 0, season, night); /* 土地へ伸びる道 */
   /* 前後関係：家・木・犬を「足元のy」で並べ、奥のものから描く。被さっても奥行きが正しくなる */
+  if (viewArea === 0 && invented("軌道エレベーター")) { /* 軌道エレベーター：鐘楼の脇から空へ伸びる柱を、小さな昇降機が行き来する */
+    var ex9 = CW * 0.535; ctx.strokeStyle = night ? "rgba(160,200,255,0.5)" : "rgba(120,160,220,0.45)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(ex9, CH * 0.415); ctx.lineTo(ex9, CH * 0.03); ctx.stroke();
+    var ec9 = (Date.now() / 14000) % 2, ecy = ec9 < 1 ? 0.415 - ec9 * 0.36 : 0.055 + (ec9 - 1) * 0.36;
+    ctx.fillStyle = "#ffd94d"; ctx.fillRect(ex9 - 2.2, CH * ecy, 4.4, 3.4); ctx.fillStyle = "rgba(255,217,77,0.3)"; ctx.beginPath(); ctx.arc(ex9, CH * ecy + 1.7, 4.6, 0, 7); ctx.fill(); }
   if (viewArea === 0 && (W.era || 0) >= 4 && (W.vstage || 0) >= 3) { /* 都市になると、村の向こうにビルの影が並ぶ */
     var skyX = [0.05, 0.22, 0.44, 0.80, 0.95], skyH = [0.10, 0.14, 0.085, 0.125, 0.09];
     for (var ski = 0; ski < skyX.length; ski++) { var sbx = skyX[ski] * CW, sbTop = CH * (0.375 - skyH[ski]), sbW = CW * 0.052;
@@ -3368,6 +3410,18 @@ function draw() {
     else drawOneTree(dit.o, night, season);
   }
   drawWildlife(viewArea);
+  if (viewArea === 0 && drone) { /* 配達ドローンの姿：4つの羽が回り、荷物がぶら下がる */
+    var dx9 = drone.x * CW, dy9 = drone.y * CH, rsp = Date.now() / 30;
+    ctx.strokeStyle = "rgba(220,230,245,0.8)"; ctx.lineWidth = 1.4;
+    for (var dri = 0; dri < 4; dri++) { var dra = rsp + dri * 1.57, drx = dx9 + (dri % 2 ? 7 : -7), dry = dy9 + (dri < 2 ? -3 : 3); ctx.beginPath(); ctx.moveTo(drx - Math.cos(dra) * 4, dry); ctx.lineTo(drx + Math.cos(dra) * 4, dry); ctx.stroke(); }
+    ctx.fillStyle = "#5a6a80"; ctx.beginPath(); ctx.ellipse(dx9, dy9, 6.4, 3.6, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = (Date.now() % 800) < 400 ? "#ff5a5a" : "#802020"; ctx.beginPath(); ctx.arc(dx9, dy9 - 3.4, 1.3, 0, 7); ctx.fill();
+    if (drone.parcel) { ctx.strokeStyle = "rgba(200,200,200,0.6)"; ctx.beginPath(); ctx.moveTo(dx9, dy9 + 3); ctx.lineTo(dx9, dy9 + 7); ctx.stroke(); ctx.fillStyle = "#b98d5f"; ctx.fillRect(dx9 - 2.6, dy9 + 7, 5.2, 4.2); } }
+  if (viewArea === 0 && invented("電話ごっこの糸電話")) { /* 糸電話の糸：二匹のあいだに、たるんだ糸 */
+    for (var tpi = 0; tpi < W.people.length; tpi++) { var tp = W.people[tpi]; if (!tp.phoneWith || (tp.area || 0) !== 0 || tp.inside) continue; var tm = null; for (var tmi = 0; tmi < W.people.length; tmi++) if (String(W.people[tmi].id) === String(tp.phoneWith)) tm = W.people[tmi]; if (!tm || String(tp.id) > String(tm.id)) continue;
+      var tx1 = tp.x * CW, ty1 = tp.y * CH - 26, tx2 = tm.x * CW, ty2 = tm.y * CH - 26;
+      ctx.strokeStyle = "rgba(240,240,240,0.75)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(tx1, ty1); ctx.quadraticCurveTo((tx1 + tx2) / 2, Math.max(ty1, ty2) + 7, tx2, ty2); ctx.stroke();
+      ctx.fillStyle = "#d94f4f"; ctx.beginPath(); ctx.arc(tx1, ty1, 2.6, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(tx2, ty2, 2.6, 0, 7); ctx.fill(); } }
   /* 影の獣 */
   if (beast && beast.area === viewArea) {
     var bsx = beast.x * CW, bsy = beast.y * CH;
@@ -5653,6 +5707,12 @@ function drawDog(p, night) {
       }
     }
   }
+  if ((p.state === "nap" || p.state === "sleepout") && invented("夢の記録装置") && hash(p.id) % 2 === 0) { /* 夢の泡：寝ている犬の頭上に、小さな夢が浮かぶ */
+    var dbx = hx2 + 11 * s, dby = hy2 - 15 * s + Math.sin(Date.now() / 600 + hash(p.id)) * 0.8;
+    ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.beginPath(); ctx.ellipse(dbx, dby, 5.6 * s, 4.1 * s, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(dbx - 4.6 * s, dby + 2.6 * s, 1.5 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#7fb8d9"; ctx.beginPath(); ctx.ellipse(dbx, dby, 2.7 * s, 1.25 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#5a90b8"; ctx.beginPath(); ctx.moveTo(dbx + 2.4 * s, dby); ctx.lineTo(dbx + 4 * s, dby - 1.4 * s); ctx.lineTo(dbx + 4 * s, dby + 1.4 * s); ctx.closePath(); ctx.fill(); }
   if (p.postTrip) { /* 郵便袋：背中に小さな茶色の袋を背負う */
     ctx.fillStyle = "#8a6844"; ctx.beginPath(); ctx.ellipse(hx2 - f * 7 * s, hy2 - 4 * s, 5 * s, 6.5 * s, 0, 0, 7); ctx.fill();
     ctx.fillStyle = "#a8845c"; ctx.fillRect(hx2 - f * 11 * s, hy2 - 9 * s, 8 * s, 3.5 * s);
@@ -6802,6 +6862,15 @@ if (!W.campBuild) W.campBuild = {};
         if (hf2.t >= 78) { var bhi = hf2.hi; W[fireSlots[fsl]] = null; destroyHouse(bhi, "火事"); dropCiv(40, "大火事"); addLog("🔥 家が焼け落ちてしまった…"); }
       }
     }
+  /* 配達ドローン：発明されたら、村の家に荷物を運ぶ小さな機械が飛ぶ */
+  if (!CATCHING && invented("配達ドローン")) {
+    if (!drone && Math.random() < dt * 0.03 && HOUSES.length) { var dh9 = HOUSES[Math.floor(Math.random() * HOUSES.length)]; drone = { x: -0.04, y: 0.26, hx: dh9.x, hy: dh9.y, ph: "go", t: 0, parcel: 1 }; }
+    if (drone) { var dr9 = drone;
+      if (dr9.ph === "go") { dr9.x += dt * 0.10; if (Math.abs(dr9.x - dr9.hx) < 0.012) dr9.ph = "down"; }
+      else if (dr9.ph === "down") { dr9.y += dt * 0.05; if (dr9.y >= dr9.hy - 0.06) { dr9.ph = "drop"; dr9.t = 0; } }
+      else if (dr9.ph === "drop") { dr9.t += dt; if (dr9.t > 1.2) { dr9.parcel = 0; fx.push({ x: dr9.hx, y: dr9.hy - 0.03, t: 0.8, dur: 0.8, kind: "spark", area: 0 }); if (Math.random() < 0.25) addLog("🚁 配達ドローンが家に荷物を届けた"); dr9.ph = "up"; } }
+      else if (dr9.ph === "up") { dr9.y -= dt * 0.06; if (dr9.y <= 0.26) dr9.ph = "leave"; }
+      else if (dr9.ph === "leave") { dr9.x += dt * 0.12; if (dr9.x > 1.05) drone = null; } } }
     /* 木の火事の進行：水をかければ消え、雨でも消える。消えなければ燃え尽きる */
     if (!W.treeFire && W.weather === "嵐" && Math.random() < dt * 0.002 && (W.trees || []).length) { var st9 = pick(W.trees); if (st9 && !st9.stump) { W.treeFire = { ti: W.trees.indexOf(st9), area: st9.area || 0, t: 0, water: 0 }; W.flashT = Date.now(); addLog("⚡ 落雷！ 木に雷が落ちて、火がついた！"); } }
     if (W.treeFire) { var tf2 = W.treeFire, tt9 = (W.trees || [])[tf2.ti]; tf2.t = (tf2.t || 0) + dt;
