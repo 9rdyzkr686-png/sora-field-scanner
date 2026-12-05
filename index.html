@@ -739,7 +739,7 @@ function baseState() {
     trail: [], stats: { deaths: 0, illDeaths: 0, disDeaths: 0, births: 0, pruned: 0 }, speed: 1, pan: null, greetCt: {},
     partner: null, letters: [], inspire: 0, epiFlags: {},
     contOv: {}, seaSeen: {}, seaRoutes: [], exped: null, fcivs: [], climateShift: 0, edgeSeen: 0, mapCopied: 0, courier: null, relief: null, graves: {}, geneSp: {}, ceremony: null,
-    expansions: 0, lastExpandDay: 0, skyCt: 0, landNames: {}, songs: [], fads: [], wishes: [], wishesDone: [], futureWishes: [], trinkets: [], desk: [], fad: null, recentExp: null,
+    expansions: 0, lastExpandDay: 0, skyCt: 0, landNames: {}, songs: [], fads: [], wishes: [], wishesDone: [], futureWishes: [], medbirds: [], medbirdDay: 0, trinkets: [], desk: [], fad: null, recentExp: null,
     eclipse: null, eclipseToday: 0, climateEv: null, micro: null, sleepTalk: "", sleepTalkUntil: 0, traces: null, traceProp: null, diary: [], scraps: [],
     memos: { p: {}, r: {} }, wordMem: [], snackShareDay: 0, obsFilter: 0, diaryFxUntil: 0,
     glyphsDone: 0, hugeMoonUntil: 0, thanksPend: [], carrier: null, homecomingGen: 0, genStartDay: 0, lastGiftDay: -9, lastFullMoon: -9, guideSeen: 0, starGlowUntil: 0, dilemmaDay: 0, errands: [], meteorNoteFor: -1, windRumorDay: 0, briskUntil: 0, moveStreak: 0, wakeDay: 0, photos: [], firsts: {}, paths: {}, trends: {}, constSeen: {}, gtree: {}, well: {}, photoMetUntil: -1, ferryDay: 0, cairn: {}, rainbowUntil: 0 };
@@ -2473,13 +2473,15 @@ function wishDay() {
 }
 /* --- future wishes (まだこの世界にない願い): residents wish for things this
    world does NOT have. They are recorded for the observer (雪) to read and
-   discuss — no system in the world can ever grant them. --- */
+   discuss. No system in the world can grant them — unless 雪 and the user
+   later build that thing into the world (as happened with 薬草を届ける鳥,
+   whose pool entry was retired and whose recorded wishes became
+   answeredDay wishes). --- */
 var FUTURE_WISH_POOL = [
   { id: "net", idea: "大きな網", why: "漁の暮らしから", texts: ["もっと大きな網がほしい。深いところの魚も獲れるのに", "大きな網があれば、皆で引いて大漁にできるのに"] },
   { id: "lighthouse", idea: "灯台", why: "嵐の海への不安から", texts: ["嵐の夜、帰る道を教えてくれる灯台がほしい", "暗い海に、目印になる灯りがほしい"] },
   { id: "waterwheel", idea: "水車", why: "畑仕事の重さから", texts: ["水車があれば、畑に水を運ぶのがずっと楽なのに", "川の力で回る車――水車みたいなものがほしい"] },
   { id: "cart", idea: "車輪のついた台（荷車）", why: "石運びの重さから", texts: ["石を運ぶ、車輪のついた台がほしい", "重い材木を転がして運べる仕組みがほしい"] },
-  { id: "birdpost", idea: "薬草を届ける鳥", why: "遠くの薬への思いから", texts: ["遠くの村の薬草を届けてくれる鳥がいたら", "薬が足りない時、空を飛んで届けてくれる仕組みがほしい"] },
   { id: "letters", idea: "文字を学ぶ場（読み書き）", why: "子どもの将来を思って", texts: ["子どもが字を学べる場所がほしい", "この子が大きくなったら、字を読めるようになってほしい"] },
   { id: "songrecord", idea: "歌や話を書き残す仕組み", why: "長老の記憶から", texts: ["若い頃の歌を、書き残したい", "私の知っている話を、孫の代まで残したい"] },
   { id: "nightmark", idea: "夜の道しるべ", why: "旅の不安から", texts: ["夜でも道が分かる印がほしい", "月明かりのない夜、道に迷わない仕組みがほしい"] },
@@ -2516,7 +2518,6 @@ function futureWishMatch(p) {
     else if (e.id === "lighthouse" && isSail && st && isCoastal(st.region)) out.push(e);
     else if (e.id === "waterwheel" && (p.skill === "farm" || p.occ === "農夫")) out.push(e);
     else if (e.id === "cart" && (p.skill === "build" || p.occ === "大工")) out.push(e);
-    else if (e.id === "birdpost" && (p.skill === "med" || p.occ === "薬師")) out.push(e);
     else if (e.id === "letters" && hasYoungChild && (!st || st.buildings.indexOf("学校") < 0)) out.push(e);
     else if (e.id === "songrecord" && ageStage4(p) === 3) out.push(e);
     else if (e.id === "nightmark" && (p.occ === "旅人" || p.dream === "travel" || p.dream === "pioneer" || ev.trip)) out.push(e);
@@ -2565,6 +2566,262 @@ function futureWishDay() {
     return;
   }
 }
+/* --- 薬鳥 (medicine birds): the first future wish built into the world.
+   Origin: ポチ（薬師） wished for 「薬が足りない時、空を飛んで届けてくれる
+   仕組み」 (idea: 薬草を届ける鳥). Everything here is real state: a real
+   herb stock (st.medStock, in treatment units) gathered by healers, real
+   bird records that age and can be lost, real stock moved between real
+   settlements. Medicine was abstract before (kn.med / 病院 / 薬草かご);
+   medStock is the physical stock those systems now draw on. --- */
+var MED_CARGO = 2;        /* one flight carries medicine for 2 treatments */
+var MED_STOCK_CAP = 24;
+var MED_STOCK_LOW = 4;    /* below this a healer tops up before anyone is sick */
+var MED_HELP_RANGE = 9;   /* Manhattan range for neighbour-help flights */
+var BIRD_NAMES = ["ピイ", "チル", "ハネ", "ソラチ", "モズ", "ツバ", "コマ", "ヒバ", "ルリ", "セキ", "ウグ", "カケ"];
+function medBirds() { if (!S.medbirds) S.medbirds = []; return S.medbirds; }
+function medStockOf(st) { if (typeof st.medStock !== "number") st.medStock = 0; return st.medStock; }
+function birdsOf(settleName) { var out = [], i, bs = medBirds(); for (i = 0; i < bs.length; i++) if (bs[i].settle === settleName && bs[i].state !== "dead" && bs[i].state !== "lost") out.push(bs[i]); return out; }
+function birdById(id) { var i, bs = medBirds(); for (i = 0; i < bs.length; i++) if (bs[i].id === id) return bs[i]; return null; }
+function healerOf(st) { var res = residentsOf(st), i, best = null; for (i = 0; i < res.length; i++) { var p = res[i]; if ((p.skill === "med" || p.occ === "薬師") && !p.sick) { if (!best || (p.skillLv || 0) > (best.skillLv || 0)) best = p; } } return best; }
+function anyAdultOf(st) { var res = residentsOf(st), i; for (i = 0; i < res.length; i++) { var p = res[i]; if (dayOf() - p.bornDay >= 14 && !p.sick && !p.migrating) return p; } return null; }
+function sickResidentsOf(st) { var res = residentsOf(st), out = [], i; for (i = 0; i < res.length; i++) if (res[i].sick > 0) out.push(res[i]); return out; }
+function regionDist(a, b) { return Math.abs(regX(a) - regX(b)) + Math.abs(regY(a) - regY(b)); }
+function medDonorFor(st, reserve) { /* nearest settlement whose stock covers its own patients' remaining days plus the reserve it keeps */
+  var donor = null, donorDist = 1e9, j;
+  for (j = 0; j < S.settlements.length; j++) {
+    var cand = S.settlements[j]; if (cand === st) continue;
+    var csl = sickResidentsOf(cand), cNeed = 0, csi; for (csi = 0; csi < csl.length; csi++) cNeed += csl[csi].sick;
+    if (medStockOf(cand) > cNeed + reserve) { var dd = regionDist(st.region, cand.region); if (dd < donorDist) { donorDist = dd; donor = cand; } }
+  }
+  return donor;
+}
+function flightDays(a, b) { return Math.max(1, Math.ceil(regionDist(a, b) / 3)); }
+function birdPosRegion(b) {
+  var span = Math.max(1, (b.arriveDay || dayOf()) - (b.departDay || dayOf()));
+  var p = clamp(((dayOf() - (b.departDay || dayOf())) + hourOf() / 24) / span, 0, 1);
+  var x = Math.round(regX(b.fromRegion) + (regX(b.toRegion) - regX(b.fromRegion)) * p);
+  var y = Math.round(regY(b.fromRegion) + (regY(b.toRegion) - regY(b.fromRegion)) * p);
+  var best = b.fromRegion, bd = 1e9, id, dx, dy;
+  for (id = 0; id < 256; id++) { dx = regX(id) - x; dy = regY(id) - y; if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = id; } }
+  return best;
+}
+function medBirdMigrate() {
+  /* the day the medicine-bird path opened in this world: wishes for
+     薬草を届ける鳥 recorded before it become answered wishes */
+  if (!S.futureWishes) S.futureWishes = [];
+  if (!S.medbirdDay) {
+    S.medbirdDay = dayOf();
+    var i; for (i = 0; i < S.futureWishes.length; i++) { var r = S.futureWishes[i]; if (r.idea === "薬草を届ける鳥" && !r.answeredDay) r.answeredDay = S.medbirdDay; }
+  }
+}
+function medBirdDay() {
+  medBirds(); medBirdMigrate();
+  var i, j, st, bs = medBirds();
+  /* --- per-settlement herb economy: healers gather, healers use --- */
+  for (i = 0; i < S.settlements.length; i++) {
+    st = S.settlements[i]; medStockOf(st);
+    var healer = healerOf(st);
+    if (healer) {
+      var richSrc = regionInfo(st.region).terr === "森" || (st.inventions && st.inventions.indexOf("薬草園") >= 0) || countTools(st.name, "薬草かご") > 0;
+      var gatherToday = richSrc || ((dayOf() + Math.abs(hashStr("herb" + st.name)) % 3) % 3 === 0);
+      if (gatherToday && st.medStock < MED_STOCK_CAP) st.medStock++;
+      var sickL = sickResidentsOf(st);
+      /* during an epidemic the clinic works through the stock much faster —
+         this is what genuinely outruns a settlement's own medicine */
+      var treatN = (st.epi > 0) ? 3 : 1, tn2;
+      for (tn2 = 0; tn2 < treatN; tn2++) {
+        if (st.medStock <= 0 || !sickL.length) break;
+        var worst = sickL[0]; for (j = 1; j < sickL.length; j++) if (sickL[j].sick > worst.sick) worst = sickL[j];
+        st.medStock--; worst.sick--;
+        if (worst.sick === 0) { worst.hist.push({ d: dayOf(), t: "薬草の手当てで治った" }); sickL = sickResidentsOf(st); }
+      }
+    }
+    /* --- taming: settlements in bird-rich terrain (forest, lakeside,
+       mountains) slowly befriend a wild bird --- */
+    var terrT = regionInfo(st.region).terr;
+    if ((terrT === "森" || terrT === "湖畔" || terrT === "山") && st.stage >= 1) {
+      if (st.taming) {
+        var tp = personByUid(st.taming.uid);
+        if (!tp || tp.diedDay || tp.settle !== st.name) st.taming = null;
+        else if (!tp.sick) {
+          if (Math.random() < 0.75) st.taming.prog++;
+          if (st.taming.prog >= 6) {
+            var usedN = {}, bi2; for (bi2 = 0; bi2 < bs.length; bi2++) if (bs[bi2].settle === st.name) usedN[bs[bi2].name] = 1;
+            var bnm = ""; for (bi2 = 0; bi2 < BIRD_NAMES.length; bi2++) if (!usedN[BIRD_NAMES[bi2]]) { bnm = BIRD_NAMES[bi2]; break; }
+            if (!bnm) bnm = BIRD_NAMES[Math.abs(hashStr("bird" + st.name + dayOf())) % BIRD_NAMES.length];
+            var nb = { id: "b" + dayOf() + "_" + st.region + "_" + bs.length, name: bnm, settle: st.name, region: st.region, bornDay: dayOf(), tameDay: dayOf(), tamedBy: tp.uid, flights: 0, state: "home", lifespan: 500 + rnd(500), cargo: 0 };
+            bs.push(nb);
+            var birdKind = terrT === "湖畔" ? "水辺の鳥" : (terrT === "山" ? "山の鳥" : "森の鳥");
+            tp.hist.push({ d: dayOf(), t: birdKind + "「" + bnm + "」を慣らした" });
+            jlog("「" + st.name + "」で " + tp.name + " が" + birdKind + "「" + bnm + "」を慣らした。薬鳥の素質がありそうだ", 1, "🐦");
+            histNote(st, "鳥「" + bnm + "」を慣らした");
+            st.taming = null;
+          }
+        }
+      } else if (birdsOf(st.name).length < 3 && Math.random() < 0.04) {
+        var tamer = healerOf(st) || anyAdultOf(st);
+        if (tamer) { st.taming = { uid: tamer.uid, prog: 0 }; }
+      }
+    }
+    /* --- birdhouse: needs a tamed bird and a healer (existing constr flow) --- */
+    if (st.stage >= 2 && st.buildings.indexOf("鳥小屋") < 0 && !st.constr && birdsOf(st.name).length >= 1 && healerOf(st)) {
+      st.constr = { name: "鳥小屋", stage: 0, need: 2 };
+      jlog("「" + st.name + "」で鳥小屋の工事が始まった（薬鳥のために）", 0, "🐦");
+    }
+  }
+  /* --- bird aging: like other creatures, they grow old and die --- */
+  for (i = bs.length - 1; i >= 0; i--) {
+    var b = bs[i];
+    if ((b.state === "home" || b.state === "rest") && dayOf() - b.bornDay > b.lifespan) {
+      b.state = "dead"; b.diedDay = dayOf();
+      var hst = settlementByName(b.settle);
+      jlog("薬鳥「" + b.name + "」（" + b.settle + "）が天寿をまっとうした。" + b.flights + "回、薬を運んだ", 0, "🐦");
+      if (hst) histNote(hst, "薬鳥「" + b.name + "」が星になった");
+    }
+  }
+  while (bs.length > 40) { var dropI = -1; for (i = 0; i < bs.length; i++) if (bs[i].state === "dead" || bs[i].state === "lost") { dropI = i; break; } if (dropI < 0) break; bs.splice(dropI, 1); }
+  /* --- flights in progress: storms, arrivals, rest, returns --- */
+  for (i = 0; i < bs.length; i++) {
+    var fb = bs[i];
+    if (fb.state === "out" || fb.state === "back") {
+      var posR = birdPosRegion(fb);
+      if (weatherAt(posR) === "嵐") {
+        fb.arriveDay++; fb.delayed = (fb.delayed || 0) + 1;
+        if (Math.random() < 0.04) {
+          fb.state = "lost"; fb.lostDay = dayOf(); fb.cargo = 0;
+          var lh = settlementByName(fb.settle);
+          jlog("薬鳥「" + fb.name + "」が嵐で行方知れずになった（" + fb.settle + "）", 1, "🐦");
+          if (lh) histNote(lh, "薬鳥「" + fb.name + "」が嵐で行方知れずに");
+          continue;
+        }
+      }
+      if (dayOf() >= fb.arriveDay) {
+        if (fb.state === "out") {
+          var dst = settlementByName(fb.destName);
+          if (fb.mission === "help") {
+            /* neighbour-help: the medicine came FROM the bird's home and
+               lands in the helped settlement's stock; its own healer
+               then treats the sickest with it, on the spot */
+            if (dst) {
+              medStockOf(dst); dst.medStock += fb.cargo;
+              var hl9 = sickResidentsOf(dst), htreat = fb.cargo, hg9 = 0;
+              while (htreat > 0 && hg9++ < 10) {
+                if (!hl9.length) break;
+                var hwp = hl9[0], hj9; for (hj9 = 1; hj9 < hl9.length; hj9++) if (hl9[hj9].sick > hwp.sick) hwp = hl9[hj9];
+                dst.medStock--; htreat--; hwp.sick = Math.max(0, hwp.sick - 2);
+                if (hwp.sick === 0) hwp.hist.push({ d: dayOf(), t: "「" + fb.settle + "」の薬鳥が届けた薬草で治った" });
+                hl9 = sickResidentsOf(dst);
+              }
+              histNote(dst, "「" + fb.settle + "」の薬鳥「" + fb.name + "」が薬草を届けてくれた");
+              var dh9 = healerOf(dst); if (dh9) dh9.hist.push({ d: dayOf(), t: "「" + fb.settle + "」の薬鳥「" + fb.name + "」が薬草を届けてくれた。ありがたい" });
+              jlog("薬鳥「" + fb.name + "」が「" + dst.name + "」に薬草を届けた（「" + fb.settle + "」からの助け便）", 1, "🐦");
+            }
+            fb.cargo = 0; fb.state = "rest"; fb.restUntil = dayOf() + 1;
+          } else {
+            var take = 0;
+            if (dst) { medStockOf(dst); var dsl = sickResidentsOf(dst), dNeed = 0, dsi; for (dsi = 0; dsi < dsl.length; dsi++) dNeed += dsl[dsi].sick; take = Math.max(0, Math.min(MED_CARGO, dst.medStock - (dNeed + (fb.reserve || 3)))); dst.medStock -= take; }
+            fb.cargo = take; fb.state = "rest"; fb.restUntil = dayOf() + 1;
+            jlog("薬鳥「" + fb.name + "」が「" + fb.destName + "」に着いた" + (take > 0 ? "（薬草 " + take + " 回分を受け取った）" : "（そこの薬草にも余裕がなかった）"), 0, "🐦");
+            if (dst) histNote(dst, "薬鳥「" + fb.name + "」が薬草を求めて来た");
+          }
+        } else {
+          var home = settlementByName(fb.settle);
+          fb.state = "home"; fb.flights++;
+          fb.coolUntil = dayOf() + 10; /* a bird flies at most one mission per ~10 days — never a shuttle service */
+          if (home && fb.mission === "help") {
+            home.medbirdCd = dayOf() + 3;
+            jlog("薬鳥「" + fb.name + "」が「" + (fb.helpedName || fb.destName) + "」への助け便を終えて「" + home.name + "」に帰ってきた", 0, "🐦");
+            histNote(home, "薬鳥「" + fb.name + "」が助け便から帰ってきた");
+          } else if (home) {
+            medStockOf(home); home.medStock += fb.cargo;
+            var treat = fb.cargo, guard = 0;
+            while (treat > 0 && guard++ < 10) {
+              var sl = sickResidentsOf(home); if (!sl.length) break;
+              var wp = sl[0]; for (j = 1; j < sl.length; j++) if (sl[j].sick > wp.sick) wp = sl[j];
+              home.medStock--; treat--; wp.sick = Math.max(0, wp.sick - 2);
+              if (wp.sick === 0) wp.hist.push({ d: dayOf(), t: "薬鳥が届けた薬草で治った" });
+            }
+            home.medbirdCd = dayOf() + 3;
+            jlog("薬鳥「" + fb.name + "」が「" + home.name + "」に薬草 " + fb.cargo + " 回分を届けた！", 1, "🐦");
+            histNote(home, "薬鳥「" + fb.name + "」が薬草を届けた");
+          }
+          fb.cargo = 0; fb.mission = ""; fb.helpedName = "";
+        }
+      }
+    } else if (fb.state === "rest" && dayOf() >= (fb.restUntil || dayOf())) {
+      var dh = settlementByName(fb.settle);
+      fb.state = "back"; fb.fromRegion = fb.toRegion; fb.toRegion = dh ? dh.region : fb.region;
+      fb.departDay = dayOf(); fb.arriveDay = dayOf() + (fb.legDays || 1);
+    }
+  }
+  /* --- dispatch: three real triggers, in priority order ---
+     1. fetch （通常便）: patients at home and the stock cannot cover every
+        remaining day of their treatment (herbs are used daily)
+     2. help （助け便）: a nearby settlement (Manhattan <= MED_HELP_RANGE)
+        has patients its own stock cannot cover and no bird of its own,
+        while home has surplus beyond its own need + a small reserve —
+        the bird carries home medicine straight to the neighbour
+     3. stock （備蓄便）: home stock has fallen below MED_STOCK_LOW, so the
+        healer tops up BEFORE anyone falls sick (donor keeps need + 2)
+     Brakes, so it never becomes a shuttle service: one mission at a time
+     per settlement, at most one dispatch per settlement per day across
+     all triggers (st.medbirdSentDay), and each bird rests ~10 days
+     between missions (b.coolUntil, set when it gets home). --- */
+  for (i = 0; i < S.settlements.length; i++) {
+    st = S.settlements[i];
+    if (st.buildings.indexOf("鳥小屋") < 0) continue;
+    if (dayOf() < (st.medbirdCd || 0)) continue;
+    if (st.medbirdSentDay === dayOf()) continue;
+    var healD = healerOf(st); if (!healD) continue;
+    var busyD = false; for (j = 0; j < bs.length; j++) if (bs[j].settle === st.name && bs[j].state !== "home" && bs[j].state !== "dead" && bs[j].state !== "lost") busyD = true;
+    if (busyD) continue;
+    var idleD = null, blD = birdsOf(st.name);
+    for (j = 0; j < blD.length; j++) if (blD[j].state === "home" && dayOf() >= (blD[j].coolUntil || 0)) { idleD = blD[j]; break; }
+    if (!idleD) continue;
+    var sickH = sickResidentsOf(st), ownNeed = 0, si9;
+    for (si9 = 0; si9 < sickH.length; si9++) ownNeed += sickH[si9].sick;
+    var homeStock = medStockOf(st);
+    var mission = "", destSt = null, reserve = 3;
+    if (sickH.length && homeStock < ownNeed) { mission = "fetch"; destSt = medDonorFor(st, 3); }
+    if (!mission && homeStock - MED_CARGO >= ownNeed + 2) {
+      var bestHelp = null, bestHelpDist = 1e9;
+      for (j = 0; j < S.settlements.length; j++) {
+        var nbS = S.settlements[j]; if (nbS === st) continue;
+        if (nbS.buildings.indexOf("鳥小屋") >= 0 || birdsOf(nbS.name).length) continue;
+        var nsl = sickResidentsOf(nbS); if (!nsl.length) continue;
+        var nNeed = 0, nsi; for (nsi = 0; nsi < nsl.length; nsi++) nNeed += nsl[nsi].sick;
+        if (medStockOf(nbS) >= nNeed) continue;
+        var ndist = regionDist(st.region, nbS.region);
+        if (ndist <= MED_HELP_RANGE && ndist < bestHelpDist) { bestHelpDist = ndist; bestHelp = nbS; }
+      }
+      if (bestHelp) { mission = "help"; destSt = bestHelp; }
+    }
+    if (!mission && homeStock < MED_STOCK_LOW) { mission = "stock"; destSt = medDonorFor(st, 2); reserve = 2; }
+    if (!mission || !destSt) continue;
+    var fd = flightDays(st.region, destSt.region);
+    idleD.state = "out"; idleD.fromRegion = st.region; idleD.toRegion = destSt.region; idleD.destName = destSt.name;
+    idleD.departDay = dayOf(); idleD.arriveDay = dayOf() + fd; idleD.legDays = fd; idleD.delayed = 0;
+    idleD.mission = mission; idleD.reserve = reserve; idleD.helpedName = mission === "help" ? destSt.name : "";
+    st.medbirdSentDay = dayOf();
+    if (mission === "help") {
+      var carry = Math.min(MED_CARGO, homeStock);
+      idleD.cargo = carry; st.medStock -= carry;
+      jlog("薬鳥「" + idleD.name + "」が「" + st.name + "」から、薬の足りない「" + destSt.name + "」へ薬草 " + carry + " 回分を届けに飛び立った（助け便）", 1, "🐦");
+      histNote(st, "薬鳥「" + idleD.name + "」が「" + destSt.name + "」への助け便に飛び立った");
+      healD.hist.push({ d: dayOf(), t: "薬鳥「" + idleD.name + "」に薬草を持たせ、「" + destSt.name + "」へ放った" });
+    } else {
+      idleD.cargo = 0;
+      if (mission === "stock") {
+        jlog("薬師の頼みで、薬鳥「" + idleD.name + "」が「" + st.name + "」から「" + destSt.name + "」へ薬草の備えをもらいに飛び立った（備蓄便）", 1, "🐦");
+        histNote(st, "薬鳥「" + idleD.name + "」が備えの薬草を求めて飛び立った");
+      } else {
+        jlog("薬師の頼みで、薬鳥「" + idleD.name + "」が「" + st.name + "」から「" + destSt.name + "」へ薬草をもらいに飛び立った", 1, "🐦");
+        histNote(st, "薬鳥「" + idleD.name + "」が薬草を求めて飛び立った");
+      }
+      healD.hist.push({ d: dayOf(), t: "薬鳥「" + idleD.name + "」を「" + destSt.name + "」へ放った" });
+    }
+  }
+}
 /* --- daily v6 systems --- */
 function v6Day() {
   expandDay();
@@ -2576,6 +2833,7 @@ function v6Day() {
   if (mh6 && isGrandMarketDay(mh6) && _gmDay !== dayOf()) { _gmDay = dayOf(); jlog("今日は「" + mh6.name + "」で大市。各集落からキャラバンと旅人が集まってくる", 1, "◆"); }
   wishDay();
   futureWishDay();
+  medBirdDay();
   faithDay();
   songDay();
   worldFadDay();
@@ -4546,6 +4804,23 @@ function drawMap() {
     if (pksp) { var pks = sprCanvas(pksp.map, pksp.pal, pksp); c.drawImage(pks, cp[0] + 52, cp[1] + 14 + cbob, 20, 12); }
     R2(c, cp[0] + 56, cp[1] + 10 + cbob, 8, 5, "#a5713d");
   }
+  /* 薬鳥： medicine birds in flight, positioned from their real records */
+  if (S.medbirds) {
+    var mbi;
+    for (mbi = 0; mbi < S.medbirds.length; mbi++) {
+      var mb = S.medbirds[mbi];
+      if (mb.state !== "out" && mb.state !== "back") continue;
+      var mfp = cellPx(mb.fromRegion), mtp = cellPx(mb.toRegion);
+      var mspan = Math.max(1, (mb.arriveDay || dayOf()) - (mb.departDay || dayOf()));
+      var mprog = clamp(((dayOf() - (mb.departDay || dayOf())) + hourOf() / 24) / mspan, 0, 1);
+      var mbx = mfp[0] + 40 + (mtp[0] - mfp[0]) * mprog, mby = mfp[1] + 26 + (mtp[1] - mfp[1]) * mprog - Math.sin(mprog * 3.14) * 18 + Math.sin(frameN * 0.3) * 1.5;
+      R2(c, mbx - 6, mby, 12, 4, "#fdf6d8");
+      R2(c, mbx - 2, mby - 3 - Math.round(Math.sin(frameN * 0.3) * 2), 6, 3, "#cfd8dc");
+      R2(c, mbx + 6, mby + 1, 3, 2, "#f8b800");
+      if (mb.cargo > 0) R2(c, mbx - 2, mby + 5, 5, 5, "#a5713d");
+      c.fillStyle = "#fdf6d8"; c.font = "bold 10px monospace"; c.fillText("薬", mbx - 5, mby - 7);
+    }
+  }
   /* migratory bird flock crossing the map */
   var bfX = ((frameN * 0.55 + (dayOf() % 7) * 130) % 860) - 110, bfY = 44 + (dayOf() % 3) * 36, bi7;
   c.strokeStyle = "rgba(15,56,15,.55)"; c.beginPath();
@@ -4639,6 +4914,7 @@ function regionDetailChips(region) {
       if (ast.inventions && ast.inventions.length) chips += '<span class="chip">発明『' + esc(ast.inventions.join("』『")) + '』</span>';
       if (ast.on) { var onk = []; for (var ok2 in ast.on) if (ast.on.hasOwnProperty(ok2)) onk.push(ok2); if (onk.length) chips += '<span class="chip">恩：' + esc(onk.join("・")) + '</span>'; }
       if (isMarketDay(ast)) chips += '<span class="chip">今日は市の日</span>';
+      var nbCh = birdsOf(ast.name); if (nbCh.length) chips += '<span class="chip">🐦 薬鳥' + nbCh.length + '羽</span>';
     }
   }
   return chips;
@@ -4838,6 +5114,7 @@ function genPlace(region) {
     if (st.buildings.indexOf("星見の塔") >= 0) extras.push({ kind: "startower", tx: 0, ty: 1 });
     if (era === 1) extras.push({ kind: "campfire", tx: 9, ty: 5 });
     if (st.buildings.indexOf("学校") >= 0) extras.push({ kind: "school", tx: 0, ty: 6, books: st.books || 0 });
+    if (st.buildings.indexOf("鳥小屋") >= 0) extras.push({ kind: "birdhouse", tx: 14, ty: 1 });
     if (!st.foreign && (st.faith || 0) >= 30) extras.push({ kind: "skyshrine", tx: 17, ty: 4, off: Math.min(4, Math.floor((st.faith || 0) / 25)) });
     if (!st.foreign && st.stage >= 1) extras.push({ kind: "board", tx: 11, ty: 4 });
     if (st.ceremStage) extras.push({ kind: "sign", tx: 9, ty: 4 });
@@ -4988,6 +5265,14 @@ function drawStruct(c, L, s) {
     R2(c, x + 34, y + 2, 6, 14, "#78909c");
     c.fillStyle = "rgba(230,230,230,.7)"; c.fillRect(x + 33, y - 4, 5, 5); c.fillRect(x + 36, y - 9, 6, 6);
     R2(c, x + 18, y + 30, 12, 14, "#37474f");
+  } else if (s.kind === "birdhouse") {
+    /* 薬鳥の小屋：柱の上の小さな巣箱。止まり鳥は実在の鳥レコードから動的に描く */
+    R2(c, x + 22, y + 26, 4, 20, "#6d4c41");
+    R2(c, x + 12, y + 8, 24, 18, "#a5713d");
+    c.fillStyle = "#8d4b2f"; c.beginPath(); c.moveTo(x + 8, y + 9); c.lineTo(x + 24, y - 2); c.lineTo(x + 40, y + 9); c.closePath(); c.fill();
+    if (snowy21 && !dmg) { c.fillStyle = "rgba(247,251,253,.92)"; c.beginPath(); c.moveTo(x + 13, y + 6); c.lineTo(x + 24, y - 2); c.lineTo(x + 35, y + 6); c.closePath(); c.fill(); }
+    c.fillStyle = "#263238"; c.beginPath(); if (c.arc) c.arc(x + 24, y + 17, 4, 0, 6.3); c.fill();
+    R2(c, x + 14, y + 27, 20, 2, "#6d4c41");
   } else if (s.kind === "herbgarden") {
     R2(c, x + 2, y + 10, 44, 30, snowy21 ? "#cfe0c8" : "#5da24f");
     var hi3;
@@ -5385,6 +5670,33 @@ function drawPlaceScene(cv, region) {
         c.fillStyle = "rgba(255,190,90,.30)"; c.fillRect(hx15 + 5, hy15 + 20, 11, 11); c.fillRect(hx15 + 32, hy15 + 20, 11, 11);
         R2(c, hx15 + 8, hy15 + 23, 5, 5, "#ffe082"); R2(c, hx15 + 35, hy15 + 23, 5, 5, "#ffe082");
       }
+    }
+  }
+  /* 薬鳥： perched birds at the birdhouse and medicine birds crossing this
+     region's sky are drawn from the real bird records, every frame */
+  var stPl = anySettlementAt(region);
+  if (stPl && stPl.buildings.indexOf("鳥小屋") >= 0) {
+    var homeB = birdsOf(stPl.name), hbi;
+    for (hbi = 0; hbi < homeB.length && hbi < 3; hbi++) {
+      if (homeB[hbi].state !== "home") continue;
+      var pbx = 14 * PT + 14 + hbi * 9, pby = PT + 27 + Math.sin(frameN * 0.08 + hbi * 2) * 0.8;
+      R2(c, pbx, pby, 7, 3, "#fdf6d8"); R2(c, pbx + 6, pby - 2, 3, 3, "#f8b800"); R2(c, pbx + 1, pby - 2, 2, 2, "#90caf9");
+    }
+  }
+  if (S.medbirds) {
+    var fbi2;
+    for (fbi2 = 0; fbi2 < S.medbirds.length; fbi2++) {
+      var fbv = S.medbirds[fbi2];
+      if (fbv.state !== "out" && fbv.state !== "back") continue;
+      if (fbv.fromRegion !== region && fbv.toRegion !== region && birdPosRegion(fbv) !== region) continue;
+      var spanV = Math.max(1, (fbv.arriveDay || dayOf()) - (fbv.departDay || dayOf()));
+      var pv = clamp(((dayOf() - (fbv.departDay || dayOf())) + hourOf() / 24 + (frameN % 90) / 90 / spanV) / spanV, 0, 1);
+      var fx9 = fbv.state === "out" ? pv * 500 - 10 : 490 - pv * 500;
+      var fy9 = 20 + Math.sin(frameN * 0.35) * 2.5;
+      R2(c, fx9, fy9, 11, 4, "#fdf6d8");
+      R2(c, fx9 + 3, fy9 - 3 - Math.round(Math.sin(frameN * 0.35) * 2), 5, 3, "#cfd8dc");
+      R2(c, fx9 + 10, fy9 + 1, 3, 2, "#f8b800");
+      if (fbv.cargo > 0) R2(c, fx9 + 4, fy9 + 5, 4, 4, "#a5713d");
     }
   }
   /* ported from drawLive: a discovered cave mouth (mountain regions only) */
@@ -6417,9 +6729,12 @@ if (S.wishes && S.wishes.length) { for (wi = 0; wi < S.wishes.length; wi++) wh +
 else wh += '<div class="dim">いまは静かです。世界の願いは、暮らしの中から生まれます。</div>';
 if (S.wishesDone && S.wishesDone.length) { wh += '<div class="dim" style="margin-top:4px">― かなった願い ―</div>'; var wj; for (wj = S.wishesDone.length - 1; wj >= 0; wj--) wh += '<div class="dim">✓ ' + S.wishesDone[wj].d + "日目 " + esc(S.wishesDone[wj].from) + "：" + esc(S.wishesDone[wj].t) + "</div>"; }
 var fw20 = S.futureWishes || [];
-wh += '<div class="dim" style="margin-top:6px">― まだこの世界にない願い（' + fw20.length + '件）―</div>';
-if (fw20.length) { var fi20, shown20 = 0; for (fi20 = fw20.length - 1; fi20 >= 0 && shown20 < 15; fi20--, shown20++) { var fr20 = fw20[fi20]; wh += '<div>🌠 ' + esc(fr20.name) + "（" + esc(fr20.settle || "旅の途中") + "・" + fr20.age + "歳・" + esc(fr20.occ) + "）：" + esc(fr20.t) + '<br><span class="dim">（雪への相談メモ：' + esc(fr20.idea) + " ― " + esc(fr20.why) + "／" + fr20.d + "日目）</span></div>"; } }
+var fwOpen = [], fwAns = [], fwi20;
+for (fwi20 = 0; fwi20 < fw20.length; fwi20++) { if (fw20[fwi20].answeredDay) fwAns.push(fw20[fwi20]); else fwOpen.push(fw20[fwi20]); }
+wh += '<div class="dim" style="margin-top:6px">― まだこの世界にない願い（' + fwOpen.length + '件）―</div>';
+if (fwOpen.length) { var fi20, shown20 = 0; for (fi20 = fwOpen.length - 1; fi20 >= 0 && shown20 < 15; fi20--, shown20++) { var fr20 = fwOpen[fi20]; wh += '<div>🌠 ' + esc(fr20.name) + "（" + esc(fr20.settle || "旅の途中") + "・" + fr20.age + "歳・" + esc(fr20.occ) + "）：" + esc(fr20.t) + '<br><span class="dim">（雪への相談メモ：' + esc(fr20.idea) + " ― " + esc(fr20.why) + "／" + fr20.d + "日目）</span></div>"; } }
 else wh += '<div class="dim">まだありません。暮らしの中で、世界の外への願いが生まれるのを待っています。</div>';
+if (fwAns.length) { wh += '<div class="dim" style="margin-top:6px">― 道ができた願い ―</div>'; var fa20, shA = 0; for (fa20 = fwAns.length - 1; fa20 >= 0 && shA < 10; fa20--, shA++) { var ar20 = fwAns[fa20]; wh += '<div>✓ ' + esc(ar20.name) + "（" + esc(ar20.settle || "旅の途中") + "）：" + esc(ar20.t) + '<br><span class="dim">（「' + esc(ar20.idea) + "」への道が " + ar20.answeredDay + "日目にできた）</span></div>"; } }
 wl.innerHTML = wh;
 }
 var dl6 = el("diaryList");
