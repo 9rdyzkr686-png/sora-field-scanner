@@ -410,6 +410,28 @@ function spawnVisitor(first) {
 }
 var TRAITS = ["明るい","おっとり","がんばり屋","夢見がち","しっかり者","いたずら好き","優しい","負けず嫌い","のんびり屋","好奇心旺盛"];
 var FOODS = ["魚", "肉", "畑のもの", "キノコ"];
+function wishFor(p) { /* 住人の要望：いまの暮らしの先にある「やってみたいこと」。観察者と相談するための芽 */
+  var c = [], job = p.job || "", tr = p.trait || "", an = (AREAS[p.area || 0] || {}).name || "";
+  var J = { "狩人": [["🦌", "もっと遠くの獲物を追ってみたい"], ["🏹", "伝説の大鹿に会ってみたい"]], "農家": [["🌱", "雪でも育つ作物を育てたい"], ["🍓", "甘い実のなる木を植えたい"]], "大工": [["🏯", "もっと高い建物を建ててみたい"], ["🌉", "もっと長い橋をかけてみたい"]], "道具職人": [["⚒️", "伝説の素材で道具を作りたい"]], "運び屋": [["🗺️", "まだ見ぬ土地へ荷物を届けたい"]], "見張り番": [["🔭", "もっと遠くまで見渡したい"]], "兵士": [["🛡️", "村をもっと強く守れるようになりたい"]], "医師": [["💊", "どんな病気も治せる薬を作りたい"]], "役所の人": [["📚", "村の歴史を本にまとめたい"]], "探検家": [["🏝️", "海の向こうの島に行ってみたい"], ["🕊️", "空を飛んでみたい"]], "お世話係": [["🍼", "子犬たちが集まれる場所がほしい"]], "長老の助手": [["📖", "昔話を全部書き残したい"]], "子ども": [["🎠", "もっと広い遊び場がほしい"], ["⛄", "雪合戦の大会を開きたい"]] };
+  if (J[job]) for (var ji = 0; ji < J[job].length; ji++) { c.push(J[job][ji]); c.push(J[job][ji]); }
+  if (tr === "好奇心旺盛") { c.push(["⭐", "星に名前をつけたい"]); c.push(["🔍", "湖の底を見てみたい"]); }
+  if (tr === "夢見がち") c.push(["🌙", "夢で見た場所に行ってみたい"]);
+  if (tr === "負けず嫌い") c.push(["🏆", "かけっこで一番になりたい"]);
+  if (tr === "いたずら好き") c.push(["🎭", "みんなを驚かせてみたい"]);
+  if (tr === "のんびり屋") c.push(["♨️", "温泉でのんびりしたい"]);
+  if (tr === "がんばり屋") c.push(["🎯", "誰も成し遂げていないことに挑みたい"]);
+  if (an.indexOf("山") >= 0) c.push(["🚩", "山の頂上に旗を立てたい"]);
+  if (an.indexOf("湖") >= 0) c.push(["🐠", "湖の底の宝を見つけたい"]);
+  if (an.indexOf("うみ") >= 0 || an.indexOf("海") >= 0) c.push(["⛵", "船でもっと遠くの海へ行きたい"]);
+  if (an.indexOf("森") >= 0) c.push(["🍄", "光るキノコを見つけたい"]);
+  if (an.indexOf("氷") >= 0) c.push(["🧊", "氷の向こう側を見てみたい"]);
+  if (!(p.home >= 0) || crowded()) { c.push(["🏠", "自分の家がほしい"]); c.push(["🏠", "自分の家がほしい"]); }
+  if (seasonOf(W.day) === "冬") c.push(["🧣", "もっと暖かい服がほしい"]);
+  var G = [["⛄", "村より大きな雪像を作りたい"], ["✉️", "手紙を星まで届けたい"], ["🎵", "新しい歌を作りたい"], ["🍖", "食べたことのない味を食べてみたい"], ["🏊", "泳いで湖を渡りきりたい"], ["🎈", "気球で空から村を見てみたい"], ["🌸", "春に花の畑を作りたい"], ["📷", "みんなの笑顔を残したい"]];
+  for (var gi = 0; gi < 3; gi++) c.push(pick(G));
+  var w = pick(c);
+  return { icon: w[0], text: w[1] };
+}
 function traitK(p, kind) { var t = p.trait || ""; /* 性格が、行動の選ばれやすさに効く */
   if (kind === "explore") return t === "好奇心旺盛" ? 1.9 : t === "のんびり屋" ? 0.6 : 1;
   if (kind === "work") return (t === "がんばり屋" || t === "しっかり者") ? 1.6 : t === "のんびり屋" ? 0.55 : 1;
@@ -788,6 +810,7 @@ function advanceDays(n, silent) {
     if (W.storeBuild > 0) { W.storeBuild--; if (W.storeBuild <= 0) { W.storehouse = 1; if (!silent) addLog("🏠 食料の蔵が完成した！ 秋になると、備蓄を運び込むようになる"); } }
     if (!W.storehouse && !W.storeBuild && (W.era || 0) >= 1 && seasonNow9 === "秋" && (W.food || 0) >= 22) { W.storeBuild = 2; if (!silent) addLog("🍂 実りの秋。冬に備えて、食料の蔵を建てることになった"); }
     if (!W.wildPop) W.wildPop = {}; for (var wdi = 0; wdi < WILD_DEFS.length; wdi++) { var wd9 = WILD_DEFS[wdi], wdk = wd9.area + ":" + wd9.kind, wcap = wd9.n + (seasonNow9 === "春" ? 2 : 0), wcur = (W.wildPop[wdk] == null ? wd9.n : W.wildPop[wdk]); if (wcur < wcap && Math.random() < 0.34) W.wildPop[wdk] = wcur + 1; else if (W.wildPop[wdk] == null) W.wildPop[wdk] = wcur; } /* 野生動物は少しずつ戻り、春は増える */
+    if (Math.random() < 0.45) { var wcN = 0, wc9 = []; for (var wci = 0; wci < W.people.length; wci++) { var wq9 = W.people[wci]; if (wq9.wishIdea) wcN++; else if (!wq9.visitor && ageYears(wq9) >= 4) wc9.push(wq9); } if (wc9.length && wcN < 8) { var wpd = pick(wc9); wpd.wishIdea = wishFor(wpd); wpd.wishDay = W.day; } } /* 要望の芽：ときどき、誰かの胸に「やってみたいこと」が生まれる */
     if (!W.lostItem && Math.random() < 0.05) { var lcands = []; for (var lci2 = 0; lci2 < W.people.length; lci2++) { var lq = W.people[lci2]; if (lq.wear && !lq.visitor) lcands.push(lq); } if (lcands.length) { var lp9 = pick(lcands); W.lostItem = { area: lp9.area || 0, x: lp9.x, y: lp9.y, kind: lp9.wear.kind, owner: lp9.id, day: W.day }; lp9.wear = null; if (!silent && Math.random() < 0.5) addLog("💧 " + lp9.name + " が " + (WEAR_NAMES[W.lostItem.kind] || "持ち物") + " を落としたみたいだ", lp9); } } /* 落とし物：身につけていた物が、ぽろっと落ちる */
     if (W.storehouse && (W.stock || 0) > 0 && Math.random() < 0.10) { var sp9 = Math.min(W.stock, 1 + Math.floor(Math.random() * 3)); W.stock -= sp9; W.spoilBin = (W.spoilBin || 0) + sp9; if (!silent && Math.random() < 0.5) addLog("🦠 蔵の備蓄が " + sp9 + " 傷んでいた"); } /* 保存食にも期限がある */
     if (seasonNow9 === "冬" && (W.stock || 0) > 0 && (W.food || 0) < W.people.length * 0.6) { var drw9 = Math.min(W.stock, 6); W.stock -= drw9; W.food = (W.food || 0) + drw9; if (!silent) addLog("❄️ 蔵の備蓄を出した（食料+" + drw9 + "）"); }
@@ -1357,6 +1380,8 @@ function renderBoardInfo() {
     })() + "<br>" +
     "【近日の行事】" + festTxt + "まであと" + bestD + "日" + marketTxt + contestTxt + "<br>" +
     "【今日の空】" + W.weather + (W.weather === "嵐" ? "（嵐！ 家の傷みと倒木に注意）" : W.meteorNight ? "（今夜は流星群）" : W.storyNight ? "（今夜は昔話の夜）" : "");
+  var reqB = W.wishBoard || [];
+  el.innerHTML += "<br>【住人の要望】" + (reqB.length ? "（新しい順）<br>" + reqB.map(function (r) { return r.icon + " <b>" + r.name.split(" ")[0] + "</b>（" + r.job + "）：「" + r.text + "」"; }).join("<br>") : "まだない。みんな、いまの暮らしに満足してるみたい");
 }
 function renderHouseInfo(hi) {
   var res = W.people.filter(function (q) { return !q.visitor && q.home === hi; });
@@ -1427,7 +1452,7 @@ function chooseTarget(p) {
     else { var tsp9 = tentSpot(p.area || 0); p.tx = tsp9[0]; p.ty = tsp9[1] + 0.03; p.state = "walk"; p.act = "テントに避難する"; p.think = "テントで嵐をやり過ごそう"; p.timer = 20; }
     return;
   }
-  if (!(p.carryFish > 0) && !p.driftLog) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.boatWork = 0; p.skiffWork = 0; p.fetchFire = 0; p.douseFire = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0; p.clerkPost = 0; p.stallSell = 0; p.scareWork = 0; p.fetchTreeFire = 0; p.douseTreeFire = 0; p.driftPick = null; p.graveStory = 0; p.shellPick = 0; p.salmonRun = 0; p.spoilPick = 0; p.spoilDump = 0; p.seekLost = 0; p.phoneWith = 0;
+  if (!(p.carryFish > 0) && !p.driftLog) p.carry = 0; p.preyRef = null; p.fishing = 0; p.fetchWaterFor = null; p.waterPlot = null; p.bridgeWork = 0; p.boatWork = 0; p.skiffWork = 0; p.fetchFire = 0; p.douseFire = 0; p.hospTrip = 0; p.officeTrip = 0; p.buildWork = 0; p.fireSit = 0; p.clerkPost = 0; p.stallSell = 0; p.scareWork = 0; p.fetchTreeFire = 0; p.douseTreeFire = 0; p.driftPick = null; p.graveStory = 0; p.shellPick = 0; p.salmonRun = 0; p.spoilPick = 0; p.spoilDump = 0; p.seekLost = 0; p.phoneWith = 0; p.postWish = 0;
   var h = W.hour;
   var myArea = p.area || 0;
   /* 弟子入り：師匠のそばで学ぶ。働いていれば見学し、遠くにいれば追いかける */
@@ -1945,6 +1970,7 @@ function chooseTarget(p) {
     if (siteW && Math.random() < (p.job === "大工" ? 0.85 : (focusOn("build") ? 0.8 : 0.45 * traitK(p, "work")))) { /* がんばり屋は工事によく来る */ p.tx = siteW.x + rnd(-0.025, 0.025); p.ty = siteW.y; p.state = "work"; p.buildWork = siteW.k; if (siteW.k === "rubble") p.buildHi = siteW.id; p.act = siteW.k === "rubble" ? "壊れた家を建て直す" : "工事を手伝う"; p.think = "みんなで建てるぞ"; if ((p.wit || 0) >= 65 && Math.random() < 0.4) showBubble(p, "💡任せて"); p.timer = 13; if (Math.random() < 0.45) askHelp(p, function (q) { q.tx = siteW.x + rnd(-0.03, 0.03); q.ty = siteW.y; q.state = "work"; q.buildWork = siteW.k; if (siteW.k === "rubble") q.buildHi = siteW.id; q.act = p.name.split(" ")[0] + "に頼まれて工事を手伝う"; q.think = "頼まれたら、やるしかない"; q.timer = 13; }); return; }
   }
   if (myArea === 0 && invented("電話ごっこの糸電話") && ageYears(p) >= 3 && ageYears(p) <= 40 && h >= 8 && h < 17 && Math.random() < 0.05) { var phm = null, phd = 9; for (var phi9 = 0; phi9 < W.people.length; phi9++) { var pq9 = W.people[phi9]; if (pq9 !== p && (pq9.area || 0) === 0 && !pq9.visitor && !pq9.inside && ageYears(pq9) >= 3 && (pq9.state === "idle" || pq9.state === "walk" || pq9.state === "chat")) { var pd9 = Math.abs(pq9.x - p.x) + Math.abs(pq9.y - p.y); if (pd9 < phd) { phd = pd9; phm = pq9; } } } if (phm && phd < 0.22) { var pdir = p.x > 0.88 ? -1 : 1; phm.tx = p.x + 0.07 * pdir; phm.ty = p.y; phm.state = "chat"; phm.phoneWith = p.id; phm.face = -pdir; phm.act = "糸電話でお話し"; phm.timer = 9; p.state = "chat"; p.phoneWith = phm.id; p.face = pdir; p.act = "糸電話でお話し"; p.think = "もしもし、聞こえる？"; p.timer = 9; return; } }
+  if (myArea === 0 && p.wishIdea && ageYears(p) >= 4 && h >= 8 && h < 17 && Math.random() < 0.5) { p.tx = 0.605; p.ty = 0.652; p.state = "work"; p.postWish = 1; p.act = "要望を貼りに行く"; p.think = "これ、できるようにならないかな"; p.timer = 16; return; }
   if (myArea === 0 && (W.spoilBin || 0) > 0 && ageYears(p) >= 3 && !p.sick && h >= 7 && h < 17 && Math.random() < 0.35) { p.tx = 0.855; p.ty = 0.50; p.state = "work"; p.spoilPick = 1; p.act = "傷んだ備蓄を運び出す"; p.timer = 6; return; }
   if (myArea === 0 && p.partner && h >= 7 && h < 19 && Math.random() < 0.4) { var pw = null; for (var pwi = 0; pwi < W.people.length; pwi++) if (W.people[pwi].name === p.partner) pw = W.people[pwi]; if (pw && pw.expecting && (pw.area || 0) === 0) { var ph9 = HOUSES[pw.home]; if (ph9) { p.tx = ph9.x + rnd(-0.02, 0.02); p.ty = ph9.y + 0.055; p.state = "idle"; p.act = "玄関先で待つ"; p.think = "大丈夫かな…"; p.timer = 8; return; } } }
   /* お墓の昔話：長老が墓地で、亡くなった仲間の話を子犬に聞かせる。聞いた話は、子犬の思い出になる */
@@ -3915,6 +3941,8 @@ function drawNoticeBoard() { /* 村の掲示板：家や犬との前後関係を
       ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(0, 0.9, 0.9, 0, 7); ctx.fill();
       ctx.restore();
     }
+    var wn9 = Math.min(4, (W.wishBoard || []).length); /* 要望メモ：黄色い付箋が下段に並ぶ */
+    for (var wni = 0; wni < wn9; wni++) { ctx.save(); ctx.translate(nbx - 8.2 + wni * 5.6, nby - 4.4); ctx.rotate((wni - 1.5) * 0.06); ctx.fillStyle = "#fff3a0"; ctx.fillRect(-2.4, 0, 4.8, 3.1); ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(0, 0.7, 0.65, 0, 7); ctx.fill(); ctx.restore(); }
     ctx.lineWidth = 1;
 }
 function drawPropItem(dit, night, season, era, viewArea) { var o = dit.o;
@@ -5712,6 +5740,11 @@ function drawDog(p, night) {
       }
     }
   }
+  if (p.wishIdea && !p.inside && (hash(p.id) + Math.floor(Date.now() / 2600)) % 3 === 0) { /* 要望の芽：頭上に小さな考え雲とアイコンが浮かぶ */
+    var wbx = hx2 + 10 * s, wby = hy2 - 13 * s + Math.sin(Date.now() / 500 + hash(p.id)) * 0.7;
+    ctx.save(); ctx.fillStyle = "rgba(255,255,255,0.88)"; ctx.beginPath(); ctx.ellipse(wbx, wby, 5.2 * s, 3.9 * s, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(wbx - 4.2 * s, wby + 2.4 * s, 1.4 * s, 0, 7); ctx.fill();
+    ctx.font = Math.round(6.5 * s) + "px serif"; ctx.textAlign = "center"; ctx.fillText(p.wishIdea.icon, wbx, wby + 2.2 * s); ctx.restore(); }
   if ((p.state === "nap" || p.state === "sleepout") && invented("夢の記録装置") && hash(p.id) % 2 === 0) { /* 夢の泡：寝ている犬の頭上に、小さな夢が浮かぶ */
     var dbx = hx2 + 11 * s, dby = hy2 - 15 * s + Math.sin(Date.now() / 600 + hash(p.id)) * 0.8;
     ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.beginPath(); ctx.ellipse(dbx, dby, 5.6 * s, 4.1 * s, 0, 0, 7); ctx.fill();
@@ -6436,6 +6469,7 @@ if (!W.campBuild) W.campBuild = {};
       if (p.state === "work" && p.spoilPick && p.timer <= 0) { p.spoilPick = 0; p.carry = 3; p.spoilDump = 1; p.tx = 0.905; p.ty = 0.44; p.state = "work"; p.act = "蔵の裏に捨てに行く"; p.timer = 8; }
       if (p.seekLost && W.lostItem && (p.area || 0) === W.lostItem.area && Math.abs(p.x - W.lostItem.x) < 0.02 && Math.abs(p.y - W.lostItem.y) < 0.02) { p.seekLost = 0; p.foundItem = W.lostItem; W.lostItem = null; showBubble(p, "あ、落とし物だ"); }
       if (p.foundItem) { var fo2 = null; for (var foi2 = 0; foi2 < W.people.length; foi2++) if (String(W.people[foi2].id) === String(p.foundItem.owner)) fo2 = W.people[foi2]; if (fo2 && (fo2.area || 0) === (p.area || 0) && Math.abs(p.x - fo2.x) < 0.035 && Math.abs(p.y - fo2.y) < 0.035) { var fit = p.foundItem; p.foundItem = null; if (!fo2.wear) { fo2.wear = { kind: fit.kind, col: null, dur: 60 }; } else if (W.wardrobe) W.wardrobe[fit.kind] = (W.wardrobe[fit.kind] || 0) + 1; showBubble(fo2, "ありがとう！"); fo2.emote = "wag"; fo2.emoteT = 2; p.memory = fo2.name + " に落とし物を届けた日"; if (Math.random() < 0.4) addLog("🔍 " + p.name + " が " + fo2.name + " の落とし物を届けた", p); } }
+      if (p.state === "work" && p.postWish && p.timer <= 0) { p.postWish = 0; if (p.wishIdea) { if (!W.wishBoard) W.wishBoard = []; W.wishBoard.unshift({ name: p.name, job: p.job, text: p.wishIdea.text, icon: p.wishIdea.icon, day: W.day }); if (W.wishBoard.length > 10) W.wishBoard.length = 10; addLog("💭 " + p.name + " が掲示板に要望を貼った：「" + p.wishIdea.text + "」", p); p.wishIdea = null; p.hopT = 0.5; showBubble(p, "💭"); } }
       if (p.state === "work" && p.spoilDump && p.timer <= 0) { p.spoilDump = 0; p.carry = 0; W.spoilBin = 0; fx.push({ x: p.x, y: p.y - 0.02, t: 0.8, dur: 0.8, kind: "leaf", area: 0 }); if (Math.random() < 0.5) addLog("🗑️ " + p.name + " が傷んだ備蓄を運び出した", p); }
       if (p.state === "work" && p.skiffWork && p.timer <= 0) { p.skiffWork = 0; if (W.skiffBuild) { W.skiffBuild.prog = (W.skiffBuild.prog || 0) + 1; if (W.skiffBuild.prog >= 5) finishSkiff(false); } } /* 小舟づくりが進む */
       if (p.state === "work" && p.fishing && p.timer <= 0) { p.fishing = 0; /* 釣りの成果 */
