@@ -10,9 +10,9 @@ body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;background:#1
 #app{max-width:640px;margin:0 auto;padding:10px}
 h1{font-size:19px;text-align:center;margin:8px 0 2px;color:#ffd98a;letter-spacing:2px}
 .sub{text-align:center;font-size:11px;color:#b9a8d9;margin-bottom:8px}
-#gate,#game,#endbox{background:#1e1830;border:1px solid #4a3a75;border-radius:12px;padding:14px}
+#gate,#game{background:#1e1830;border:1px solid #4a3a75;border-radius:12px;padding:14px}
 #gate p{font-size:14px;line-height:1.7}
-.btn{display:block;width:100%;padding:14px;margin:10px 0;background:#5b4396;color:#fff;border:0;border-radius:10px;font-size:16px}
+.btn{display:block;width:100%;padding:14px;margin:10px 0;background:#8a2f5b;color:#fff;border:0;border-radius:10px;font-size:16px}
 .btn.sub2{background:#332a52;color:#d8ccf5}
 .btn:active{opacity:.7}
 #scene{height:250px;border-radius:10px;position:relative;overflow:hidden;margin-bottom:10px}
@@ -23,7 +23,7 @@ h1{font-size:19px;text-align:center;margin:8px 0 2px;color:#ffd98a;letter-spacin
 .bg-night{background:linear-gradient(#131a3a,#05070f)}
 .bg-field{background:linear-gradient(#7aa0d8,#d8b25c)}
 .bg-tower{background:linear-gradient(#3d2b52,#171021)}
-.bg-room{background:linear-gradient(#5d3a4a,#2a1a22)}
+.bg-room{background:linear-gradient(#7a2f4d,#2a1a22)}
 .sun{position:absolute;right:24px;top:18px;width:44px;height:44px;border-radius:50%;background:#ffe9a3}
 .moon{position:absolute;right:24px;top:18px;width:38px;height:38px;border-radius:50%;background:#e8ecff}
 .ground{position:absolute;left:0;right:0;bottom:0;height:52px;background:rgba(0,0,0,.28)}
@@ -33,28 +33,27 @@ h1{font-size:19px;text-align:center;margin:8px 0 2px;color:#ffd98a;letter-spacin
 .cS #hair{background:#c9d2e8;color:#445}#body2.cS{background:#7a8fc7}
 .cM #hair{background:#8fd18f;color:#245}#body2.cM{background:#4f9a68}
 .cL #hair{background:#8a5fc0;color:#fff}#body2.cL{background:#5d3a8a}
-#steam{position:absolute;left:0;right:0;bottom:0;height:90px;background:rgba(255,255,255,.18);display:none}
+#steam{position:absolute;left:0;right:0;bottom:0;height:110px;background:rgba(255,255,255,.20);display:none}
 #aff{font-size:12px;color:#ffc7dd;text-align:center;margin:6px 0;min-height:16px}
 #name{font-size:13px;color:#ffd98a;font-weight:bold;min-height:18px}
 #text{font-size:16px;line-height:1.85;min-height:118px;white-space:pre-wrap}
 #choices{display:none}
-.choice{display:block;width:100%;padding:13px;margin:8px 0;background:#274a6b;color:#fff;border:1px solid #5b87ad;border-radius:10px;font-size:15px;text-align:left}
-#tap{text-align:center;color:#9d8fc2;font-size:12px;padding:8px}
+.choice{display:block;width:100%;padding:13px;margin:8px 0;background:#5b2748;color:#fff;border:1px solid #ad5b87;border-radius:10px;font-size:15px;text-align:left}
+#tap{text-align:center;color:#c29fc2;font-size:12px;padding:8px}
 .bar{display:flex;gap:6px}
 .bar.btn{flex:1;font-size:13px;padding:10px 4px}
 #log{display:none;background:#100c1c;border:1px solid #4a3a75;border-radius:10px;padding:10px;font-size:13px;line-height:1.7;max-height:300px;overflow:auto;white-space:pre-wrap}
-a{color:#9fc7ff}
 .foot{text-align:center;font-size:11px;color:#8d7fb5;margin:10px 0}
 </style>
 </head>
 <body>
 <div id="app">
 <h1>ISEKAI-6</h1>
-<div class="sub">異世界ノベル 〜女騎士と薬師と魔女〜 ／ 全員成人</div>
+<div class="sub">異世界ノベル 〜女騎士と薬師と魔女〜 ／ 成人向け・全員成人</div>
 
 <div id="gate">
-<p>この物語は、異世界に召喚された大人の主人公と、女騎士・エルフの薬師・魔女との恋と冒険を描くフィクションです。登場人物は全員成人です。</p>
-<p>選択で3人の好感度が変わり、結末が分岐します（全4エンディング）。所要時間は約15分です。</p>
+<p>この物語は、異世界に召喚された大人の主人公と、女騎士・エルフの薬師・魔女との恋と情欲を描く、成人向けフィクションです。登場人物は全員成人で、すべての関係は合意のうえで描かれます。</p>
+<p>選択で3人の好感度が変わり、結末が分岐します（全4エンディング）。温泉・決戦前夜・凱旋の夜に、それぞれ濃密なシーンがあります。所要時間は約20分です。</p>
 <button class="btn" id="startBtn">18歳以上です ― 冒険をはじめる</button>
 <button class="btn sub2" id="contBtn" style="display:none">つづきから読む</button>
 </div>
@@ -76,103 +75,106 @@ a{color:#9fc7ff}
 <div id="log"></div>
 </div>
 
-<div class="foot"><a href="../portal/">← PORTAL-6 に戻る</a> ／ ISEKAI-6 ver 1.0</div>
+<div class="foot">ISEKAI-6 ver 2.0（エロ強化版）</div>
 </div>
 <script>
-var KEY="isekai6_save_v1";
+var KEY="isekai6_save_v2";
 var aff={S:0,M:0,L:0};
 var cur="s01", backlog=[];
 var CH={
-S:{n:"セリーナ（26）女騎士団長",init:"セ",cls:"cS"},
-M:{n:"ミーア（124）エルフの薬師",init:"ミ",cls:"cM"},
-L:{n:"ルナ（28）塔の魔女",init:"ル",cls:"cL"},
-"":{n:"",init:"",cls:""}
+S:{n:"セリーナ（26）女騎士団長",init:"セ"},
+M:{n:"ミーア（124）エルフの薬師",init:"ミ"},
+L:{n:"ルナ（28）塔の魔女",init:"ル"},
+"":{n:"",init:""}
 };
 var SC={
 s01:{bg:"bg-field",who:"",t:"目を開けると、知らない草原だった。\nスマホは圏外。代わりに、腰にはなぜか立派な剣が下がっている。\n――異世界召喚。マンガでしか見たことのないやつだ。",next:"s02"},
-s02:{bg:"bg-field",who:"S",t:"「動くな！ ……いや、すまない、驚かせた」\n銀髪の女騎士が剣を収めた。鎧の下の凛とした顔が、少しだけ緩む。\n「私はセリーナ。王国騎士団長だ。君が、予言の『招かれ人』か？」",next:"s03"},
-s03:{bg:"bg-field",who:"S",t:"セリーナは26歳。団長という立場のせいか背筋はいつも真っ直ぐだが、笑うと年相応に可愛い。",choices:[
+s02:{bg:"bg-field",who:"S",t:"「動くな！ ……いや、すまない、驚かせた」\n銀髪の女騎士が剣を収めた。鎧の胸当ては豊かな膨らみで持ち上がり、太ももは鎧の隙間から眩しい。\n「私はセリーナ、26。王国騎士団長だ。君が、予言の『招かれ人』か？」",next:"s03"},
+s03:{bg:"bg-field",who:"S",t:"セリーナは背筋を伸ばして立つが、風でシャツの裾がめくれ、引き締まった腹筋と谷間がちらりと覗いた。団長の威厳と、女の色気が同居している。",choices:[
 {t:"「よろしく、セリーナ。案内してくれる？」",to:"s04",add:{S:1}},
-{t:"「まず、この世界のルールを教えて」",to:"s04",add:{L:0}},
+{t:"「まず、この世界のルールを教えて」",to:"s04"},
 {t:"じっと見つめる（無言）",to:"s04b"}]},
-s04:{bg:"bg-castle",who:"S",t:"「ふふ、頼もしいな」\n城下町への道すがら、彼女は魔王の残党が国境を脅かしていること、そして招かれ人にだけ扱える『星の剣』の話をしてくれた。",next:"s05"},
-s04b:{bg:"bg-field",who:"S",t:"「……な、なんだ、その目は。私の顔に何か付いているか？」\n団長は耳まで赤くなって目を逸らした。どうやら、見つめられるのには弱いらしい。",next:"s04"},
-s05:{bg:"bg-castle",who:"",t:"その夜、歓迎の宿。訓練で擦り傷だらけの手をしたセリーナと、酒場で二人、ささやかな祝杯をあげた。",choices:[
+s04:{bg:"bg-castle",who:"S",t:"「ふふ、頼もしいな」\n城下町への道すがら、彼女は魔王の残党の話と、招かれ人にだけ扱える『星の剣』の話をしてくれた。歩くたび、鎧の下の身体のラインが揺れるのが目に入って困る。",next:"s05"},
+s04b:{bg:"bg-field",who:"S",t:"「……な、なんだ、その目は」\n団長は耳まで赤くなり、胸元を腕で隠した。\n「私を女として見る男は……久しぶりでな。その、慣れていない」",next:"s04"},
+s05:{bg:"bg-inn",who:"",t:"その夜、歓迎の宿の酒場で二人、祝杯をあげた。セリーナは鎧を脱いでおり、薄いシャツ一枚。酒が進むにつれ、彼女の吐息は甘くなり、膝が何度も俺の脚に触れた。",choices:[
 {t:"彼女の苦労をねぎらう",to:"s06",add:{S:1}},
 {t:"酒の飲み比べを挑む",to:"s06b",add:{S:1}}]},
-s06:{bg:"bg-inn",who:"S",t:"「……団長になってから、そんなふうに言われたのは初めてだ」\n彼女は盃を両手で包み、伏し目がちに微笑んだ。その仕草に、胸が少し熱くなる。",next:"s07"},
-s06b:{bg:"bg-inn",who:"S",t:"飲み比べは完敗。気づけば彼女の肩に頭を預けていた。\n「まったく、世話の焼ける招かれ人だ」――文句のわりに、その声は優しかった。",next:"s07"},
-s07:{bg:"bg-forest",who:"M",t:"翌日、森で魔物に襲われた。危機一髪で助けてくれたのは、長い耳の薬師。\n「はい、動かないで。傷口、見せて」\nミーア。エルフ族で124歳。見た目は若いが、落ち着いた大人の女性だ。",next:"s08"},
-s08:{bg:"bg-forest",who:"M",t:"彼女の指先は温かく、薬草の香りがした。手当てしながら、ぽつりと語る。\n「エルフは長命。だから、出会いも別れも、重いの」",choices:[
+s06:{bg:"bg-inn",who:"S",t:"「団長になってから、そんなふうに言われたのは初めてだ……」\n彼女は盃を置き、ふいに俺の手を取って、自分の頬に当てた。\n「今夜は団長じゃない。……もう少しだけ、そばにいて」\n酒の熱と、彼女の体温。シャツの胸元から覗く谷間に、理屈が溶けていく。",next:"s06c"},
+s06b:{bg:"bg-inn",who:"S",t:"飲み比べは完敗。千鳥足の彼女を部屋まで運ぶと、ベッドに倒れ込んだ拍子にシャツがはだけ、豊かな胸が半分ほど露わになった。\n「まったく、世話の焼ける……んっ、見るな、馬鹿者」\n言いながら、彼女は俺の袖を掴んで離さなかった。",next:"s06c"},
+s06c:{bg:"bg-room",who:"S",t:"部屋の前で、彼女が小さく言った。\n「……キスくらいなら、してもいいぞ」\n壁際で唇を重ねると、彼女の腕が背中に回り、身体がぴたりと密着した。鎧の下に隠れていた柔らかさと熱を、全身で知ってしまう。\n長いキスのあと、彼女は額を胸に預け、震える声で「明日からは、団長に戻る」と言った。",next:"s07"},
+s07:{bg:"bg-forest",who:"M",t:"翌日、森で魔物に襲われた。危機一髪で助けてくれたのは、長い耳の薬師。\n「はい、シャツ脱いで。傷、全部見せて」\nミーア。エルフ族で124歳。薄いローブの下の肢体はしなやかで、かがむたび深い谷間が見えた。落ち着いた大人の女性だ。",next:"s08"},
+s08:{bg:"bg-forest",who:"M",t:"彼女の指が、胸の傷に薬を塗り込んでいく。指先は次第に下へ――腹筋をなぞり、際どいところで止まった。\n「……ふふ、緊張してる？ 薬師の前では、みんなそうなるの」\n薬草の甘い香りと、彼女の体温で、身体が正直に反応してしまう。",choices:[
 {t:"「じゃあ、俺は簡単には死なないよ」",to:"s09",add:{M:1}},
 {t:"「薬の作り方を教えてほしい」",to:"s09b",add:{M:1}}]},
-s09:{bg:"bg-forest",who:"M",t:"「……約束、だよ？」\nミーアは小指を差し出した。124歳の薬師が、少女みたいに――いや、大人の女性が本気で願う顔で、こちらを見ている。",next:"s10"},
-s09b:{bg:"bg-forest",who:"M",t:"薬作りを教わる午後。すり鉢を覗き込むたび、彼女の髪が頬に触れた。\n「ふふ、弟子ができるとはね。……悪くない気分」",next:"s10"},
-s10:{bg:"bg-tower",who:"L",t:"星の剣の鑑定のため訪れた塔で、魔女ルナ（28）が待ち構えていた。\n「あら、招かれ人。……ふうん、いい目をしてるじゃない」\n彼女は人の心を読むように、意味ありげに微笑む。",next:"s11"},
-s11:{bg:"bg-tower",who:"L",t:"「剣の力を引き出すにはね、持ち主の『一番大切な願い』が必要なの」\nルナは顔を近づけ、囁いた。「あなたの願い、私にだけ教えて？」",choices:[
+s09:{bg:"bg-forest",who:"M",t:"「……約束、だよ？」\nミーアは俺の小指に自分の小指を絡め、そのまま手を引いて、自分の胸にそっと触れさせた。\n「ほら、この鼓動。124年生きてきて、こんなに速くなったのは初めて」\nローブ越しでも伝わる、柔らかく熱い感触。彼女は逃げなかった。",next:"s10"},
+s09b:{bg:"bg-forest",who:"M",t:"薬作りを教わる午後。背後から手を添えられ、すり鉢を一緒に回す。彼女の胸が背中に押し当てられ、耳元で囁かれた。\n「ふふ、弟子ができるとはね。……身体で覚える授業も、してあげようか？」\nその言葉に、午後いっぱい集中できなかった。",next:"s10"},
+s10:{bg:"bg-tower",who:"L",t:"星の剣の鑑定のため訪れた塔で、魔女ルナ（28）が待ち構えていた。ドレスのスリットから長い脚が覗き、胸元は大きく開いている。\n「あら、招かれ人。……ふうん、いい目。女を見る目をしてるじゃない」",next:"s11"},
+s11:{bg:"bg-tower",who:"L",t:"「剣の力を引き出すにはね、持ち主の『一番大切な願い』と、体温が必要なの」\nルナは背後から抱きつくように手を剣へ伸ばし、胸を背中に押し当て、耳元で囁いた。「あなたの願い、私にだけ教えて？ 熱も……ね」",choices:[
 {t:"「この世界の人たちを守りたい」",to:"s12",add:{S:1}},
 {t:"「……内緒。でも、いつか君にだけ言う」",to:"s12b",add:{L:1}},
 {t:"「元の世界に帰る方法を知りたい」",to:"s12"}]},
-s12:{bg:"bg-tower",who:"L",t:"「正直なのね。嫌いじゃないわ」\nルナは剣に手をかざした。淡い光が走り、剣が小さく震える――力の片鱗が目覚めた。",next:"s13"},
-s12b:{bg:"bg-tower",who:"L",t:"「あら……ずるい男」\nルナは頬を染め、けれど満更でもなさそうに剣へ魔力を流した。淡い光が走る。どうやら『秘密を共有したい』という願いも、力になるらしい。",next:"s13"},
-s13:{bg:"bg-spring",who:"",t:"旅の疲れを癒やすため、三人と温泉郷へ。\n湯気の向こう、岩陰からセリーナの声がした。\n「か、壁の向こうだぞ……！ 話しかけるくらいは、まあ、許す」",next:"s14"},
-s14:{bg:"bg-spring",who:"M",t:"混浴の露天（この世界では普通らしい）で、ミーアが隣に座った。湯に濡れた髪が月明かりに光る。\n「ねえ。……あと少し、ここにいてもいい？」",choices:[
-{t:"「もちろん。ゆっくりしていこう」",to:"s15",add:{M:1}},
-{t:"セリーナを気遣って声をかける",to:"s15b",add:{S:1}},
-{t:"ルナの様子を見に行く",to:"s15c",add:{L:1}}]},
-s15:{bg:"bg-spring",who:"M",t:"肩が、そっと触れ合う距離。ミーアは何も言わず、ただ湯の音だけが二人の間を満たした。\n長命の彼女にとって、この一瞬はどんな重さなのだろう。",next:"s16"},
-s15b:{bg:"bg-spring",who:"S",t:"「セリーナ、のぼせてないか？」\n「だ、誰が……！ ……心配、ありがとう」\n湯気の中で、団長の素顔は年相応の、ただの女性の顔だった。",next:"s16"},
-s15c:{bg:"bg-spring",who:"L",t:"ルナは湯船の縁でワイングラス（中身は果実水）を傾けていた。\n「覗きかと思った？ 残念、合法よ。……隣、空いてるわよ」",next:"s16"},
-s16:{bg:"bg-night",who:"",t:"その夜、魔王残党の急襲警報が鳴った。\n明け方には国境の砦へ出発する。――誰と、どんな夜を過ごすかで、明日の力は変わるという。",choices:[
-{t:"セリーナと剣の稽古をする",to:"s17S",add:{S:1}},
-{t:"ミーアと薬の調合を手伝う",to:"s17M",add:{M:1}},
-{t:"ルナと星読みをする",to:"s17L",add:{L:1}}]},
-s17S:{bg:"bg-night",who:"S",t:"月下の稽古。最後の一太刀で体勢を崩した彼女を、思わず抱き止めた。\n「……離しても、いいぞ。……いや、もう少しだけ、このまま」\n鎧のない彼女は、驚くほど華奢だった。",next:"s18"},
-s17M:{bg:"bg-room",who:"M",t:"調合を終えた深夜、ミーアが淹れたハーブティーを二人で飲んだ。\n「明日、無事でいて。……私の薬より、あなたの無事が一番の願いだから」\n温かい指が、手の甲にそっと重なった。",next:"s18"},
-s17L:{bg:"bg-night",who:"L",t:"塔の屋上で星読み。ルナは毛布を一枚だけ持ってきて、二人で包まった。\n「寒さ対策よ。……文句ある？」\n星空の下、彼女の体温が伝わってくる。",next:"s18"},
+s12:{bg:"bg-tower",who:"L",t:"「正直なのね。嫌いじゃないわ」\nルナは剣に手をかざした。淡い光が走り、剣が小さく震える――力の片鱗が目覚めた。\n「鑑定料は……あとで、身体で払ってもらうかもね」彼女は唇を舐めて笑った。",next:"s13"},
+s12b:{bg:"bg-tower",who:"L",t:"「あら……ずるい男」\nルナは突然、俺の顎を掴んで唇を奪った。魔力の味がする、深く絡むキス。離れたとき、唇の間に銀糸が引いた。\n「これが一番早い鑑定方法なの。……続きは、また今度ね」",next:"s13"},
+s13:{bg:"bg-spring",who:"",t:"旅の疲れを癒やすため、三人と温泉郷へ。ここは混浴の露天風呂。\n湯気の中から、まずセリーナの声がした。\n「か、壁なんて無いのか……！ ま、まあ、背中は流してもらっても、いいが……」",next:"s14"},
+s14:{bg:"bg-spring",who:"M",t:"湯の中で、ミーアが何も隠さず隣に座った。濡れた長い髪が豊かな胸を半分だけ隠し、湯に浮く肢体は月明かりに白く光る。\n「ねえ。エルフの作法ではね、好きな人の背中を流すの。……あなたの背中、私に預けて？」",choices:[
+{t:"ミーアに背中を流してもらう",to:"s15",add:{M:1}},
+{t:"セリーナの背中を流しに行く",to:"s15b",add:{S:1}},
+{t:"ルナと湯の中で飲む",to:"s15c",add:{L:1}}]},
+s15:{bg:"bg-spring",who:"M",t:"背中を流す手が、やがて横に回り、胸をそっと撫でた。ミーアの裸の胸が背中に柔らかく押し当てられ、耳元で熱い息。\n「124年我慢してきたの。……今夜は、我慢したくない」\n湯気の中で唇を重ね、水音と喘ぎに似た吐息が静かな露天に響いた。彼女の指は湯の下で大胆に俺を求め、二人は湯船の縁で長いこと離れられなかった。",next:"s16"},
+s15b:{bg:"bg-spring",who:"S",t:"セリーナの背中は、傷跡と、驚くほど白い肌だった。タオルが落ち、豊かな胸が湯に浮く。\n「み、見るな……いや、……もう、好きにしろ」\n観念した彼女は自分から寄りかかり、湯の中で唇を重ねてきた。団長の唇は震えていたが、手は俺の背中を強く抱き、湯の下で太ももが絡んだ。湯気で何も見えないのをいいことに、二人はしばらく湯の中で抱き合ったままだった。",next:"s16"},
+s15c:{bg:"bg-spring",who:"L",t:"ルナは湯船の縁で果実酒を傾け、濡れたドレス――いや、何も着ていない肢体を惜しげもなく晒していた。\n「覗きじゃなくて、正々堂々と見ていいのよ」\n隣に座ると、彼女の濡れた太ももが重なり、手が湯の下で俺の脚を辿った。\n「魔女はね、欲しいものは自分から取りにいくの」湯気の中でキスは深くなり、彼女の指の動きに、息が詰まった。",next:"s16"},
+s16:{bg:"bg-night",who:"",t:"その夜、魔王残党の急襲警報が鳴った。明け方には国境の砦へ出発する。\n「決戦の前夜は、愛する者と過ごすのがこの国の習わし」――宿の女将の言葉に、三人の視線が俺に集まった。誰の部屋へ行く？",choices:[
+{t:"セリーナの部屋へ行く",to:"s17S",add:{S:1}},
+{t:"ミーアの部屋へ行く",to:"s17M",add:{M:1}},
+{t:"ルナの塔へ行く",to:"s17L",add:{L:1}}]},
+s17S:{bg:"bg-room",who:"S",t:"セリーナは寝間着姿で迎え、ドアに鍵をかけた。\n「明日、死ぬかもしれない。……後悔は、したくない」\nシャツのボタンが一つずつ外れ、豊かな胸が月光に露わになる。彼女は自分から抱きつき、深く唇を重ねた。\n「私の初めては……お前にやる。優しく、でも、遠慮はするな」",next:"s17S2"},
+s17S2:{bg:"bg-room",who:"S",t:"ベッドの上で、鍛えられた身体は意外なほど柔らかく、俺の下で声を漏らした。\n「あっ……ん、そこ……団長のくせに、こんな声……」\n恥じらいながらも脚を絡め、何度も求めてくる。汗ばんだ銀髪がシーツに広がり、夜が更けるまで二人は貪るように愛し合った。\n明け方、彼女は腕の中で眠りながら、小さく「生きて帰ろう」と呟いた。",next:"s18"},
+s17M:{bg:"bg-room",who:"M",t:"ミーアの部屋は薬草と甘い香油の匂いがした。彼女はローブを肩から滑らせ、124歳の時間を重ねた完熟の肢体を晒す。\n「緊張してるのは、私も同じだよ。……100年ぶりくらいに、人を愛してる」\n彼女は俺をベッドに押し倒し、跨って唇を重ねた。耳の先まで赤くして。",next:"s17M2"},
+s17M2:{bg:"bg-room",who:"M",t:"香油を塗った彼女の手と唇が全身を辿り、やがて二人は深く結ばれた。\n「あぁ……っ、こんな気持ち、初めて……！」\n長い髪が揺れ、エルフの声が部屋に満ちる。長命の彼女が初めて見せる乱れた姿に、夜はとろけるように過ぎた。\n「約束だよ。……絶対、死なせない。私が、守るから」",next:"s18"},
+s17L:{bg:"bg-tower",who:"L",t:"塔の寝室。ルナはドレスを一枚、床に落としただけだった。その下は何も着けていない。\n「ずっと我慢してたの。鑑定のキスから、ずっと」\n彼女は魔法で身体を浮かせ、そのまま俺に跨って腕を絡めた。\n「今夜は魔法よりすごいこと、教えてあげる」",next:"s17L2"},
+s17L2:{bg:"bg-tower",who:"L",t:"ルナは大胆で、甘く、魔性の女だった。指先から小さな魔力が弾けるたび、身体が震え、声が漏れる。\n「んっ……あぁ、あなた、相性が良すぎる……！」\n星屑の明かりの下、二人は何度も高く昇り、夜明けまでベッドは静かにならなかった。\n「ふふ……もう、あなたなしの塔は考えられないわ」",next:"s18"},
 s18:{bg:"bg-field",who:"",t:"決戦。国境の砦。星の剣が光を放ち、魔の将軍が姿を現した。\n三人がそれぞれの持ち場で戦っている。――最後の一撃は、誰と放つ？",choices:[
 {t:"セリーナと剣を合わせる",to:"s19S",add:{S:1}},
 {t:"ミーアの秘薬で剣を強化する",to:"s19M",add:{M:1}},
 {t:"ルナの詠唱に剣を委ねる",to:"s19L",add:{L:1}}]},
-s19S:{bg:"bg-field",who:"S",t:"「私の背中は、君に預ける！」\n二人の剣が重なり、光の刃が将軍を貫いた。戦いの後、彼女は額を俺の肩に預け、震える声で言った。\n「生きて、帰れたな……」",next:"s20"},
-s19M:{bg:"bg-field",who:"M",t:"秘薬を塗った剣が虹色に輝き、将軍の鎧を溶かした。\n「やった……！ やったよ！」\nミーアが飛びついてきた。薬師の誇りと、安堵の涙と。",next:"s20"},
-s19L:{bg:"bg-field",who:"L",t:"ルナの詠唱が空を裂き、星の剣が隕石のような光で落ちた。\n「ふふ、私たち、相性がいいみたいね」\n煙の中で、彼女はウインクした。",next:"s20"},
-s20:{bg:"bg-castle",who:"",t:"凱旋。王都は祭りの熱気に包まれた。\n今夜の祝宴の後――静かな中庭で、誰かと二人きりになる約束をしていた気がする。",next:"s21"},
-s21:{bg:"bg-night",who:"",t:"中庭の月明かり。振り返ると、そこにいたのは――",next:"ending"}
+s19S:{bg:"bg-field",who:"S",t:"「私の背中は、君に預ける！」\n二人の剣が重なり、光の刃が将軍を貫いた。戦いの後、彼女は額を俺の肩に預け、震える声で言った。\n「生きて、帰れたな……今夜は、約束どおりだぞ」",next:"s20"},
+s19M:{bg:"bg-field",who:"M",t:"秘薬を塗った剣が虹色に輝き、将軍の鎧を溶かした。\n「やった……！ やったよ！」\nミーアが飛びついてきて、人目も憚らず唇を重ねた。薬師の誇りと、安堵と、愛しさと。",next:"s20"},
+s19L:{bg:"bg-field",who:"L",t:"ルナの詠唱が空を裂き、星の剣が隕石のような光で落ちた。\n「ふふ、私たち、相性がいいみたいね。……身体も、戦いも」\n煙の中で、彼女は意味深にウインクした。",next:"s20"},
+s20:{bg:"bg-castle",who:"",t:"凱旋。王都は祭りの熱気に包まれた。\n祝宴の後、静かな中庭。振り返ると、そこにいたのは――",next:"ending"},
+eS:{bg:"bg-room",who:"S",t:"セリーナはドレス姿で現れ、そのまま俺の部屋のドアに鍵をかけた。\n「団長としてではなく、一人の女として来た。今夜は命令する側じゃない。……私を、めちゃくちゃにして」\nドレスの紐が解け、豊かな胸と白い肢体が露わになる。彼女はベッドに俺を押し倒し、跨って唇を貪った。",next:"eS2"},
+eS2:{bg:"bg-room",who:"S",t:"「あっ、あぁっ……！ もう、団長の顔なんて、できない……」\n鍛えた腰が自ら動き、銀髪が乱れ、声が夜の部屋に響いた。何度も果てては求め、果てては求め――。\n夜明け、汗ばんだ身体を重ねたまま、彼女が囁いた。「休暇を取る。……二人で、温泉にでも行こう」\n",end:1},
+eM:{bg:"bg-room",who:"M",t:"ミーアは小さな瓶を差し出した。\n「『一緒に歳を重ねる』香油。今夜は、これを全身に塗ってほしいな」\nローブが床に落ち、完熟の肢体がランプに照らされる。彼女はベッドに横たわり、脚をそっと開いて微笑んだ。\n「124年待った夜だよ。……たっぷり、可愛がって？」",next:"eM2"},
+eM2:{bg:"bg-room",who:"M",t:"香油に濡れた肌は滑らかで、二人は絡み合い、何度も深く結ばれた。\n「あぁっ……だめ、こんなの、知らない……！」\nエルフの長い髪がシーツに広がり、甘い声が朝まで止まなかった。\n「あなたの時間で、私を生きさせて。……毎晩、こうして」\n",end:1},
+eL:{bg:"bg-tower",who:"L",t:"塔の寝室。ルナは星屑の明かりだけを灯し、素肌に薄いヴェールを一枚だけ纏っていた。\n「あなたの『一番大切な願い』、やっと分かったわ。私の身体も、心も、全部ほしい――でしょう？」\nヴェールが落ちる。彼女は魔法で二人の身体をそっと浮かせ、空中で抱き合った。",next:"eL2"},
+eL2:{bg:"bg-tower",who:"L",t:"「んぁっ……！ 浮いたまま、なんて……あなた、罪な男……！」\n魔法の弾ける快感と、深く結ばれる熱。魔女は夜通し乱れ、朝には声が掠れていた。\n「もう塔の主人は、あなた。……私は、あなたの魔女」\n",end:1},
+eN:{bg:"bg-field",who:"",t:"祝宴は賑やかに終わり、俺は一人、星空を見上げた。\n誰とも深く結ばれないまま、戦いは終わってしまった。けれど、この世界での冒険はまだ続く。\n",end:1}
 };
 function topAff(){var k="S";if(aff.M>aff[k])k="M";if(aff.L>aff[k])k="L";return k;}
-var ENDS={
-S:{bg:"bg-room",who:"S",t:"セリーナは鎧を脱ぎ、ドレス姿で現れた。\n「団長としてではなく、一人の女として来た。……今夜は、私だけを見てくれ」\n彼女の手を引くと、指が強く絡んだ。ランプを消して、二人の夜が始まる――。\n"},
-M:{bg:"bg-room",who:"M",t:"ミーアは小さな薬瓶を差し出した。\n「長命の薬じゃないよ。『一緒に歳を重ねる』決意の、ただの香水」\n「あなたの時間で、私を生きさせて」\n抱き寄せると、薬草と花の香りがした。その夜、二人は朝まで語り、笑い、そして――。\n"},
-L:{bg:"bg-tower",who:"L",t:"塔の寝室。ルナは魔法で星屑の明かりを灯した。\n「あなたの『一番大切な願い』、やっと分かったわ。……私も、同じだったの」\n指先が頬に触れ、唇が近づく。魔法より強い引力で、二人は――。\n"},
-N:{bg:"bg-field",who:"",t:"祝宴は賑やかに終わり、俺は一人、星空を見上げた。\n恋はまだ始まらない。けれど、この世界での冒険は、まだまだ続いていく。\n"}
-};
-var curEnd=null;
+var curEnd=false;
 function save(silent){try{localStorage.setItem(KEY,JSON.stringify({cur:cur,aff:aff,back:backlog.slice(-60)}));if(!silent)alert("セーブしました");}catch(e){}}
 function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d){cur=d.cur;aff=d.aff;backlog=d.back||[];return true;}}catch(e){}return false;}
 function affText(){return "セリーナ ♥"+aff.S+"　ミーア ♥"+aff.M+"　ルナ ♥"+aff.L;}
 function show(id){
-cur=id; curEnd=null;
-if(id==="ending"){var k=topAff();var e=(Math.max(aff.S,aff.M,aff.L)>=4)?ENDS[k]:ENDS.N;curEnd=e;render(e,true);save(true);return;}
-render(SC[id],false); save(true);
+if(id==="ending"){var k=topAff();id=(Math.max(aff.S,aff.M,aff.L)>=4)?("e"+k):"eN";}
+cur=id; var s=SC[id]; curEnd=!!s.end; render(s); save(true);
 }
-function render(s,isEnd){
+function render(s){
 var sc=document.getElementById("scene"); sc.className=s.bg;
 document.getElementById("steam").style.display=(s.bg==="bg-spring")?"block":"none";
 var ch=document.getElementById("chara");
-if(s.who){ch.style.opacity=1;ch.className="c"+"";ch.className=s.who==="S"?"cS":(s.who==="M"?"cM":"cL");
+if(s.who){ch.style.opacity=1;ch.className=s.who==="S"?"cS":(s.who==="M"?"cM":"cL");
 document.getElementById("hair").textContent=CH[s.who].init;
 document.getElementById("body2").className=ch.className;
 document.getElementById("name").textContent=CH[s.who].n;
 }else{ch.style.opacity=0;document.getElementById("name").textContent="";}
 document.getElementById("text").textContent=s.t;
 document.getElementById("aff").textContent=affText();
-backlog.push((s.who?CH[s.who].n+"：":"")+s.t); if(backlog.length>120)backlog.shift();
+backlog.push((s.who?CH[s.who].n+"：":"")+s.t); if(backlog.length>140)backlog.shift();
 var cbox=document.getElementById("choices"); cbox.innerHTML="";
-if(s.choices&&!isEnd){cbox.style.display="block";document.getElementById("tap").style.display="none";
+if(s.choices){cbox.style.display="block";document.getElementById("tap").style.display="none";
 for(var i=0;i<s.choices.length;i++){(function(c){var b=document.createElement("button");b.className="choice";b.textContent=c.t;b.onclick=function(ev){ev.stopPropagation();if(c.add){for(var k in c.add)aff[k]+=c.add[k];}show(c.to);};cbox.appendChild(b);})(s.choices[i]);}
 }else{cbox.style.display="none";document.getElementById("tap").style.display="block";
-document.getElementById("tap").textContent=isEnd?"― END ―（タイトルへ戻れます）":"▼ タップで進む";}
+document.getElementById("tap").textContent=s.end?"― END ―（タイトルへ戻れます）":"▼ タップで進む";}
 }
 document.getElementById("game").onclick=function(){
 if(curEnd)return;
@@ -183,8 +185,7 @@ document.getElementById("startBtn").onclick=function(){
 aff={S:0,M:0,L:0};backlog=[];document.getElementById("gate").style.display="none";document.getElementById("game").style.display="block";show("s01");
 };
 document.getElementById("contBtn").onclick=function(){
-if(load()){document.getElementById("gate").style.display="none";document.getElementById("game").style.display="block";
-if(cur==="ending")show("ending");else render(SC[cur],false);}
+if(load()){document.getElementById("gate").style.display="none";document.getElementById("game").style.display="block";var s=SC[cur];curEnd=!!(s&&s.end);if(s)render(s);}
 };
 document.getElementById("saveBtn").onclick=function(ev){ev.stopPropagation();save(false);};
 document.getElementById("titleBtn").onclick=function(ev){ev.stopPropagation();document.getElementById("game").style.display="none";document.getElementById("gate").style.display="block";refreshCont();};
