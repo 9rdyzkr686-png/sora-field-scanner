@@ -54,13 +54,7 @@ h3{font-size:14px;color:#ffb7d5;margin:12px 0 4px}
 <div id="game" style="display:none">
 <div id="stage">
 <div id="acc"></div>
-<div id="doll">
-<div id="hairback"></div><div id="neck"></div>
-<div class="arm" id="armL"></div><div class="arm" id="armR"></div>
-<div id="torso"></div><div id="skirt"></div>
-<div class="leg" id="legL"></div><div class="leg" id="legR"></div>
-<div id="head">◕‿◕</div><div id="hairtop"></div>
-</div>
+<img id="dollImg" src="img_machi.jpg" alt="リリア" style="display:block;margin:0 auto;height:302px;border-radius:8px">
 <div id="outfitName"></div>
 <div id="status"></div>
 </div>
@@ -80,7 +74,7 @@ h3{font-size:14px;color:#ffb7d5;margin:12px 0 4px}
 </div>
 </div>
 
-<div class="foot">KISEKAE-6 ver 1.0</div>
+<div class="foot">KISEKAE-6 ver 1.1（イラスト版）</div>
 </div>
 <script>
 var KEY="kisekae6_save_v1";
@@ -107,9 +101,9 @@ night:"「バニーは、お客様をおもてなしするのが仕事でして�
 {id:"swim",name:"水着",need:15,top:"#e86a92",bot:"#e86a92",botH:14,legs:SKIN,acc:"🕶 サングラス",face:"◕‿◕",
 react:"ピンクのビキニ。布面積は、かなり攻めている。\n「海の店の宣伝用に仕入れたんだけど……こんなの着て外に出られないよ。あなたの前でだけ、だよ」\n彼女は照れて腕で胸を隠したが、隠しきれていない。",
 night:"「水着の試着の続き、しよ？」\n閉店後、彼女はビキニの紐を自分で解き始めた。上も、下も、ほどけるのは一瞬だった。\n「ほら、宣伝用の身体……全部、あなたのものです」\n試着室の鏡の前で、二人の影が重なった。"},
-{id:"under",name:"ランジェリー",need:20,top:"#7a1f4d",bot:"#7a1f4d",botH:12,legs:"#3a2436",acc:"",face:"◕‿◕",
-react:"紫のレースの下着に、ガーターベルトとストッキング。\n「……ここまで来たら、もう試着じゃないよね。これは、あなたを誘うための服だよ」\n彼女はカーテンを閉め、ゆっくり近づいてきた。",
-night:"ランジェリー姿の彼女に押し倒される夜。レース越しの肌は熱く、ガーターを外す手が震えた。\n「ずっと、こうされたかった……」\nレースが床に散らばり、二人は朝の光が差すまで離れなかった。"},
+{id:"under",name:"紫レースドレス",need:20,top:"#7a1f4d",bot:"#7a1f4d",botH:12,legs:"#3a2436",acc:"",face:"◕‿◕",
+react:"紫のレースドレス。編み上げの胸元と、透ける袖が艶っぽい。\n「……ここまで来たら、もう試着じゃないよね。これは、あなたを誘うための服だよ」\n彼女はカーテンを閉め、ゆっくり近づいてきた。",
+night:"紫レースドレス姿の彼女に押し倒される夜。レース越しの肌は熱く、編み上げを解く手が震えた。\n「ずっと、こうされたかった……」\nレースが床に散らばり、二人は朝の光が差すまで離れなかった。"},
 {id:"sheet",name:"シーツ一枚",need:25,top:"#f7f3ea",bot:"#f7f3ea",botH:110,legs:SKIN,acc:"🌙 夜",face:"◕‿◕",
 react:"白いシーツを身体に巻いただけ。肩も脚も、ほとんど隠れていない。\n「最終試着だよ。……この下は、何も着てない。シーツを取るのは、あなたが『いいよ』って決めたときだけだよ」",
 night:"シーツが床に落ちたとき、二人の間には何も残らなかった。\n「25年分の恥ずかしさと、全部の気持ち。……受け取って」\n彼女は自分から抱きつき、深く唇を重ね、そのままベッドへ――いや、店の奥の寝室へ俺を引っ張った。朝日の中で眠る彼女の横顔は、どの衣装よりも美しかった。\n"}
@@ -123,20 +117,17 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.outfit)state=d;}catch(e){}}
 function say(t){$("text").textContent=t;}
 function render(){
-var o=curOutfit(), st=state.stage;
-var top=o.top, bot=o.bot, botH=o.botH, legs=o.legs;
-if(st===1){botH=Math.max(8,Math.floor(botH*0.55));}
-if(st>=2){top=UND_TOP;bot=UND_BOT;botH=12;legs=SKIN;}
-if(o.id==="sheet"&&st>=1){top=SKIN;bot=SKIN;botH=0;}
-if(o.id==="under"&&st>=1){top=SKIN;bot=SKIN;botH=0;}
-$("torso").style.background=top;
-$("skirt").style.background=bot; $("skirt").style.height=botH+"px"; $("skirt").style.opacity=(botH===0)?"0":"1";
-$("legL").style.background=legs; $("legR").style.background=legs;
-$("acc").textContent=o.acc||"";
-$("head").textContent=(st>=1||o.need>=15)?"◕////◕":"◕‿◕";
-$("outfitName").textContent=o.name+(st===1?"（はだけ）":(st>=2?"（下着姿／シーツなし）":""));
-$("status").textContent="リリア（25）好感度 ♥"+state.aff+"（解放Lv "+lv()+"）／ 所持金 "+state.gold+"G";
-var box=$("outfits"); box.innerHTML="";
+ var o=curOutfit(), st=state.stage;
+ var img=o.id;
+ if(st>=2) img="swim";
+ var im=$("dollImg");
+ im.src="img_"+img+".jpg";
+ im.style.filter=(st===1)?"brightness(1.15) saturate(1.25)":"none";
+ im.style.transform=(st===1)?"scale(1.03)":"none";
+ $("acc").textContent=(st===1?"💗 はだけている":(st>=2?"💗💗 下着姿":(o.acc||"")));
+ $("outfitName").textContent=o.name+(st===1?"（はだけ）":(st>=2?"（下着姿）":""));
+ $("status").textContent="リリア（25）好感度 ♥"+state.aff+"（解放Lv "+lv()+"）／ 所持金 "+state.gold+"G";
+ var box=$("outfits"); box.innerHTML="";
 for(var i=0;i<OUTFITS.length;i++){(function(o2){
 var b=document.createElement("button"); b.className="btn sub2";
 var locked=state.aff<o2.need;
@@ -161,7 +152,7 @@ say("そっと肩紐／ボタンを外した。衣装がはだけ、豊かな胸
 }else if(state.stage===1){
 if(state.aff<o.need+6){say("「ここからは……もっと仲良くなってから」\n（次の段階は好感度"+(o.need+6)+"から。今は "+state.aff+"）");return;}
 state.stage=2;
-if(o.id==="sheet"||o.id==="under"){say("最後の一枚が床に落ちた。彼女は両手で顔を覆い、指の隙間からこちらを見ている。\n「……全部、見えてる？ あなたのせいだよ。責任、取ってね」");}
+if(o.id==="sheet"||o.id==="under"){say("最後の一枚が床に落ちた。残ったのは肌に張り付くような下着だけ。彼女は両手で顔を覆い、指の隙間からこちらを見ている。\n「……全部、見えてる？ あなたのせいだよ。責任、取ってね」");}
 else{say("衣装が床に落ち、彼女は下着姿で立っていた。レースの向こうの肌が、ランプに艶めく。\n「ここまで脱がせたんだから……この先は、閉店後の話だよ」");}
 }else{say("「もう脱ぐもの、ほとんど残ってないよ……？ 次は『閉店後』で、ね」");}
 render();
