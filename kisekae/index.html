@@ -48,6 +48,7 @@ h3{font-size:14px;color:#ffb7d5;margin:12px 0 4px}
 <div id="gate">
 <p>舞台は異世界の衣装屋。店主はリリア（25歳）。常連のあなただけが、閉店後の「特別な試着」を見せてもらえます。</p>
 <p>褒めたり贈り物をしたりして好感度を上げると、際どい衣装と「脱衣」の段階が解放されます。衣装ごとに夜のイベントも変わります。登場人物は全員成人で、すべて合意のうえの遊びです。</p>
+<img src="real_main.jpg" alt="リアル系ヒロイン" style="display:block;margin:8px auto;height:280px;border-radius:10px">
 <button class="btn" id="startBtn">18歳以上です ― 入店する</button>
 </div>
 
@@ -74,7 +75,7 @@ h3{font-size:14px;color:#ffb7d5;margin:12px 0 4px}
 </div>
 </div>
 
-<div class="foot">KISEKAE-6 ver 1.1（イラスト版）</div>
+<div class="foot">KISEKAE-6 ver 1.2（リアル写真つき）</div>
 </div>
 <script>
 var KEY="kisekae6_save_v1";
@@ -83,8 +84,8 @@ var OUTFITS=[
 {id:"machi",name:"普段着（町娘）",need:0,top:"#5b87ad",bot:"#3d5a78",botH:56,legs:SKIN,acc:"",face:"◕‿◕",
 react:"「はい、普段着。……なあに、その顔。期待してたのと違う？ ふふ、焦らすのも店主の仕事だよ」\n彼女はくるりと回って、スカートをふわりと広げた。",
 night:"閉店後、普段着のままの彼女を抱き寄せた。\n「店の中で、なんて……でも、あなたとなら」\nカウンターに手をつき、スカートが乱れ、甘い声が静かな店内に響いた。試着室のカーテンの向こうで、二人は夜遅くまで重なり合った。"},
-{id:"dress",name:"イブニングドレス",need:0,top:"#8a1f3d",bot:"#8a1f3d",botH:96,legs:SKIN,acc:"💎 ネックレス",face:"◕‿◕",
-react:"深紅のドレスは胸元が大きく開き、背中も腰まで露わだ。\n「どう？ 大人の女って感じする？ ……そんなに見られると、ドレスの下、何も着けてないのがバレちゃう」",
+{id:"dress",name:"黒のミニドレス",img:"real_main.jpg",need:0,top:"#8a1f3d",bot:"#8a1f3d",botH:96,legs:SKIN,acc:"💎 ネックレス",face:"◕‿◕",
+react:"黒のタイトなミニドレス。胸元が大きく開き、太もものラインが露わだ。花畑で撮った写真みたいに、彼女の色気が際立つ。\n「どう？ 大人の女って感じする？ ……そんなに見られると、ドレスの下、何も着けてないのがバレちゃう」",
 night:"ドレスのファスナーを下ろす音が、静かな店に響いた。生地が床に落ち、彼女は生まれたままの姿で振り返る。\n「今夜は、脱がせるのも、愛するのも、あなたの役目」\nシャンデリアの明かりの下、二人はドレスの上で愛し合った。"},
 {id:"maid",name:"メイド服",need:5,top:"#2b2b33",bot:"#2b2b33",botH:44,legs:"#f5f5f5",acc:"🎀 メイドカチューシャ",face:"◕‿◕",
 react:"短いスカートに、白いニーソックスとエプロン。\n「ご主人様、ご注文は……？ って、なんで私がこんな役を。……似合ってる、って言ってくれるなら、もう少しだけ着ててあげる」",
@@ -118,10 +119,10 @@ function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.outfit)s
 function say(t){$("text").textContent=t;}
 function render(){
  var o=curOutfit(), st=state.stage;
- var img=o.id;
- if(st>=2) img="swim";
  var im=$("dollImg");
- im.src="img_"+img+".jpg";
+ if(st>=2){im.src="img_swim.jpg";}
+ else if(o.img){im.src=o.img;}
+ else{im.src="img_"+o.id+".jpg";}
  im.style.filter=(st===1)?"brightness(1.15) saturate(1.25)":"none";
  im.style.transform=(st===1)?"scale(1.03)":"none";
  $("acc").textContent=(st===1?"💗 はだけている":(st>=2?"💗💗 下着姿":(o.acc||"")));
