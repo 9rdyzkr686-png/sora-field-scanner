@@ -21,6 +21,7 @@ button:active { transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(15,56,15
 button:disabled { background:#b9cdbb; box-shadow:none; color:#5a7050; }
 button.sub2 { background:#f8b800; }
 button.ghost { background:#e8f8d8; }
+.pname { border-bottom:1px dotted #7a4a00; cursor:pointer; font-weight:bold; }
 .nav { position:fixed; left:0; right:0; bottom:0; z-index:50; display:flex; flex-wrap:nowrap; gap:3px; background:#306230; border-top:3px solid #0f380f; padding:3px; margin:0; }
 .nav button { flex:1 1 0; min-width:0; white-space:nowrap; padding:6px 2px; margin:0; font-size:12px; box-shadow:none; overflow:hidden; }
 .nav button.on { background:#306230; color:#e8f8d8; }
@@ -167,7 +168,7 @@ body.tod-night #termHead { color: var(--crt-cyan); }
     <div>
       <button class="ghost" onclick="panMap(0,-1)">▲</button><button class="ghost" onclick="panMap(-1,0)">◀</button><button class="ghost" onclick="panMap(1,0)">▶</button><button class="ghost" onclick="panMap(0,1)">▼</button><button class="ghost" onclick="panHome()">⌂ クーの場所</button>
     </div>
-    <div class="small dim">マーカーや地域をタップすると拡大して見られます。？＝未探索の果て　⌂＝集落　☆＝星見の塔　⌒＝道　▽＝遺跡　〜＝海　⛵＝航海　市＝市の日</div>
+    <div class="small dim">マーカーや地域をタップすると拡大して見られます。？＝未探索の果て　⌂＝集落　☆＝星見の塔　⌒＝道　▽＝遺跡　〜＝海　⛵＝航海　市＝市の日　🏯＝城　♨⛏🌳等＝働き場エリア　川と崖＝地形の高さ</div>
   </div>
   <div id="peekPanel" class="panel warm hidden">
     <div class="amber">■ <span id="peekTitle">のぞき窓</span> <span id="peekNavWrap"><button class="ghost" onclick="peekNav(-1)">◀</button><button class="ghost" onclick="peekNav(1)">▶</button></span> <span id="peekPos" class="small"></span></div>
@@ -405,7 +406,7 @@ var ARTIFACTS = ["星の石板", "古代の水晶", "刻まれた骨笛", "錆�
 var LEGEND_TALES = ["古老が語った：旅のクーは大嵐を一声で止めた", "古老が語った：旅のクーは星の獣を連れて歩いた", "古老が語った：旅のクーは死んでも次の姿で戻ってくる", "古老が語った：旅のクーは海の果てまで歩いて行った"];
 var INVENTIONS = [{ n: "水車", skill: "build", spec: "craft" }, { n: "暦の石", skill: "star", spec: "learn" }, { n: "改良船", skill: "sail", spec: "trade" }, { n: "レンガ窯", skill: "build", spec: "craft" }, { n: "薬草園", skill: "med", spec: "med" }, { n: "風見鶏", skill: "star", spec: "art" }, { n: "改良鋤", skill: "farm", spec: "agri" }];
 /* WAVE3: 道具（大工が作る実在の道具）と自律チャレンジの定義 */
-var TOOL_DEFS = [{ n: "丈夫な鋤" }, { n: "釣り竿" }, { n: "大工ハンマー" }, { n: "森の斧" }, { n: "船の帆布" }, { n: "薬草かご" }, { n: "つるはし" }];
+var TOOL_DEFS = [{ n: "丈夫な鋤" }, { n: "釣り竿" }, { n: "大工ハンマー" }, { n: "森の斧" }, { n: "船の帆布" }, { n: "薬草かご" }, { n: "つるはし" }, { n: "ノコギリ" }, { n: "鎌" }, { n: "投げ網" }, { n: "じょうろ" }, { n: "竹ぼうき" }, { n: "はしご" }, { n: "松明" }, { n: "そり" }, { n: "望遠鏡" }, { n: "測量の竿" }, { n: "氷のこ" }];
 var CHAL_DEFS = [{ t: "新しい道具の試作", skill: "build", tool: "試作ハンマー" }, { t: "大きな船の設計", skill: "sail", tool: "船の帆布" }, { t: "遠くの湖への旅の計画", skill: "sail", tool: "" }, { t: "新しい薬草の発見", skill: "med", tool: "薬草かご" }, { t: "改良鋤の試作", skill: "farm", tool: "丈夫な鋤" }, { t: "星の暦作り", skill: "star", tool: "" }, { t: "丈夫な斧の試作", skill: "build", tool: "森の斧" }, { t: "洞窟の奥を調べる挑戦", skill: "build", tool: "つるはし" }];
 /* WAVE3-5: 山岳の洞窟の発見物と、採掘で得られる鉱石の定義 */
 var CAVE_FINDS = ["地下の湖", "古代の遺跡", "水晶の群生", "宝石の原石の鉱脈", "鉄の鉱脈", "不思議な地底の花畑", "古代の骨と道具"];
@@ -1017,6 +1018,7 @@ function killPerson(p, cause) {
   }
   if (S.tools) { var ti11; for (ti11 = 0; ti11 < S.tools.length; ti11++) { var tw11 = S.tools[ti11]; if (tw11.makerUid === p.uid && tw11.heirloom && !tw11.kept) { tw11.kept = 1; jlog("傑作 " + (tw11.hname || "") + " は「" + p.settle + "」で家宝として受け継がれる", 1, "⚒"); chron("家宝 " + (tw11.hname || "") + " が受け継がれた"); } } }
   keepsakeHandover(p); /* STORY PACK 4) the maker's best tool passes to a disciple, a child, or an apprentice */
+  keepsakeArmorHandover(p); /* BIPED PRODUCTION: a masterpiece armor passes the same way */
   if (isNotableP(p) || childNotable(p)) { p.notable = 1; markParentStub(p); }
   /* 家族の歴史: 死者の記録（parents / partnerUid / children）は消さない。S.people に残し、
      圧縮が必要になったら pruneRecords が家族情報つきスタブへ移す。 */
@@ -1587,6 +1589,7 @@ function dayTick() {
   histDay();
   dreamDay();
   excavDay();
+  areaDay();
   letterDay();
   courierDay();
   reliefDay();
@@ -1853,7 +1856,7 @@ function civDay() {
       med: kn.med * 0.03 + (st.epi > 0 ? 0.03 : 0) + toolBonus(st.name, "薬草かご") * 0.03,
       learn: kn.star * 0.03 + (st.buildings.indexOf("星見の塔") >= 0 ? 0.05 : 0) + (st.buildings.indexOf("学校") >= 0 ? 0.04 : 0),
       art: st.stage * 0.012 + ((S.festivalFx && S.festivalFx.region === st.region) ? 0.08 : 0),
-      trade: (st.buildings.indexOf("市場") >= 0 ? 0.06 : 0) + (isMarketDay(st) ? 0.10 : 0) + toolBonus(st.name, "船の帆布") * 0.03 + oreBonus(st.name, "宝石の原石") * 0.02
+      trade: (st.buildings.indexOf("市場") >= 0 ? 0.06 : 0) + (isMarketDay(st) ? 0.10 : 0) + toolBonus(st.name, "船の帆布") * 0.03 + oreBonus(st.name, "宝石の原石") * 0.02 + broomBonusOf(st, residents)
     };
     if (terr5 === "森") drv.craft *= (0.5 + richOf(st.region) / 200); /* 森が痩せると工作の実りも落ちる */
     var ri3;
@@ -1907,6 +1910,7 @@ function civDay() {
         }
       }
     }
+    armorDay(st, residents, kn); /* BIPED PRODUCTION: 鎧 — the smith's second craft */
     var ri9;
     for (ri9 = 0; ri9 < residents.length; ri9++) {
       var rp9 = residents[ri9];
@@ -1990,12 +1994,13 @@ function civDay() {
         jlog("「" + st.name + "」で " + miner5.name + " が崖を採掘し「" + ore5.n + "」を掘り出した", 0, "⛏");
       }
       if (cave5 && cave5.found && cave5.depth < cave5.maxDepth && expl5 && Math.random() < 0.012) {
-        expl5.explore = { region: st.region, start: dayOf(), need: 2 + rnd(3) };
+        expl5.explore = { region: st.region, start: dayOf(), need: exploreNeedOf(st) }; /* TOOL EXPANSION: a survey pole in town shortens the delve (exploreNeedOf) */
         expl5.hist.push({ d: dayOf(), t: "洞窟探検に出発した" });
         jlog(expl5.name + " が「" + st.name + "」の洞窟探検に出発した", 1, "◆");
       }
     }
     /* --- WAVE4/6: 備蓄と季節・技術の時代・制度（集会所/宿屋/夜警）・長老の教え・家族 --- */
+    toolsDay(st, residents, kn); /* TOOL EXPANSION: the day's tool work (net haul, watering, mikoshi, tug, mochi) is recorded before the harvest reads it */
     if (typeof st.stock !== "number") st.stock = 0;
     var sn4 = seasonNow();
     if (st.buildings.indexOf("畑") >= 0 || (kn.farm || 0) >= 1) {
@@ -2004,7 +2009,10 @@ function civDay() {
            this region's harvest wave actually land — the same stock,
            the same harvest day, tilted x0.65 (deep cold) … x1.1 (warm)
            by the sky and x0.6 （不作） … x1.4 （豊作） by the land */
-        var gain4 = Math.round((Math.round(drv.agri * 30) + (st.buildings.indexOf("畑") >= 0 ? 1 : 0)) * climateYieldMult(dayOf()) * fertilityAt(st.region, dayOf()));
+        var base4 = Math.round(drv.agri * 30) + (st.buildings.indexOf("畑") >= 0 ? 1 : 0);
+        var gain4 = Math.round(base4 * climateYieldMult(dayOf()) * fertilityAt(st.region, dayOf()));
+        if (gain4 > 0 && countTools(st.name, "鎌") > 0) gain4 += Math.ceil(gain4 * 0.15); /* TOOL EXPANSION: sickles in the harvest — the reaping runs 15% richer on every autumn day the town owns one */
+        if (gain4 > 0) gain4 += waterCanReliefOf(st, base4, gain4); /* TOOL EXPANSION: a farmer watering through the dry streak (st.waterFx, set in toolsDay) claws back 35% of what the sky and the land took from today's gain */
         if (gain4 > 0 && st.stock < 300) { st.stock = Math.min(300, st.stock + gain4); st.harvestDay = dayOf(); }
         if (st.stock >= 100 && st.lastHarvestFest !== worldAge().y) { st.lastHarvestFest = worldAge().y; jlog("「" + st.name + "」で収穫祭が開かれた（備蓄 " + st.stock + "）", 1, "♪"); histNote(st, "収穫祭を開いた（備蓄 " + st.stock + "）"); startGather(st, "harvest"); }
       } else if (sn4 === 3) {
@@ -2133,6 +2141,8 @@ function civDay() {
       st.constr.stage++;
       if (countTools(st.name, "大工ハンマー") > 0 && Math.random() < 0.4) st.constr.stage++;
       if (countOres(st.name, "石材") > 0 && Math.random() < 0.3) st.constr.stage++;
+      if (countTools(st.name, "ノコギリ") > 0 && Math.random() < 0.4) st.constr.stage++; /* TOOL EXPANSION: a saw at the work site — planks are cut as fast as they can be nailed (the sawing itself is in the place cast) */
+      if ((st.constr.name === "修繕" || st.constr.name === "城修繕") && countTools(st.name, "はしご") > 0 && Math.random() < 0.5) st.constr.stage++; /* TOOL EXPANSION: roof-level repair goes up a ladder — a damaged town or castle mends faster while one stands in town */
       /* 城の棟上げ： the day the frame tops out (60% of the long build),
          the town gathers at the site — once per castle */
       if ((st.constr.name === "城" || st.constr.name === "城再建") && !st.constr.mune && st.constr.stage >= Math.ceil(st.constr.need * 0.6)) { st.constr.mune = 1; startGather(st, "celebration", DAY_STEPS); jlog("「" + st.name + "」の城の棟上げ ― 住人たちが集まった", 1, "🏯"); histNote(st, "城の棟上げ"); }
@@ -2341,7 +2351,7 @@ function pushGrave(p) {
 }
 function isMarketDay(st, d) { var dd = (typeof d === "number") ? d : dayOf(); return ((dd + hashStr(st.name) % 7) % 7) === 0; }
 function roadTierOf(ra, rb) { var sa = settlementAt(ra), sb = settlementAt(rb); if (S.civStage >= 2) return 2; if (sa && sb && sa.stage >= 2 && sb.stage >= 2) return 2; return 1; }
-function lighthouseExists() { var i; for (i = 0; i < S.settlements.length; i++) { var st = S.settlements[i]; if (isCoastal(st.region) && st.stage >= 3 && (knowOf(st).star || 0) >= 2) return true; } return false; }
+function lighthouseExists() { var i; for (i = 0; i < S.settlements.length; i++) { var st = S.settlements[i]; if (isCoastal(st.region) && st.stage >= 3 && (knowOf(st).star || 0) >= 2) return true; } if (typeof areaLighthouseLit === "function" && areaLighthouseLit()) return true; /* SPECIAL AREAS: a keepered lighthouse island lights the same voyages */ return false; }
 function blendHex(h1, h2) {
   function ch(h, i) { return parseInt(h.substring(i, i + 2), 16); }
   function hx(n) { var s = n.toString(16); return s.length < 2 ? "0" + s : s; }
@@ -2530,7 +2540,6 @@ function wishDay() {
    whose pool entry was retired and whose recorded wishes became
    answeredDay wishes). --- */
 var FUTURE_WISH_POOL = [
-  { id: "net", idea: "大きな網", why: "漁の暮らしから", texts: ["もっと大きな網がほしい。深いところの魚も獲れるのに", "大きな網があれば、皆で引いて大漁にできるのに"] },
   { id: "lighthouse", idea: "灯台", why: "嵐の海への不安から", texts: ["嵐の夜、帰る道を教えてくれる灯台がほしい", "暗い海に、目印になる灯りがほしい"] },
   { id: "waterwheel", idea: "水車", why: "畑仕事の重さから", texts: ["水車があれば、畑に水を運ぶのがずっと楽なのに", "川の力で回る車――水車みたいなものがほしい"] },
   { id: "cart", idea: "車輪のついた台（荷車）", why: "石運びの重さから", texts: ["石を運ぶ、車輪のついた台がほしい", "重い材木を転がして運べる仕組みがほしい"] },
@@ -2565,8 +2574,7 @@ function futureWishMatch(p) {
   if (st && typeof st.stock === "number") { var rc = residentsOf(st).length; if ((st.lowStockDays || 0) > 0 || (rc > 0 && st.stock / rc < 2)) shortage = 1; }
   for (i = 0; i < FUTURE_WISH_POOL.length; i++) {
     e = FUTURE_WISH_POOL[i];
-    if (e.id === "net" && isSail) out.push(e);
-    else if (e.id === "lighthouse" && isSail && st && isCoastal(st.region)) out.push(e);
+    if (e.id === "lighthouse" && isSail && st && isCoastal(st.region)) out.push(e);
     else if (e.id === "waterwheel" && (p.skill === "farm" || p.occ === "農夫")) out.push(e);
     else if (e.id === "cart" && (p.skill === "build" || p.occ === "大工")) out.push(e);
     else if (e.id === "letters" && hasYoungChild && (!st || st.buildings.indexOf("学校") < 0)) out.push(e);
@@ -2686,6 +2694,11 @@ function preserveDay(st) {
   var sn = seasonNow(), i, b;
   /* spoilage: spring 1%/day, summer 2%/day, autumn 0.4%/day, winter 0 (cold keeps food) */
   var rate = sn === 1 ? 0.02 : (sn === 0 ? 0.01 : (sn === 2 ? 0.004 : 0));
+  /* SPECIAL AREAS: a salt store (from the town's 塩田） genuinely slows
+     spoilage while it lasts, and a stocked 氷室 halves the summer rate —
+     the ice is really there (cut in winter, melting through summer) */
+  if ((st.salt || 0) > 0) rate *= 0.7;
+  if (sn === 1 && typeof townIceReady === "function" && townIceReady(st)) rate *= 0.5;
   if (rate > 0 && st.stock > 0) {
     /* fractional spoilage accumulates (st.spoilAcc) so the same expected
        rate applies to small stocks too — a flat floor() would let any
@@ -2707,6 +2720,7 @@ function preserveDay(st) {
       if (lost >= 5 && dayOf() - (st.spoilNoteDay || -999) >= 20) { st.spoilNoteDay = dayOf(); histNote(st, "備蓄が " + lost + " 腐って失われた"); jlog("「" + st.name + "」の備蓄が " + lost + " 腐ってしまった", 0, "⚠"); }
     }
   }
+  if (rate > 0 && st.stock > 0 && (st.salt || 0) > 0) st.salt--; /* the salt is spent protecting the stores */
   /* batch completion -> preserved stock (never spoils) */
   for (i = st.batches.length - 1; i >= 0; i--) {
     b = st.batches[i];
@@ -2825,6 +2839,7 @@ function firewoodDay(st) {
   var src = woodSourceRegionOf(st);
   if (src < 0 || richOf(src) <= 8) return;
   var gain = 5 + (countTools(st.name, "森の斧") > 0 ? 2 : 0);
+  if ((weatherAt(region) === "雪" || regionInfo(region).terr === "雪原") && countTools(st.name, "そり") > 0) gain += 2; /* TOOL EXPANSION: on snow the sled hauls what shoulders cannot — +2 a trip, and the place cast drags it */
   var workers = [], usedUid = 0, t;
   for (t = 0; t < maxTrips; t++) {
     if (firewoodOf(st) >= target) break;
@@ -3406,6 +3421,7 @@ function v6Day() {
   masterpieceDay();
   eclipseDay6();
   skyWitnessDay();
+  skyForecastDay(); /* TOOL EXPANSION: telescopes read tomorrow's deterministic sky aloud */
   deerWitnessDay();
   climateEventDay();
   snackShareDay();
@@ -3473,7 +3489,7 @@ function explorerDay() {
   for (i = 0; i < S.people.length; i++) {
     var ex = S.people[i];
     if (ex.diedDay || ex.role !== "explorer") continue;
-    if (Math.random() < 0.45) {
+    if (Math.random() < ((ex.settle && countTools(ex.settle, "測量の竿") > 0) ? 0.6 : 0.45)) { /* TOOL EXPANSION: a surveyor ranges further with a pole from home — 0.45 → 0.6 of days on the move */
       var nb3 = neighborsOf(ex.loc);
       if (nb3.length) { var dest = pick(nb3); if (!isSea(dest)) { ex.loc = dest; regState(dest); if (!S.visited[dest] && Math.random() < 0.3) jlog("冒険者「" + ex.name + "」が " + locName(dest) + " を見つけた", 0, "➤"); } }
     }
@@ -3693,7 +3709,7 @@ function expedDay() {
   var targets = [], ports = [];
   for (i = 0; i < S.fcivs.length; i++) if (!S.fcivs[i].discovered) targets.push(S.fcivs[i]);
   if (!targets.length) return;
-  for (i = 0; i < S.settlements.length; i++) { var st = S.settlements[i]; if (st.stage >= 2 && (knowOf(st).sail || 0) >= 2 && isCoastal(st.region)) ports.push(st); }
+  for (i = 0; i < S.settlements.length; i++) { var st = S.settlements[i]; if (st.stage >= 2 && isCoastal(st.region) && ((knowOf(st).sail || 0) >= 2 || ((knowOf(st).sail || 0) >= 1 && typeof townHasAreaKind === "function" && townHasAreaKind(st, "port")))) ports.push(st); } /* SPECIAL AREAS: a town with a real 港 of its own puts to sea with less sailing lore */
   if (!ports.length) return;
   if (Math.random() > 0.04) return;
   ports.sort(function (a, b) { return b.stage - a.stage; });
@@ -3911,6 +3927,7 @@ function cycleDay() {
   if (typeof S._cycLegs === "number" && legs37 > S._cycLegs) t -= Math.min(3, legs37 - S._cycLegs);
   S._cycLegs = legs37;
   if (S.relief) t -= 0.5;
+  if (S.mikoshiFestDay === dayOf()) t -= 2; /* TOOL EXPANSION: a mikoshi carried through a town today lifts the whole world's shoulders — festivals ease the tension feed, a carried shrine eases it most */
   t += clamp((30 - t) * 0.03, -0.6, 0.6); /* the slow pull back to ordinary days */
   S.tensionW = clamp(t, 0, 100);
   var ws37 = S.cycleWar || "";
@@ -4073,6 +4090,320 @@ function excavDay() {
   histNote(st, rn.name + " を発掘し「" + an + "」を見つけた");
   if (rn.left <= 0) jlog(rn.name + " は調べ尽くされた", 0, "▽");
   if (S.loc === rn.region) gainExp(3);
+}
+/* ============ SPECIAL AREAS （専用エリア） ============
+   Until now only town-forming regions had scenes. A special area is a
+   place whose STAR is the terrain and the work done there: a fishing
+   pier, a mine, terraced fields, a hot spring, a lighthouse island.
+   People MAY live there — a keeper's hut or two, real person records
+   capped small — but the area never becomes a town: it never enters
+   S.settlements, has no growth engine, and a hut family that outgrows
+   it sends its young adults to the home town. Workers are real
+   residents of the home town who commute for the day (absent from the
+   town scene for the same hours) and the output lands in the home
+   town's real stocks. ONE shared framework serves all 18 kinds; a kind
+   is only: a layout, a work spot/motion, an output, and one honest
+   hook into an existing system. */
+var AREA_KINDS = {
+  fish:      { name: "釣り場", icon: "🎣", range: 3, workers: 3, skill: "sail", occ: "漁師", keeperOcc: "漁師", hutCap: 6, act: "fish" },
+  farm:      { name: "畑エリア", icon: "🌾", range: 2, workers: 3, skill: "farm", occ: "農夫", keeperOcc: "農夫", hutCap: 6, act: "farm" },
+  terrace:   { name: "棚田", icon: "🌾", range: 2, workers: 3, skill: "farm", occ: "農夫", keeperOcc: "農夫", hutCap: 6, act: "farm" },
+  mine:      { name: "鉱山エリア", icon: "⛏", range: 3, workers: 3, skill: "build", occ: "鉱夫", keeperOcc: "鉱夫", hutCap: 6, act: "build" },
+  pasture:   { name: "牧エリア", icon: "🐴", range: 2, workers: 2, skill: "", occ: "牧人", keeperOcc: "牧人", hutCap: 6, act: "gather" },
+  onsen:     { name: "温泉", icon: "♨", range: 3, workers: 0, skill: "", occ: "", keeperOcc: "湯守", hutCap: 4, act: "bath" },
+  port:      { name: "港", icon: "⚓", range: 2, workers: 3, skill: "sail", occ: "船乗り", keeperOcc: "港の番人", hutCap: 6, act: "gather" },
+  oasis:     { name: "オアシス", icon: "🌴", range: 0, workers: 0, skill: "", occ: "", keeperOcc: "泉の番人", hutCap: 3, act: "rest", townless: 1 },
+  salt:      { name: "塩田", icon: "🧂", range: 2, workers: 2, skill: "", occ: "塩作り", keeperOcc: "塩作り", hutCap: 6, act: "gather" },
+  apiary:    { name: "養蜂エリア", icon: "🐝", range: 2, workers: 2, skill: "med", occ: "養蜂家", keeperOcc: "養蜂家", hutCap: 6, act: "gather" },
+  dig:       { name: "発掘エリア", icon: "🏺", range: 3, workers: 2, skill: "star", occ: "学者", keeperOcc: "発掘人", hutCap: 6, act: "build" },
+  tree:      { name: "大樹", icon: "🌳", range: 3, workers: 0, skill: "", occ: "", keeperOcc: "世捨て人", hutCap: 1, act: "meet", townless: 1 },
+  lighthouse:{ name: "灯台守の島", icon: "🗼", range: 4, workers: 0, skill: "star", occ: "", keeperOcc: "灯台守", hutCap: 2, act: "stay", townless: 1 },
+  charcoal:  { name: "炭焼きエリア", icon: "🔥", range: 2, workers: 2, skill: "build", occ: "炭焼き", keeperOcc: "炭焼き", hutCap: 6, act: "build" },
+  ice:       { name: "氷室エリア", icon: "🧊", range: 3, workers: 3, skill: "", occ: "氷切り", keeperOcc: "氷室番", hutCap: 6, act: "build" },
+  hunt:      { name: "狩りの森", icon: "🏹", range: 3, workers: 2, skill: "", occ: "猟師", keeperOcc: "猟師", hutCap: 6, act: "gather" },
+  windmill:  { name: "風車の丘", icon: "🌬", range: 2, workers: 2, skill: "farm", occ: "粉挽き", keeperOcc: "粉挽き", hutCap: 6, act: "gather" },
+  teahouse:  { name: "峠の茶屋", icon: "🍵", range: 2, workers: 0, skill: "", occ: "", keeperOcc: "茶屋の主", hutCap: 3, act: "rest" }
+};
+var _areaDbg = { drawn: {}, cast: 0, kind: "", steam: 0, bees: 0, blades: 0, beam: 0, smoke: 0, fire: 0 };
+function areasMap() { if (!S.areas) S.areas = {}; return S.areas; }
+function areaAt(region) { return (S.areas && S.areas[region]) ? S.areas[region] : null; }
+function areaStats() { if (!S.areaStats) S.areaStats = { opened: {}, out: {} }; if (!S.areaStats.opened) S.areaStats.opened = {}; if (!S.areaStats.out) S.areaStats.out = {}; return S.areaStats; }
+function areaResidentsOf(region) { var out = [], i; for (i = 0; i < S.people.length; i++) { var p = S.people[i]; if (!p.diedDay && p.areaHome === region) out.push(p); } return out; }
+function townHasAreaKind(st, kind) { if (!st || !S.areas) return false; var k; for (k in S.areas) { if (S.areas.hasOwnProperty(k) && S.areas[k].home === st.name && S.areas[k].kind === kind) return true; } return false; }
+function townIceReady(st) { if (!st || !S.areas) return false; var k; for (k in S.areas) { if (S.areas.hasOwnProperty(k) && S.areas[k].home === st.name && S.areas[k].kind === "ice" && (S.areas[k].ice || 0) > 0) return true; } return false; }
+function areaLighthouseLit() { if (!S.areas) return false; var k; for (k in S.areas) { if (S.areas.hasOwnProperty(k) && S.areas[k].kind === "lighthouse" && areaResidentsOf(parseInt(k, 10)).length > 0) return true; } return false; }
+function areaSigPart(region) { var ar = areaAt(region); if (!ar) return ""; var parts = ["AR" + ar.kind]; if (ar.today && ar.today.d === dayOf()) parts.push("w" + (ar.today.workers || []).join(".") + "b" + (ar.today.bathers || []).join(".") + "v" + (ar.today.visitors || []).join(".")); parts.push("rs" + areaResidentsOf(region).length); return parts.join(":"); }
+function nearestTown(region, range) { var best = null, bd = 1e9, i; for (i = 0; i < S.settlements.length; i++) { var st = S.settlements[i]; var d = regionDist(region, st.region); if (d <= range && d < bd) { bd = d; best = st; } } return best; }
+function seaNbCount(region) { var n = 0, i; for (i = 0; i < GRID_W * GRID_H; i++) if (isSea(i) && regionDist(region, i) === 1) n++; return n; }
+function ruinNear(region, dist) { if (!S.ruins) return null; var i; for (i = 0; i < S.ruins.length; i++) if (regionDist(region, S.ruins[i].region) <= dist) return S.ruins[i]; return null; }
+function winterDayOf() { var y0 = dayOf() - ((dayOf() - 1) % 120); return y0 + 100; } /* a day inside this world-year's winter, for freeze tests */
+function areaKindFor(region) {
+  if (isSea(region) || settlementAt(region) || groupAt(region)) return "";
+  var terr = regionInfo(region).terr, rs = regState(region);
+  if (terr === "洞窟") return "";
+  var h = Math.abs(hashStr("area:" + S.worldSeed + ":" + region));
+  if (seaNbCount(region) >= 3) return "lighthouse"; /* a speck of land ringed by sea */
+  if (terr === "山" && (rs.w || 0) >= 50 && nearestTown(region, 3)) return "onsen"; /* hot water rises where the mountain is wet */
+  if (ruinNear(region, 2) && nearestTown(region, 3)) return "dig";
+  if ((terr === "湖" || terr === "湖畔") && lakeFrozenAt(region, winterDayOf()) && nearestTown(region, 3)) return "ice";
+  if ((terr === "平原" || terr === "草原") && (rs.w || 0) <= 32 && !isCoastal(region) && h % 3 === 0) return "oasis"; /* dry inland ground hides a spring */
+  var pool = [];
+  if (terr === "山") { pool.push("mine"); if ((rs.w || 0) >= 35) pool.push("terrace"); pool.push("teahouse"); }
+  if (terr === "湖" || terr === "湖畔") pool.push("fish");
+  if (isCoastal(region)) { pool.push("port"); pool.push("salt"); }
+  if (terr === "森") { pool.push("charcoal"); pool.push("hunt"); pool.push("apiary"); }
+  if (terr === "草原") { pool.push("pasture"); pool.push("apiary"); pool.push("windmill"); if (fertilityNow(region) >= 1.05) pool.push("farm"); }
+  if (terr === "平原") { pool.push("windmill"); if (fertilityNow(region) >= 1.05) pool.push("farm"); }
+  pool.push("tree");
+  var ok = [], i;
+  for (i = 0; i < pool.length; i++) { var k = pool[i]; if (AREA_KINDS[k].townless || nearestTown(region, AREA_KINDS[k].range)) ok.push(k); }
+  if (ok.length) return ok[h % ok.length];
+  if ((terr === "平原" || terr === "草原") && (rs.w || 0) <= 32 && !isCoastal(region)) return "oasis";
+  return "";
+}
+function areaOpenScan() {
+  var map = areasMap(), n = 0, k;
+  for (k in map) if (map.hasOwnProperty(k)) n++;
+  if (n >= 36 || S.areaOpenDay === dayOf()) return; /* areas sprout gradually — at most one new one a day */
+  var ids = [], rk;
+  for (rk in S.regions) if (S.regions.hasOwnProperty(rk)) ids.push(parseInt(rk, 10));
+  ids.sort(function (a, b) { return a - b; });
+  var i, region, kind;
+  for (i = 0; i < ids.length; i++) {
+    region = ids[i];
+    if (map[region] || continentOf(region) !== 0) continue;
+    kind = areaKindFor(region);
+    if (!kind) continue;
+    if (Math.random() > 0.05) continue;
+    var home = nearestTown(region, AREA_KINDS[kind].range);
+    map[region] = { kind: kind, home: home ? home.name : "", openedDay: dayOf(), huts: 0, today: null, totalOut: 0, ice: 0, game: 60, found: 0 };
+    S.areaOpenDay = dayOf();
+    var st = areaStats(); st.opened[kind] = (st.opened[kind] || 0) + 1;
+    jlog(AREA_KINDS[kind].icon + " " + locName(region) + " に" + AREA_KINDS[kind].name + "が開かれた" + (home ? "（「" + home.name + "」の働き場）" : ""), 1, AREA_KINDS[kind].icon);
+    if (home) histNote(home, locName(region) + " に" + AREA_KINDS[kind].name + "が開かれた");
+    chron(locName(region) + " に" + AREA_KINDS[kind].name + "が開かれた");
+    return;
+  }
+}
+function areaPickWorkers(home, def) {
+  if (!def.workers) return [];
+  var out = [], cand = [], i, p;
+  for (i = 0; i < S.people.length; i++) { p = S.people[i]; if (p.diedDay || p.settle !== home.name || p.loc !== home.region || p.areaHome) continue; if (p.migrating || p.journey || p.explore || (p.sick || 0) > 0) continue; var age = dayOf() - p.bornDay; if (age < 14 || age > 60) continue; if (p.areaWork && p.areaWork.day === dayOf()) continue; cand.push(p); }
+  cand.sort(function (a, b) { var sa = (def.skill && a.skill === def.skill) ? 0 : (a.occ === def.occ ? 1 : 2), sb = (def.skill && b.skill === def.skill) ? 0 : (b.occ === def.occ ? 1 : 2); if (sa !== sb) return sa - sb; return (b.skillLv || 0) - (a.skillLv || 0) || a.uid - b.uid; });
+  for (i = 0; i < cand.length && out.length < def.workers; i++) out.push(cand[i]);
+  return out;
+}
+function areaKeeperDay(region, ar, home) {
+  var def = AREA_KINDS[ar.kind], res = areaResidentsOf(region), i, p;
+  /* over the cap: the youngest adult leaves for the home town — the area
+     stays a hamlet, never a town */
+  if (home && res.length > def.hutCap) {
+    var young = null;
+    for (i = 0; i < res.length; i++) { p = res[i]; if (dayOf() - p.bornDay >= 14 && (!young || p.bornDay > young.bornDay)) young = p; }
+    if (young) { young.loc = home.region; young.areaHome = 0; young.hist.push({ d: dayOf(), t: def.name + "の小屋が手狭になり、「" + home.name + "」へ移り住んだ" }); while (young.hist.length > 8) young.hist.shift(); jlog(young.name + " は " + def.name + " から「" + home.name + "」へ移り住んだ", 0, "⌂"); }
+    return;
+  }
+  if (def.hutCap > 0 && res.length === 0 && dayOf() - ar.openedDay >= 2 && livingPeopleCount() < PEOPLE_CAP - 2 && Math.random() < 0.06) {
+    var age = ar.kind === "tree" ? 48 + rnd(15) : 20 + rnd(25);
+    var kp = makePerson({ settle: home ? home.name : "", loc: region, occ: def.keeperOcc || "番人", skill: def.skill || "", skillLv: def.skill ? 1 : 0, bornDay: Math.max(1, dayOf() - age), lifespan: 80 + rnd(50), histNote: def.name + "の番人になった" });
+    kp.areaHome = region;
+    ar.huts = Math.max(ar.huts || 0, 1);
+    jlog(def.name + "（" + locName(region) + "）に " + kp.name + " が番人として住み始めた", 0, def.icon);
+    if (home) histNote(home, def.name + "に番人 " + kp.name + " が住み始めた");
+    return;
+  }
+  if (def.hutCap >= 2 && res.length >= 2 && (ar.huts || 0) < 2 && Math.random() < 0.02) ar.huts = 2;
+}
+function areaWorkDay(region, ar, home) {
+  var def = AREA_KINDS[ar.kind];
+  var today = { d: dayOf(), workers: [], bathers: [], visitors: [], out: 0 };
+  ar.today = today;
+  if (ar.kind === "hunt") ar.game = Math.min(80, (typeof ar.game === "number" ? ar.game : 60) + 1); /* the forest breathes back */
+  if (ar.kind === "ice" && seasonNow() !== 3 && (ar.ice || 0) > 0) ar.ice--; /* stored ice is used up through the warm months */
+  if (!home) return; /* townless and town-free: the keeper alone tends it */
+  var res = residentsOf(home), i, p;
+  if (ar.kind === "onsen") {
+    /* the sick and the hurt of the home town come to soak — the only
+       place in the world where an injury (p.inj) ever heals */
+    var cand = [];
+    for (i = 0; i < res.length; i++) { p = res[i]; if (!p.diedDay && p.loc === home.region && !p.areaHome && ((p.sick || 0) > 0 || (p.inj || 0) > 0)) cand.push(p); }
+    cand.sort(function (a, b) { return ((b.sick || 0) + (b.inj || 0)) - ((a.sick || 0) + (a.inj || 0)); });
+    for (i = 0; i < cand.length && today.bathers.length < 2; i++) {
+      p = cand[i]; p.areaWork = { region: region, kind: "onsen", day: dayOf() }; today.bathers.push(p.uid);
+      var healed = 0;
+      if (p.sick > 0 && Math.random() < 0.5) { p.sick--; healed = 1; }
+      if ((p.inj || 0) > 0 && Math.random() < 0.35) { p.inj--; healed = 1; }
+      if (healed && p.sick <= 0 && (p.inj || 0) <= 0) { p.hist.push({ d: dayOf(), t: "温泉に浸かって、すっかり癒えた" }); while (p.hist.length > 8) p.hist.shift(); }
+      today.out++;
+    }
+    if (today.bathers.length && dayOf() - (ar.bathNoteDay || -999) >= 15) { ar.bathNoteDay = dayOf(); histNote(home, "傷病者が" + def.name + "へ湯治に出かけた"); }
+    return;
+  }
+  if (ar.kind === "tree") {
+    var tv = [];
+    for (i = 0; i < res.length; i++) { p = res[i]; if (!p.diedDay && p.loc === home.region && !p.areaHome && !p.migrating && !p.journey && !p.explore && (p.sick || 0) <= 0) { var ageT = dayOf() - p.bornDay; if (ageT >= 10 && ageT <= 60) tv.push(p); } }
+    tv.sort(function (a, b) { return a.uid - b.uid; });
+    for (i = 0; i < tv.length && today.visitors.length < 2; i++) { if (Math.random() < 0.5) continue; p = tv[i]; p.areaWork = { region: region, kind: "tree", day: dayOf() }; today.visitors.push(p.uid); }
+    return;
+  }
+  if (ar.kind === "ice" && seasonNow() !== 3) return; /* ice is cut only while the lake is frozen */
+  var workers = areaPickWorkers(home, def), n = workers.length;
+  for (i = 0; i < n; i++) { workers[i].areaWork = { region: region, kind: ar.kind, day: dayOf() }; today.workers.push(workers[i].uid); }
+  if (!n) return;
+  var out = 0, stats = areaStats();
+  if (ar.kind === "fish") { out = lakeFrozenAt(region, dayOf()) ? n : 2 * n; home.stock = Math.min(300, (home.stock || 0) + out); }
+  else if (ar.kind === "farm" || ar.kind === "terrace") { if (seasonNow() === 2) { out = 2 * n; home.stock = Math.min(300, (home.stock || 0) + out); } }
+  else if (ar.kind === "mine") { for (i = 0; i < n; i++) { if (Math.random() < 0.45) { var tw = 0, oi; for (oi = 0; oi < ORE_DEFS.length; oi++) tw += ORE_DEFS[oi].w; var roll = Math.random() * tw, on2 = ORE_DEFS[0].n; for (oi = 0; oi < ORE_DEFS.length; oi++) { roll -= ORE_DEFS[oi].w; if (roll <= 0) { on2 = ORE_DEFS[oi].n; break; } } if (!S.ores) S.ores = []; S.ores.push({ n: on2, settle: home.name, region: region, minerUid: workers[i].uid, minerName: workers[i].name, day: dayOf() }); out++; } } }
+  else if (ar.kind === "pasture") { var hr = horseOf(home.name); if (hr && hr.inj > 0) hr.inj--; if (dayOf() % 5 === 0) { out = 2; home.stock = Math.min(300, (home.stock || 0) + 2); } else if (Math.random() < 0.5) { out = 1; home.stock = Math.min(300, (home.stock || 0) + 1); } }
+  else if (ar.kind === "port") { out = 0; } /* the port's gift is the sea itself: expedDay sails earlier from a town with a port (see its ports scan), and the cast loads the real caravan when it is in */
+  else if (ar.kind === "salt") { out = n; home.salt = Math.min(40, (home.salt || 0) + n); }
+  else if (ar.kind === "apiary") { var g = goodsOf(home); g["蜂蜜"] = Math.min(40, (g["蜂蜜"] || 0) + n); out = n; if (healerOf(home) && medStockOf(home) < MED_STOCK_CAP && (g["蜂蜜"] || 0) > 0) { g["蜂蜜"]--; home.medStock = medStockOf(home) + 1; } }
+  else if (ar.kind === "dig") { if (Math.random() < 0.10) { var an = pick(ARTIFACTS); home.artifacts = (home.artifacts || 0) + 1; if (!home.artefactList) home.artefactList = []; home.artefactList.push(an); while (home.artefactList.length > 12) home.artefactList.shift(); ar.found = (ar.found || 0) + 1; out = 1; jlog("🏺 " + def.name + "で「" + an + "」が出土し、「" + home.name + "」の集会所に飾られた", 1, "🏺"); histNote(home, def.name + "で「" + an + "」が出土した"); workers[0].hist.push({ d: dayOf(), t: def.name + "で「" + an + "」を掘り当てた" }); while (workers[0].hist.length > 8) workers[0].hist.shift(); } }
+  else if (ar.kind === "charcoal") { out = 2 * n; home.charcoal = Math.min(60, (home.charcoal || 0) + out); var rsC = regState(region); rsC.rich = Math.max(0, richOf(region) - 0.4 * n); }
+  else if (ar.kind === "ice") { out = 3 * n; ar.ice = Math.min(30, (ar.ice || 0) + out); }
+  else if (ar.kind === "hunt") { if ((ar.game || 0) > 10) { out = 2 * n; home.stock = Math.min(300, (home.stock || 0) + out); ar.game -= 3 * n; } }
+  else if (ar.kind === "windmill") { if (seasonNow() === 2 && (home.stock || 0) > 40) { out = Math.min(6, home.stock - 30); home.stock -= out; home.preserved = Math.min(300, (home.preserved || 0) + out); home.millFx = { d: dayOf(), amt: out }; } }
+  today.out = out; ar.totalOut = (ar.totalOut || 0) + out;
+  stats.out[ar.kind] = (stats.out[ar.kind] || 0) + out;
+  if (out > 0 && dayOf() - (ar.outNoteDay || -999) >= 30) { ar.outNoteDay = dayOf(); histNote(home, def.name + "の働きが「" + home.name + "」に届いた"); }
+}
+function areaDay() {
+  var map = areasMap(); if (!map) return;
+  areaOpenScan();
+  var rk;
+  for (rk in map) {
+    if (!map.hasOwnProperty(rk)) continue;
+    var region = parseInt(rk, 10), ar = map[rk]; if (!ar || !AREA_KINDS[ar.kind]) continue;
+    var stHere = settlementAt(region);
+    if (stHere) { histNote(stHere, AREA_KINDS[ar.kind].name + "は町の広がりに組み込まれた"); jlog(AREA_KINDS[ar.kind].name + "（" + locName(region) + "）は「" + stHere.name + "」の町に組み込まれた", 0, AREA_KINDS[ar.kind].icon); delete map[rk]; continue; }
+    var home = ar.home ? settlementByName(ar.home) : null;
+    if (!home) {
+      home = nearestTown(region, AREA_KINDS[ar.kind].range + 1);
+      if (home) ar.home = home.name;
+      else if (AREA_KINDS[ar.kind].townless) ar.home = "";
+      else { delete map[rk]; continue; }
+    }
+    areaKeeperDay(region, ar, home);
+    areaWorkDay(region, ar, home);
+  }
+  /* a traveller resting at an oasis or the pass teahouse recovers a
+     little — the rest is real: it is Kuu's own hp */
+  var here = areaAt(S.loc);
+  if (here && (here.kind === "oasis" || here.kind === "teahouse")) { var mx = maxHpOf(S.lv); if ((S.hp || 0) < mx) S.hp = Math.min(mx, (S.hp || 0) + 3); }
+}
+/* SPECIAL AREAS rendering: one layout pass per kind — terrain dressing
+   into the shared grid/extras, work spots for the cast. The hut is the
+   same little house everywhere; what differs is the land around it. */
+function applyAreaLayout(region, grid, fields, extras) {
+  var ar = areaAt(region), terr = regionInfo(region).terr, h = Math.abs(hashStr("areaL:" + S.worldSeed + ":" + region));
+  var spots = [];
+  function ex(kind, tx, ty) { var e = { kind: kind, tx: tx, ty: ty, area: 1 }; extras.push(e); return e; }
+  function spot(tx, ty, act, prop) { var s = { x: tx * PT + 12, y: (ty + 1) * PT - 2, act: act }; if (prop) s.prop = prop; spots.push(s); return s; }
+  function spotPx(x, y, act, prop) { var s = { x: x, y: y, act: act }; if (prop) s.prop = prop; spots.push(s); return s; }
+  function rect(tx, ty, w, hh, code) { var x, y; for (y = ty; y < ty + hh; y++) for (x = tx; x < tx + w; x++) if (x >= 0 && x < PCOLS && y >= 0 && y < PROWS) grid[y][x] = code; }
+  function hut(tx, ty) { if ((ar.huts || 0) > 0) { ex("ahut", tx, ty); spot(tx, ty + 1, "hut"); } }
+  var kind = ar.kind, i, j;
+  if (kind === "fish") {
+    var ws = (terr === "湖") ? lakeWStartOf(region) : 8;
+    ex("apier", 7, ws - 1); spotPx(7 * PT + 12, (ws + 1) * PT - 2, "fish"); spotPx(8 * PT + 12, ws * PT - 2, "gather", "basket");
+    hut(h % 2 ? 3 : 16, 1); ex("afish", 12, 2);
+  } else if (kind === "farm") {
+    rect(1, 5, 7, 2, 2); rect(12, 5, 7, 2, 2); rect(4, 9, 12, 2, 2);
+    fields.push({ tx: 1, ty: 5, w: 7, h: 2 }); fields.push({ tx: 12, ty: 5, w: 7, h: 2 }); fields.push({ tx: 4, ty: 9, w: 12, h: 2 });
+    hut(9, 1); spot(3, 6, "farm"); spot(15, 6, "farm"); spot(9, 10, "farm");
+  } else if (kind === "terrace") {
+    var bands = [4, 6, 8];
+    for (i = 0; i < bands.length; i++) { rect(2, bands[i], 16, 1, 2); fields.push({ tx: 2, ty: bands[i], w: 16, h: 1 }); }
+    ex("aterrace", 2, 3);
+    hut(17, 1); spot(5, 4, "farm"); spot(10, 6, "farm"); spot(15, 8, "farm");
+  } else if (kind === "mine") {
+    ex("amine", 9, 1); rect(9, 1, 3, 2, 10); ex("acrates", 13, 2);
+    hut(3, 1); spot(10, 3, "build"); spot(12, 3, "build"); spot(6, 5, "gather", "basket");
+  } else if (kind === "pasture") {
+    ex("afence", 3, 4); hut(16, 1); spot(6, 5, "gather"); spot(12, 5, "gather");
+  } else if (kind === "onsen") {
+    rect(8, 6, 5, 2, 3); ex("arocks", 7, 5); hut(2, 1);
+    spot(9, 6, "bath"); spot(11, 7, "bath"); spot(6, 6, "gather", "basket");
+  } else if (kind === "port") {
+    if (terr !== "湖" && terr !== "湖畔") { rect(0, 10, 20, 1, 3); rect(0, 9, 20, 1, 4); }
+    ex("awhouse", 13, 6); ex("apier", 9, 8); ex("acrates", 15, 8);
+    hut(2, 1); spot(10, 9, "gather", "basket"); spot(14, 8, "gather", "basket"); spot(6, 8, "gather");
+  } else if (kind === "oasis") {
+    rect(9, 5, 2, 1, 3); ex("apalm", 7, 4); ex("apalm", 12, 4); ex("apalm", 10, 7); ex("awell", 13, 5);
+    hut(15, 1); spot(10, 6, "rest"); spot(12, 6, "gather", "basket");
+  } else if (kind === "salt") {
+    ex("asalt", 3, 5); ex("asalt", 12, 5); rect(3, 5, 6, 3, 10); rect(12, 5, 6, 3, 10);
+    hut(8, 1); spot(5, 8, "gather", "basket"); spot(14, 8, "gather", "basket");
+  } else if (kind === "apiary") {
+    ex("ahives", 5, 5); ex("ahives", 8, 5); ex("ahives", 11, 6);
+    hut(16, 1); spot(6, 6, "gather", "basket"); spot(10, 6, "gather", "basket");
+  } else if (kind === "dig") {
+    ex("adig", 6, 5); rect(6, 5, 5, 3, 10);
+    hut(15, 1); spot(7, 6, "build"); spot(9, 7, "build");
+  } else if (kind === "tree") {
+    ex("atree", 8, 2); rect(8, 2, 4, 4, 10);
+    spot(9, 6, "meet"); spot(12, 6, "meet"); spot(10, 7, "meet");
+    spotPx(10 * PT + 12, 3 * PT - 2, "climb");
+    if ((ar.huts || 0) > 0) { ex("ahut", 14, 6); spot(14, 7, "hut"); }
+  } else if (kind === "lighthouse") {
+    var bx, by; for (by = 0; by < PROWS; by++) for (bx = 0; bx < PCOLS; bx++) if (bx === 0 || by === 0 || bx === PCOLS - 1 || by === PROWS - 1) grid[by][bx] = 3;
+    ex("alight", 9, 2);
+    if ((ar.huts || 0) > 0) { ex("ahut", 12, 5); spot(12, 6, "hut"); }
+    spot(10, 4, "gather", "book");
+  } else if (kind === "charcoal") {
+    ex("akiln", 8, 4); ex("acrates", 12, 5);
+    hut(3, 1); spot(9, 5, "build"); spot(13, 6, "gather", "basket");
+  } else if (kind === "ice") {
+    ex("aice", 8, 3);
+    hut(15, 1);
+    if (terr === "湖" || terr === "湖畔") { var iw = (terr === "湖") ? lakeWStartOf(region) : 9; spotPx(6 * PT + 12, (iw + 1) * PT - 2, "build", "icesaw"); spotPx(11 * PT + 12, (iw + 1) * PT - 2, "build", "icesaw"); }
+    spot(9, 4, "gather", "basket");
+  } else if (kind === "hunt") {
+    ex("ahide", 14, 3);
+    hut(2, 1); spot(8, 5, "gather"); spot(13, 6, "gather");
+  } else if (kind === "windmill") {
+    ex("awind", 9, 1); rect(12, 8, 6, 2, 2); fields.push({ tx: 12, ty: 8, w: 6, h: 2 });
+    hut(15, 2); spot(10, 4, "gather", "basket"); spot(14, 9, "farm");
+  } else if (kind === "teahouse") {
+    ex("atea", 8, 4);
+    spot(9, 6, "rest"); spot(11, 6, "rest"); spot(13, 5, "gather", "basket");
+  }
+  return { kind: kind, spots: spots };
+}
+function drawAreaStruct(c, L, e) {
+  var x = e.tx * PT, y = e.ty * PT;
+  _areaDbg.drawn[e.kind] = (_areaDbg.drawn[e.kind] || 0) + 1;
+  if (e.kind === "ahut") { R2(c, x + 2, y + 10, 20, 12, "#a5713d"); R2(c, x, y + 4, 24, 7, "#6d4c41"); R2(c, x + 9, y + 14, 6, 8, "#3e2723"); R2(c, x + 16, y + 13, 4, 4, L.night ? "#ffd54f" : "#b3e5fc"); }
+  else if (e.kind === "amine") { R2(c, x, y + 14, 72, 34, "#78909c"); R2(c, x + 10, y + 4, 52, 14, "#90a4ae"); R2(c, x + 27, y + 20, 18, 28, "#10181c"); R2(c, x + 24, y + 17, 24, 4, "#6d4c41"); R2(c, x + 4, y + 44, 64, 2, "#546e7a"); R2(c, x + 20, y + 40, 2, 8, "#546e7a"); R2(c, x + 50, y + 40, 2, 8, "#546e7a"); }
+  else if (e.kind === "apier") { R2(c, x + 8, y, 8, 52, "#a5713d"); R2(c, x + 6, y + 4, 12, 3, "#8d6e63"); R2(c, x + 6, y + 24, 12, 3, "#8d6e63"); R2(c, x + 6, y + 44, 12, 3, "#8d6e63"); R2(c, x + 10, y + 48, 4, 4, "#6d4c41"); }
+  else if (e.kind === "awhouse") { R2(c, x + 1, y + 8, 46, 16, "#8d6e63"); R2(c, x - 1, y + 2, 50, 7, "#5d4037"); R2(c, x + 6, y + 14, 10, 10, "#4e342e"); R2(c, x + 30, y + 16, 8, 8, "#a5713d"); R2(c, x + 38, y + 18, 7, 6, "#8d6e63"); }
+  else if (e.kind === "asalt") { R2(c, x, y, 144, 72, "#e8e2d0"); var sr, sc; for (sr = 0; sr < 3; sr++) for (sc = 0; sc < 3; sc++) R2(c, x + 4 + sc * 47, y + 4 + sr * 23, 40, 17, (sr + sc) % 2 ? "#ffffff" : "#bfe6f5"); R2(c, x + 60, y + 30, 22, 10, "#ffffff"); }
+  else if (e.kind === "ahives") { R2(c, x + 2, y + 12, 20, 10, "#c9a227"); R2(c, x + 2, y + 5, 20, 7, "#e0b83c"); R2(c, x, y, 24, 5, "#8d6e63"); R2(c, x + 9, y + 17, 6, 3, "#5d4037"); }
+  else if (e.kind === "akiln") { R2(c, x + 3, y + 10, 18, 12, "#8a6a4a"); R2(c, x + 6, y + 4, 12, 7, "#9a7a56"); R2(c, x + 9, y + 14, 6, 8, "#241a12"); R2(c, x + 16, y - 2, 4, 8, "#6d4c41"); }
+  else if (e.kind === "atree") { R2(c, x + 40, y + 30, 14, 66, "#5d4037"); R2(c, x + 30, y + 52, 10, 8, "#5d4037"); R2(c, x + 54, y + 46, 9, 8, "#5d4037"); R2(c, x - 14, y - 4, 122, 26, "#2e7d32"); R2(c, x - 4, y - 12, 102, 14, "#388e3c"); R2(c, x + 8, y + 18, 78, 14, "#43a047"); R2(c, x + 16, y - 8, 20, 8, "#66bb6a"); R2(c, x + 60, y + 2, 16, 7, "#66bb6a"); R2(c, x + 2, y + 88, 26, 4, "rgba(15,56,15,.25)"); R2(c, x + 62, y + 90, 30, 4, "rgba(15,56,15,.25)"); }
+  else if (e.kind === "alight") { R2(c, x + 5, y - 18, 14, 66, "#eceff1"); R2(c, x + 5, y + 2, 14, 7, "#c62828"); R2(c, x + 5, y + 24, 14, 7, "#c62828"); R2(c, x + 3, y - 26, 18, 9, "#37474f"); R2(c, x + 8, y - 24, 8, 5, L.night ? "#fff59d" : "#b0bec5"); R2(c, x + 2, y + 46, 20, 3, "#78909c"); }
+  else if (e.kind === "awind") { R2(c, x + 7, y + 14, 12, 34, "#a5713d"); R2(c, x + 4, y + 42, 18, 6, "#8d6e63"); R2(c, x + 10, y + 30, 6, 10, "#4e342e"); R2(c, x + 11, y + 10, 4, 6, "#5d4037"); }
+  else if (e.kind === "atea") { R2(c, x + 1, y + 10, 46, 14, "#a5713d"); R2(c, x - 2, y + 3, 52, 8, "#6d4c41"); R2(c, x + 8, y + 15, 8, 9, "#3e2723"); R2(c, x + 20, y + 12, 14, 6, "#3f9fd8"); R2(c, x + 40, y + 8, 3, 16, "#5d4037"); R2(c, x + 36, y + 4, 11, 6, "#fff8e1"); }
+  else if (e.kind === "ahide") { R2(c, x + 2, y + 12, 20, 10, "#4e6b3a"); R2(c, x + 6, y + 6, 12, 8, "#5d7d45"); R2(c, x + 9, y + 2, 6, 5, "#6d4c41"); }
+  else if (e.kind === "aice") { R2(c, x + 2, y + 8, 28, 14, "#b0bec5"); R2(c, x, y + 3, 32, 6, "#ffffff"); R2(c, x + 12, y + 13, 7, 9, "#37474f"); R2(c, x + 36, y + 12, 10, 10, "#cfeef7"); R2(c, x + 48, y + 14, 8, 8, "#bfe6f5"); }
+  else if (e.kind === "acrates") { R2(c, x + 2, y + 12, 11, 10, "#a5713d"); R2(c, x + 14, y + 12, 11, 10, "#8d6e63"); R2(c, x + 8, y + 3, 11, 10, "#b08954"); }
+  else if (e.kind === "apalm") { R2(c, x + 10, y + 8, 4, 16, "#8d6e63"); R2(c, x + 2, y + 2, 20, 4, "#43a047"); R2(c, x, y + 6, 9, 3, "#43a047"); R2(c, x + 15, y + 6, 9, 3, "#43a047"); R2(c, x + 6, y - 2, 12, 4, "#388e3c"); R2(c, x + 10, y + 6, 4, 4, "#c9a227"); }
+  else if (e.kind === "awell") { R2(c, x + 3, y + 14, 18, 8, "#90a4ae"); R2(c, x + 5, y + 16, 14, 4, "#37474f"); R2(c, x + 4, y + 2, 3, 12, "#6d4c41"); R2(c, x + 17, y + 2, 3, 12, "#6d4c41"); R2(c, x + 2, y, 20, 3, "#8d6e63"); R2(c, x + 10, y + 8, 4, 5, "#a5713d"); }
+  else if (e.kind === "adig") { R2(c, x, y + 6, 120, 42, "#7a5a38"); R2(c, x + 6, y + 12, 108, 12, "#644628"); R2(c, x + 12, y + 28, 96, 12, "#54391e"); R2(c, x + 2, y + 2, 3, 6, "#a5713d"); R2(c, x + 115, y + 2, 3, 6, "#a5713d"); R2(c, x + 2, y + 3, 116, 1, "#d8c690"); R2(c, x + 96, y + 34, 12, 8, "#c9a227"); }
+  else if (e.kind === "afence") { var fx2; for (fx2 = 0; fx2 < 5; fx2++) { R2(c, x + fx2 * 24 + 2, y + 8, 3, 14, "#8d6e63"); R2(c, x + fx2 * 24 + 14, y + 8, 3, 14, "#8d6e63"); } R2(c, x, y + 11, 120, 2, "#a5713d"); R2(c, x, y + 17, 120, 2, "#a5713d"); }
+  else if (e.kind === "arocks") { R2(c, x + 2, y + 12, 12, 9, "#90a4ae"); R2(c, x + 12, y + 8, 10, 13, "#78909c"); R2(c, x + 20, y + 14, 8, 7, "#b0bec5"); }
+  else if (e.kind === "afish") { R2(c, x + 2, y + 4, 3, 18, "#8d6e63"); R2(c, x + 19, y + 4, 3, 18, "#8d6e63"); R2(c, x, y + 5, 24, 2, "#a5713d"); R2(c, x + 5, y + 8, 3, 6, "#bfe6f5"); R2(c, x + 11, y + 8, 3, 6, "#eceff1"); R2(c, x + 17, y + 8, 3, 6, "#bfe6f5"); }
+  else if (e.kind === "aterrace") { var tl; for (tl = 0; tl < 3; tl++) { R2(c, 2 * PT, (4 + tl * 2) * PT - 3, 16 * PT, 3, "#3f9fd8"); R2(c, 2 * PT, (4 + tl * 2) * PT - 3, 16 * PT, 1, "#bfe6f5"); } }
+}
+function drawAreaDynamic(c, L, region) {
+  var ar = areaAt(region); if (!ar) return;
+  var fn = (typeof frameN !== "undefined") ? frameN : 0, i;
+  if (ar.kind === "onsen") { for (i = 0; i < 5; i++) { var sx = 8 * PT + 14 + ((i * 47) % 100), sy = 6 * PT + 26 - ((fn * 0.7 + i * 13) % 26); c.fillStyle = "rgba(255,255,255,.5)"; c.fillRect(sx, sy, 3, 5); c.fillRect(sx + 4, sy + 2, 2, 3); } _areaDbg.steam = 5; }
+  else if (ar.kind === "apiary") { for (i = 0; i < 5; i++) { var bx = 6 * PT + ((fn * (1 + i * 0.3) + i * 61) % 150), by = 5 * PT + 14 + Math.sin(fn * 0.3 + i * 2.1) * 7; c.fillStyle = "#f8b800"; c.fillRect(bx, by, 3, 2); c.fillStyle = "rgba(255,255,255,.7)"; c.fillRect(bx + 1, by - 1, 1, 1); } _areaDbg.bees = 5; }
+  else if (ar.kind === "windmill") { var hx = 9 * PT + 13, hy = 1 * PT + 12, ang = fn * 0.05, b; c.strokeStyle = "#eceff1"; c.lineWidth = 3; for (b = 0; b < 4; b++) { var a2 = ang + b * Math.PI / 2; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + Math.cos(a2) * 17, hy + Math.sin(a2) * 17); c.stroke(); } c.lineWidth = 1; c.fillStyle = "#37474f"; c.fillRect(hx - 2, hy - 2, 4, 4); _areaDbg.blades = 4; }
+  else if (ar.kind === "lighthouse" && L.night) { var lx = 9 * PT + 12, ly = 2 * PT - 21, dirL = Math.sin(fn * 0.02) > 0 ? 1 : -1; c.fillStyle = "rgba(255,245,157,.30)"; var bl; for (bl = 0; bl < 5; bl++) c.fillRect(lx + dirL * (10 + bl * 16), ly - 2 - bl, 14, 4 + bl); c.fillStyle = "#fff59d"; c.fillRect(lx - 2, ly - 2, 5, 5); _areaDbg.beam = 1; }
+  else if (ar.kind === "charcoal") { var tdK = (ar.today && ar.today.d === dayOf()) ? ar.today : null; if (tdK && tdK.workers.length) { for (i = 0; i < 3; i++) { var kx = 8 * PT + 16, ky = 4 * PT - 4 - ((fn * 0.8 + i * 9) % 22); c.fillStyle = "rgba(120,120,120,.5)"; c.fillRect(kx + (i % 2) * 3, ky, 4, 4); } _areaDbg.smoke = 3; } }
+  else if (ar.kind === "oasis" && L.night) { var ox = 10 * PT + 8, oy = 6 * PT + 10, fl = 2 + Math.sin(fn * 0.6) * 1.2; c.fillStyle = "#ff9800"; c.fillRect(ox, oy - fl, 3, 4 + fl); c.fillStyle = "#ffc107"; c.fillRect(ox + 1, oy - 1, 1, 3); _areaDbg.fire = 1; }
 }
 /* --- inventions --- */
 function inventAt(st, genius) {
@@ -4402,7 +4733,9 @@ function startJourney(st, res) {
   for (i = 0; i < nbs.length; i++) if (!isSea(nbs[i])) dests.push(nbs[i]);
   if (!dests.length) return;
   var to = pick(dests);
-  cand.journey = { to: to, back: dayOf() + 3 + rnd(4) };
+  var backJ = 3 + rnd(4);
+  if (typeof areaAt === "function" && areaAt(to) && areaAt(to).kind === "teahouse") backJ = Math.max(2, backJ - 1); /* SPECIAL AREAS: a night at the pass teahouse sends the traveller home a day sooner, rested */
+  cand.journey = { to: to, back: dayOf() + backJ };
   cand.loc = to; regState(to);
   cand.hist.push({ d: dayOf(), t: locName(to) + " へ小さな冒険に出た" });
   jlog(cand.name + "が " + locName(to) + " へ小さな冒険に出かけた", 0, "➤");
@@ -4461,7 +4794,7 @@ function raidEvent(st, res, kind, force) {
   if (repelled) {
     jlog(label + "が「" + st.name + "」を襲ったが、" + (hasCastle ? "城の守りと" : "") + (watch ? "夜警の" + watch.name + "と住人たちが" : "住人たちが") + "追い払った！", 1, "⚔");
     chron("「" + st.name + "」が" + label + "を退けた");
-    if (watch && Math.random() < 0.2) watch.inj = Math.max(watch.inj || 0, 2);
+    if (watch && Math.random() < 0.2) watch.inj = Math.max(watch.inj || 0, armorInjVal(st, watch, 2)); /* 鎧： the watch's armor turns the blow */
     return true;
   }
   var steal = Math.min(st.stock || 0, kind === "army" ? 20 + rnd(25) : 8 + rnd(14));
@@ -4471,7 +4804,7 @@ function raidEvent(st, res, kind, force) {
   chron("「" + st.name + "」が" + label + "に襲われた");
   if (hasCastle) { st.castleFleeDay = dayOf(); histNote(st, label + "の襲撃のあいだ、住人たちは城に避難した"); }
   var ninj = kind === "army" ? 2 : 1, ii;
-  for (ii = 0; ii < ninj; ii++) if (res.length && Math.random() < (kind === "army" ? 0.6 : 0.3) * cdef36.inj) { var v = pick(res); v.inj = Math.max(v.inj || 0, 2 + rnd(3)); jlog(v.name + "が" + label + "との争いで怪我をした", 0, "✚"); }
+  for (ii = 0; ii < ninj; ii++) if (res.length && Math.random() < (kind === "army" ? 0.6 : 0.3) * cdef36.inj) { var v = pick(res); v.inj = Math.max(v.inj || 0, armorInjVal(st, v, 2 + rnd(3))); jlog(v.name + "が" + label + "との争いで怪我をした", 0, "✚"); } /* 鎧： an armored victim's injury is cut by armorInjVal */
   if (kind === "army" && Math.random() < 0.5 * cdef36.dmg) { st.damage = Math.max(st.damage || 0, 2); startRepair(st); jlog("「" + st.name + "」の建物が被害を受けた", 1, "⚠"); }
   else if (Math.random() < 0.2 * cdef36.dmg) st.damage = Math.max(st.damage || 0, 1);
   /* 城への被害： raiders who broke in may hurt the castle itself. The
@@ -4554,7 +4887,8 @@ function theftDay(st, res) {
   var culprit = pick(res);
   var stolen = Math.min(st.stock, 3 + rnd(6));
   var watch = st.watchUid ? personByUid(st.watchUid) : null;
-  if (watch && !watch.diedDay && Math.random() < 0.5) {
+  var spotCh = (watch && !watch.diedDay && countTools(st.name, "松明") > 0) ? 0.72 : 0.5; /* TOOL EXPANSION: a torch on the night patrol — the watch's light finds the thief 0.5 → 0.72 of the time */
+  if (watch && !watch.diedDay && Math.random() < spotCh) {
     var back = Math.ceil(stolen / 2);
     st.stock -= (stolen - back);
     st.theftCulprit = 0;
@@ -4564,6 +4898,224 @@ function theftDay(st, res) {
     st.stock -= stolen;
     st.theftCulprit = culprit.uid;
     jlog("「" + st.name + "」の備蓄が " + stolen + " 減っている…誰の仕業か分からない", 1, "🌫");
+  }
+}
+/* ================= TOOL EXPANSION （道具の拡充） =================
+   The user's rule for this slice: 「実際にモーションで使えるものだけ」
+   — no decorative props. Every tool below has (a) a distinct visible
+   motion in the place view, (b) a real number it moves in the sim, and
+   (c) where the tool-crafting system (S.tools, maker records) covers
+   it, a crafted item record like the older tools and the armor:
+     ノコギリ saw — civDay construction +1 stage at 40%/day; a builder
+       saws planks at the site (place cast).
+     鎌 sickle — autumn gain +15% of the day's gain; farmers reap with
+       it at the fields.
+     投げ網 casting net — a fisher of record hauls +2 stock on 60% of
+       days (toolsDay below) and the great-catch chance rises +0.002;
+       the cast itself plays at the shore. This also answers the
+       retired future wish 「大きな網」 (netMigrate).
+     じょうろ watering can — on a dry streak (fireDryStreak >= 3, the
+       fire system's own weather history) a farmer waters (st.waterFx);
+       the autumn gain claws back 35% of the climate/fertility loss
+       (waterCanReliefOf).
+     竹ぼうき broom — on market days in a market town the shopfront is
+       swept before opening: +0.03 on the trade driver (broomBonusOf,
+       the same scale as the sailcloth tool bonus); the sweeper is at
+       the stall front in the morning, leaf pile and all in autumn.
+     はしご ladder — repairs （修繕/城修繕） +1 stage at 50%/day; a
+       builder climbs it at the scaffold in the place cast.
+     松明 torch — the night watch spots the stock thief 0.5 → 0.72
+       (theftDay); outdoors the patrol carries it with a light pool
+       (the cave keeps its lanterns — torches are for the open night).
+     そり sled — snow-day firewood trips haul +2 (firewoodDay); the
+       carrier drags it in the cast, and children ride it.
+     望遠鏡 telescope — sky witnesses 3 → 4 in tower towns
+       (skyWitnessDay) and tomorrow's deterministic sky is forecast
+       in the journal (skyForecastDay); the watcher holds it at the
+       tower on clear nights.
+     測量の竿 survey pole — cave delves run 1 day shorter
+       (exploreNeedOf) and explorers range on 0.6 of days, not 0.45
+       (explorerDay); carried visibly by explorers in the cast.
+     氷のこ ice saw — frozen-lake net hauls pay full +2 only with one
+       (else +1), and the ice crew is 2 fishers with one, 1 without.
+   Place/festival implements (NOT S.tools items, stated honestly):
+     神輿 mikoshi — kept at the hall/shrine; carried by 4-6 real
+       residents on festival days; the world's tension feed eases by
+       2 on a mikoshi day (cycleDay).
+     臼と杵 mortar & pestle — the hall's year-end set; two named
+       residents pound once a winter: +6 real food, a feast gather.
+     綱引きの綱 tug rope — the festival's rope; the result is decided
+       by the real strength of the town's four strongest work-hands
+       (tugStrengthOf) and the festival gathering runs long. (Two to a
+       side: organic towns field at most five healthy working-age
+       residents on a festival day, so six hands never gathered —
+       measured over 650 festival town-days, and sized to the world
+       as it is, not as wished.)
+   Children's playthings （竹馬 stilts, 独楽 top, 雪玉 snowballs) are
+   play states — the kite precedent: play IS a real state for a child,
+   so they need no number, and none is invented for them. */
+var _toolsDbg = { saw: 0, sickle: 0, net: 0, watercan: 0, broom: 0, ladder: 0, torch: 0, sled: 0, mikoshi: 0, mochi: 0, tug: 0, stilts: 0, top: 0, snowball: 0, scope: 0, pole: 0, icesaw: 0 };
+var _snowBalls = [];
+function throwSnowball(a, target) {
+  /* one snowball, thrown from a child's hand at their friend — the
+     arc and the hit are drawn in drawPlaceScene; the snow it leaves
+     is drawn on the friend's sprite (snowHitT) */
+  if (!target) return;
+  _snowBalls.push({ x0: a.x + a.dir * 8, y0: a.y - 20, x1: target.x, y1: target.y - 18, t: 0, dur: 26, target: target });
+  _toolsDbg.snowball = 1;
+}
+function netMigrate() {
+  /* the day the casting net opened in this world: wishes for
+     大きな網 recorded before it become answered wishes — the same
+     retirement the medicine birds and food preservation used */
+  if (!S.futureWishes) S.futureWishes = [];
+  if (!S.netDay) {
+    S.netDay = dayOf();
+    var i; for (i = 0; i < S.futureWishes.length; i++) { var r = S.futureWishes[i]; if (r.idea === "大きな網" && !r.answeredDay) r.answeredDay = S.netDay; }
+  }
+}
+function toolFisherOf(st, res) {
+  /* the town's fisher of record — the same pick bigCatchDay leads with */
+  var i, rp;
+  for (i = 0; i < res.length; i++) { rp = res[i]; if (!rp.diedDay && rp.sick <= 0 && dayOf() - rp.bornDay >= 12 && (rp.skill === "sail" || rp.occ === "漁師" || rp.occ === "船乗り")) return rp; }
+  return null;
+}
+function waterCanReliefOf(st, base, gain) {
+  /* today's watering (recorded by toolsDay on a dry-streak day) claws
+     back 35% of what the climate and fertility multipliers took from
+     today's autumn gain — nothing when the day was not dry, the town
+     owns no can, or the sky took nothing */
+  if (!st || base <= gain) return 0;
+  if (countTools(st.name, "じょうろ") <= 0) return 0;
+  if (!(st.waterFx && st.waterFx.d === dayOf())) return 0;
+  return Math.round((base - gain) * 0.35);
+}
+function broomBonusOf(st, res) {
+  /* a swept shopfront sells a little better: on a market day, in a
+     town with a market and a broom, a real resident (the merchant if
+     there is one) sweeps before opening — +0.03 on the trade driver,
+     and st.sweepDay/sweepUid put them at the stall front this morning */
+  if (!st || !res) return 0;
+  if (!isMarketDay(st) || st.buildings.indexOf("市場") < 0) return 0;
+  if (countTools(st.name, "竹ぼうき") <= 0) return 0;
+  var sw = null, i, rp;
+  for (i = 0; i < res.length; i++) { rp = res[i]; if (!rp.diedDay && rp.sick <= 0 && dayOf() - rp.bornDay >= 14 && rp.occ === "商人") { sw = rp; break; } }
+  if (!sw) for (i = 0; i < res.length; i++) { rp = res[i]; if (!rp.diedDay && rp.sick <= 0 && dayOf() - rp.bornDay >= 14) { sw = rp; break; } }
+  if (!sw) return 0;
+  st.sweepDay = dayOf(); st.sweepUid = sw.uid;
+  return 0.03;
+}
+function exploreNeedOf(st) {
+  /* a cave delve's length: 2-4 days, one shorter when the delver's
+     town owns a survey pole — measured twice, dug once */
+  var need = 2 + rnd(3);
+  if (st && countTools(st.name, "測量の竿") > 0) need = Math.max(1, need - 1);
+  return need;
+}
+function tugStrengthOf(team) {
+  /* a tug side's real strength: the work skills of its members
+     (build/farm levels) plus a point each for prime-age backs */
+  var s = 0, i, p;
+  for (i = 0; i < team.length; i++) { p = team[i]; if (!p) continue; if (p.skill === "build" || p.skill === "farm") s += (p.skillLv || 0); var ag = dayOf() - p.bornDay; if (ag >= 18 && ag < 40) s += 1; }
+  return s;
+}
+function toolsDay(st, res, kn) {
+  if (!st || st.foreign) return;
+  netMigrate();
+  var terr = regionInfo(st.region).terr;
+  var canFish = isCoastal(st.region) || terr === "湖" || terr === "湖畔";
+  /* 投げ網 (+氷のこ): a fisher of record with a casting net brings in
+     a real daily haul — +2 stock on 60% of days. On a frozen lake the
+     same haul comes through the ice and pays in full only with an ice
+     saw in town; without one the holes are fewer and it pays +1. */
+  if (canFish && countTools(st.name, "投げ網") > 0) {
+    var fisher = toolFisherOf(st, res);
+    if (fisher && Math.random() < 0.6) {
+      var frozenN = lakeFrozenAt(st.region, dayOf());
+      var haul = frozenN ? (countTools(st.name, "氷のこ") > 0 ? 2 : 1) : 2;
+      st.stock = Math.min(300, (st.stock || 0) + haul);
+      st.netFx = { d: dayOf(), uid: fisher.uid, ice: frozenN ? 1 : 0 };
+      if (dayOf() - (st.netHistDay || -999) >= 12) { st.netHistDay = dayOf(); fisher.hist.push({ d: dayOf(), t: frozenN ? "氷に穴を開け、網で魚を獲った" : "投げ網で魚を獲った" }); while (fisher.hist.length > 8) fisher.hist.shift(); }
+    }
+  }
+  /* じょうろ: on a dry streak a farmer of record waters the fields —
+     the record the place view acts out, and the record the autumn
+     gain reads (waterCanReliefOf) */
+  if (st.buildings.indexOf("畑") >= 0 && countTools(st.name, "じょうろ") > 0 && fireDryStreak(st.region) >= 3) {
+    var wf = null, wi, wp;
+    for (wi = 0; wi < res.length; wi++) { wp = res[wi]; if (!wp.diedDay && wp.sick <= 0 && dayOf() - wp.bornDay >= 12 && (wp.skill === "farm" || wp.occ === "農夫")) { wf = wp; break; } }
+    if (wf) st.waterFx = { d: dayOf(), uid: wf.uid };
+  }
+  /* 神輿: while a festival really runs here (S.festivalFx), a town
+     with a hall or a sky shrine and at least four residents carries
+     its mikoshi once per festival; cycleDay's tension feed reads
+     S.mikoshiFestDay */
+  if (S.festivalFx && S.festivalFx.region === st.region && st.mikoshiDay !== dayOf() && dayOf() - (st.mikoshiLast || -999) >= 2) {
+    if ((st.buildings.indexOf("集会所") >= 0 || (st.faith || 0) >= 30) && res.length >= 4) {
+      st.mikoshiDay = dayOf(); st.mikoshiLast = dayOf(); S.mikoshiFestDay = dayOf();
+      histNote(st, "神輿が町を練り歩いた");
+      jlog("「" + st.name + "」で神輿が練り歩いている！", 1, "♪");
+    }
+  }
+  /* 綱引き: once per festival, a town with six able residents holds
+     the tug — the six strongest work-hands dealt alternately by uid,
+     the result from their real strength (tugStrengthOf). The games
+     keep the festival gathering going (a longer gather, below). */
+  if (S.festivalFx && S.festivalFx.region === st.region && st.tugDay !== dayOf() && dayOf() - (st.tugLast || -999) >= 2 && res.length >= 4) {
+    var cand = [], ci, cp;
+    for (ci = 0; ci < res.length; ci++) { cp = res[ci]; if (!cp.diedDay && cp.sick <= 0 && dayOf() - cp.bornDay >= 12 && dayOf() - cp.bornDay < 60) cand.push(cp); }
+    if (cand.length >= 4) {
+      cand.sort(function (a, b) { return a.uid - b.uid; });
+      var tA = [], tB = [], tUidsA = [], tUidsB = [];
+      for (ci = 0; ci < 4; ci++) { if (ci % 2 === 0) { tA.push(cand[ci]); tUidsA.push(cand[ci].uid); } else { tB.push(cand[ci]); tUidsB.push(cand[ci].uid); } }
+      var sA = tugStrengthOf(tA), sB = tugStrengthOf(tB);
+      var win = sA === sB ? (Math.abs(hashStr("tug:" + st.name + ":" + dayOf())) % 2) : (sA > sB ? 0 : 1);
+      st.tugDay = dayOf(); st.tugLast = dayOf();
+      st.tug = { a: tUidsA, b: tUidsB, win: win, sa: sA, sb: sB };
+      var winTeam = win === 0 ? tA : tB, wti;
+      for (wti = 0; wti < winTeam.length; wti++) { winTeam[wti].hist.push({ d: dayOf(), t: "祭りの綱引きで勝った" }); while (winTeam[wti].hist.length > 8) winTeam[wti].hist.shift(); }
+      histNote(st, "祭りで綱引きをした（" + (win === 0 ? "東" : "西") + "の勝ち " + sA + "対" + sB + "）");
+      jlog("「" + st.name + "」の祭りで綱引き！" + (win === 0 ? "東" : "西") + "側が引き勝った", 1, "♪");
+      startGather(st, "festival", DAY_STEPS * 2);
+    }
+  }
+  /* 臼と杵: once a year, in the winter season, a town with a hall
+     pounds mochi — two named residents at the mortar, +6 real food,
+     and a feast at the hall that evening */
+  if (seasonNow() === 3 && st.buildings.indexOf("集会所") >= 0 && dayOf() - (st.mochiDay || -999) >= 100) {
+    var pair = [], pi, pp;
+    for (pi = 0; pi < res.length && pair.length < 2; pi++) { pp = res[pi]; if (!pp.diedDay && pp.sick <= 0 && dayOf() - pp.bornDay >= 14 && dayOf() - pp.bornDay < 60) pair.push(pp); }
+    if (pair.length === 2) {
+      st.mochiDay = dayOf();
+      st.mochiFx = { d: dayOf(), a: pair[0].uid, b: pair[1].uid };
+      st.stock = Math.min(300, (st.stock || 0) + 6);
+      pair[0].hist.push({ d: dayOf(), t: "餅つきで杵を振るった" }); while (pair[0].hist.length > 8) pair[0].hist.shift();
+      pair[1].hist.push({ d: dayOf(), t: pair[0].name + " と餅つきをした" }); while (pair[1].hist.length > 8) pair[1].hist.shift();
+      histNote(st, "餅つきをした（食料+6）");
+      jlog("「" + st.name + "」で餅つき！つきたてを皆で囲んだ", 1, "♪");
+      startGather(st, "feast", DAY_STEPS);
+    }
+  }
+}
+function skyForecastDay() {
+  /* 望遠鏡: the sky over every region is deterministic (skyEventAt),
+     so a star watcher with a telescope at a star tower can honestly
+     read TOMORROW's sky aloud today — a forecast line in the journal
+     and in the watcher's own history, once per event per town */
+  var i, j;
+  for (i = 0; i < S.settlements.length; i++) {
+    var st = S.settlements[i];
+    if (st.foreign || st.buildings.indexOf("星見の塔") < 0 || countTools(st.name, "望遠鏡") <= 0) continue;
+    var res = residentsOf(st), star = null;
+    for (j = 0; j < res.length; j++) if (res[j].skill === "star" && res[j].sick <= 0 && !res[j].diedDay) { star = res[j]; break; }
+    if (!star) continue;
+    var nd = dayOf() + 1, ev = skyEventAt(st.region, nd);
+    if (!ev && S.eclipse && S.eclipse.day === nd) ev = "eclipse";
+    if (!ev || st.skyFcDay === nd) continue;
+    st.skyFcDay = nd;
+    var what = ev === "aurora" ? "オーロラ" : (ev === "meteor" ? "流星群" : "食");
+    star.hist.push({ d: dayOf(), t: "望遠鏡で明日の空を読み、「" + what + "が見える」と告げた" }); while (star.hist.length > 8) star.hist.shift();
+    jlog("「" + st.name + "」の星見 " + star.name + " の予報：明日の空に" + what + "が見えそうだ", 0, "🔭");
   }
 }
 /* ================= STORY PACK (WAVE5): the ten approved stories.
@@ -4647,7 +5199,7 @@ function bigCatchDay(st, res) {
   if (!lead && canFarm) for (i = 0; i < res.length; i++) { rp = res[i]; if (rp.sick <= 0 && dayOf() - rp.bornDay >= 12 && (rp.skill === "farm" || rp.occ === "農夫")) { lead = rp; kind = "crop"; break; } }
   if (!lead) return;
   for (i = 0; i < res.length; i++) { rp = res[i]; if (rp !== lead && rp.sick <= 0 && dayOf() - rp.bornDay >= 12) { help = rp; break; } }
-  var chance = kind === "fish" ? 0.004 + (lead.skillLv || 0) * 0.0015 : 0.006 + (lead.skillLv || 0) * 0.0015;
+  var chance = kind === "fish" ? 0.004 + (lead.skillLv || 0) * 0.0015 + (countTools(st.name, "投げ網") > 0 ? 0.002 : 0) : 0.006 + (lead.skillLv || 0) * 0.0015; /* TOOL EXPANSION: a casting net in town lifts the great-catch chance by +0.002 — the deep water is reachable now */
   if (Math.random() > chance) return;
   st.lastBigCatchDay = dayOf();
   var amt = 12 + rnd(10);
@@ -4693,10 +5245,11 @@ function skyWitnessDay() {
     if (!ev) continue;
     st.skySeenDay = dayOf();
     var res = residentsOf(st), wit = [], star = null, watch = null;
+    var witCap = (st.buildings.indexOf("星見の塔") >= 0 && countTools(st.name, "望遠鏡") > 0) ? 4 : 3; /* TOOL EXPANSION: a telescope at the star tower — one more pair of eyes remembers the sky (3 → 4 witnesses) */
     for (j = 0; j < res.length; j++) { if (!star && res[j].skill === "star") star = res[j]; if (st.watchUid && res[j].uid === st.watchUid) watch = res[j]; }
     if (star) wit.push(star);
     if (watch && wit.indexOf(watch) < 0) wit.push(watch);
-    for (j = 0; j < res.length && wit.length < 3; j++) { var rp = res[(dayOf() + j) % res.length]; if (rp && wit.indexOf(rp) < 0 && rp.sick <= 0) wit.push(rp); }
+    for (j = 0; j < res.length && wit.length < witCap; j++) { var rp = res[(dayOf() + j) % res.length]; if (rp && wit.indexOf(rp) < 0 && rp.sick <= 0) wit.push(rp); }
     var line = ev === "aurora" ? "オーロラの空を見上げた" : (ev === "meteor" ? "流星群の空を見上げた" : "食の空を見上げた");
     for (j = 0; j < wit.length; j++) { wit[j].hist.push({ d: dayOf(), t: line }); while (wit[j].hist.length > 8) wit[j].hist.shift(); }
     if (wit.length) jlog("「" + st.name + "」の住人たちが" + (ev === "aurora" ? "オーロラ" : (ev === "meteor" ? "流星群" : "食")) + "の空を見上げている", 0, "🌠");
@@ -4739,8 +5292,99 @@ function deerWitnessDay() {
    heir: a disciple (mentorUid) first, then a child, then an
    apprentice (masterUid). The heir's work in the place view is done
    with that very tool (keepsakeToolOf / toolPropOf). */
+/* ============ ARMOR （鎧）: a real equipment system, mirroring tools ============
+   Smiths (the same build-skill crafters who make tools, in the same
+   civDay pass) forge armor over real days. An armor piece is an item
+   record on the settlement — st.armorStock: {n, tier, settle,
+   makerUid, makerName, day, wearerUid, damaged, heirloom, hname,
+   heirUid, fromUid} — exactly the tool record's shape. Materials are
+   real: tier 2 （鉄の鎧） consumes ONE real 鉄鉱石 entry from S.ores
+   and needs build knowledge >= 3; tier 1 （革と木の鎧） needs no
+   stock (hide and wood from daily life) and is what earlier eras get.
+   A master smith (lv>=4) rarely signs a masterpiece (heirloom,
+   hname 「makerの鎧」), which can pass as a keepsake like tools do.
+   Equipping: the town's night watch (st.watchUid) is assigned a
+   piece (wearerUid) and wears it on duty (see bipArmorOf). Armor is
+   never consumed: when it turns a blow in a raid it may come back
+   DAMAGED (damaged=1) — it then protects less until the smith
+   repairs it in armorDay. Appearance-only separation holds: armor
+   lives on the settlement, never in a person's life record. */
+function armorStockOf(st) { if (!st) return []; if (!st.armorStock || !(st.armorStock instanceof Array)) st.armorStock = []; return st.armorStock; }
+function armorItemFor(st, uid) { var s = armorStockOf(st), i; for (i = 0; i < s.length; i++) if (s[i].wearerUid === uid) return s[i]; return null; }
+function armorDay(st, residents, kn) {
+  if (!residents || st.stage < 2) return;
+  var stock = armorStockOf(st), i, p;
+  /* assignment first: the watch should never stand a night unarmored
+     while a sound piece hangs in store */
+  var watch = st.watchUid ? personByUid(st.watchUid) : null;
+  if (watch && !watch.diedDay && watch.settle === st.name && !armorItemFor(st, watch.uid)) {
+    for (i = 0; i < stock.length; i++) if (!stock[i].wearerUid && !stock[i].damaged) { stock[i].wearerUid = watch.uid; jlog("夜警の " + watch.name + " が鎧「" + (stock[i].hname || stock[i].n) + "」を身につけた", 0, "🛡"); break; }
+  }
+  if (dayOf() - (st.armorDay || -99) < 4) return;
+  /* the smith: the best healthy build-skill resident, as for tools */
+  var smith = null;
+  for (i = 0; i < residents.length; i++) { p = residents[i]; if (p.skill === "build" && (p.skillLv || 0) >= 2 && (p.sick || 0) <= 0 && (!smith || (p.skillLv || 0) > (smith.skillLv || 0))) smith = p; }
+  if (!smith) return;
+  /* repair before new work: a damaged piece goes back on the anvil */
+  var dmg = null;
+  for (i = 0; i < stock.length; i++) if (stock[i].damaged) { dmg = stock[i]; break; }
+  if (dmg) {
+    if (Math.random() > Math.min(0.95, (st.buildings.indexOf("工房") >= 0 ? 0.5 : 0.25) * ((st.charcoal || 0) > 0 ? 1.6 : 1))) return; /* SPECIAL AREAS: charcoal from the town's 炭焼き burns hotter — the anvil work succeeds more often, and a lump is spent */
+    dmg.damaged = 0; dmg.repairDay = dayOf(); st.armorDay = dayOf();
+    if ((st.charcoal || 0) > 0) st.charcoal--;
+    if (dayOf() - (st.armorHistDay || -999) >= 20) { st.armorHistDay = dayOf(); smith.hist.push({ d: dayOf(), t: "鎧「" + (dmg.hname || dmg.n) + "」を打ち直した" }); while (smith.hist.length > 8) smith.hist.shift(); }
+    jlog("「" + st.name + "」で " + smith.name + " が鎧「" + (dmg.hname || dmg.n) + "」を打ち直した", 0, "🛡");
+    return;
+  }
+  if (stock.length >= 5) return;
+  if (Math.random() > Math.min(0.95, (st.buildings.indexOf("工房") >= 0 ? 0.30 : 0.10) * ((st.charcoal || 0) > 0 ? 1.6 : 1))) return; /* SPECIAL AREAS: charcoal heat, as for repairs above */
+  if ((st.charcoal || 0) > 0) st.charcoal--;
+  var tier = 1, ironAt = -1;
+  if ((kn.build || 0) >= 3 && S.ores) { for (i = 0; i < S.ores.length; i++) if (S.ores[i].settle === st.name && S.ores[i].n === "鉄鉱石") { ironAt = i; break; } }
+  if (ironAt >= 0) { tier = 2; S.ores.splice(ironAt, 1); } /* the iron is really spent */
+  var heirA = ((smith.skillLv || 0) >= 4 && Math.random() < 0.08) ? 1 : 0;
+  var aname = tier >= 2 ? "鉄の鎧" : "革と木の鎧";
+  stock.push({ n: aname, tier: tier, settle: st.name, makerUid: smith.uid, makerName: smith.name, day: dayOf(), wearerUid: 0, damaged: 0, heirloom: heirA, hname: heirA ? ("「" + smith.name + "の鎧」") : "", heirUid: 0, fromUid: 0 });
+  st.armorDay = dayOf();
+  /* the smith's own history note is throttled like the specialty
+     producer's (tradeDay): armor work must not flood a life record
+     and push out the events that matter in it */
+  if (dayOf() - (st.armorHistDay || -999) >= 20) { st.armorHistDay = dayOf(); smith.hist.push({ d: dayOf(), t: "鎧「" + aname + "」を鍛えた" }); while (smith.hist.length > 8) smith.hist.shift(); }
+  if (heirA) { jlog("名工 " + smith.name + " が傑作の鎧 " + stock[stock.length - 1].hname + " を鍛え上げた！", 1, "🛡"); chron("傑作の鎧 " + stock[stock.length - 1].hname + " が生まれた"); }
+  else jlog("「" + st.name + "」で " + smith.name + " が鎧「" + aname + "」を鍛えた", 0, "🛡");
+  /* a fresh piece goes straight onto the watch's back */
+  if (watch && !watch.diedDay && watch.settle === st.name && !armorItemFor(st, watch.uid)) stock[stock.length - 1].wearerUid = watch.uid;
+}
+/* the blow an armored resident takes in a raid: sound armor halves
+   it (rounded, at least 1), a damaged piece only knocks 1 off; and a
+   sound piece that turns a blow may itself be damaged by it (35%) —
+   it is never consumed, the smith repairs it. Returns the injury
+   value to apply. */
+function armorInjVal(st, p, base) {
+  var it = (st && p) ? armorItemFor(st, p.uid) : null;
+  if (!it) return base;
+  if (it.damaged) return Math.max(1, base - 1);
+  if (Math.random() < 0.35) { it.damaged = 1; jlog(p.name + " の鎧が身を守ったが、傷んでしまった", 0, "🛡"); }
+  return Math.max(1, Math.round(base * 0.5));
+}
+/* a masterpiece armor passes as a keepsake, like the maker's tools */
+function keepsakeArmorHandover(p) {
+  var st = p.settle ? settlementByName(p.settle) : null; if (!st || !st.armorStock) return;
+  var stock = st.armorStock, best = null, i, q;
+  for (i = 0; i < stock.length; i++) { var aw = stock[i]; if (aw.makerUid === p.uid && aw.heirloom && !aw.heirUid) { best = aw; break; } }
+  if (!best) return;
+  var heir = null;
+  for (i = 0; i < S.people.length; i++) { q = S.people[i]; if (q !== p && !q.diedDay && q.mentorUid === p.uid) { heir = q; break; } }
+  if (!heir) for (i = 0; i < p.children.length; i++) { q = personByUid(p.children[i]); if (q && !q.diedDay) { heir = q; break; } }
+  if (!heir) for (i = 0; i < S.people.length; i++) { q = S.people[i]; if (q !== p && !q.diedDay && q.masterUid === p.uid) { heir = q; break; } }
+  if (!heir) return;
+  best.heirUid = heir.uid; best.fromUid = p.uid;
+  heir.hist.push({ d: dayOf(), t: p.name + "の形見の鎧「" + (best.hname || best.n) + "」を受け継いだ" }); while (heir.hist.length > 8) heir.hist.shift();
+  jlog(p.name + " の鎧「" + (best.hname || best.n) + "」は、形見として " + heir.name + " に受け継がれた", 1, "🛡");
+  chron("形見の鎧「" + (best.hname || best.n) + "」が " + heir.name + " に受け継がれた");
+}
 function keepsakeToolOf(p) { if (!p || !S.tools) return null; var i; for (i = 0; i < S.tools.length; i++) if (S.tools[i].heirUid === p.uid) return S.tools[i]; return null; }
-function toolPropOf(tw) { if (!tw) return ""; var n = tw.n || ""; if (n.indexOf("斧") >= 0) return "axe"; if (n.indexOf("鋤") >= 0) return "hoe"; if (n.indexOf("ハンマー") >= 0 || n.indexOf("つるはし") >= 0) return "hammer"; if (n.indexOf("かご") >= 0) return "basket"; if (n.indexOf("竿") >= 0) return "rod"; return ""; }
+function toolPropOf(tw) { if (!tw) return ""; var n = tw.n || ""; if (n.indexOf("斧") >= 0) return "axe"; if (n.indexOf("鋤") >= 0) return "hoe"; if (n.indexOf("ハンマー") >= 0 || n.indexOf("つるはし") >= 0) return "hammer"; if (n.indexOf("かご") >= 0) return "basket"; if (n.indexOf("ノコギリ") >= 0) return "saw"; if (n.indexOf("鎌") >= 0) return "sickle"; if (n.indexOf("投げ網") >= 0) return "net"; if (n.indexOf("じょうろ") >= 0) return "watercan"; if (n.indexOf("ぼうき") >= 0) return "broom"; if (n.indexOf("松明") >= 0) return "torch"; if (n.indexOf("望遠鏡") >= 0) return "scope"; if (n.indexOf("測量") >= 0) return "pole"; if (n.indexOf("氷のこ") >= 0) return "icesaw"; if (n.indexOf("竿") >= 0) return "rod"; return ""; }
 function keepsakeHandover(p) {
   if (!S.tools) return;
   var best = null, i, q;
@@ -4805,6 +5449,122 @@ function startReplay() {
   if (st) { var res = residentsOf(st); for (i = 0; i < res.length; i++) if (big.text.indexOf(res[i].name) >= 0) uids.push(res[i].uid); }
   S.replayFx = { region: big.region, day: big.day, text: big.text, uids: uids, until: S.steps + DAY_STEPS * 2 };
   liveView = big.region; liveLoc = -1; liveMode = "";
+  saveAdv();
+  showScr("adv");
+  renderAdv();
+}
+/* LOG JUMP (user request 2026-12-06): when a log line is about a
+   resident, the resident's name in the line becomes tappable and
+   flies the live view to that person. Matching is deliberately
+   conservative, because a wrong jump is worse than no jump:
+   - candidates are the real resident records (living and dead),
+     never the Kuu record;
+   - settlement, ruin and region names appearing in the same line are
+     masked out first, so a short name living inside a town's name
+     can never misfire;
+   - names are tried longest-first and each resolved name is masked
+     once wrapped, so a shorter name inside a longer one stays part
+     of the longer person;
+   - a name links only when exactly one resident can be meant:
+     the entry's day must fall inside the resident's lifetime
+     (death + 30 days of grace for memorial lines), and when several
+     remain, the entry's own settlement (on surfaces that have one)
+     must narrow it to one. Otherwise the name stays plain text.
+   The jump itself stages nothing: a living, viewable resident gets
+   the temporary focus ring (the pin ring's visual, but not the pin —
+   it fades after two days and clears on any manual navigation, and
+   jumping lets go of an active pin/replay so the view really moves);
+   a resident who is genuinely not in any scene (cave exploration,
+   migration) is NOT fabricated into one — the view goes to their
+   home town with a caption saying where they really are; a dead
+   resident's view goes home too, with a quiet ring on their grave
+   when the town's graveyard is actually drawn. */
+var jumpFocus = null;   /* {uid, until} — temporary focus, not the pin */
+var jumpNote = null;    /* {text, region, until} — caption after an away/dead jump */
+var jumpSpotFx = null;  /* {region, until} — grave ring after a dead jump */
+var _jumpDbg = { grave: 0 };
+function jumpFocusActive() { return !!(jumpFocus && S.steps < jumpFocus.until); }
+function clearJump() { jumpFocus = null; jumpNote = null; jumpSpotFx = null; }
+function logNameIndex() {
+  var map = {}, i, p;
+  if (!S || !S.people) return map;
+  for (i = 0; i < S.people.length; i++) { p = S.people[i]; if (p.name && p.role !== "kuu") { if (!map[p.name]) map[p.name] = []; map[p.name].push(p); } }
+  return map;
+}
+function resolveLogName(name, ctxSettle, day, idx) {
+  var cands = (idx || logNameIndex())[name], pool, i, f, p;
+  if (!cands || !cands.length) return 0;
+  pool = cands;
+  if (typeof day === "number") {
+    f = [];
+    for (i = 0; i < pool.length; i++) { p = pool[i]; if (p.bornDay <= day && day <= (p.diedDay ? p.diedDay + 30 : dayOf())) f.push(p); }
+    if (f.length) pool = f;
+  }
+  if (pool.length > 1 && ctxSettle) {
+    f = [];
+    for (i = 0; i < pool.length; i++) if (pool[i].settle === ctxSettle) f.push(pool[i]);
+    if (f.length) pool = f;
+  }
+  return pool.length === 1 ? pool[0].uid : 0;
+}
+function linkLogText(text, ctxSettle, day, idx) {
+  if (text === null || text === undefined) return "";
+  var s = esc(text), tokens = [], i, pn, ep;
+  if (!S || !S.people || !S.people.length) return s;
+  idx = idx || logNameIndex();
+  function mask(html) { tokens.push(html); return "\u0001" + (tokens.length - 1) + "\u0002"; }
+  var prot = [], seenP = {};
+  for (i = 0; i < S.settlements.length; i++) { pn = S.settlements[i].name; if (pn && !seenP[pn]) { seenP[pn] = 1; prot.push(pn); } }
+  if (S.ruins) for (i = 0; i < S.ruins.length; i++) { pn = S.ruins[i].name; if (pn && !seenP[pn]) { seenP[pn] = 1; prot.push(pn); } }
+  if (S.regions) { for (var rk in S.regions) { if (S.regions.hasOwnProperty(rk)) { pn = locName(parseInt(rk, 10)); if (pn && !seenP[pn]) { seenP[pn] = 1; prot.push(pn); } } } }
+  prot.sort(function (a, b) { return b.length - a.length; });
+  for (i = 0; i < prot.length; i++) { ep = esc(prot[i]); if (ep && s.indexOf(ep) >= 0) s = s.split(ep).join(mask(ep)); }
+  var names = [];
+  for (var nm in idx) if (idx.hasOwnProperty(nm) && nm) names.push(nm);
+  names.sort(function (a, b) { return b.length - a.length; });
+  for (i = 0; i < names.length; i++) {
+    var en = esc(names[i]);
+    if (!en || s.indexOf(en) < 0) continue;
+    var uid = resolveLogName(names[i], ctxSettle, day, idx);
+    if (!uid) continue;
+    s = s.split(en).join(mask('<span class="pname" onclick="jumpToPerson(' + uid + ')">' + en + "</span>"));
+  }
+  for (i = tokens.length - 1; i >= 0; i--) s = s.split("\u0001" + i + "\u0002").join(tokens[i]);
+  return s;
+}
+function personHomeRegionOf(p) { if (p.settle) { var st = settlementByName(p.settle); if (st) return st.region; } return p.loc; }
+function jumpGravePos(region, L) {
+  if (!jumpSpotFx || jumpSpotFx.region !== region || S.steps >= jumpSpotFx.until || !L || !L.extras) return null;
+  for (var i = 0; i < L.extras.length; i++) if (L.extras[i].kind === "grave") return { x: L.extras[i].tx * PT + 12, y: (L.extras[i].ty + 1) * PT };
+  return null;
+}
+function jumpToPerson(uid) {
+  var p = personByUid(uid), i, mg, until, hrD, hrM, hrE, hstJ;
+  if (!p || p.role === "kuu") return;
+  S.pinUid = 0; S.replayFx = null; clearJump();
+  liveLoc = -1; liveMode = "";
+  until = S.steps + DAY_STEPS * 2;
+  if (p.diedDay) {
+    hrD = personHomeRegionOf(p);
+    liveView = hrD;
+    jumpSpotFx = { region: hrD, until: until };
+    jumpNote = { text: "★ " + p.name + " は星になりました" + (p.settle ? "（" + p.settle + "）" : ""), region: hrD, until: until };
+  } else if (p.migrating) {
+    mg = null;
+    if (S.migrations) for (i = 0; i < S.migrations.length; i++) if (S.migrations[i].uids.indexOf(uid) >= 0) { mg = S.migrations[i]; break; }
+    hrM = mg ? mg.from : p.loc;
+    liveView = hrM;
+    jumpNote = { text: p.name + " は移住の旅の途中です" + (mg ? "（" + mg.fromName + " から新天地へ）" : ""), region: hrM, until: until };
+  } else if (p.explore) {
+    hrE = personHomeRegionOf(p);
+    liveView = hrE;
+    jumpNote = { text: p.name + " は洞窟を探検中です" + (p.settle ? "（" + p.settle + "）" : ""), region: hrE, until: until };
+  } else {
+    liveView = p.loc;
+    jumpFocus = { uid: uid, until: until };
+    hstJ = p.settle ? settlementByName(p.settle) : null;
+    if (hstJ && hstJ.region !== p.loc) jumpNote = { text: p.name + " は今 " + locName(p.loc) + " にいます", region: p.loc, until: until };
+  }
   saveAdv();
   showScr("adv");
   renderAdv();
@@ -5656,9 +6416,11 @@ function mapBgKeyRaw() {
   for (k in S.regions) { if (S.regions.hasOwnProperty(k)) ids.push(k); }
   ids.sort();
   parts.push(ids.join("."));
-  for (i = 0; i < S.settlements.length; i++) { var st = S.settlements[i]; parts.push(st.region + ":" + st.stage + ":" + st.buildings.join(",") + ":" + st.damage + ":" + (st.epi > 0 ? 1 : 0)); }
+  for (i = 0; i < S.settlements.length; i++) { var st = S.settlements[i]; parts.push(st.region + ":" + st.stage + ":" + st.buildings.join(",") + ":" + st.damage + ":" + (st.epi > 0 ? 1 : 0) + ":" + (st.castle ? st.castle.style + (st.castle.state || "") : "")); }
+  for (k in S.areas) { if (S.areas.hasOwnProperty(k)) parts.push("ar" + k + ":" + S.areas[k].kind + ":" + (S.areas[k].huts || 0)); }
+  parts.push("cp" + climatePhaseNow());
   for (i = 0; i < S.groups.length; i++) parts.push("g" + S.groups[i].region);
-  for (i = 0; i < S.ruins.length; i++) parts.push("r" + S.ruins[i].region);
+  for (i = 0; i < S.ruins.length; i++) parts.push("r" + S.ruins[i].region + ":" + (S.ruins[i].castleStyle || ""));
   for (k in S.roads) { if (S.roads.hasOwnProperty(k) && S.roads[k]) parts.push(k); }
   parts.push(S.civStage); parts.push(S.moonOutpost);
   parts.push("ss" + seaSeenCount());
@@ -5685,6 +6447,84 @@ function isFrontier(id) {
   for (i = 0; i < nb.length; i++) if (S.regions[nb[i]]) return true;
   return false;
 }
+/* ============ MAP 2.5D (2026-12-06): relief, rivers, atlas art ============
+   Elevation is DERIVED, never invented: elevOf re-uses the exact sin-hash
+   noise (n1/n2) that regionInfo uses to pick each region's terrain, plus
+   a base height per terrain class. reliefStep quantises it to 0..3.
+   Rivers are a deterministic steepest-descent derivation over elevOf,
+   from high cells down to a lake, a shore or the sea — there is no
+   separate river model in the save, and none is faked. */
+function elevNoise(id) {
+  var x = regX(id), y = regY(id);
+  var n1 = Math.sin(x * 12.9898 + y * 78.233 + _wseed) * 43758.5453;
+  var n2 = Math.sin((x + 9) * 26.651 + (y + 3) * 41.317 + _wseed * 0.7) * 24634.6345;
+  return [n1 - Math.floor(n1), n2 - Math.floor(n2)];
+}
+var ELEV_BASE = { "\u5c71": 3.0, "\u6d1e\u7a9f": 2.1, "\u96ea\u539f": 1.5, "\u68ee": 1.1, "\u5e73\u539f": 0.7, "\u8349\u539f": 0.6, "\u6e56\u7554": 0.2, "\u6e56": -0.8 };
+function elevOf(id) {
+  if (isSea(id)) return -1.2;
+  var nz = elevNoise(id);
+  return (ELEV_BASE[regionInfo(id).terr] || 0.5) + (nz[0] * 0.65 + nz[1] * 0.35 - 0.5) * 0.6;
+}
+function reliefStep(id) {
+  if (isSea(id)) return 0;
+  var e = elevOf(id);
+  return e >= 2.4 ? 3 : (e >= 1.6 ? 2 : (e >= 0.9 ? 1 : 0));
+}
+/* snow cover for the atlas: \u96ea\u539f is always white; winter covers all;
+   in other seasons the snow LINE is latitude (small y = north) shifted by
+   the climate phase, and high relief keeps its cap. Lakes use
+   lakeFrozenAt instead. */
+function mapSnowAt(id, day) {
+  var terr = regionInfo(id).terr;
+  if (terr === "\u96ea\u539f") return true;
+  if (terr === "\u6e56") return false;
+  var sn = seasonOf(day), ph = climatePhaseAt(day), y = regY(id), st = reliefStep(id);
+  if (sn === 3) return true;
+  if (ph === "deep") return y <= 9 || st >= 2;
+  if (ph === "cold") return y <= 4 || st >= 3;
+  if (ph === "warm") return st >= 3 && sn !== 1;
+  return st >= 3;
+}
+var _riverMemo = { k: "", paths: [] };
+function mapRivers() {
+  var k = (_wseed || 1) + "|" + worldMargin();
+  if (_riverMemo.k === k) return _riverMemo.paths;
+  var paths = [], used = {}, m = worldMargin(), x, y, id, starts = [], si;
+  for (y = -m; y < GRID_H + m; y++) for (x = -m; x < GRID_W + m; x++) {
+    id = regId(x, y);
+    if (!isSea(id) && reliefStep(id) >= 2 && regionInfo(id).terr !== "\u6e56" && regionInfo(id).terr !== "\u6d1e\u7a9f") starts.push(id);
+  }
+  starts.sort(function (a, b) { return elevOf(b) - elevOf(a); });
+  for (si = 0; si < starts.length; si++) {
+    if (used[starts[si]]) continue;
+    var path = [starts[si]], cur = starts[si], guard = 0, inPath = {};
+    inPath[cur] = 1;
+    while (guard++ < 16) {
+      var ct = regionInfo(cur).terr;
+      if (ct === "\u6e56" || ct === "\u6e56\u7554" || isSea(cur)) break;
+      /* steepest descent; on a flat or a plateau rim, walk sideways to
+         the lowest unvisited neighbour (never uphill, never in a loop) */
+      var nb = neighborsOf(cur), best = -1, be = elevOf(cur) + 0.05, ni, e2;
+      for (ni = 0; ni < nb.length; ni++) { if (inPath[nb[ni]]) continue; e2 = elevOf(nb[ni]); if (e2 < be) { be = e2; best = nb[ni]; } }
+      if (best < 0) break;
+      cur = best; path.push(cur); inPath[cur] = 1;
+      if (used[cur]) break;
+    }
+    var endT = regionInfo(cur).terr;
+    if (path.length >= 3 && (endT === "\u6e56" || endT === "\u6e56\u7554" || isSea(cur))) {
+      var pi; for (pi = 0; pi < path.length; pi++) used[path[pi]] = 1;
+      paths.push(path);
+    }
+  }
+  _riverMemo = { k: k, paths: paths };
+  return paths;
+}
+function mapCellKnown(id) { return !!S.regions[id] || isFrontier(id) || !!(S.seaSeen && S.seaSeen[id]); }
+function drawAreaGlyph(c, id, px, py) {
+  var arM = (typeof areaAt === "function") ? areaAt(id) : null;
+  if (arM && AREA_KINDS[arM.kind]) { c.fillStyle = "#0f380f"; c.font = "13px monospace"; c.fillText(AREA_KINDS[arM.kind].icon, px + 58, py + 78); }
+}
 var TERR_COL = { "平原": "#a8c256", "草原": "#8fbf4d", "森": "#5da24f", "湖畔": "#b9d97a", "湖": "#3f9fd8", "山": "#9aa5a1", "洞窟": "#6a7a72", "雪原": "#eef6fb" };
 function drawCellStatic(c, id, px, py) {
   if (isSea(id)) {
@@ -5698,6 +6538,7 @@ function drawCellStatic(c, id, px, py) {
       return;
     }
     R2(c, px, py, CELL, CELL, seenSea ? "#2f7fc4" : "#38648f");
+    if (climatePhaseNow() === "deep") { c.fillStyle = "rgba(215,238,247,.55)"; var ic1 = hashStr(id + "ic") % 40, ic2 = hashStr(id + "id") % 44; c.fillRect(px + 4 + ic1, py + 8 + ic2, 15, 5); c.fillRect(px + 30 + ic2 % 30, py + 44 + ic1 % 24, 11, 4); }
     c.fillStyle = "rgba(223,246,255,.7)";
     var w1 = hashStr(id + "w1") % 50, w2 = hashStr(id + "w2") % 44;
     c.fillRect(px + 8 + w1, py + 16 + w2, 18, 3); c.fillRect(px + 10 + w2, py + 40 + (w1 % 24), 14, 3);
@@ -5710,6 +6551,7 @@ function drawCellStatic(c, id, px, py) {
     c.fillStyle = "rgba(255,255,255,.75)";
     var ci;
     for (ci = 0; ci < 4; ci++) { var cx = px + 8 + (hashStr(id + "c" + ci) % 56), cy = py + 10 + (hashStr(id + "d" + ci) % 54); c.fillRect(cx, cy, 16, 7); }
+    drawAreaGlyph(c, id, px, py);
     if (isFrontier(id)) { c.fillStyle = "#fdf6d8"; c.font = "bold 22px monospace"; c.fillText("？", px + 30, py + 48); var sil = hashStr(id + "sil") % 3; c.fillStyle = "rgba(30,45,30,.4)"; if (sil === 0) { c.fillRect(px + 34, py + 6, 7, 22); c.fillRect(px + 32, py + 4, 11, 3); } else if (sil === 1) { c.fillRect(px + 12, py + 8, 3, 10); c.fillRect(px + 13, py + 2, 2, 6); } }
     return;
   }
@@ -5717,15 +6559,15 @@ function drawCellStatic(c, id, px, py) {
   c.strokeStyle = "rgba(15,56,15,.18)"; c.strokeRect(px + 0.5, py + 0.5, CELL - 1, CELL - 1);
   var sh1 = hashStr(id + "s1") % 56, sh2 = hashStr(id + "s2") % 52;
   c.fillStyle = "rgba(15,56,15,.10)"; c.fillRect(px + 8 + sh1, py + 10 + sh2, 5, 3); c.fillRect(px + 12 + sh2, py + 14 + (sh1 % 36), 4, 3);
-  if (info.terr === "森") { treeDraw(c, px + 6, py + 34, seasonNow(), winter); treeDraw(c, px + 44, py + 26, seasonNow(), winter); }
-  else if (info.terr === "山") { c.fillStyle = "#78909c"; c.beginPath(); c.moveTo(px + 8, py + 52); c.lineTo(px + 34, py + 12); c.lineTo(px + 60, py + 52); c.closePath(); c.fill(); R2(c, px + 29, py + 16, 10, 6, "#fff"); }
+  if (info.terr === "森") { var rkF = richOf(id), ntF = 2 + Math.min(4, Math.floor(rkF / 25)), tiF; for (tiF = 0; tiF < ntF; tiF++) treeDraw(c, px + 4 + (hashStr(id + "t" + tiF) % 56), py + 34 + (hashStr(id + "u" + tiF) % 30), seasonNow(), winter); }
+  else if (info.terr === "山") { var stpM = reliefStep(id), capM = winter || mapSnowAt(id, dayOf()) || stpM >= 2; c.fillStyle = "#78909c"; c.beginPath(); c.moveTo(px + 2, py + 54); c.lineTo(px + 22, py + 24); c.lineTo(px + 42, py + 54); c.closePath(); c.fill(); c.beginPath(); c.moveTo(px + 8, py + 52); c.lineTo(px + 34, py + 12); c.lineTo(px + 60, py + 52); c.closePath(); c.fill(); if (stpM >= 3) { c.beginPath(); c.moveTo(px + 44, py + 54); c.lineTo(px + 60, py + 30); c.lineTo(px + 76, py + 54); c.closePath(); c.fill(); } if (capM) { R2(c, px + 29, py + 16, 10, 6, "#fff"); R2(c, px + 19, py + 27, 7, 4, "#fff"); if (stpM >= 3) R2(c, px + 56, py + 33, 8, 4, "#fff"); } }
   else if (info.terr === "洞窟") { R2(c, px + 18, py + 18, 44, 34, "#37474f"); R2(c, px + 30, py + 30, 20, 22, "#0f380f"); }
   else if (info.terr === "雪原") { R2(c, px + 6, py + 56, 30, 6, "#ffffff"); R2(c, px + 44, py + 20, 24, 5, "#ffffff"); }
-  else if (info.terr === "湖") { var rsw = S.regions[id]; if (rsw && typeof rsw.w === "number" && rsw.w < 70) { var ins = Math.round((70 - rsw.w) * 0.35); R2(c, px, py, CELL, ins, "#f0dfa0"); R2(c, px, py + CELL - ins, CELL, ins, "#f0dfa0"); R2(c, px, py, ins, CELL, "#f0dfa0"); R2(c, px + CELL - ins, py, ins, CELL, "#f0dfa0"); } R2(c, px + 8, py + 30, 26, 3, "#dff6ff"); R2(c, px + 42, py + 48, 30, 3, "#dff6ff"); }
-  else if (info.terr === "湖畔") { R2(c, px + 4, py + 52, 34, 16, winter ? "#cfeef7" : "#3f9fd8"); }
+  else if (info.terr === "湖") { var frzL = lakeFrozenAt(id, dayOf()); if (frzL) { R2(c, px + 1, py + 1, CELL - 2, CELL - 2, "#d7eef7"); c.strokeStyle = "rgba(70,120,150,.5)"; c.beginPath(); c.moveTo(px + 10, py + 30); c.lineTo(px + 34, py + 38); c.lineTo(px + 52, py + 33); c.moveTo(px + 26, py + 58); c.lineTo(px + 44, py + 52); c.stroke(); R2(c, px + 14, py + 16, 12, 2, "#ffffff"); R2(c, px + 48, py + 62, 14, 2, "#ffffff"); } var rsw = S.regions[id]; if (rsw && typeof rsw.w === "number" && rsw.w < 70) { var ins = Math.round((70 - rsw.w) * 0.35); R2(c, px, py, CELL, ins, "#f0dfa0"); R2(c, px, py + CELL - ins, CELL, ins, "#f0dfa0"); R2(c, px, py, ins, CELL, "#f0dfa0"); R2(c, px + CELL - ins, py, ins, CELL, "#f0dfa0"); } if (!frzL) { R2(c, px + 8, py + 30, 26, 3, "#dff6ff"); R2(c, px + 42, py + 48, 30, 3, "#dff6ff"); } }
+  else if (info.terr === "湖畔") { R2(c, px + 4, py + 52, 34, 16, (winter || lakeFrozenAt(id, dayOf())) ? "#cfeef7" : "#3f9fd8"); }
   if (S.landNames && S.landNames[id]) { c.fillStyle = "#fdf6d8"; c.font = "bold 9px monospace"; c.fillText(S.landNames[id], px + 4, py + 76); }
   var rn = ruinAt(id), gp = groupAt(id), st = settlementAt(id);
-  if (rn && !st) { R2(c, px + 24, py + 34, 30, 14, "#8a8a7a"); R2(c, px + 28, py + 24, 7, 10, "#8a8a7a"); c.fillStyle = "#5a5a4a"; c.font = "11px monospace"; c.fillText("▽遺跡", px + 20, py + 64); }
+  if (rn && !st) { if (rn.castleStyle) { R2(c, px + 22, py + 36, 34, 13, "#8a8a7a"); R2(c, px + 26, py + 26, 9, 10, "#8a8a7a"); R2(c, px + 44, py + 30, 8, 6, "#7a7a6a"); R2(c, px + 30, py + 40, 6, 3, "#5a5a4a"); c.fillStyle = "#5a5a4a"; c.font = "11px monospace"; c.fillText("▽城跡", px + 20, py + 64); } else { R2(c, px + 24, py + 34, 30, 14, "#8a8a7a"); R2(c, px + 28, py + 24, 7, 10, "#8a8a7a"); c.fillStyle = "#5a5a4a"; c.font = "11px monospace"; c.fillText("▽遺跡", px + 20, py + 64); } }
   if (gp && !st) { c.fillStyle = "#f8b800"; c.beginPath(); c.moveTo(px + 22, py + 48); c.lineTo(px + 44, py + 48); c.lineTo(px + 33, py + 30); c.closePath(); c.fill(); c.fillStyle = "#f89858"; c.beginPath(); c.moveTo(px + 44, py + 48); c.lineTo(px + 62, py + 48); c.lineTo(px + 53, py + 34); c.closePath(); c.fill(); }
   if (st) {
     var dmg = st.damage > 0, bx = px + 6, by = py + 40, sera = eraOf(st);
@@ -5742,9 +6584,14 @@ function drawCellStatic(c, id, px, py) {
     if (st.buildings.indexOf("学校") >= 0) { R2(c, px + 30, py + 58, 12, 9, "#fdf6d8"); c.fillStyle = "#0f380f"; c.font = "bold 8px monospace"; c.fillText("本", px + 32, py + 66); }
     if (isMarketDay(st)) { c.fillStyle = "#c33c28"; c.font = "bold 11px monospace"; c.fillText("市", px + 58, py + 24); }
     if (isCoastal(id) && st.stage >= 3 && knowOf(st).star >= 2) towerDraw(c, px + 64, py + 30, true);
+    if (st.castle && st.castle.builtDay) { var cstM = castleStateOf(st), cbx = px + 44, cby = py + 20;
+      if (cstM === "destroyed") { R2(c, cbx, cby + 4, 18, 8, "#8a8a7a"); R2(c, cbx + 3, cby - 2, 6, 6, "#7a7a6a"); R2(c, cbx + 7, cby + 6, 5, 3, "#5a5a4a"); }
+      else { R2(c, cbx + 2, cby, 14, 12, "#e8e2d2"); if (st.castle.style === "west") { R2(c, cbx, cby - 4, 5, 16, "#9aa5a1"); R2(c, cbx + 13, cby - 4, 5, 16, "#9aa5a1"); R2(c, cbx, cby - 8, 5, 4, "#5d6d7e"); R2(c, cbx + 13, cby - 8, 5, 4, "#5d6d7e"); } else if (st.castle.style === "mix") { R2(c, cbx, cby + 4, 18, 8, "#9aa5a1"); R2(c, cbx + 4, cby - 3, 10, 4, "#37474f"); } else { R2(c, cbx, cby - 3, 18, 4, "#37474f"); R2(c, cbx + 4, cby - 7, 10, 4, "#37474f"); } R2(c, cbx + 8, cby - 12, 2, 6, "#5a5a4a"); R2(c, cbx + 10, cby - 12, 7, 4, st.castle.color || "#c33c28"); if (cstM === "damaged") { R2(c, cbx + 5, cby + 3, 2, 7, "#5a5a4a"); R2(c, cbx + 12, cby + 8, 4, 3, "#5a5a4a"); } } }
     if (dmg) { R2(c, px + 34, py + 8, 4, 7, "#5a5a4a"); R2(c, px + 40, py + 2, 5, 9, "#8a8a7a"); }
     c.fillStyle = "#0f380f"; c.font = "bold 10px monospace"; c.fillText(st.name, px + 4, py + 12);
   }
+  if (!st && !ruinAt(id) && !(S.landNames && S.landNames[id])) { c.fillStyle = "rgba(15,56,15,.5)"; c.font = "9px monospace"; c.fillText(info.n, px + 4, py + 76); }
+  drawAreaGlyph(c, id, px, py);
   var fnd2 = st ? null : fSettlementAt(id);
   if (fnd2) {
     var fsx = fnd2.fs;
@@ -5752,6 +6599,7 @@ function drawCellStatic(c, id, px, py) {
     R2(c, px + 10, py + 30, 20, 5, fsx.accent);
     if (fsx.stage >= 2) { houseDraw(c, px + 38, py + 36, 0.8, "#efe6da", false); R2(c, px + 40, py + 28, 22, 5, fsx.accent); }
     c.fillStyle = "#0f380f"; c.font = "bold 10px monospace"; c.fillText(fsx.name, px + 4, py + 12);
+    if (fsx.castle && fsx.castle.builtDay) { R2(c, px + 46, py + 20, 14, 12, "#e8e2d2"); R2(c, px + 44, py + 16, 5, 16, "#9aa5a1"); R2(c, px + 59, py + 16, 5, 16, "#9aa5a1"); R2(c, px + 44, py + 12, 5, 4, "#5d6d7e"); R2(c, px + 59, py + 12, 5, 4, "#5d6d7e"); R2(c, px + 53, py + 8, 2, 6, "#5a5a4a"); R2(c, px + 55, py + 8, 7, 4, fsx.castle.color || "#7b1fa2"); }
   }
   if (st && isCoastal(id)) { R2(c, px + 52, py + 64, 14, 4, "#8d6e63"); R2(c, px + 58, py + 56, 2, 8, "#6d4c41"); c.fillStyle = "#fdf6d8"; c.beginPath(); c.moveTo(px + 60, py + 56); c.lineTo(px + 66, py + 63); c.lineTo(px + 60, py + 63); c.closePath(); c.fill(); }
   if (S.visited[id]) { c.fillStyle = "#b3541e"; c.font = "bold 11px monospace"; c.fillText("★", px + 66, py + 14); }
@@ -5765,6 +6613,8 @@ function drawMapStatic(c, sc) {
     id = regId(S.pan.x + vx, S.pan.y + vy);
     drawCellStatic(c, id, vx * CELL, vy * CELL);
   }
+  drawMapRivers(c);
+  drawMapRelief(c);
   var drawn = {};
   for (var key in S.roads) {
     if (!S.roads.hasOwnProperty(key) || !S.roads[key]) continue;
@@ -5801,6 +6651,57 @@ function drawMapStatic(c, sc) {
   if (S.moonOutpost) { R2(c, 606, 32, 14, 6, "#cfd8dc"); R2(c, 611, 24, 3, 8, "#c33c28"); }
   _mapKey = mapBgKey();
   c.setTransform(1, 0, 0, 1, 0, 0);
+}
+/* rivers: polylines through cell centres of the derived flow paths,
+   drawn only where the atlas actually knows the land (explored,
+   frontier, or seen sea) — an undiscovered valley hides its river. */
+function drawMapRivers(c) {
+  var paths = mapRivers(), pi, si;
+  for (pi = 0; pi < paths.length; pi++) {
+    var path = paths[pi], pts = [], run = [];
+    for (si = 0; si <= path.length; si++) {
+      if (si < path.length && mapCellKnown(path[si])) { var pp = cellPx(path[si]); run.push([pp[0] + 40 + (hashStr(path[si] + "rj") % 17) - 8, pp[1] + 40 + (hashStr(path[si] + "rk") % 17) - 8]); }
+      else { if (run.length >= 2) pts.push(run); run = []; }
+    }
+    var ri, rj;
+    for (ri = 0; ri < pts.length; ri++) {
+      c.strokeStyle = "rgba(38,110,165,.85)"; c.lineWidth = 3; c.beginPath();
+      for (rj = 0; rj < pts[ri].length; rj++) { if (rj === 0) c.moveTo(pts[ri][rj][0], pts[ri][rj][1]); else c.lineTo(pts[ri][rj][0], pts[ri][rj][1]); }
+      c.stroke();
+      c.strokeStyle = "rgba(190,230,250,.5)"; c.lineWidth = 1; c.beginPath();
+      for (rj = 0; rj < pts[ri].length; rj++) { if (rj === 0) c.moveTo(pts[ri][rj][0], pts[ri][rj][1]); else c.lineTo(pts[ri][rj][0], pts[ri][rj][1]); }
+      c.stroke();
+    }
+  }
+  c.lineWidth = 1;
+}
+/* 2.5D relief: real drawn geometry, not tint — a lit top rim on every
+   raised cell, a rock cliff band where the SOUTH neighbour steps down,
+   and a side face where the EAST neighbour steps down. Snow cover from
+   mapSnowAt washes the high ground when the season/phase says so. */
+function drawMapRelief(c) {
+  var vx, vy, id, day = dayOf();
+  for (vy = 0; vy < VIEW_H; vy++) for (vx = 0; vx < VIEW_W; vx++) {
+    id = regId(S.pan.x + vx, S.pan.y + vy);
+    if (isSea(id) || !S.regions[id]) continue;
+    var px = vx * CELL, py = vy * CELL, s = reliefStep(id);
+    var sn = mapSnowAt(id, day), terr = regionInfo(id).terr;
+    if (sn && terr !== "雪原" && terr !== "湖") { c.fillStyle = "rgba(238,246,251,.88)"; c.fillRect(px + 1, py + 1, CELL - 2, 17); c.fillStyle = "rgba(238,246,251,.45)"; c.fillRect(px + 1, py + 18, CELL - 2, 13); }
+    if (s <= 0) continue;
+    R2(c, px + 2, py + 2, CELL - 4, 3, sn ? "#ffffff" : "rgba(255,255,240,.55)");
+    var sId = regId(S.pan.x + vx, S.pan.y + vy + 1), ds = s - reliefStep(sId);
+    if (ds > 0) {
+      var hh = Math.min(14, 5 + ds * 4);
+      R2(c, px + 3, py + CELL - hh, CELL - 6, hh, sn ? "#b9c8ce" : "#66766c");
+      c.fillStyle = "rgba(30,40,35,.35)";
+      for (var ly = py + CELL - hh + 3; ly < py + CELL - 2; ly += 4) c.fillRect(px + 5, ly, CELL - 10, 1);
+    }
+    var eId = regId(S.pan.x + vx + 1, S.pan.y + vy), de = s - reliefStep(eId);
+    if (de > 0) {
+      var ww = Math.min(10, 4 + de * 3);
+      R2(c, px + CELL - ww, py + 6, ww, CELL - 12, sn ? "#cfdce2" : "#7d8f83");
+    }
+  }
 }
 function buildMapBg() {
   if (!_mapBg) { _mapBg = document.createElement("canvas"); _mapBg.width = 960; _mapBg.height = 720; }
@@ -5841,28 +6742,11 @@ function drawLifeLayer(c) {
     c.fillText(regionActIcon(id), px + 62, py + 66);
     peekTargets.push({ gx: regX(id), gy: regY(id), kind: "region", id: id, cx: px + 40, cy: py + 40 });
   }
-  for (i = 0; i < S.people.length; i++) {
-    var p = S.people[i];
-    if (p.diedDay || p.role === "kuu") continue;
-    if (!(p.notable || p.kuuChild || p.role === "founder" || p.role === "leader" || p.taught)) continue;
-    var ploc = p.loc, pp = cellPx(ploc);
-    if (pp[0] < -CELL || pp[0] > 640 || pp[1] < -CELL || pp[1] > 480) continue;
-    var psp = spFromKey(p.key);
-    if (psp) { var ps = sprCanvas(psp.map, psp.pal, psp); c.drawImage(ps, pp[0] + 26, pp[1] + 44, 26, 16); }
-    c.fillStyle = p.sick > 0 ? "#a03c1e" : "#7a4a00"; c.font = "bold 10px monospace";
-    c.fillText(p.sick > 0 ? "✚" : (p.role === "leader" || p.role === "founder" ? "▲" : (p.skill ? SKILLS[p.skill] : "●")), pp[0] + 30, pp[1] + 40);
-    peekTargets.push({ gx: regX(ploc), gy: regY(ploc), kind: "person", uid: p.uid, cx: pp[0] + 40, cy: pp[1] + 52 });
-  }
-  for (i = 0; i < S.friends.length; i++) {
-    var f = S.friends[i];
-    if (f.status !== "home") continue;
-    var fp = cellPx(f.homeLoc);
-    if (fp[0] < -CELL || fp[0] > 640 || fp[1] < -CELL || fp[1] > 480) continue;
-    var fsp = spFromKey(f.key);
-    if (fsp) { var fs2 = sprCanvas(fsp.map, fsp.pal, fsp); c.drawImage(fs2, fp[0] + 8, fp[1] + 46, 24, 15); }
-    c.fillStyle = "#c33c28"; c.font = "bold 10px monospace"; c.fillText("♥", fp[0] + 14, fp[1] + 42);
-    peekTargets.push({ gx: regX(f.homeLoc), gy: regY(f.homeLoc), kind: "friend", uid: f.uid, cx: fp[0] + 20, cy: fp[1] + 52 });
-  }
+  /* ATLAS (user request): the world map shows no individual character
+     positions — no resident sprites/icons, no friend markers. What
+     remains is geography: terrain, the aggregate population dots
+     above, and each region's settlement/activity glyph. People are
+     met in the place view, not tracked on the atlas. */
 }
 var _trailMemo = { k: "", segs: [] };
 function drawTrail(c) {
@@ -5902,7 +6786,9 @@ function drawMap() {
   c.setTransform(MSC, 0, 0, MSC, 0, 0);
   c.drawImage(_mapBg, 0, 0, 640, 480);
   frameN++;
-  drawTrail(c);
+  /* ATLAS: Kuu's travel trail is a character track, not geography —
+     no longer drawn on the world map (drawTrail itself is kept for
+     any future non-map use). */
   drawLifeLayer(c);
   if (typeof S !== "undefined" && S && S.loc >= 0) { var lvx10 = regX(S.loc) - S.pan.x, lvy10 = regY(S.loc) - S.pan.y; if (lvx10 >= 0 && lvx10 < VIEW_W && lvy10 >= 0 && lvy10 < VIEW_H) { var pr10 = (frameN % 100) / 100; c.strokeStyle = "rgba(255,241,118," + (0.75 * (1 - pr10)).toFixed(2) + ")"; c.lineWidth = 2; c.beginPath(); if (c.arc) c.arc(lvx10 * CELL + 40, lvy10 * CELL + 40, 6 + pr10 * 24, 0, 6.3); c.stroke(); } }
   var vx7, vy7, id7;
@@ -5914,16 +6800,21 @@ function drawMap() {
     if (id7 === S.loc) { var wx8 = weatherAt(id7); var wic8 = wx8 === "雨" ? "☂" : (wx8 === "雪" ? "❄" : (wx8 === "嵐" ? "⚡" : (wx8 === "くもり" ? "☁" : "☀"))); c.fillStyle = "#fdf6d8"; c.font = "bold 13px monospace"; c.fillText(wic8, vx7 * CELL + 3, vy7 * CELL + 15); }
     if (moonM7 && isSea(id7)) { var nb7 = neighborsOf(id7), land7 = false, ni7; for (ni7 = 0; ni7 < nb7.length; ni7++) if (!isSea(nb7[ni7])) land7 = true; if (land7) { c.fillStyle = "rgba(160,255,220,0.5)"; c.fillRect(vx7 * CELL + 14 + (id7 * 13) % 40, vy7 * CELL + 20 + (id7 * 29) % 40, 3, 3); c.fillRect(vx7 * CELL + 50 - (id7 * 7) % 30, vy7 * CELL + 54 - (id7 * 11) % 30, 2, 2); } }
   }
+  var ci9;
+  for (ci9 = 0; ci9 < 5; ci9++) {
+    var csx = ((frameN * (0.20 + ci9 * 0.035) + ci9 * 211) % 940) - 150, csy = 24 + (ci9 * 67) % 380;
+    c.fillStyle = "rgba(20,40,20,.05)";
+    c.beginPath(); c.arc(csx + 18, csy + 16, 15, 0, 6.3); c.fill(); c.beginPath(); c.arc(csx + 34, csy + 19, 11, 0, 6.3); c.fill();
+    c.fillStyle = "rgba(255,255,255,.13)";
+    c.beginPath(); c.arc(csx, csy, 13, 0, 6.3); c.fill(); c.beginPath(); c.arc(csx + 16, csy - 3, 17, 0, 6.3); c.fill(); c.beginPath(); c.arc(csx + 32, csy + 1, 12, 0, 6.3); c.fill();
+  }
   var mh7 = marketHost();
   if (mh7 && isGrandMarketDay(mh7)) { var hp7 = cellPx(mh7.region); c.strokeStyle = "rgba(255,179,92," + (0.5 + 0.3 * Math.sin(frameN / 6)).toFixed(2) + ")"; c.lineWidth = 3; c.strokeRect(hp7[0] + 5, hp7[1] + 5, CELL - 10, CELL - 10); c.lineWidth = 1; }
   if (S.carrier) { var pr7 = clamp(1 - (S.carrier.until - S.steps) / DAY_STEPS, 0, 1); var hr7 = S.homeSettle ? settlementByName(S.homeSettle) : null; var from7 = cellPx(hr7 ? hr7.region : S.loc), to7 = cellPx(S.loc); var bx7 = from7[0] + 40 + (to7[0] - from7[0]) * pr7, by7 = from7[1] + 30 + (to7[1] - from7[1]) * pr7 - Math.sin(pr7 * 3.14) * 26; c.fillStyle = "#fdf6d8"; c.font = "bold 15px monospace"; c.fillText("✉~", bx7, by7); }
   if (S.glyphsDone && isNight()) { c.fillStyle = "rgba(253,246,216,0.92)"; c.beginPath(); c.arc(606, 34, 15, 0, 6.29); c.fill(); c.fillStyle = "rgba(10,20,8,0.25)"; c.beginPath(); c.arc(600, 30, 12, 0, 6.29); c.fill(); }
   if (S.hugeMoonUntil >= dayOf() && isNight()) { c.fillStyle = "rgba(253,246,216,0.95)"; c.beginPath(); c.arc(580, 60, 26, 0, 6.29); c.fill(); }
-  var tgt = cellPx(S.loc);
-  var dx = tgt[0] + 40 - mapKuu.x, dy = tgt[1] + 40 - mapKuu.y;
-  if (Math.abs(dx) + Math.abs(dy) > 200) { mapKuu.x = tgt[0] + 40; mapKuu.y = tgt[1] + 40; }
-  else { mapKuu.x += dx * 0.07; mapKuu.y += dy * 0.07; }
   if (S.caravan) {
+    if (typeof S.caravan.from === "number" && S.caravan.from !== S.caravan.region) { var rpA = cellPx(S.caravan.from), rpB = cellPx(S.caravan.region), rti2; c.fillStyle = "rgba(253,246,216,.75)"; for (rti2 = 0; rti2 <= 14; rti2 += 2) c.fillRect(rpA[0] + 40 + (rpB[0] - rpA[0]) * rti2 / 14 - 1.5, rpA[1] + 40 + (rpB[1] - rpA[1]) * rti2 / 14 - 1.5, 3, 3); }
     var cp = cellPx(S.caravan.region);
     if (typeof S.caravan.from === "number" && S.caravan.from !== S.caravan.region) {
       var fp6 = cellPx(S.caravan.from), cprog = clamp(((dayOf() - (S.caravan.day0 || dayOf())) + hourOf() / 24) / 3, 0, 1);
@@ -5998,13 +6889,11 @@ function drawMap() {
       R2(c, bp[0] + 38, ry, 5, 12, "#f8f8d8"); R2(c, bp[0] + 39, ry + 12, 3, 6, "#f89858");
     }
   }
-  var spr = sprCanvas(kuuSp().map, kuuSp().pal, kuuSp());
-  var bob = Math.abs(Math.sin(frameN * 0.4)) * 2;
-  var kw = Math.round(kuuSp().map[0].length * 1.7), kh = Math.round(kuuSp().map.length * 1.7);
-  c.drawImage(spr, mapKuu.x - kw / 2, mapKuu.y - kh - 4 - bob, kw, kh);
-  if (S.kuuSick > 0) { c.fillStyle = "#a03c1e"; c.font = "bold 11px monospace"; c.fillText("✚", mapKuu.x + 8, mapKuu.y - kh - 6); }
-  c.fillStyle = "#0f380f"; c.font = "bold 9px monospace"; c.fillText("クー" + S.gen + "世", mapKuu.x - 12, mapKuu.y + 14);
-  peekTargets.push({ gx: regX(S.loc), gy: regY(S.loc), kind: "kuu", cx: mapKuu.x, cy: mapKuu.y });
+  /* ATLAS: Kuu's own sprite + name label are no longer drawn on the
+     world map — the map is an atlas, not a character tracker. The
+     soft pulsing ring at S.loc earlier in this function stays: it is
+     a neutral view frame (where the live view is looking), not a
+     character icon. Kuu is met in the place view, as before. */
   c.restore();
 }
 /* ============ PEEK (close-up) ============ */
@@ -6062,13 +6951,30 @@ function regionDetailChips(region) {
     else if (ast.castleBuild) chips += '<span class="chip">🏯 城を建築中</span>';
     var wvCh37 = waveAt(ast.region); if (wvCh37) chips += '<span class="chip">♪ 流行：' + esc(waveKindLabel(wvCh37)) + '</span>';
   }
+  /* SPECIAL AREAS: the peek names the area, its home town and who is here */
+  var arCh = (typeof areaAt === "function") ? areaAt(region) : null;
+  if (arCh) {
+    var defCh = AREA_KINDS[arCh.kind];
+    chips += '<span class="chip">' + defCh.icon + ' ' + esc(defCh.name) + '</span>';
+    if (arCh.home) chips += '<span class="chip">⌂ 「' + esc(arCh.home) + '」の働き場</span>';
+    var whoCh = [], wiCh;
+    var resCh = (typeof areaResidentsOf === "function") ? areaResidentsOf(region) : [];
+    for (wiCh = 0; wiCh < resCh.length; wiCh++) whoCh.push(resCh[wiCh].name);
+    if (arCh.today && arCh.today.d === dayOf()) { var allCh = (arCh.today.workers || []).concat(arCh.today.bathers || []).concat(arCh.today.visitors || []), uiCh; for (uiCh = 0; uiCh < allCh.length; uiCh++) { var upCh = personByUid(allCh[uiCh]); if (upCh && !upCh.diedDay) whoCh.push(upCh.name); } }
+    if (whoCh.length) chips += '<span class="chip">ここにいる人：' + esc(whoCh.join("・")) + '</span>';
+    if (arCh.kind === "ice" && (arCh.ice || 0) > 0) chips += '<span class="chip">🧊 氷 ' + arCh.ice + '</span>';
+    if (arCh.kind === "hunt") chips += '<span class="chip">🏹 獣の気配 ' + Math.round(arCh.game || 0) + '</span>';
+    if (arCh.kind === "dig" && (arCh.found || 0) > 0) chips += '<span class="chip">🏺 出土 ' + arCh.found + '点</span>';
+  }
+  var astA2 = settlementAt(region);
+  if (astA2 && astA2.artefactList && astA2.artefactList.length) chips += '<span class="chip">🏺 出土品：' + esc(astA2.artefactList.slice(-3).join("・")) + '</span>'; /* SPECIAL AREAS: the dig's finds, kept at the home town's hall */
   return chips;
 }
 function regionHistHtml(region, count) {
   var hst = settlementAt(region);
   if (!hst || !hst.hist || !hst.hist.entries.length) return "";
   var hh = '<div class="small dim" style="margin-top:4px">📖 「' + esc(hst.name) + '」の歴史書</div>', hi2, ents = hst.hist.entries.slice(-count);
-  for (hi2 = 0; hi2 < ents.length; hi2++) hh += '<div class="small">' + ents[hi2].d + '日目： ' + esc(ents[hi2].t) + '</div>';
+  for (hi2 = 0; hi2 < ents.length; hi2++) hh += '<div class="small">' + ents[hi2].d + '日目： ' + linkLogText(ents[hi2].t, hst.name, ents[hi2].d) + '</div>';
   if (hst.hist.copiedTo) hh += '<div class="small dim">写し：' + esc(hst.hist.copiedTo) + 'にあり</div>';
   return hh;
 }
@@ -6088,7 +6994,7 @@ function updateAdvDetail() {
 }
 function openPeek(desc) {
   if (!desc) return;
-  peek = desc;
+  peek = desc; clearJump(); /* LOG JUMP: peeking somewhere is manual navigation — the jump focus lets go */
   var title = "", chips = "";
   if (desc.kind === "kuu") {
     title = "クー" + S.gen + "世";
@@ -6161,6 +7067,7 @@ function viewablePlaces() {
   for (i = 0; i < withSt.length; i++) { out.push(withSt[i].id); seen[withSt[i].id] = 1; }
   var note = {};
   note[S.loc] = 1;
+  if (S.areas) { for (var ak14 in S.areas) { if (S.areas.hasOwnProperty(ak14)) note[parseInt(ak14, 10)] = 1; } } /* SPECIAL AREAS: area regions are always reachable in the peek arrows */
   for (i = 0; i < S.friends.length; i++) { var f = S.friends[i]; if (f.status === "home") note[f.homeLoc] = 1; }
   for (i = 0; i < S.people.length; i++) { var p = S.people[i]; if (!p.diedDay && p.role !== "kuu" && (p.notable || p.kuuChild || p.taught || p.role === "leader" || p.role === "founder")) note[p.loc] = 1; }
   for (id = 0; id < TOTAL_REGIONS; id++) if (S.regions[id] && note[id] && !seen[id]) { out.push(id); seen[id] = 1; }
@@ -6216,7 +7123,7 @@ function placeKey(region) {
     st ? Math.floor((st.faith || 0) / 25) : 0, (st && st.constr) ? st.constr.stage : -1, (st && st.works) ? st.works.length : 0, (st && st.rebuild) ? 1 : 0, fieldStage(st), S.eclipseToday ? 1 : 0, builtBySig(st),
     (regionInfo(region).terr === "洞窟") ? ("cv" + (caveOf(region) ? caveOf(region).depth : 0) + "s" + ((rsK && typeof rsK.w === "number" && rsK.w >= 45) ? 1 : 0)) : "",
     (st && st.castle) ? "cs" + st.castle.style + (st.castle.state || "") : "", (st && st.constr && (st.constr.name === "城" || st.constr.name === "城再建")) ? "cb" + st.constr.stage : "", (st && st.castleBuild) ? "fb" + st.castleBuild.stage : "", (rn && rn.castleStyle) ? "rc" + rn.castleStyle + (rn.decay || 0) : "",
-    (st && st.burned) ? "bn" + Object.keys(st.burned).join(".") : "", (st && st.fire) ? "fr" + st.fire.slot : "", (st && !st.foreign) ? "gd" + goodsSig(st) : "", "ft" + fertilityBucket(region), lakeFrozenAt(region, dayOf()) ? "fz" : ""].join("|");
+    (st && st.burned) ? "bn" + Object.keys(st.burned).join(".") : "", (st && st.fire) ? "fr" + st.fire.slot : "", (st && !st.foreign) ? "gd" + goodsSig(st) : "", "ft" + fertilityBucket(region), lakeFrozenAt(region, dayOf()) ? "fz" : "", (typeof areaAt === "function" && areaAt(region)) ? "AR" + areaAt(region).kind + "." + (areaAt(region).huts || 0) : ""].join("|");
 }
 function fieldStage(stF) {
   /* Motion pack 2: the field's growth IS the settlement's real farm year —
@@ -6372,6 +7279,8 @@ function genPlace(region) {
     /* a ruined town's castle outlasts it, in its own frozen style */
     if (rn.castleStyle) { landmark = { kind: castleKindOf(rn.castleStyle), tx: 8, ty: 0, color: rn.castleColor || "#8a8a7a", style: rn.castleStyle, ruin: 1, decay: rn.decay || 0 }; block(8, 0, 4, 3); }
   }
+  var areaKindL = "", areaSpotsL = [];
+  if (!st && typeof areaAt === "function" && areaAt(region)) { var aapL = applyAreaLayout(region, grid, fields, extras); areaKindL = aapL.kind; areaSpotsL = aapL.spots; } /* SPECIAL AREAS: a townless region with an area record gets its dressing, fields and work spots here — the terrain stays the star */
   var spots = { path: [], field: [], plaza: [], open: [], door: [] };
   for (y = 0; y < PROWS; y++) for (x = 0; x < PCOLS; x++) {
     var px = x * PT + PT / 2, py = y * PT + PT - 2, cd = grid[y][x];
@@ -6386,7 +7295,7 @@ function genPlace(region) {
   var doorWRow = terr === "湖" ? lakeWStartOf(region) : (terr === "湖畔" ? 9 : 0);
   for (i = 0; i < houses.length; i++) { var doorY33 = (houses[i].ty + 2) * PT + PT - 2; if (doorWRow && doorY33 > doorWRow * PT - 2) doorY33 = doorWRow * PT - 2; spots.door.push({ x: houses[i].tx * PT + PT, y: doorY33 }); }
   if (landmark) spots.door.push({ x: landmark.tx * PT + 48, y: 3 * PT + PT - 2 });
-  return { region: region, terr: terr, era: era, night: (hourOf() >= 19 || hourOf() < 5) ? 1 : 0, graveN: grvV, grid: grid, trees: trees, rocks: rocks, houses: houses, fields: fields, extras: extras, landmark: landmark, landmark2: landmark2, ruins: ruins, spots: spots, season: season, winter: winter, hasSt: !!st, castle: castleStanding(st) ? cstBuilt32 : null, castleBuild: cstBuild32, cave: terr === "洞窟" ? { depth: cvU ? cvU.depth : 0, max: cvU ? cvU.maxDepth : 0, w: wU } : null };
+  return { region: region, terr: terr, era: era, night: (hourOf() >= 19 || hourOf() < 5) ? 1 : 0, graveN: grvV, grid: grid, trees: trees, rocks: rocks, houses: houses, fields: fields, extras: extras, landmark: landmark, landmark2: landmark2, ruins: ruins, spots: spots, areaKind: areaKindL, areaSpots: areaSpotsL, season: season, winter: winter, hasSt: !!st, castle: castleStanding(st) ? cstBuilt32 : null, castleBuild: cstBuild32, cave: terr === "洞窟" ? { depth: cvU ? cvU.depth : 0, max: cvU ? cvU.maxDepth : 0, w: wU } : null };
 }
 function tileBase(c, L, tx, ty) {
   var cd = L.grid[ty][tx], x = tx * PT, y = ty * PT, h = hashStr(L.region + ":" + tx + ":" + ty);
@@ -6794,7 +7703,7 @@ function drawPlaceBg(c, L) {
          drawPlaceScene (swaying, keyed to clear weather + real residents). */
     }
   }
-  for (i = 0; i < L.extras.length; i++) drawStruct(c, L, L.extras[i]);
+  for (i = 0; i < L.extras.length; i++) { if (L.extras[i].area) drawAreaStruct(c, L, L.extras[i]); else drawStruct(c, L, L.extras[i]); } /* SPECIAL AREAS: area dressing has its own drawer */
   if (L.castleBuild) drawStruct(c, L, { kind: "castlebuild", tx: 8, ty: 0, stage: L.castleBuild.stage, need: L.castleBuild.need, style: L.castleBuild.style });
   if (L.landmark) drawStruct(c, L, { kind: L.landmark.kind, tx: L.landmark.tx, ty: L.landmark.ty, color: L.landmark.color, dmg: L.landmark.dmgLv || (L.landmark.ruin ? 2 : 0) });
   if (L.landmark2) drawStruct(c, L, { kind: L.landmark2.kind, tx: L.landmark2.tx, ty: L.landmark2.ty, cx: L.landmark2.cx });
@@ -6829,7 +7738,7 @@ function placeActorSigRaw(region) {
   var st = anySettlementAt(region), pop = st ? st.pop : regionPopNow(region);
   var fcS = continentOf(region) > 0 ? fcivByCont(continentOf(region)) : null;
   var stS = settlementAt(region);
-  return [region, np, nin, nf, region === S.loc ? travFriends().length : 0, hourOf(), Math.floor(Math.log(pop + 1) * 2), S.kuuSick, ceremonyKey(region), marketTodayKey(region), fcS ? Math.floor((fcS.understand || 0) / 30) : "", S.eclipseToday ? 1 : 0, stS ? Math.floor((stS.faith || 0) / 30) : 0, fadAt(region), (S.festivalFx && S.festivalFx.region === region) ? 1 : 0, (stS && stS.gatherFx && S.steps < stS.gatherFx.until) ? stS.gatherFx.kind : "", (stS && stS.batches && stS.batches.length) ? "pb" + stS.batches.length + ":" + stS.batches[0].kind + stS.batches[0].doneDay : "", (stS && stS.spoilFx && stS.spoilFx.d === dayOf()) ? "sf" + stS.spoilFx.amt : "", (stS && stS.snowman) ? "sm" + stS.snowman.stage + "." + (stS.snowman.melt || 0) : "", (stS && typeof catOf === "function" && catOf(stS.name)) ? "ct" + catOf(stS.name).name : "", (typeof bonfireActive === "function" && bonfireActive(region)) ? "bf" : "", (typeof sendoffOf === "function" ? (sendoffOf(region) || "") : ""), (typeof windyOf === "function" && windyOf(region)) ? "kt" : "", (stS && stS.woodFx && stS.woodFx.d === dayOf()) ? "wf" + stS.woodFx.workers.join(".") : "", (stS && stS.coldNoWoodDay === dayOf()) ? "hud" : "", (stS && stS.fire) ? "fr" + stS.fire.slot + "." + (stS.fire.slot2 || 0) + "." + Math.floor(hourOf() / 3) : "", (stS && stS.burned) ? "bn" + Object.keys(stS.burned).length : "", (S.raidFx && S.raidFx.region === region && S.steps < S.raidFx.until) ? "rd" + S.raidFx.kind : "", (stS && stS.castle) ? "cs" + (stS.castle.state || "") : "", (stS && stS.constr && (stS.constr.name === "城" || stS.constr.name === "城再建" || stS.constr.name === "城修繕")) ? "cbw" : "", (S.caravan && S.caravan.region === region) ? "cv" + caravanCargoTotal(S.caravan) : "", (stS && stS.prodFx && stS.prodFx.d === dayOf()) ? "pf" + stS.prodFx.uid : "", (stS && stS.lastTradeDay && dayOf() - stS.lastTradeDay <= 2) ? "lt" : "", (stS && stS.apologyFx && stS.apologyFx.d === dayOf()) ? "ap" + stS.apologyFx.a : "", (stS && stS.bigCatchFx && stS.bigCatchFx.d === dayOf()) ? "bc" + stS.bigCatchFx.kind : "", skyEventAt(region, dayOf()), (S.replayFx && S.replayFx.region === region && S.steps < S.replayFx.until) ? "rp" : "", (S.pinUid || 0), climatePhaseNow(), warState(), (waveAt(region) ? "wv" + waveAt(region).kind + waveAt(region).name : ""), lakeFrozenAt(region, dayOf()) ? "fz" : "", "ft" + fertilityBucket(region)].join("|");
+  return [region, np, nin, nf, region === S.loc ? travFriends().length : 0, hourOf(), Math.floor(Math.log(pop + 1) * 2), S.kuuSick, ceremonyKey(region), marketTodayKey(region), fcS ? Math.floor((fcS.understand || 0) / 30) : "", S.eclipseToday ? 1 : 0, stS ? Math.floor((stS.faith || 0) / 30) : 0, fadAt(region), (S.festivalFx && S.festivalFx.region === region) ? 1 : 0, (stS && stS.gatherFx && S.steps < stS.gatherFx.until) ? stS.gatherFx.kind : "", (stS && stS.batches && stS.batches.length) ? "pb" + stS.batches.length + ":" + stS.batches[0].kind + stS.batches[0].doneDay : "", (stS && stS.spoilFx && stS.spoilFx.d === dayOf()) ? "sf" + stS.spoilFx.amt : "", (stS && stS.snowman) ? "sm" + stS.snowman.stage + "." + (stS.snowman.melt || 0) : "", (stS && typeof catOf === "function" && catOf(stS.name)) ? "ct" + catOf(stS.name).name : "", (typeof bonfireActive === "function" && bonfireActive(region)) ? "bf" : "", (typeof sendoffOf === "function" ? (sendoffOf(region) || "") : ""), (typeof windyOf === "function" && windyOf(region)) ? "kt" : "", (stS && stS.woodFx && stS.woodFx.d === dayOf()) ? "wf" + stS.woodFx.workers.join(".") : "", (stS && stS.coldNoWoodDay === dayOf()) ? "hud" : "", (stS && stS.fire) ? "fr" + stS.fire.slot + "." + (stS.fire.slot2 || 0) + "." + Math.floor(hourOf() / 3) : "", (stS && stS.burned) ? "bn" + Object.keys(stS.burned).length : "", (S.raidFx && S.raidFx.region === region && S.steps < S.raidFx.until) ? "rd" + S.raidFx.kind : "", (stS && stS.castle) ? "cs" + (stS.castle.state || "") : "", (stS && stS.constr && (stS.constr.name === "城" || stS.constr.name === "城再建" || stS.constr.name === "城修繕")) ? "cbw" : "", (S.caravan && S.caravan.region === region) ? "cv" + caravanCargoTotal(S.caravan) : "", (stS && stS.prodFx && stS.prodFx.d === dayOf()) ? "pf" + stS.prodFx.uid : "", (stS && stS.lastTradeDay && dayOf() - stS.lastTradeDay <= 2) ? "lt" : "", (stS && stS.apologyFx && stS.apologyFx.d === dayOf()) ? "ap" + stS.apologyFx.a : "", (stS && stS.bigCatchFx && stS.bigCatchFx.d === dayOf()) ? "bc" + stS.bigCatchFx.kind : "", skyEventAt(region, dayOf()), (S.replayFx && S.replayFx.region === region && S.steps < S.replayFx.until) ? "rp" : "", (S.pinUid || 0), (jumpFocus && S.steps < jumpFocus.until ? "jf" + jumpFocus.uid : ""), climatePhaseNow(), warState(), (waveAt(region) ? "wv" + waveAt(region).kind + waveAt(region).name : ""), lakeFrozenAt(region, dayOf()) ? "fz" : "", "ft" + fertilityBucket(region), (stS && stS.netFx && stS.netFx.d === dayOf()) ? "nt" + stS.netFx.uid : "", (stS && stS.waterFx && stS.waterFx.d === dayOf()) ? "wt" + stS.waterFx.uid : "", (stS && stS.sweepDay === dayOf()) ? "sw" + stS.sweepUid : "", (stS && stS.mikoshiDay === dayOf()) ? "mk" : "", (stS && stS.tugDay === dayOf()) ? "tg" : "", (stS && stS.mochiFx && stS.mochiFx.d === dayOf()) ? "mc" : "", (typeof areaSigPart === "function") ? areaSigPart(region) : ""].join("|"); /* TOOL EXPANSION: the day's tool records (net haul, watering, swept shopfront, mikoshi, tug, mochi) rebuild the cast the day they stand; SPECIAL AREAS: the area's kind + today's commuters/bathers/visitors rebuild this region's cast */
 }
 function woodPileSpotOf(L) {
   /* the firewood pile stands by the first house; its drawn height IS
@@ -7055,6 +7964,8 @@ function buildPlaceActors(region) {
   _placeSig = placeActorSig(region);
   _castleDbg.guard = 0; _castleDbg.flee = 0; _castleDbg.workers = 0; _castleDbg.festY = 0;
   _storyDbg.skyWatch = 0;
+  _toolsDbg = { saw: 0, sickle: 0, net: 0, watercan: 0, broom: 0, ladder: 0, torch: 0, sled: 0, mikoshi: 0, mochi: 0, tug: 0, stilts: 0, top: 0, snowball: 0, scope: 0, pole: 0, icesaw: 0 };
+  _snowBalls = []; /* a rebuilt cast starts with a clean sky — no snowball outlives its scene */
   var spots = L.spots;
   function pickSpot(list, fb) { if (list && list.length) return list[rnd(list.length)]; if (fb && fb.length) return fb[rnd(fb.length)]; return { x: 240, y: 200 }; }
   function addActor(sp, kind, ref, act, focus) {
@@ -7104,10 +8015,11 @@ function buildPlaceActors(region) {
     var p = S.people[i];
     if (p.diedDay || p.role === "kuu" || p.loc !== region) continue;
     if (p.explore && p.explore.region === region) continue; /* inside this cave right now — not in the village; drawPlaceScene shows only their distant lantern */
+    if (p.areaWork && p.areaWork.day === dayOf() && p.areaWork.region !== region && hourOf() >= 6 && hourOf() < 17) continue; /* SPECIAL AREAS: away at the town's special area for the day — honestly absent from this scene while they work there */
     var pa = personActOf(p);
     var act = pa === "rest" ? (p.sick > 0 ? "ill" : "rest") : pa;
     if (p.indoors) act = p.sick > 0 ? "ill" : "rest"; /* Slice 15 fix: the person record's indoors flag is the world's record of being home — the place cast must honour it */
-    var isF = (peek && peek.kind === "person" && peek.uid === p.uid) || (S.pinUid && S.pinUid === p.uid); /* STORY PACK 9) the pinned child wears the focus ring too */
+    var isF = (peek && peek.kind === "person" && peek.uid === p.uid) || (S.pinUid && S.pinUid === p.uid) || (jumpFocusActive() && jumpFocus.uid === p.uid); /* STORY PACK 9) the pinned child wears the focus ring too; LOG JUMP) a resident arrived at from a log line wears it while the jump focus lasts */
     if (isF) focusDone = true;
     var paHud = addActor(spFromKey(p.key), "person", p, act, isF);
     if (paHud && coldHuddle && !paHud.hidden && (act === "wander" || act === "play") && L.houses.length && Math.abs(hashStr("hud:" + p.uid + ":" + dayOf())) % 2 === 0) { paHud.hidden = true; paHud.act = "rest"; paHud.house = L.houses[p.uid % L.houses.length]; }
@@ -7154,7 +8066,11 @@ function buildPlaceActors(region) {
        a climate cold spell outside it), the fishers walk out ONTO the
        ice and fish through a cut hole (drawn at their feet) */
     var iceF37 = lakeFrozenAt(region, dayOf());
-    for (i = 0; i < 2 && placeActors.length < 12; i++) { var fsp2 = spFromKey(pool.length ? pool[i % pool.length] : "Lmori"); var fa = addActor(fsp2, "generic", null, "farm", false); if (fa) { fa.x = 90 + i * 200; fa.y = (L.terr === "湖" ? 168 : 216) + (iceF37 ? 16 : 0); fa.tx = fa.x; fa.ty = fa.y; fa.stay = 1; fa.fisher = 1; fa.act = "fish"; fa.prop = "rod"; if (iceF37) fa.iceFish = 1; } }
+    /* TOOL EXPANSION: on the ice the crew is the ice saw made visible —
+       two fishers work the holes when the town owns an 氷のこ, only one
+       without (the same rate the frozen net haul pays in toolsDay) */
+    var nFs37 = iceF37 ? ((st && countTools(st.name, "氷のこ") > 0) ? 2 : 1) : 2;
+    for (i = 0; i < nFs37 && placeActors.length < 12; i++) { var fsp2 = spFromKey(pool.length ? pool[i % pool.length] : "Lmori"); var fa = addActor(fsp2, "generic", null, "farm", false); if (fa) { fa.x = 90 + i * 200; fa.y = (L.terr === "湖" ? 168 : 216) + (iceF37 ? 16 : 0); fa.tx = fa.x; fa.ty = fa.y; fa.stay = 1; fa.fisher = 1; fa.act = "fish"; fa.prop = "rod"; if (iceF37) { fa.iceFish = 1; if (countTools(st.name, "氷のこ") > 0) { fa.iceSaw = 1; _toolsDbg.icesaw = 1; } } } }
   }
   room = 12 - placeActors.length;
   for (i = 0; i < want && i < room && pool.length; i++) {
@@ -7202,7 +8118,7 @@ function buildPlaceActors(region) {
   if (night) {
     var hasTower = false, ei;
     for (ei = 0; ei < L.extras.length; ei++) if (L.extras[ei].kind === "startower") hasTower = true;
-    if (hasTower) for (i = 0; i < 2 && placeActors.length < 12; i++) { var wsp = spFromKey(pool.length ? pool[i % pool.length] : "Lmori"); var wa = addActor(wsp, "generic", null, "meet", false); if (wa) { wa.x = 30 + i * 14; wa.y = 66; wa.tx = wa.x; wa.ty = wa.y; wa.stay = 1; } }
+    if (hasTower) for (i = 0; i < 2 && placeActors.length < 12; i++) { var wsp = spFromKey(pool.length ? pool[i % pool.length] : "Lmori"); var wa = addActor(wsp, "generic", null, "meet", false); if (wa) { wa.x = 30 + i * 14; wa.y = 66; wa.tx = wa.x; wa.ty = wa.y; wa.stay = 1; if (i === 0 && stB && countTools(stB.name, "望遠鏡") > 0) { wa.prop = "scope"; _toolsDbg.scope = 1; } } } /* TOOL EXPANSION: the first tower watcher holds the town's telescope */
   }
   if (S.ceremony && S.ceremony.region === region && S.steps < S.ceremony.until) {
     var ck = S.ceremony.kind;
@@ -7290,6 +8206,7 @@ function buildPlaceActors(region) {
       wkFw2.woodX = trFw2.tx * PT + 12; wkFw2.woodY = (trFw2.ty + 1) * PT - 2;
       wkFw2.tx = wkFw2.woodX; wkFw2.ty = wkFw2.woodY;
       wkFw2.woodTrip = 1; wkFw2.woodPhase = 0; wkFw2.act = "walk"; wkFw2.stay = 0; wkFw2.t = 9999; wkFw2.mp2Task = "wood";
+      if ((weatherAt(region) === "雪" || L.terr === "雪原") && countTools(stB.name, "そり") > 0) { wkFw2.sled = 1; _toolsDbg.sled = 1; } /* TOOL EXPANSION: on snow the load rides a sled — the same +2 the trip really hauls (firewoodDay) */
     }
   }
   /* WAVE5 trade: on a day a specialty good was finished (st.prodFx names
@@ -7589,6 +8506,144 @@ function buildPlaceActors(region) {
       for (ri35 = 0; ri35 < placeActors.length; ri35++) { var ra35 = placeActors[ri35]; if (!ra35.ref || ra35.hidden || ra35.mp2Task || ra35.fireDuty) continue; var in35 = false; for (rj35 = 0; rj35 < S.replayFx.uids.length; rj35++) if (S.replayFx.uids[rj35] === ra35.ref.uid) in35 = true; if (in35) { ra35.tx = rp35.x + (ri35 % 3 - 1) * 12; ra35.ty = rp35.y + (ri35 % 2) * 7; ra35.act = "walk"; ra35.stay = 0; ra35.replayHold = 1; ra35.emo = "▶"; } }
     }
   }
+  /* ================= TOOL EXPANSION: today's tool work takes its
+     place in the cast. Every block keys off a record the simulation
+     wrote (st.constr / st.waterFx / st.sweepDay / st.netFx / a tool in
+     S.tools) and only ever moves actors who are really in this scene.
+     ================= */
+  if (stB && !stB.foreign) {
+    var hpT = hourOf();
+    /* a resident tending a preservation batch (the WAVE5 rack and
+       smokehouse work, placed earlier in this cast) is at their work:
+       the tool blocks below never reassign them mid-batch */
+    var busyB = {};
+    if (stB.batches) for (var bbI = 0; bbI < stB.batches.length; bbI++) busyB[stB.batches[bbI].workerUid] = 1;
+    /* 綱引き: the recorded teams (toolsDay) take their ends of the
+       rope on the festival day — the pull itself plays in the loop */
+    if (stB.tug && stB.tugDay === dayOf() && S.festivalFx && S.festivalFx.region === region && hpT >= 8 && hpT < 18) {
+      var tpz2 = pickSpot(spots.plaza, spots.path), tugN = 0, tiT, tjT;
+      for (tiT = 0; tiT < 2; tiT++) {
+        var teamT = tiT === 0 ? stB.tug.a : stB.tug.b;
+        for (tjT = 0; tjT < teamT.length; tjT++) {
+          for (eiT = 0; eiT < placeActors.length; eiT++) { var ctgT = placeActors[eiT]; if (ctgT.ref && ctgT.ref.uid === teamT[tjT] && !ctgT.hidden && !ctgT.mp2Task) { ctgT.x = tpz2.x + (tiT === 0 ? -1 : 1) * (26 + tjT * 11); ctgT.y = tpz2.y + 4 + (tjT % 2) * 4; ctgT.tx = ctgT.x; ctgT.ty = ctgT.y; ctgT.dir = tiT === 0 ? 1 : -1; ctgT.act = "meet"; ctgT.stay = 1; ctgT.t = 9999; ctgT.tugTeam = tiT + 1; ctgT.tugBaseX = ctgT.x; ctgT.mp2Task = "tug"; tugN++; break; } }
+        }
+      }
+      if (tugN >= 4) _toolsDbg.tug = tugN;
+    }
+    /* 神輿: on the day the mikoshi record stands (toolsDay), up to
+       six of the town's real residents shoulder it — the formation
+       walks its rectangle in the draw loop, the shrine itself is
+       drawn over their shoulders there */
+    if (stB.mikoshiDay === dayOf() && hpT >= 8 && hpT < 18) {
+      var mkN = 0, miT;
+      for (miT = 0; miT < placeActors.length && mkN < 6; miT++) { var cmT = placeActors[miT]; if ((cmT.kind === "person" || cmT.kind === "friend") && cmT.ref && !cmT.hidden && !cmT.mp2Task && !cmT.carryP && !cmT.mount && cmT.act !== "ill" && cmT.act !== "rest" && cmT.ageSt !== 0) { if (stB.tugDay === dayOf() && stB.tug && (stB.tug.a.indexOf(cmT.ref.uid) >= 0 || stB.tug.b.indexOf(cmT.ref.uid) >= 0)) continue; /* the recorded tug teams keep their hands for the rope */ cmT.mikoshi = mkN + 1; cmT.mkOffX = (mkN % 2 ? 9 : -9); cmT.mkOffY = (Math.floor(mkN / 2) - 1) * 13; cmT.act = "walk"; cmT.stay = 0; cmT.t = 9999; cmT.mp2Task = "mikoshi"; mkN++; } }
+      if (mkN >= 4) _toolsDbg.mikoshi = mkN; else for (miT = 0; miT < placeActors.length; miT++) if (placeActors[miT].mikoshi) { placeActors[miT].mikoshi = 0; placeActors[miT].mp2Task = ""; placeActors[miT].t = 90; }
+    }
+    /* 臼と杵: the two residents toolsDay named pound the year's
+       mochi at the plaza — one swings the pestle, one turns the
+       mochi between strokes (the mortar is drawn between them) */
+    if (stB.mochiFx && stB.mochiFx.d === dayOf() && hpT >= 9 && hpT < 16) {
+      var mpzT = pickSpot(spots.plaza, spots.path), moA = null, moB = null, moiT;
+      for (moiT = 0; moiT < placeActors.length; moiT++) { var cmoT = placeActors[moiT]; if (cmoT.ref && cmoT.ref.uid === stB.mochiFx.a) moA = cmoT; if (cmoT.ref && cmoT.ref.uid === stB.mochiFx.b) moB = cmoT; }
+      if (moA && !moA.hidden && !moA.mp2Task) { moA.x = mpzT.x - 11; moA.y = mpzT.y + 4; moA.tx = moA.x; moA.ty = moA.y; moA.dir = 1; moA.act = "cook"; moA.stay = 1; moA.t = 9999; moA.prop = "kine"; moA.mochiRole = "pound"; moA.mp2Task = "mochi"; }
+      if (moB && !moB.hidden && !moB.mp2Task) { moB.x = mpzT.x + 11; moB.y = mpzT.y + 5; moB.tx = moB.x; moB.ty = moB.y; moB.dir = -1; moB.act = "cook"; moB.stay = 1; moB.t = 9999; moB.mochiRole = "turn"; moB.bipedPose = "sit"; moB.mp2Task = "mochi"; }
+      if (moA && moB && moA.mochiRole && moB.mochiRole) _toolsDbg.mochi = 2;
+    }
+    /* 工事の道具: while a building is really going up, the town's
+       builders work AT the site — one saws planks at a bench (only
+       while the town owns the saw whose days speed the build), and
+       with a ladder in town one of them climbs it to the roof line */
+    if (stB.constr && hpT >= 6 && hpT < 18) {
+      var csX = 168, csY = 140, eiT;
+      for (eiT = 0; eiT < L.extras.length; eiT++) if (L.extras[eiT].kind === "constr") { csX = L.extras[eiT].tx * PT + 24; csY = (L.extras[eiT].ty + 2) * PT - 4; }
+      if (stB.constr.name === "城" || stB.constr.name === "城再建" || stB.constr.name === "城修繕") { csX = 240; csY = 92; }
+      var crewT = [], ciT;
+      for (ciT = 0; ciT < placeActors.length; ciT++) { var ccT = placeActors[ciT]; if (ccT.ref && !busyB[ccT.ref.uid] && !ccT.hidden && !ccT.mp2Task && !ccT.carryP && !ccT.mount && !ccT.followA && !ccT.spoilTrip && !ccT.woodTrip && !ccT.waterTrip && !ccT.prodTrip && !ccT.fireDuty && ccT.ref.sick <= 0 && (ccT.ref.skill === "build" || ccT.ref.occ === "大工") && dayOf() - ccT.ref.bornDay >= 12) crewT.push(ccT); }
+      if (crewT.length && countTools(stB.name, "ノコギリ") > 0) { var swT = crewT[0]; swT.x = csX - 28; swT.y = csY; swT.tx = swT.x; swT.ty = swT.y; swT.act = "build"; swT.stay = 1; swT.prop = "saw"; swT.sawWork = 1; swT.dir = 1; swT.mp2Task = "saw"; _toolsDbg.saw = 1; }
+      if (crewT.length > 1 && countTools(stB.name, "はしご") > 0) { var clT = crewT[1]; clT.x = csX + 16; clT.y = csY; clT.tx = clT.x; clT.ty = clT.y; clT.act = "build"; clT.stay = 1; clT.prop = "hammer"; clT.climb = 1; clT.climbBaseY = csY; clT.climbX = csX + 16; clT.mp2Task = "ladder"; _toolsDbg.ladder = 1; }
+    }
+    /* じょうろ: on the day the watering record stands (toolsDay), the
+       named farmer is at the fields with the can, water falling */
+    if (stB.waterFx && stB.waterFx.d === dayOf() && hpT >= 6 && hpT < 18 && L.fields.length) {
+      for (eiT = 0; eiT < placeActors.length; eiT++) { var cwT = placeActors[eiT]; if (cwT.ref && cwT.ref.uid === stB.waterFx.uid && !cwT.hidden && !cwT.mp2Task && !cwT.carryP) { var fwT = pickSpot(spots.field, spots.open); cwT.x = fwT.x; cwT.y = fwT.y; cwT.tx = cwT.x; cwT.ty = cwT.y; cwT.act = "farm"; cwT.stay = 1; cwT.prop = "watercan"; cwT.watering = 1; cwT.mp2Task = "watercan"; _toolsDbg.watercan = 1; break; } }
+    }
+    /* 鎌: in autumn the town's farmers reap at the real fields — with
+       the town's sickle when it owns one (the +15% of civDay's gain),
+       with the old hoe when it does not */
+    if (seasonNow() === 2 && stB.buildings.indexOf("畑") >= 0 && hpT >= 7 && hpT < 17 && L.fields.length) {
+      var hasSickle = countTools(stB.name, "鎌") > 0, nfT = 0, fiT;
+      for (fiT = 0; fiT < placeActors.length && nfT < 2; fiT++) { var cfT = placeActors[fiT]; if (cfT.ref && !busyB[cfT.ref.uid] && !cfT.hidden && !cfT.mp2Task && !cfT.carryP && !cfT.spoilTrip && !cfT.prodTrip && !cfT.fireDuty && cfT.ref.sick <= 0 && (cfT.ref.skill === "farm" || cfT.ref.occ === "農夫")) { var fsT = pickSpot(spots.field, spots.open); cfT.x = fsT.x + nfT * 18 - 6; cfT.y = fsT.y; cfT.tx = cfT.x; cfT.ty = cfT.y; cfT.act = "farm"; cfT.stay = 1; cfT.prop = hasSickle ? "sickle" : "hoe"; cfT.mp2Task = "harvest"; if (hasSickle) _toolsDbg.sickle = 1; nfT++; } }
+    }
+    /* 竹ぼうき: on the morning of a swept market day (broomBonusOf
+       named the sweeper at dawn), they are at the stall front with
+       the broom — and in autumn the leaves gather into a pile */
+    if (stB.sweepDay === dayOf() && hpT >= 6 && hpT < 10) {
+      var mExT = null;
+      for (eiT = 0; eiT < L.extras.length; eiT++) if (L.extras[eiT].kind === "market") { mExT = L.extras[eiT]; break; }
+      for (eiT = 0; eiT < placeActors.length; eiT++) { var cbT = placeActors[eiT]; if (cbT.ref && cbT.ref.uid === stB.sweepUid && !cbT.hidden && !cbT.mp2Task && !cbT.carryP) { cbT.x = mExT ? mExT.tx * PT + 14 : 200; cbT.y = mExT ? (mExT.ty + 2) * PT - 2 : 150; cbT.tx = cbT.x; cbT.ty = cbT.y; cbT.act = "meet"; cbT.stay = 1; cbT.prop = "broom"; if (seasonNow() === 2) cbT.sweepLeaf = 1; cbT.mp2Task = "broom"; _toolsDbg.broom = 1; break; } }
+    }
+    /* 松明: at night the town's real watch walks a patrol with the
+       torch — the same watch whose light finds the thief in
+       theftDay. A castle guard already on post simply takes the
+       torch up too. Nobody is conjured: a sick or absent watch
+       leaves the street dark, as it should. */
+    if ((hpT >= 21 || hpT < 5) && stB.watchUid && countTools(stB.name, "松明") > 0) {
+      for (eiT = 0; eiT < placeActors.length; eiT++) { var ctT = placeActors[eiT]; if (ctT.ref && ctT.ref.uid === stB.watchUid && !ctT.ref.diedDay && !(ctT.ref.sick > 0)) {
+        ctT.prop = "torch"; _toolsDbg.torch = 1;
+        if (!ctT.mp2Task) {
+          ctT.hidden = false; ctT.house = null;
+          var pzT = pickSpot(spots.plaza, spots.path);
+          ctT.patrol = { x0: Math.max(60, pzT.x - 90), x1: Math.min(420, pzT.x + 90), y: pzT.y + 8, wait: 0, dir: 1 };
+          ctT.x = pzT.x - 60; ctT.y = pzT.y + 8; ctT.tx = pzT.x + 60; ctT.ty = ctT.y;
+          ctT.act = "walk"; ctT.stay = 0; ctT.t = 9999; ctT.mp2Task = "torchwatch";
+        }
+        break;
+      } }
+    }
+    /* 投げ網: on the day the net record stands (toolsDay), the fisher
+       of record casts at the shore — the net itself flies in
+       drawPlaceScene */
+    if (stB.netFx && stB.netFx.d === dayOf() && hpT >= 6 && hpT < 17) {
+      var nfA2 = null, niT;
+      for (niT = 0; niT < placeActors.length; niT++) { var cnT = placeActors[niT]; if (cnT.ref && cnT.ref.uid === stB.netFx.uid && !cnT.hidden && !cnT.mp2Task) { nfA2 = cnT; break; } }
+      if (!nfA2) for (niT = 0; niT < placeActors.length; niT++) { var cgT = placeActors[niT]; if (cgT.fisher && !cgT.hidden && !cgT.iceFish) { nfA2 = cgT; break; } }
+      if (nfA2) { var wpT = waterPointOf(region, L); nfA2.x = wpT.x; nfA2.y = wpT.y - 4; nfA2.tx = nfA2.x; nfA2.ty = nfA2.y; nfA2.act = "fish"; nfA2.stay = 1; nfA2.netCast = 1; nfA2.mp2Task = "net"; _toolsDbg.net = 1; }
+    }
+    /* 測量の竿: an explorer in this cast carries home's survey pole */
+    for (eiT = 0; eiT < placeActors.length; eiT++) { var cpT = placeActors[eiT]; if (cpT.ref && cpT.ref.role === "explorer" && cpT.ref.settle && !cpT.carryP && !cpT.hidden && countTools(cpT.ref.settle, "測量の竿") > 0) { cpT.prop = "pole"; _toolsDbg.pole = 1; } }
+    /* 竹馬と独楽: children's playthings on a clear day — one child up
+       on stilts (wobbling, now and then stumbling), another spinning
+       a top in the plaza while the others watch. Play states, like
+       the kite: no numbers ride on them. */
+    if (weatherAt(region) === "晴れ" && hpT >= 9 && hpT < 16 && L.terr !== "洞窟") {
+      var kidsT = [], kiT;
+      for (kiT = 0; kiT < placeActors.length; kiT++) { var ckT = placeActors[kiT]; if (ckT.ageSt === 0 && !ckT.hidden && !ckT.mp2Task && !ckT.mount && !ckT.onShoulder && ckT.act !== "ill" && ckT.act !== "rest") kidsT.push(ckT); }
+      if (kidsT.length && Math.abs(hashStr("stilts:" + region + ":" + dayOf())) % 2 === 0) { var stlT = kidsT[0]; stlT.stilts = 1; stlT.act = "play"; _toolsDbg.stilts = 1; kidsT.shift(); }
+      if (kidsT.length >= 2 && Math.abs(hashStr("top:" + region + ":" + dayOf())) % 3 === 0) {
+        var tpzT = pickSpot(spots.plaza, spots.path);
+        var spinT = kidsT[0]; spinT.x = tpzT.x; spinT.y = tpzT.y + 4; spinT.tx = spinT.x; spinT.ty = spinT.y; spinT.act = "play"; spinT.stay = 1; spinT.bipedPose = "sit"; spinT.topSpin = 1; spinT.mp2Task = "top"; _toolsDbg.top = 1;
+        for (kiT = 1; kiT < kidsT.length && kiT < 3; kiT++) { var wtT = kidsT[kiT]; wtT.x = tpzT.x + (kiT === 1 ? -16 : 15); wtT.y = tpzT.y + 2 + kiT * 3; wtT.tx = wtT.x; wtT.ty = wtT.y; wtT.act = "meet"; wtT.stay = 1; wtT.dir = kiT === 1 ? 1 : -1; wtT.mp2Task = "topwatch"; }
+      }
+    }
+    /* 雪玉: on a snow day two children face off and throw — the balls
+       themselves fly in drawPlaceScene; a hit leaves its snow */
+    if ((weatherAt(region) === "雪" || L.terr === "雪原") && hpT >= 9 && hpT < 16) {
+      var snT = [], siT;
+      for (siT = 0; siT < placeActors.length && snT.length < 2; siT++) { var csT = placeActors[siT]; if (csT.ageSt === 0 && !csT.hidden && !csT.mp2Task && !csT.mount && !csT.onShoulder && csT.act !== "ill" && csT.act !== "rest") snT.push(csT); }
+      if (snT.length === 2) {
+        var spzT = pickSpot(spots.plaza, spots.path);
+        snT[0].x = spzT.x - 26; snT[0].y = spzT.y + 4; snT[0].tx = snT[0].x; snT[0].ty = snT[0].y; snT[0].dir = 1;
+        snT[1].x = spzT.x + 26; snT[1].y = spzT.y + 6; snT[1].tx = snT[1].x; snT[1].ty = snT[1].y; snT[1].dir = -1;
+        snT[0].snowPal = snT[1]; snT[1].snowPal = snT[0];
+        snT[0].act = "play"; snT[1].act = "play"; snT[0].stay = 1; snT[1].stay = 1; snT[0].t = 9999; snT[1].t = 9999;
+        snT[0].mp2Task = "snowball"; snT[1].mp2Task = "snowball";
+      }
+      /* そりの遊び: one more child rides the town's sled back and forth */
+      if (countTools(stB.name, "そり") > 0) {
+        for (siT = 0; siT < placeActors.length; siT++) { var cslT = placeActors[siT]; if (cslT.ageSt === 0 && !cslT.hidden && !cslT.mp2Task && !cslT.mount && !cslT.onShoulder && !cslT.snowPal && cslT.act !== "ill" && cslT.act !== "rest") { var slzT = pickSpot(spots.plaza, spots.path); cslT.x = slzT.x - 30; cslT.y = slzT.y + 12; cslT.tx = slzT.x + 30; cslT.ty = cslT.y; cslT.sledPlay = 1; cslT.sledHomeX = slzT.x; cslT.sledHomeY = cslT.y; cslT.bipedPose = "sit"; cslT.act = "play"; cslT.stay = 0; cslT.t = 9999; cslT.mp2Task = "sledplay"; _toolsDbg.sled = 1; break; } }
+      }
+    }
+  }
   /* Ideas Slice C: real parent-child pairs in this cast walk together.
      Both must be real residents present in this area (child's p.parents —
      or the older p.parentUid — names the parent's uid), the child in the
@@ -7628,8 +8683,33 @@ function buildPlaceActors(region) {
     var kt35 = keepsakeToolOf(la35.ref);
     if (kt35) { la35.keepsake = kt35; var kp35 = toolPropOf(kt35); if (kp35 && !la35.carryP && (la35.act === "farm" || la35.act === "build" || la35.act === "cook" || la35.act === "fish" || la35.act === "gather" || la35.act === "walk" || la35.act === "wander")) la35.prop = kp35; }
   }
+  /* SPECIAL AREAS: this region's own cast — hut keepers (already in the
+     cast by their loc) set to the area's work, commuters from the home
+     town placed at the work spots while the day lasts (they are absent
+     from the town's cast for the same hours), onsen bathers in the pool,
+     great-tree visitors in the shade, a child in the branches, and the
+     home town's festival spilling under the great tree. */
+  var arC = (typeof areaAt === "function") ? areaAt(region) : null;
+  if (arC && L.areaSpots && L.areaSpots.length) {
+    _areaDbg.kind = arC.kind;
+    var defC = AREA_KINDS[arC.kind], hrC = hourOf(), siC;
+    var workSpots = [], bathSpots = [], shadeSpots = [], hutSpotC = null;
+    for (siC = 0; siC < L.areaSpots.length; siC++) { var spC = L.areaSpots[siC]; if (spC.act === "hut") hutSpotC = spC; else if (spC.act === "bath") bathSpots.push(spC); else if (spC.act === "meet") shadeSpots.push(spC); else workSpots.push(spC); }
+    var placeAtC = function (a, sp, act) { if (!a || !sp) return; a.x = sp.x; a.y = sp.y; a.tx = sp.x; a.ty = sp.y; a.stay = 1; if (act) a.act = act; if (sp.prop) a.prop = sp.prop; a.areaCast = 1; _areaDbg.cast++; };
+    var aiC;
+    for (aiC = 0; aiC < placeActors.length; aiC++) { var kaC = placeActors[aiC]; if (kaC.ref && kaC.ref.areaHome === region && !kaC.hidden) { if (hrC >= 7 && hrC < 16 && workSpots.length) placeAtC(kaC, workSpots[aiC % workSpots.length], (defC.act === "bath" || defC.act === "stay") ? "gather" : defC.act); else if (hutSpotC) placeAtC(kaC, hutSpotC, null); } }
+    var tdC = (arC.today && arC.today.d === dayOf()) ? arC.today : null;
+    if (tdC && hrC >= 6 && hrC < 17) {
+      for (aiC = 0; aiC < tdC.workers.length; aiC++) { var wpC = personByUid(tdC.workers[aiC]); if (!wpC || wpC.diedDay) continue; var waC = addActor(spFromKey(wpC.key), "person", wpC, defC.act, false); if (waC) { placeAtC(waC, workSpots.length ? workSpots[aiC % workSpots.length] : hutSpotC, defC.act); if (arC.kind === "port" && S.caravan && arC.home) { var hmC = settlementByName(arC.home); if (hmC && S.caravan.region === hmC.region) { waC.carryP = 1; waC.prop = "basket"; } } } }
+      for (aiC = 0; aiC < tdC.bathers.length; aiC++) { var bpC2 = personByUid(tdC.bathers[aiC]); if (!bpC2 || bpC2.diedDay) continue; var baC2 = addActor(spFromKey(bpC2.key), "person", bpC2, "rest", false); if (baC2) { placeAtC(baC2, bathSpots.length ? bathSpots[aiC % bathSpots.length] : hutSpotC, "rest"); baC2.bath = 1; } }
+      for (aiC = 0; aiC < tdC.visitors.length; aiC++) { var vpC2 = personByUid(tdC.visitors[aiC]); if (!vpC2 || vpC2.diedDay) continue; var vaC2 = addActor(spFromKey(vpC2.key), "person", vpC2, "meet", false); if (vaC2) placeAtC(vaC2, shadeSpots.length ? shadeSpots[aiC % shadeSpots.length] : hutSpotC, "meet"); }
+    }
+    if (arC.kind === "tree" && hrC >= 8 && hrC < 16 && weatherAt(region) !== "雨") { for (siC = 0; siC < L.areaSpots.length; siC++) if (L.areaSpots[siC].act === "climb") { var caC3 = addActor(spFromKey(pool.length ? pool[0] : "Lmori"), "generic", null, "play", false); if (caC3) { caC3.ageSt = 0; placeAtC(caC3, L.areaSpots[siC], "play"); caC3.treeTop = 1; } break; } }
+    if (arC.kind === "tree" && S.festivalFx && arC.home) { var hfC = settlementByName(arC.home); if (hfC && S.festivalFx.region === hfC.region && S.steps < S.festivalFx.until) { for (aiC = 0; aiC < 3 && placeActors.length < 14; aiC++) { var faC = addActor(spFromKey(pool.length ? pool[(aiC + 2) % pool.length] : "Lmori"), "generic", null, "dance", false); if (faC) placeAtC(faC, shadeSpots.length ? shadeSpots[aiC % shadeSpots.length] : hutSpotC, "dance"); } } }
+  }
 }
 function buildPlace(region) {
+  _areaDbg = { drawn: {}, cast: 0, kind: "", steam: 0, bees: 0, blades: 0, beam: 0, smoke: 0, fire: 0 };
   _place = genPlace(region);
   if (!_placeCv) { _placeCv = document.createElement("canvas"); _placeCv.width = 960; _placeCv.height = 540; }
   drawPlaceBg(_placeCv.getContext("2d"), _place);
@@ -7684,6 +8764,8 @@ function puddlesOf(region, L) {
 function drawPlaceScene(cv, region) {
   if (!cv || !cv.getContext) return;
   var c = ctxOf(cv);
+  var _tugWinNow = -1, _stDrawT = anySettlementAt(region);
+  if (_stDrawT && _stDrawT.tug && _stDrawT.tugDay === dayOf()) _tugWinNow = _stDrawT.tug.win; /* TOOL EXPANSION: the tug's recorded result, read by the pull animation */
   if (!_place || placeKey(region) !== _placeKey) buildPlace(region);
   else if (placeActorSig(region) !== _placeSig) buildPlaceActors(region);
   var PSC = (cv.width >= 480) ? cv.width / 480 : 2;
@@ -8230,6 +9312,7 @@ function drawPlaceScene(cv, region) {
      spends the night at a house door. */
   var stCt = anySettlementAt(region), catCt = stCt ? catOf(stCt.name) : null;
   if (catCt) { var poseCt = catPoseOf(catCt, L); drawCatP(c, catCt, poseCt); _mp2Dbg.cat = { x: poseCt.x, y: poseCt.y, mode: poseCt.mode, name: catCt.name, spot: poseCt.spot }; }
+  if (L.areaKind && typeof drawAreaDynamic === "function") drawAreaDynamic(c, L, region); /* SPECIAL AREAS: steam, bees, turning blades, the lighthouse beam — drawn before the cast so people stand in front of the weather of the place */
   var sorted = placeActors.slice(0);
   sorted.sort(function (p, q) { return p.y - q.y; });
   for (i = 0; i < sorted.length; i++) {
@@ -8242,6 +9325,7 @@ function drawPlaceScene(cv, region) {
        the child's own action state (hopT drives the bounce in
        drawTopSprite and the splash drawn after the cast). */
     if (a.hopT > 0) a.hopT--;
+    if (a.snowHitT > 0) a.snowHitT--; /* TOOL EXPANSION: snowball snow melts off a sprite in about two seconds */
     if (a.hopCd > 0) a.hopCd--;
     if (a.favLinger && !a.hopT && frameN % 220 === (a.seed % 220)) a.hopT = 12; /* STORY PACK 1) a little hop in front of a favourite food */
     if (puds.length && a.ageSt === 0 && !a.mount && !a.onShoulder && a.act !== "rest" && a.act !== "ill") {
@@ -8418,6 +9502,60 @@ function drawPlaceScene(cv, region) {
         else if (a.apologyPhase === 0) { a.apologyPhase = 1; a.apologyT = 40; a.act = "meet"; }
         else { a.apologyTrip = 0; a.apologyPhase = 0; a.act = "walk"; a.t = 60 + rnd(80); }
       }
+    } else if (a.mikoshi) {
+      /* TOOL EXPANSION: the shrine crew walks its rectangle round
+         the town — one shared formation centre, every carrier
+         holding their pole offset, all on the same bob */
+      var mkP = (frameN % 1600) / 1600, mkX, mkY;
+      if (mkP < 0.3) { mkX = 150 + (mkP / 0.3) * 180; mkY = 118; }
+      else if (mkP < 0.5) { mkX = 330; mkY = 118 + ((mkP - 0.3) / 0.2) * 66; }
+      else if (mkP < 0.8) { mkX = 330 - ((mkP - 0.5) / 0.3) * 180; mkY = 184; }
+      else { mkX = 150; mkY = 184 - ((mkP - 0.8) / 0.2) * 66; }
+      var mkTX = mkX + a.mkOffX, mkTY = mkY + a.mkOffY, mkDX = mkTX - a.x, mkDY = mkTY - a.y;
+      if (Math.abs(mkDX) > 0.6 || Math.abs(mkDY) > 0.6) { a.x += clamp(mkDX, -0.62, 0.62); a.y += clamp(mkDY, -0.45, 0.45); }
+      if (Math.abs(mkDX) > 1) a.dir = mkDX > 0 ? 1 : -1;
+      a.act = "walk"; a.t = 9999;
+    } else if (a.tugTeam) {
+      /* TOOL EXPANSION: the tug pull — both lines lean away from the
+         rope, the knot drifts toward the winning side over the
+         afternoon; at the end the winners hop and the losers sit */
+      var tugProg = Math.min(1, Math.max(0, (frameN - 200) / 1500));
+      a.x = a.tugBaseX + (a.tugTeam === 1 ? -1 : 1) * tugProg * 3.4 + Math.sin(frameN * 0.22 + a.seed) * 0.5;
+      if (tugProg > 0.82) {
+        var tugWon = (a.tugTeam === 1 && _tugWinNow === 0) || (a.tugTeam === 2 && _tugWinNow === 1);
+        if (tugWon) { a.act = "play"; a.bipedPose = ""; } else { a.bipedPose = "sit"; a.act = "meet"; }
+      }
+      a.t = 9999;
+    } else if (a.mochiRole === "turn") {
+      /* the turner kneels and reaches in between the pestle's
+         strokes — sitting to turn, half-risen to wet the hands */
+      a.bipedPose = ((frameN + a.seed * 3) % 52) < 26 ? "sit" : "carry";
+      a.t = 9999;
+    } else if (a.climb) {
+      /* TOOL EXPANSION: up the ladder, a moment at the roof line,
+         back down — the climb is the work */
+      var clPh = (frameN + a.seed * 11) % 360, clUp;
+      if (clPh < 150) clUp = clPh / 150; else if (clPh < 210) clUp = 1; else clUp = 1 - (clPh - 210) / 150;
+      a.y = a.climbBaseY - clUp * 24;
+      a.x = a.climbX;
+      a.bipedPose = clUp > 0.85 ? "tool" : "";
+      a.t = 9999;
+    } else if (a.snowPal) {
+      /* TOOL EXPANSION: the snowball duel — face your friend, and
+         every 300 frames one of you lets fly (throwSnowball aims
+         the ball; the hit is worn as snow, drawn on the sprite) */
+      var palA = a.snowPal;
+      a.dir = palA.x >= a.x ? 1 : -1;
+      var thPh = (frameN + a.seed * 13) % 300;
+      if (thPh === 200 && (!a.snowCd || a.snowCd < frameN - 280)) { a.snowCd = frameN; throwSnowball(a, palA); }
+      if (thPh >= 190 && thPh < 214) { a.bipedPose = "throw"; a.throwPh = (thPh - 190) / 24; } else a.bipedPose = "";
+      a.t = 9999;
+    } else if (a.sledPlay) {
+      /* TOOL EXPANSION: the sled run — glide out, turn, glide back */
+      var slDX = a.tx - a.x;
+      if (Math.abs(slDX) < 3) { a.tx = a.sledHomeX + (a.tx > a.sledHomeX ? -46 : 46); a.dir = a.tx > a.x ? 1 : -1; }
+      else { a.x += clamp(slDX, -1.7, 1.7); a.dir = slDX > 0 ? 1 : -1; }
+      a.t = 9999;
     } else if (a.patrol) {
       /* 城の見張り: the watch walks the castle front walkway end to end,
          pauses, turns, and walks back — all night, on a loop */
@@ -8510,7 +9648,16 @@ function drawPlaceScene(cv, region) {
       _caveDbg.lanterns++;
     }
     if (a.iceFish) { /* WORLD CYCLES: the hole cut in the frozen lake, at the fisher's feet */ c.fillStyle = "#274b63"; c.beginPath(); if (c.ellipse) c.ellipse(a.x + 7, a.y + 1, 5, 1.8, 0, 0, 6.3); else if (c.arc) c.arc(a.x + 7, a.y + 1, 4, 0, 6.3); c.fill(); c.fillStyle = "rgba(255,255,255,.5)"; c.fillRect(a.x + 3, a.y - 1, 3, 1); }
+    /* TOOL EXPANSION ground pieces, drawn under their owners: the
+       ladder against the scaffold, the sawing bench, sled runners,
+       the autumn leaf pile, the spinning top */
+    if (a.climb) { var ldX = a.climbX + 8; c.strokeStyle = "#8d6e63"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(ldX - 3.4, a.climbBaseY); c.lineTo(ldX - 3.4, a.climbBaseY - 30); c.moveTo(ldX + 3.4, a.climbBaseY); c.lineTo(ldX + 3.4, a.climbBaseY - 30); c.stroke(); c.lineWidth = 1; c.strokeStyle = "#a1887f"; for (var ldR = 0; ldR < 5; ldR++) { c.beginPath(); c.moveTo(ldX - 3.4, a.climbBaseY - 5 - ldR * 6); c.lineTo(ldX + 3.4, a.climbBaseY - 5 - ldR * 6); c.stroke(); } }
+    if (a.sawWork) { var bnX = a.x + 12, bnY = a.y; R2(c, bnX - 2, bnY - 7, 3, 7, "#6d4c41"); R2(c, bnX + 12, bnY - 7, 3, 7, "#6d4c41"); R2(c, bnX - 5, bnY - 9.4, 24, 2.6, "#c9a227"); R2(c, bnX - 5, bnY - 9.4, 24, 1, "#e8cf6a"); }
+    if (a.sled || a.sledPlay) { c.strokeStyle = "#8d6e63"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(a.x - 11, a.y + 1.6); c.lineTo(a.x + 11, a.y + 1.6); c.stroke(); c.lineWidth = 1; R2(c, a.x - 9, a.y - 2.6, 18, 2, "#a5713d"); R2(c, a.x - 6, a.y - 4.6, 2.4, 2.2, "#6d4c41"); R2(c, a.x + 4, a.y - 4.6, 2.4, 2.2, "#6d4c41"); }
+    if (a.sweepLeaf) { c.fillStyle = "#d88a2e"; c.fillRect(a.x + 10, a.y - 1, 3, 2); c.fillRect(a.x + 13, a.y - 2, 3.4, 2.6); c.fillRect(a.x + 16, a.y - 1, 2.6, 1.8); c.fillStyle = "#b85c1e"; c.fillRect(a.x + 12, a.y - 3, 2.4, 1.6); }
+    if (a.topSpin) { var tpA2 = frameN * 0.55 + a.seed; R2(c, a.x + 5, a.y - 2.4, 5, 2, "#c62828"); R2(c, a.x + 6.6, a.y - 4.4, 1.8, 2.2, "#37474f"); c.fillStyle = "#ffffff"; c.fillRect(a.x + 5 + (Math.sin(tpA2) > 0 ? 3.4 : 0.4), a.y - 2.2, 1.2, 1.2); }
     drawTopSprite(c, a);
+    if (a.prop === "torch" && (hourOf() >= 18 || hourOf() < 6)) { /* the torch's own light, the open-air twin of the cave lantern's pool */ var tg = c.createRadialGradient(a.x + a.dir * 6, a.y - 16, 2, a.x + a.dir * 6, a.y - 16, 30); tg.addColorStop(0, "rgba(255,170,80,.30)"); tg.addColorStop(1, "rgba(255,170,80,0)"); c.fillStyle = tg; c.beginPath(); c.arc(a.x + a.dir * 6, a.y - 16, 30, 0, 7); c.fill(); }
     if (lantA) {
       var lxA = a.x + (a.dir >= 0 ? 6 : -8), lyA = a.y - 9;
       R2(c, lxA, lyA - 2, 2.6, 1.2, "#37474f");
@@ -8627,10 +9774,58 @@ function drawPlaceScene(cv, region) {
     c.fillStyle = "#f8b800"; c.beginPath(); c.moveTo(rs35.x - 2.4, rs35.y - 24); c.lineTo(rs35.x - 2.4, rs35.y - 17); c.lineTo(rs35.x + 3.4, rs35.y - 20.5); c.closePath(); c.fill();
     _storyDbg.replay = 1;
   }
+  /* LOG JUMP: a resident reached from a log line who has died — a quiet
+     ring on their grave while the jump note lasts. jumpGravePos finds
+     the town's real graveyard extra; if none is drawn, no ring. */
+  var jgPos = jumpGravePos(region, L);
+  if (jgPos) {
+    var jgP = 3 + Math.sin(frameN * 0.15) * 1.4;
+    c.strokeStyle = "rgba(248,184,0,.85)"; c.lineWidth = 1.6;
+    c.beginPath(); if (c.arc) c.arc(jgPos.x, jgPos.y - 4, 10 + jgP, 0, 6.3); c.stroke(); c.lineWidth = 1;
+    c.fillStyle = "#f8b800"; if (c.fillText) c.fillText("★", jgPos.x - 3, jgPos.y - 18);
+    _jumpDbg.grave = 1;
+  }
   /* Ideas Slice C: final shoulder sync — a shouldered child is carried, so
      after every actor has moved it sits exactly on its parent's position
      (the in-loop copy can lag one step behind the parent's own move). */
   for (i = 0; i < placeActors.length; i++) { var scA = placeActors[i]; if (scA.onShoulder && scA.followA) { scA.x = scA.followA.x; scA.y = scA.followA.y; scA.dir = scA.followA.dir; } }
+  /* ================= TOOL EXPANSION scene pieces: the things no
+     single sprite owns — the cast net in flight, snowballs in the
+     air, the mikoshi over its crew, the tug rope, the mochi mortar */
+  { var nAi;
+    for (nAi = 0; nAi < placeActors.length; nAi++) { var nA = placeActors[nAi]; if (nA.netCast) {
+      var ncP = (frameN + nA.seed * 5) % 240, ncX = nA.x + nA.dir * 26, ncY = nA.y + 6;
+      if (ncP < 30) { var nfT2 = ncP / 30; R2(c, nA.x + nA.dir * (6 + nfT2 * 20) - 1.4, nA.y - 8 - Math.sin(nfT2 * 3.14) * 9, 3, 2.4, "#a1887f"); } /* the bundle in flight */
+      else if (ncP < 120) { var nsT = (ncP - 30) / 90, nRX = 4 + nsT * 15, nRY = 1.4 + nsT * 4.6; c.strokeStyle = "rgba(230,220,200,.85)"; c.lineWidth = 0.8; c.beginPath(); if (c.ellipse) c.ellipse(ncX, ncY, nRX, nRY, 0, 0, 6.3); else if (c.arc) c.arc(ncX, ncY, nRX, 0, 6.3); c.stroke(); c.beginPath(); if (c.ellipse) c.ellipse(ncX, ncY, nRX * 0.62, nRY * 0.62, 0, 0, 6.3); c.stroke(); c.beginPath(); c.moveTo(ncX - nRX, ncY); c.lineTo(ncX + nRX, ncY); c.moveTo(ncX, ncY - nRY); c.lineTo(ncX, ncY + nRY); c.stroke(); c.lineWidth = 1; }
+      else if (ncP < 170) { c.strokeStyle = "rgba(230,220,200,.6)"; c.lineWidth = 0.8; c.beginPath(); if (c.ellipse) c.ellipse(ncX, ncY, 19 - (ncP - 120) * 0.22, 6 - (ncP - 120) * 0.07, 0, 0, 6.3); c.stroke(); c.lineWidth = 1; if (ncP > 132) { c.fillStyle = "#cfd8dc"; c.fillRect(ncX - 4, ncY - 2, 2, 1.4); c.fillRect(ncX + 3, ncY - 1, 2, 1.4); } } /* the haul drawn in, fish and all */
+    } }
+    for (nAi = _snowBalls.length - 1; nAi >= 0; nAi--) { var sbB = _snowBalls[nAi]; sbB.t++;
+      if (sbB.t >= sbB.dur) { if (sbB.target) sbB.target.snowHitT = 40; _snowBalls.splice(nAi, 1); continue; }
+      var sbP = sbB.t / sbB.dur, sbX = sbB.x0 + (sbB.x1 - sbB.x0) * sbP, sbY = sbB.y0 + (sbB.y1 - sbB.y0) * sbP - Math.sin(sbP * 3.14) * 13;
+      c.fillStyle = "#ffffff"; c.beginPath(); if (c.arc) c.arc(sbX, sbY, 1.9, 0, 6.3); c.fill(); c.fillStyle = "rgba(200,220,240,.7)"; c.fillRect(sbX - 1, sbY + 1, 2, 1);
+    }
+    var mkCs = [], mkSumX = 0, mkSumY = 0;
+    for (nAi = 0; nAi < placeActors.length; nAi++) if (placeActors[nAi].mikoshi) { mkCs.push(placeActors[nAi]); mkSumX += placeActors[nAi].x; mkSumY += placeActors[nAi].y; }
+    if (mkCs.length >= 4) { var mkCX = mkSumX / mkCs.length, mkCY = mkSumY / mkCs.length, mkBob = Math.abs(Math.sin(frameN * 0.32)) * 1.8;
+      R2(c, mkCX - 21, mkCY - 28 - mkBob, 42, 2.6, "#6d4c41"); R2(c, mkCX - 21, mkCY - 24.4 - mkBob, 42, 2.2, "#6d4c41"); /* the two shoulder poles */
+      R2(c, mkCX - 10, mkCY - 40 - mkBob, 20, 12, "#b03030"); R2(c, mkCX - 10, mkCY - 40 - mkBob, 20, 2.4, "#e05555");
+      R2(c, mkCX - 12, mkCY - 44.6 - mkBob, 24, 4.6, "#263238"); R2(c, mkCX - 13.4, mkCY - 45.6 - mkBob, 26.8, 1.6, "#37474f"); /* the dark roof */
+      R2(c, mkCX - 1.4, mkCY - 49.4 - mkBob, 2.8, 3.6, "#f8b800"); /* the gold crest */
+      R2(c, mkCX - 12.6, mkCY - 28 - mkBob, 2, 5, "#f8b800"); R2(c, mkCX + 10.6, mkCY - 28 - mkBob, 2, 5, "#f8b800"); /* tassels */
+    }
+    var tgA = null, tgB = null;
+    for (nAi = 0; nAi < placeActors.length; nAi++) { if (placeActors[nAi].tugTeam === 1 && (!tgA || placeActors[nAi].x > tgA.x)) tgA = placeActors[nAi]; if (placeActors[nAi].tugTeam === 2 && (!tgB || placeActors[nAi].x < tgB.x)) tgB = placeActors[nAi]; }
+    if (tgA && tgB) { var tgProg = Math.min(1, Math.max(0, (frameN - 200) / 1500)), tgKnotX = (tgA.x + tgB.x) / 2 + (_tugWinNow === 0 ? -1 : 1) * tgProg * 7;
+      c.strokeStyle = "#a5713d"; c.lineWidth = 2; c.beginPath(); c.moveTo(tgA.x + 4, tgA.y - 13); c.lineTo(tgB.x - 4, tgB.y - 13); c.stroke(); c.lineWidth = 1;
+      R2(c, tgKnotX - 1.6, tgB.y - 17, 3.2, 6, "#c62828"); /* the red ribbon at the middle, drifting to the winners */
+    }
+    var moP = null, moT2 = null;
+    for (nAi = 0; nAi < placeActors.length; nAi++) { if (placeActors[nAi].mochiRole === "pound") moP = placeActors[nAi]; if (placeActors[nAi].mochiRole === "turn") moT2 = placeActors[nAi]; }
+    if (moP && moT2) { var moX = (moP.x + moT2.x) / 2, moY = Math.max(moP.y, moT2.y), moSq = Math.max(0, Math.sin(frameN * 0.45 + moP.seed)) * 1.6;
+      R2(c, moX - 6, moY - 6, 12, 6, "#78909c"); R2(c, moX - 6, moY - 6, 12, 1.8, "#90a4ae"); /* the stone mortar */
+      R2(c, moX - 4.4, moY - 8.6 + moSq * 0.5, 8.8, 3 - moSq * 0.5, "#ffffff"); /* the mochi, squashing under the pestle */
+    }
+  }
   /* ported from drawLive: departing/returning parties and the night thief, after the cast */
   var fxP = null, fxIn = 0;
   if (S.departFx && S.departFx.day === dayOf() && S.departFx.region === region) fxP = S.departFx;
@@ -8658,7 +9853,8 @@ function updateLiveChrome(vLoc) {
   var ppC35 = pinnedPerson();
   if (ppC35 && vLoc === ppC35.loc) capTxt += "（📌「" + ppC35.name + "」を追っている）";
   if (S.replayFx && S.replayFx.region === vLoc && S.steps < S.replayFx.until) capTxt += "（▶ 再演：" + S.replayFx.day + "日目 ― " + S.replayFx.text + "）";
-  if (ppC35 || (S.replayFx && S.steps < S.replayFx.until)) { var bkC35 = el("liveBack"); if (bkC35) bkC35.className = "sub2"; }
+  if (jumpNote && S.steps < jumpNote.until && vLoc === jumpNote.region) capTxt += "（" + jumpNote.text + "）";
+  if (ppC35 || (S.replayFx && S.steps < S.replayFx.until) || jumpFocusActive() || (jumpNote && S.steps < jumpNote.until)) { var bkC35 = el("liveBack"); if (bkC35) bkC35.className = "sub2"; }
   if (cap && capTxt !== _liveCapTxt) { _liveCapTxt = capTxt; cap.textContent = capTxt; }
   var anm = el("liveAreaName");
   if (anm) { var anTxt = "エリアライブ中：" + regionInfo(vLoc).n + (st ? "（" + st.name + "）" : "") + (vLoc === S.loc ? " ― クーのいるエリア" : "") + " ／ 世界 " + worldAgeText(); if (anm.textContent !== anTxt) anm.textContent = anTxt; }
@@ -8704,7 +9900,351 @@ function drawProp(c, a, hx2, by, W) {
   }
 }
 function x0Of(a) { return a.x; }
+/* ============ BIPED PRODUCTION RENDERER ============
+   Two-legged residents are the game's real look (user decision,
+   2026-12-06): the wider motion vocabulary — stepping legs, swinging
+   arms, arm-arc tool work, two-handed carrying, waving, bowing,
+   sitting, lying ill — is drawn here for every humanoid kind, on
+   every surface drawTopSprite feeds (place cast, camp/live actors,
+   the house-interior view, fx actors). Appearance is derived live
+   from species data + real state (clothes, armor) and is NEVER
+   written into life records. Wild creatures and horses keep their
+   own renderers in drawTopSprite below. */
+function drawBipArm(c, sx, sy, hx, hy, col) {
+  c.strokeStyle = col; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(sx, sy); c.lineTo((sx + hx) / 2 + 1, (sy + hy) / 2 + 2.5); c.lineTo(hx, hy); c.stroke(); c.lineWidth = 1;
+  R2(c, hx - 1.2, hy - 1.2, 2.6, 2.6, col);
+}
+/* ---- BIPED PRODUCTION: species identity on two legs ----
+   Features are TRANSLATED from the species' own data (sp.form /
+   sp.ear / sp.pattern / sp.mark, the same fields buildMap turns into
+   the round body's pixel map) — never invented per species:
+     ear 1 = long ears, ear 2 = a centre crest, ear 3 = round ears,
+     ear 4 = side fins, ear 0 = small tufts;
+     form 0 (dog) = muzzle + tail, form 2 (bird) = beak + crest +
+     feather tail, form 4 (turtle) = a shell on the back,
+     form 5 (sprout) = a leaf sprout, form 3 (float) = fin ears;
+     pattern 1 = spots, pattern 2 = stripes (the map's P pixels);
+     horns when the species key hashes to them. Two species sharing a
+     palette differ by silhouette (form + ears + pattern + horns). */
+function bipSpeciesFeat(sp) {
+  var f = sp;
+  if (typeof f.form !== "number" && f.key && (f.key.charAt(0) === "G" || f.key.charAt(0) === "H" || f.key.charAt(0) === "L")) { var full = spFromKey(f.key); if (full) f = full; }
+  var horns = 0;
+  try { horns = (Math.abs(hashStr("horns:" + (f.key || f.name || ""))) % 5 === 0 && f.form !== 2) ? 1 : 0; } catch (eH) {}
+  return { form: (typeof f.form === "number" ? f.form : 0), ear: f.ear || 0, pattern: f.pattern || 0, horns: horns, belly: f.belly };
+}
+/* ---- clothes: appearance ONLY, derived live from real state (the
+   town the resident belongs to, their own skill/occupation, the
+   season and climate phase, the fashion wave) — nothing is written
+   to any life record. Weaving is real when the town's era has it
+   (eraOf >= 3) or a 工房 stands; before that, a simple wrap in the
+   species' own accent colour. */
+function bipTownOf(a) {
+  if (!a.ref || !a.ref.settle) return null;
+  try { return settlementByName(a.ref.settle); } catch (eT) { return null; }
+}
+function bipClothOf(a, st) {
+  var skl = a.ref && a.ref.skill ? a.ref.skill : "";
+  var woven = !!(st && (eraOf(st) >= 3 || (st.buildings && st.buildings.indexOf("工房") >= 0)));
+  var winter = (seasonNow() === 3 || climatePhaseNow() === "cold" || climatePhaseNow() === "deep");
+  var torso = null, robe = false, apron = false;
+  if (skl === "med") { torso = "#f2efe4"; robe = true; }
+  else if (skl === "star") { torso = "#6a4fa3"; robe = true; }
+  else if (skl === "build") { torso = woven ? "#c9b18a" : null; apron = true; }
+  else if (skl === "farm") { torso = woven ? "#8a9a5b" : null; }
+  else if (skl === "sail") { torso = woven ? "#4a7ec2" : null; }
+  if (!torso) torso = woven ? "#a8bfc9" : (a.sp.pal ? (a.sp.pal.S || "#6d4c41") : "#6d4c41");
+  return { torso: torso, robe: robe, apron: apron, woven: woven, winter: winter };
+}
+/* ---- armor worn right now: the town's real armor item assigned to
+   this resident (st.armorStock, wearerUid), and only while they are
+   ON DUTY — the castle guard actor, or the night watch at night /
+   during a raid on their town. Returns {tier, damaged} or null. */
+function bipArmorOf(a) {
+  if (a.armorTier) return { tier: a.armorTier, damaged: a.armorDmg ? 1 : 0 };
+  if (!a.ref || !a.ref.settle) return null;
+  var st = bipTownOf(a); if (!st || !st.armorStock) return null;
+  var it = null, i;
+  for (i = 0; i < st.armorStock.length; i++) if (st.armorStock[i].wearerUid === a.ref.uid) { it = st.armorStock[i]; break; }
+  if (!it) return null;
+  var duty = !!a.guard || (st.watchUid === a.ref.uid && (isNight() || (S.raidFx && S.raidFx.region === st.region && S.steps < S.raidFx.until)));
+  if (!duty) return null;
+  return { tier: it.tier || 1, damaged: it.damaged ? 1 : 0 };
+}
+function drawBipedSprite(c, a) {
+  var sp = a.sp, x = a.x + (a.stilts ? Math.sin(frameN * 0.3 + a.seed) * 0.8 : 0), y = a.y; /* TOOL EXPANSION: a child on stilts sways as they walk */
+  var dir = (a.dir < 0) ? -1 : 1;
+  var pal = sp.pal || {};
+  var colM = pal.M || "#b07a45", colS = pal.S || "#6d4c41", colP = pal.P || colS;
+  var isKuu = a.kind === "kuu";
+  var elder = a.ageSt === 2, child = a.ageSt === 0;
+  /* PRODUCTION proportions: adult 27px against ~48px houses (the
+     prototype's 31px towered); Kuu a touch larger, elders a touch
+     smaller, children by age as before. */
+  var H = isKuu ? 30 : (child ? 20 : (elder ? 26 : 27));
+  var legLen = Math.round(H * 0.38), torsoLen = Math.round(H * 0.35), headS = H - legLen - torsoLen;
+  var bodyW = Math.max(8, Math.round(H * 0.33)), headW = Math.round(H * 0.34);
+  var moving = Math.abs(a.tx - a.x) > 1.5 || Math.abs(a.ty - a.y) > 1.5;
+  var ph = Math.sin(frameN * 0.5 + a.seed); /* the walk clock the round body's bob already used */
+  var feat = bipSpeciesFeat(sp);
+  var stB = bipTownOf(a);
+  var cloth = bipClothOf(a, stB);
+  var armor = bipArmorOf(a);
+  var pose = a.bipedPose || "";
+  if (!pose) {
+    if (a.act === "rest" || a.act === "ill") pose = "lie";
+    else if (a.wave) pose = "wave";
+    else if (a.carryLogs) pose = "carryLogs";
+    else if (a.carryP || a.carrySpoil || a.prop === "basket") pose = "carry";
+    else if (a.prop === "saw" && a.sawWork) pose = "saw";
+    else if (a.prop === "broom") pose = "sweep";
+    else if (a.prop === "axe" || a.prop === "hammer" || a.prop === "hoe" || a.prop === "saw" || a.act === "farm" || a.act === "build" || a.act === "mine") pose = "tool";
+    else if (a.act === "dance") pose = "dance";
+    else if (moving) pose = "walk";
+    else pose = "stand";
+  }
+  if (a.onShoulder) pose = "sit";
+  if (a.mount) pose = "ride";
+  /* ---- lying down: rest and illness, as the round body lay — a
+     pillow at the head end, the body horizontal, a sick wash ---- */
+  if (pose === "lie" && !a.onShoulder && !a.mount) {
+    var lyY = y - 2;
+    c.fillStyle = "rgba(15,56,15,.25)"; c.fillRect(x - 13, y - 1, 27, 3);
+    var lhX = x - dir * 4 - 9; /* head */
+    R2(c, lhX - 6, lyY - 6, 13, 4, "#f5f0e0"); /* pillow, peeking out around the head */
+    R2(c, lhX - 4, lyY - 7, 9, 7, colM);
+    if (feat.ear === 3) { R2(c, lhX - 3, lyY - 9, 3, 2.4, colS); R2(c, lhX + 2, lyY - 9, 3, 2.4, colS); }
+    else if (feat.form === 5) { R2(c, lhX - 1, lyY - 10, 2, 3, colS); R2(c, lhX - 3, lyY - 11, 6, 2.4, "#57b24a"); }
+    c.fillStyle = "#263238"; c.fillRect(lhX - 1 + dir, lyY - 4, 1.8, 1.6);
+    R2(c, x - dir * 4 + dir * 5 - (dir > 0 ? 0 : 14), lyY - 6, 15, 5, cloth.torso); /* torso under a blanket of their clothes' colour */
+    R2(c, x - dir * 4 + dir * 5 - (dir > 0 ? 0 : 14), lyY - 6, 15, 1.8, colS);
+    R2(c, x + dir * 15 - (dir > 0 ? 3 : 0), lyY - 3, 4, 2.4, colM); /* feet */
+    if (a.band) R2(c, lhX - 3, lyY - 7, 6, 2.2, "#ffffff");
+    if (elder) { c.fillStyle = "rgba(238,238,225,.30)"; c.fillRect(x - 14, lyY - 9, 30, 9); }
+    if (a.ref && a.ref.sick > 0) { c.fillStyle = "rgba(255,255,255,.30)"; c.fillRect(x - 14, lyY - 9, 30, 9); }
+    if (isKuu) { c.fillStyle = "#ffe082"; c.fillRect(lhX + 1, lyY - 5, 3, 3); drawGenMarks(c, x, y + 2); }
+    return;
+  }
+  var hopB = (pose === "dance") ? Math.abs(Math.sin(frameN * 0.38 + a.seed)) * 3 : ((a.act === "play" && pose !== "sit") ? Math.abs(Math.sin(frameN * 0.45 + a.seed)) * 2.4 : 0);
+  if (a.mikoshi) hopB = Math.abs(Math.sin(frameN * 0.32)) * 1.8; /* TOOL EXPANSION: the whole shrine crew bobs on one shared beat */
+  var stiltDip = 0;
+  if (a.stilts) { var stCyc = (frameN + a.seed * 7) % 620; stiltDip = stCyc < 22 ? 4 : 0; } /* the occasional stumble: the lift briefly gives */
+  var groundY = y - hopB - (a.onShoulder ? 14 : 0) - (a.stilts ? 7 - stiltDip : 0);
+  var sit = (pose === "sit");
+  var hipY = sit ? groundY - 5 : groundY - legLen - (pose === "ride" ? 10 : 0);
+  var robeLen = (cloth.robe || elder) ? 4 : 0;
+  var shoulderY = hipY - torsoLen - robeLen + ((pose === "bow") ? 5 : 0) + (elder ? 1 : 0);
+  var headTop = shoulderY - headS;
+  var headX = x + ((pose === "bow") ? dir * 3 : 0);
+  /* shadow, same weight as the round body's */
+  c.fillStyle = "rgba(15,56,15,.25)"; c.fillRect(x - bodyW / 2, y - 1, bodyW + 2, 3);
+  if (pose === "ride") {
+    var hsprB = sprCanvas(HORSE_MAP, HORSE_SP.pal, HORSE_SP);
+    var hwB = 38, hhB = Math.round(38 * HORSE_MAP.length / HORSE_MAP[0].length);
+    var hbobB = moving ? Math.abs(Math.sin(frameN * 0.4 + a.seed)) * 1.4 : 0;
+    c.fillStyle = "rgba(15,56,15,.3)"; c.fillRect(x - hwB / 3, y - 1, hwB * 2 / 3, 2.6);
+    if (dir < 0) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(hsprB, -hwB / 2, y - hhB - hbobB, hwB, hhB); c.restore(); }
+    else c.drawImage(hsprB, x - hwB / 2, y - hhB - hbobB, hwB, hhB);
+  }
+  /* tail (dog & bird forms), behind the legs, wagging on the walk clock */
+  if (feat.form === 0 || feat.form === 2) {
+    var wag = Math.sin(frameN * 0.5 + a.seed) * 1.6;
+    if (feat.form === 0) R2(c, x - dir * (bodyW / 2) - 3, hipY - 3 + wag * 0.4, 4, 2.2, colS);
+    else { R2(c, x - dir * (bodyW / 2) - 3, hipY - 4 + wag * 0.4, 4, 2, colS); R2(c, x - dir * (bodyW / 2) - 3, hipY - 1.6 + wag * 0.4, 4, 1.8, colP); }
+  }
+  /* turtle shell on the back */
+  if (feat.form === 4) { R2(c, x - dir * (bodyW / 2) - 3, shoulderY + 1, 4, torsoLen + robeLen, colS); R2(c, x - dir * (bodyW / 2) - 3, shoulderY + 3, 4, 2, colP); }
+  /* ---- legs ---- */
+  var legW = Math.max(2.4, H * 0.10);
+  if (sit) {
+    R2(c, x - bodyW / 2 - 2, groundY - 4.4, bodyW + 4, 3.2, colS);
+    R2(c, x - bodyW / 2 - 1, groundY - 2, bodyW + 2, 2, colS);
+    R2(c, x - bodyW / 2 - 3, groundY - 4, 3, 2.4, colM); R2(c, x + bodyW / 2, groundY - 4, 3, 2.4, colM);
+  } else if (pose === "ride") {
+    R2(c, x - hwB / 2 + 3, hipY - 1, legW, 10, colS); R2(c, x + hwB / 2 - 3 - legW, hipY - 1, legW, 10, colS);
+    R2(c, x - hwB / 2 + 1, hipY + 8, legW + 2, 2.4, colM); R2(c, x + hwB / 2 - 3 - legW, hipY + 8, legW + 2, 2.4, colM);
+  } else {
+    var stepA = (pose === "walk" || pose === "dance") ? ph : 0;
+    var liftA = Math.max(0, stepA) * 3, liftB = Math.max(0, -stepA) * 3;
+    var offA = dir * stepA * 2.2, offB = -dir * stepA * 2.2;
+    R2(c, x - legW - 1 + offB, hipY, legW, legLen - liftB, colS);
+    R2(c, x + 1 + offA, hipY, legW, legLen - liftA, colS);
+    R2(c, x - legW - 2 + offB, groundY - liftB - 2, legW + 2, 2, colM);
+    R2(c, x + offA, groundY - liftA - 2, legW + 2, 2, colM);
+  }
+  /* TOOL EXPANSION: the stilt poles, planted either side of the body
+     and running past the raised feet to the real ground */
+  if (a.stilts) {
+    c.strokeStyle = "#8d6e63"; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(x - 5.4, hipY + 2); c.lineTo(x - 5.4, y); c.moveTo(x + 5.4, hipY + 2); c.lineTo(x + 5.4, y); c.stroke(); c.lineWidth = 1;
+    R2(c, x - 6.8, groundY - 0.6, 3, 1.6, "#6d4c41"); R2(c, x + 3.8, groundY - 0.6, 3, 1.6, "#6d4c41");
+  }
+  /* ---- torso: the CLOTHES (real state, see bipClothOf), over the
+     species' own body; a robe / elder silhouette runs long ---- */
+  var torsoW = bodyW + (cloth.winter ? 2 : 0);
+  R2(c, x - torsoW / 2, shoulderY, torsoW, torsoLen + robeLen + 2, cloth.torso);
+  if (feat.belly && !armor) R2(c, x - bodyW * 0.28, shoulderY + torsoLen * 0.34, bodyW * 0.56, torsoLen * 0.6, "#f5f0e0");
+  if (feat.pattern === 1 && !armor) { R2(c, x - 3, shoulderY + 3, 2.2, 2.2, colP); R2(c, x + 1.6, shoulderY + torsoLen * 0.55, 2.2, 2.2, colP); R2(c, x - 0.6, shoulderY + torsoLen * 0.8, 2, 2, colP); }
+  if (feat.pattern === 2 && !armor) { R2(c, x - 2.6, shoulderY + 1, 1.8, torsoLen + robeLen, colP); R2(c, x + 1.2, shoulderY + 1, 1.8, torsoLen + robeLen, colP); }
+  if (cloth.apron) { R2(c, x - bodyW * 0.30, shoulderY + torsoLen * 0.30, bodyW * 0.60, torsoLen * 0.72 + robeLen, "#5d4037"); R2(c, x - bodyW * 0.30, shoulderY + torsoLen * 0.30, bodyW * 0.60, 1.6, "#8d6e63"); }
+  if (!cloth.woven && !cloth.robe) { R2(c, x - torsoW / 2, shoulderY + torsoLen * 0.52, torsoW, 1.8, colM); } /* the primitive wrap's sash */
+  if (a.pack) R2(c, x - dir * (bodyW / 2) - (dir > 0 ? 4 : 0), shoulderY + 3, 4, 6, "#8d6e63");
+  /* ---- armor over the clothes: breastplate + pauldrons; leather
+     (tier 1) in brown, metal (tier 2) in shining steel; a damaged
+     piece is darker and cracked ---- */
+  if (armor) {
+    var aCol = armor.tier >= 2 ? (armor.damaged ? "#78909c" : "#b0bec5") : (armor.damaged ? "#6d4c41" : "#8d6e63");
+    var aHi = armor.tier >= 2 ? (armor.damaged ? "#90a4ae" : "#eceff1") : "#a1887f";
+    R2(c, x - torsoW / 2, shoulderY + 1, torsoW, torsoLen + robeLen, aCol);
+    R2(c, x - torsoW / 2, shoulderY + 1, torsoW, 1.8, aHi);
+    R2(c, x - torsoW / 2 - 1.6, shoulderY + 1, 2.4, 3.4, aCol); R2(c, x + torsoW / 2 - 0.8, shoulderY + 1, 2.4, 3.4, aCol);
+    if (armor.damaged) { c.strokeStyle = "#37474f"; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 1, shoulderY + 3); c.lineTo(x + 1, shoulderY + torsoLen * 0.5); c.lineTo(x - 0.5, shoulderY + torsoLen + 1); c.stroke(); }
+  }
+  /* ---- arms: hands first (positions per pose), then the arm strokes ---- */
+  var shFX = x + dir * (bodyW / 2 - 1), shBX = x - dir * (bodyW / 2 - 1), shY = shoulderY + 2;
+  var sway = Math.sin(frameN * 0.2 + a.seed) * 0.7;
+  var hFx = shFX + dir * 1.5, hFy = hipY - 3 + sway, hBx = shBX - dir * 1.5, hBy = hipY - 3 - sway;
+  if (pose === "walk") { hFy -= ph * 2.4; hBy += ph * 2.4; }
+  if (pose === "wave") { hFx = shFX + dir * 3; hFy = headTop - 4 + Math.sin(frameN * 0.45 + a.seed) * 2; }
+  if (pose === "dance") { hFx = shFX + dir * 2; hFy = headTop - 3 - Math.max(0, ph) * 3; hBx = shBX - dir * 2; hBy = headTop - 3 - Math.max(0, -ph) * 3; }
+  if (pose === "sit") { hFx = x + bodyW / 2 + 1; hFy = groundY - 6; hBx = x - bodyW / 2 - 1; hBy = groundY - 6; }
+  if (pose === "bow") { hFx = shFX + dir * 3; hFy = hipY + 1; hBx = shBX + dir * 1; hBy = hipY + 1; }
+  if (pose === "carry" || a.carryP || a.carrySpoil) { hFx = x + dir * (bodyW / 2 + 3); hFy = hipY - 5; hBx = x + dir * (bodyW / 2); hBy = hipY - 5; }
+  if (pose === "carryLogs") { hFx = x - dir * 5; hFy = shoulderY - 5; }
+  if (pose === "saw") { var sawPush = Math.sin(frameN * 0.45 + a.seed) * 3; hFx = x + dir * (bodyW / 2 + 6 + sawPush); hFy = hipY - 6; hBx = x + dir * (bodyW / 2 + 2 + sawPush); hBy = hipY - 6; } /* both hands on the saw, pushing and pulling together */
+  if (pose === "sweep") { var swH = Math.sin(frameN * 0.4 + a.seed) * 3; hFx = x + dir * (bodyW / 2 + 4) + swH; hFy = hipY + 1; hBx = x + dir * 2 + swH * 0.6; hBy = hipY - 4; }
+  if (pose === "throw") { var tph = a.throwPh || 0; hFx = shFX + dir * (tph < 0.4 ? -2 : 5); hFy = shoulderY - 3 + (tph < 0.4 ? -3 : 3); } /* TOOL EXPANSION: the snowball throw — hand back, then loose */
+  if (a.prop === "torch") { hFx = shFX + dir * 2; hFy = shoulderY - 3; } /* the torch rides high */
+  if (a.prop === "scope") { hFx = shFX + dir * 3; hFy = shoulderY + 1; hBx = shBX + dir * 1; hBy = shoulderY + 4; } /* both hands steady the telescope */
+  if (pose === "ride") { hFx = shFX + dir * 6; hFy = hipY - 5; hBx = shBX - dir * 1; hBy = hipY - 2; }
+  var sling = a.band && (a.seed % 2 === 1);
+  if (sling) { hFx = x + dir * 2; hFy = shoulderY + torsoLen * 0.55; }
+  var toolSw = Math.sin(frameN * 0.55 + a.seed);
+  if (pose === "tool") { var raise = toolSw * 0.5 + 0.5; hFx = x + dir * (bodyW / 2 + 2 + raise * 3); hFy = shoulderY + 3 - raise * 10; }
+  drawBipArm(c, shBX, shY, hBx, hBy, colS);
+  /* the raised waving hand keeps the send-off wave's established
+     skin-tone stroke (#e8b48c, as the round body drew it) */
+  drawBipArm(c, shFX, shY, hFx, hFy, pose === "wave" ? "#e8b48c" : colS);
+  /* ---- head: species features (ears / horns / crest / snout /
+     beak / sprout — translated from sp data, see bipSpeciesFeat) ---- */
+  R2(c, headX - headW / 2, headTop, headW, headS, colM);
+  if (feat.ear === 1) { R2(c, headX - headW / 2 + 0.5, headTop - 6, 2.8, 6.4, colS); R2(c, headX + headW / 2 - 3.3, headTop - 6, 2.8, 6.4, colS); R2(c, headX - headW / 2 + 1.2, headTop - 5, 1.4, 4.4, colP); R2(c, headX + headW / 2 - 2.6, headTop - 5, 1.4, 4.4, colP); }
+  else if (feat.ear === 2 || feat.form === 2) { R2(c, headX - 1.2, headTop - 4.4, 2.4, 4.6, colS); R2(c, headX - 3, headTop - 3, 1.8, 3, colP); R2(c, headX + 1.4, headTop - 3, 1.8, 3, colP); }
+  else if (feat.ear === 3) { R2(c, headX - headW / 2 - 0.4, headTop - 1.6, 3.4, 3.4, colS); R2(c, headX + headW / 2 - 3, headTop - 1.6, 3.4, 3.4, colS); R2(c, headX - headW / 2 + 0.4, headTop - 0.8, 1.8, 1.8, colP); R2(c, headX + headW / 2 - 2.2, headTop - 0.8, 1.8, 1.8, colP); }
+  else if (feat.ear === 4 || feat.form === 3) { R2(c, headX - headW / 2 - 2.4, headTop + headS * 0.3, 2.6, 3.6, colS); R2(c, headX + headW / 2 - 0.2, headTop + headS * 0.3, 2.6, 3.6, colS); }
+  else { R2(c, headX - headW / 2 + 0.5, headTop - 2.4, 3, 2.6, colS); R2(c, headX + headW / 2 - 3.5, headTop - 2.4, 3, 2.6, colS); }
+  if (feat.horns) { R2(c, headX - headW / 2 - 0.6, headTop - 3.4, 2, 3.6, "#e8dcc0"); R2(c, headX + headW / 2 - 1.4, headTop - 3.4, 2, 3.6, "#e8dcc0"); R2(c, headX - headW / 2 - 1.4, headTop - 4.6, 2.8, 1.6, "#e8dcc0"); R2(c, headX + headW / 2 - 1.4, headTop - 4.6, 2.8, 1.6, "#e8dcc0"); }
+  if (feat.form === 5) { R2(c, headX - 0.8, headTop - 3.4, 1.6, 3, colS); R2(c, headX - 3.2, headTop - 5.2, 6.4, 2.6, "#57b24a"); R2(c, headX - 0.8, headTop - 5.2, 1.4, 2.6, "#2e7d32"); }
+  R2(c, headX - 1.2, headTop - 2, 2.4, 2.4, colP);
+  c.fillStyle = "#263238";
+  c.fillRect(headX - 3 + dir, headTop + headS * 0.42, 1.8, 2.2); c.fillRect(headX + 1.4 + dir, headTop + headS * 0.42, 1.8, 2.2);
+  if (feat.form === 0) { R2(c, headX + dir * 1.4 - 2.6, headTop + headS * 0.62, 5.6, headS * 0.34, colP === colS ? "#f5f0e0" : colP); c.fillStyle = "#263238"; c.fillRect(headX + dir * 1.4 - 0.9, headTop + headS * 0.66, 1.8, 1.6); }
+  else if (feat.form === 2) { R2(c, headX + dir * 2 - 1, headTop + headS * 0.58, 4.6, 2.2, "#f8b800"); R2(c, headX + dir * 2 - 1, headTop + headS * 0.58 + 2.2, 3.2, 1.2, "#e8862a"); }
+  else if (feat.form === 4) { R2(c, headX + dir * 1.6 - 1.8, headTop + headS * 0.64, 4.2, 1.8, "#f8b800"); }
+  else if (feat.belly) R2(c, headX - 2.4, headTop + headS * 0.66, 4.8, headS * 0.3, "#f5f0e0");
+  if (feat.pattern === 1) R2(c, headX - headW * 0.3, headTop + 1.2, 2, 2, colP);
+  /* age & state washes, as on the round body */
+  if (elder) { c.fillStyle = "rgba(238,238,225,.30)"; c.fillRect(x - bodyW / 2 - 1, headTop - 2, bodyW + 2, groundY - headTop); }
+  if (a.ref && a.ref.sick > 0) { c.fillStyle = "rgba(255,255,255,.30)"; c.fillRect(x - bodyW / 2 - 1, headTop - 2, bodyW + 2, groundY - headTop); }
+  /* injury bandage: head wrap or arm sling, by the actor's own seed */
+  if (a.band) {
+    if (!sling) { R2(c, headX - headW * 0.32, headTop + 0.5, headW * 0.64, 2.6, "#ffffff"); R2(c, headX + dir * 2 - 1, headTop + 0.5, 2, 2.6, "#e57373"); }
+    else { R2(c, x - bodyW / 2 + 1, shoulderY + torsoLen * 0.3, bodyW - 2, 2.2, "#ffffff"); R2(c, x - bodyW / 2 + 1, shoulderY + torsoLen * 0.62, bodyW - 2, 2.2, "#f5f0e0"); }
+  }
+  /* occupation headgear — the same rule as drawTopSprite's hgP; the
+     armor helmet replaces it while armor is worn */
+  var hgB = "";
+  var sklB = a.ref && a.ref.skill ? a.ref.skill : "";
+  if (a.act === "build" || sklB === "build") hgB = "#8a5a2a";
+  else if (a.act === "farm" || sklB === "farm") hgB = "#e8c33a";
+  else if (a.act === "heal" || sklB === "med") hgB = "#f5f5f5";
+  else if (a.act === "fish" || sklB === "sail" || a.fisher) hgB = "#3a6ad8";
+  if (armor) {
+    var hCol = armor.tier >= 2 ? (armor.damaged ? "#78909c" : "#b0bec5") : (armor.damaged ? "#6d4c41" : "#8d6e63");
+    R2(c, headX - headW * 0.56, headTop - 1.2, headW * 1.12, headS * 0.42, hCol);
+    if (armor.tier >= 2 && !armor.damaged) R2(c, headX - headW * 0.3, headTop - 1.2, 2, headS * 0.42, "#eceff1");
+    R2(c, headX - 1, headTop - 3.4, 2, 2.4, hCol); /* helmet crest knob */
+  } else if (hgB && !isKuu && a.kind !== "horse") {
+    if (hgB === "#e8c33a") { R2(c, headX - headW * 0.62, headTop + headS * 0.16, headW * 1.24, 2.2, hgB); R2(c, headX - headW * 0.38, headTop - headS * 0.1, headW * 0.76, 2.6, hgB); }
+    else R2(c, headX - headW * 0.34, headTop + headS * 0.14, headW * 0.68, 2.4, hgB);
+  }
+  /* winter hood + scarf (cold season / cold climate phase) */
+  if (cloth.winter && !armor) {
+    R2(c, headX - headW * 0.6, headTop - 2.2, headW * 1.2, 3, cloth.torso);
+    R2(c, x - 5.4, shoulderY + 0.6, 10.8, 2.6, a.fadCol || colS);
+  }
+  /* the fashion wave's colour: scarf + a hem trim while it lasts */
+  if (a.fadCol) { R2(c, x - 5, shoulderY + 1, 10, 2.2, a.fadCol); R2(c, x - torsoW / 2, shoulderY + torsoLen + robeLen - 0.6, torsoW, 1.6, a.fadCol); }
+  if (a.muff) R2(c, x + dir * (bodyW / 2 - 4), shoulderY + torsoLen * 0.4, 6, 2, a.muff);
+  /* ---- what the hands are doing ---- */
+  if (pose === "carryLogs") {
+    var lgX = x - dir * 13;
+    R2(c, lgX, shoulderY - 7.5, 15, 2.8, "#8d6e63"); R2(c, lgX, shoulderY - 4.4, 15, 2.8, "#a1887f"); R2(c, lgX, shoulderY - 1.3, 15, 2.8, "#6d4c41");
+    R2(c, lgX + (dir > 0 ? 13.8 : -0.8), shoulderY - 7.5, 2, 8.9, "#d7ccc8");
+  }
+  if (pose === "carry" || a.carryP || a.carrySpoil) {
+    var bkX = x + dir * (bodyW / 2 + 2) - 4, bkY = hipY - 10;
+    R2(c, bkX, bkY, 9, 7, "#a5713d"); R2(c, bkX, bkY + 2.8, 9, 1.3, "#7a4f26");
+    R2(c, bkX + 2, bkY + 0.8, 5, 2, a.carrySpoil ? "#4e5d33" : "#e8c33a");
+    if (a.carrySpoil) R2(c, bkX + 5, bkY + 0.4, 2, 1.6, "#6b7a45");
+  }
+  if (pose === "tool") {
+    var tX = hFx, tY = hFy;
+    if (a.prop === "hoe") { c.strokeStyle = "#6d4c41"; c.lineWidth = 2; c.beginPath(); c.moveTo(tX - dir * 2, tY - 6); c.lineTo(tX + dir * 5, groundY - 1); c.stroke(); c.lineWidth = 1; R2(c, tX + dir * 3 - 2, groundY - 3, 6, 2, "#9aa5a1"); }
+    else if (a.prop === "hammer") { R2(c, tX, tY - 2, 2, 7, "#6d4c41"); R2(c, tX - 1 + dir * 1, tY - 4, 5.5, 3, "#9aa5a1"); }
+    else if (a.prop === "sickle") { /* TOOL EXPANSION: the reaping sickle — a low curved blade swept through the crop */ R2(c, tX, tY + 1, 2, 6, "#6d4c41"); R2(c, tX + (dir > 0 ? 0 : -6), tY + 5, 7, 2, "#b0bec5"); R2(c, tX + (dir > 0 ? 4 : -6), tY + 2.4, 2.4, 3.4, "#cfd8dc"); }
+    else if (a.prop === "saw") { /* a carried saw, teeth down */ R2(c, tX - 1, tY - 3, 2, 5, "#6d4c41"); R2(c, tX + (dir > 0 ? 0 : -10), tY + 1, 10, 2.4, "#b0bec5"); R2(c, tX + (dir > 0 ? 0 : -10), tY + 3.2, 10, 0.9, "#78909c"); }
+    else if (a.prop === "kine") { /* TOOL EXPANSION: the mochi pestle, swung with the tool arm */ R2(c, tX - 1, tY - 8, 2.4, 12, "#a5713d"); R2(c, tX - 2.6, tY - 11.4, 5.4, 3.6, "#8d6e63"); R2(c, tX - 2.6, tY + 3.4, 5.4, 3, "#8d6e63"); }
+    else { R2(c, tX, tY - 3, 2, 10, "#6d4c41"); R2(c, tX - 1 + toolSw * 1.2, tY - 6, 6, 3.4, "#9aa5a1"); } /* axe (and the default swing) */
+  } else if (a.prop === "rod") {
+    c.strokeStyle = "#6d4c41"; c.beginPath(); c.moveTo(hFx, hFy + 2); c.lineTo(hFx + dir * 13, hFy - 8); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,.65)"; c.beginPath(); c.moveTo(hFx + dir * 13, hFy - 8); c.lineTo(hFx + dir * 13, hFy + 2 + (frameN % 6 < 3 ? 1 : 0)); c.stroke();
+    R2(c, hFx + dir * 13 - 1, hFy + 2 + (frameN % 6 < 3 ? 1 : 0), 2.4, 2.4, "#c33c28");
+  } else if (a.prop === "book") { R2(c, hFx - 3, hFy - 2, 6, 5, "#c33c28"); R2(c, hFx - 2, hFy - 1, 4, 3, "#fdf6d8"); }
+  else if (a.prop === "herb") { R2(c, hFx - 2, hFy - 1, 4, 3, "#2e7d32"); R2(c, hFx - 1, hFy - 3, 2, 2, "#57b24a"); }
+  else if (a.prop === "bowl") { R2(c, hFx - 3, hFy, 7, 3, "#fdf6d8"); R2(c, hFx - 2, hFy - 1, 5, 1, "#e8862a"); }
+  else if (a.prop === "ladle") { R2(c, hFx - 1, hFy - 4, 2, 7, "#9aa5a1"); R2(c, hFx - 2, hFy + 2, 4, 2, "#78909c"); }
+  else if (a.prop === "watercan") { /* TOOL EXPANSION: the watering can, tilted while the water falls */ R2(c, hFx - 3, hFy - 1, 7, 5, "#78909c"); R2(c, hFx - 3, hFy - 2.4, 7, 1.4, "#90a4ae"); R2(c, hFx + (dir > 0 ? 3 : -5), hFy + 0.4, 3.4, 1.6, "#78909c"); if (a.watering) { var wdF = Math.floor(frameN / 3) % 3; c.fillStyle = "rgba(120,190,235,.85)"; c.fillRect(hFx + dir * 6 - 1, hFy + 3 + wdF * 1.4, 1.4, 2); c.fillRect(hFx + dir * 7.4 - 1, hFy + 4.6 + ((wdF + 1) % 3) * 1.2, 1.2, 1.8); c.fillRect(hFx + dir * 5 - 1, hFy + 5.4 + ((wdF + 2) % 3), 1.1, 1.6); } }
+  else if (a.prop === "broom") { /* TOOL EXPANSION: the broom — handle down to the ground, straw fanning with the sweep */ var swB2 = Math.sin(frameN * 0.4 + a.seed) * 3; c.strokeStyle = "#8d6e63"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(hFx - swB2 * 0.4, hFy - 5); c.lineTo(hFx + swB2, groundY - 1); c.stroke(); c.lineWidth = 1; R2(c, hFx + swB2 - 2.6, groundY - 3.4, 5.6, 3, "#c9a227"); R2(c, hFx + swB2 - 3.4, groundY - 1.8, 7, 1.6, "#a5713d"); }
+  else if (a.prop === "torch") { /* TOOL EXPANSION: the night torch — a haft and a living flame */ R2(c, hFx - 1, hFy - 4, 2, 7, "#6d4c41"); var tfH = 3.6 + Math.sin(frameN * 0.6 + a.seed) * 0.9; R2(c, hFx - 1.8, hFy - 4 - tfH, 3.6, tfH, "#f89858"); R2(c, hFx - 0.9, hFy - 4 - tfH * 0.62, 1.8, tfH * 0.62, "#f8b800"); }
+  else if (a.prop === "scope") { /* TOOL EXPANSION: the telescope, stepped brass sections climbing to the sky */ R2(c, hFx - 1, hFy - 3, 3.4, 3, "#8d6e63"); R2(c, hFx + dir * 2.4 - 1, hFy - 6.4, 3.2, 2.8, "#c9a227"); R2(c, hFx + dir * 5.4 - 1, hFy - 9.6, 3.4, 2.6, "#37474f"); R2(c, hFx + dir * 5.4 - 1, hFy - 9.6, 3.4, 1, "#c9a227"); }
+  else if (a.prop === "pole") { /* TOOL EXPANSION: the survey pole — tall, banded red and white, planted at the back shoulder */ var pxP = x - dir * (bodyW / 2 + 3.4); R2(c, pxP - 1, groundY - 36, 2.2, 36, "#e57373"); R2(c, pxP - 1, groundY - 27, 2.2, 6, "#ffffff"); R2(c, pxP - 1, groundY - 15, 2.2, 6, "#ffffff"); R2(c, pxP - 1.6, groundY - 37.4, 3.4, 1.6, "#37474f"); }
+  else if (a.prop === "icesaw") { /* TOOL EXPANSION: the ice saw, worked down into the hole */ R2(c, hFx - 1, hFy - 2, 2, 5, "#6d4c41"); R2(c, hFx - 4.4, hFy + 2, 9.4, 2.2, "#b0bec5"); R2(c, hFx - 4.4, hFy + 4, 9.4, 0.9, "#78909c"); }
+  else if (a.prop === "saw") { R2(c, hFx - 1, hFy - 3, 2, 5, "#6d4c41"); R2(c, hFx + (dir > 0 ? 0 : -10), hFy + 1, 10, 2.4, "#b0bec5"); R2(c, hFx + (dir > 0 ? 0 : -10), hFy + 3.2, 10, 0.9, "#78909c"); }
+  else if (a.prop === "net") { /* a bundled casting net carried in the hand */ R2(c, hFx - 3, hFy - 1, 6.4, 5.4, "#a1887f"); R2(c, hFx - 3, hFy + 0.6, 6.4, 1, "#8d6e63"); R2(c, hFx - 1.4, hFy - 1, 1, 5.4, "#8d6e63"); }
+  if (a.phone) { R2(c, hFx - 2, hFy - 3, 4, 6, "#263238"); R2(c, hFx - 1, hFy - 2, 2, 4, (hourOf() >= 18 || hourOf() < 6) ? "#b3e5fc" : "#78909c"); }
+  if (a.keepsake && a.prop) { R2(c, hFx - 1, hFy + 1, 3, 2, "#f8b800"); if (frameN % 90 < 12) R2(c, hFx + 2, hFy - 3, 1.6, 1.6, "#fff3b0"); }
+  if (elder) { /* the cane, tapping on the walk phase as before */
+    var tipBX = hBx + dir * 2 + (moving ? Math.sin(frameN * 0.5 + a.seed) * 2.4 : 0);
+    a.caneTipX = tipBX;
+    c.strokeStyle = "#8d6e63"; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(hBx, hBy); c.lineTo(tipBX, groundY - 0.5); c.stroke(); c.lineWidth = 1;
+    R2(c, tipBX - 1, groundY - 1.5, 2, 1.6, "#6d4c41");
+  }
+  if (a.bucket) { var bswB = moving ? Math.sin(frameN * 0.3 + a.seed) * 0.8 : 0; R2(c, hBx + bswB - 2, hBy + 1, 5, 5.4, "#a5713d"); R2(c, hBx + bswB - 2, hBy + 1, 5, 1.4, "#c9a227"); }
+  if (a.umb) {
+    c.fillStyle = "#3f9fd8"; c.beginPath(); if (c.arc) c.arc(x, headTop - 2, headW * 0.95, 3.14, 6.28); c.fill();
+    R2(c, x, headTop - 2, 1.4, 7, "#37474f");
+  }
+  if (a.leaf && !a.umb) { R2(c, x - 6, headTop - 4, 11, 3.4, "#57b24a"); R2(c, x + 3, headTop - 5.6, 3.4, 2.4, "#7ba05b"); }
+  if (isKuu) { c.fillStyle = "#ffe082"; c.fillRect(x + dir * 2, shoulderY + torsoLen * 0.4, 3, 3); c.fillStyle = "rgba(255,224,130,.4)"; c.fillRect(x + dir * 2 - 1, shoulderY + torsoLen * 0.4 - 1, 5, 5); drawGenMarks(c, x, y + 2); }
+  if (a.emo === "tear") { c.fillStyle = "#4fc3f7"; var tdB = (frameN % 12) / 12; c.fillRect(headX - headW / 2 - 2, headTop + 2 + tdB * 4, 2, 3); c.fillRect(headX + headW / 2 + 1, headTop + 3 + tdB * 3, 2, 3); }
+  if (a.emo === "anger") { c.fillStyle = "#d23c2a"; var axB = headX + headW / 2 - 1, ayB = headTop - 5; c.fillRect(axB, ayB, 2, 5); c.fillRect(axB - 1.5, ayB + 1.5, 5, 2); c.fillRect(axB - 3, ayB - 1, 2, 5); c.fillRect(axB - 4.5, ayB + 0.5, 5, 2); }
+  if (a.snowHitT > 0) { /* TOOL EXPANSION: a snowball found its mark — snow on the head and shoulders, worn proudly */ R2(c, headX - 3.4, headTop + 0.6, 5.6, 3, "rgba(255,255,255,.92)"); R2(c, x - 2.4, shoulderY + 2.6, 4.6, 3, "rgba(255,255,255,.85)"); R2(c, headX + 2.6, headTop + 3, 2, 2, "rgba(255,255,255,.8)"); }
+  if (_breathCold && a.kind !== "horse") {
+    var bcC = (frameN + (a.seed || 0) * 3) % 110;
+    if (bcC < 16) { var baC = 0.42 * (1 - bcC / 16), bsC = 2 + bcC * 0.22; R2(c, headX + dir * (headW / 2 + 1 + bcC * 0.22) - (dir < 0 ? bsC : 0), headTop + headS * 0.5 - bcC * 0.14, bsC, Math.max(1.2, bsC * 0.7), "rgba(255,255,255," + baC.toFixed(2) + ")"); }
+  }
+}
+/* BIPED PROTOTYPE diorama: a pose lineup staged on the viewed village's
+   shore/plaza row — walker, woodcutter, log carrier, greeter, sitter,
+   one bowing in apology, and a parent + child pair for scale. Built
+   from the settlement's real residents where there are any (their own
+   species, colours, skills and hats), else from the region's species
+   pool. Render-only: nothing here touches the simulation. */
 function drawTopSprite(c, a) {
+  if (a.kind === "kuu" || a.kind === "person" || a.kind === "friend" || a.kind === "generic") { drawBipedSprite(c, a); return; } /* BIPED PRODUCTION: humanoids are two-legged everywhere */
   var sp = a.sp, x = a.x, y = a.y;
   var moving = Math.abs(a.tx - a.x) > 1.5 || Math.abs(a.ty - a.y) > 1.5;
   var bob = moving ? Math.abs(Math.sin(frameN * 0.5 + a.seed)) * 1.6 : (a.act === "play" ? Math.abs(Math.sin(frameN * 0.45 + a.seed)) * 3 : 0);
@@ -8880,6 +10420,16 @@ function toolUnlocked(st, toolName) { var kn = knowOf(st);
   if (toolName === "丈夫な鋤") return (kn.farm || 0) >= 1 || (kn.build || 0) >= 1;
   if (toolName === "大工ハンマー" || toolName === "森の斧" || toolName === "つるはし") return (kn.build || 0) >= 2;
   if (toolName === "船の帆布") return (kn.sail || 0) >= 2;
+  /* TOOL EXPANSION: the new hand tools unlock on the same knowledge
+     ladder as the old ones — saws with the builder's craft, sickles
+     and watering cans with farming, nets and ice saws with the water
+     skills, telescopes and survey poles with star knowledge */
+  if (toolName === "ノコギリ") return (kn.build || 0) >= 2;
+  if (toolName === "鎌" || toolName === "じょうろ") return (kn.farm || 0) >= 1 || (kn.build || 0) >= 1;
+  if (toolName === "投げ網" || toolName === "氷のこ") return (kn.sail || 0) >= 1 || (kn.farm || 0) >= 1;
+  if (toolName === "はしご" || toolName === "そり") return (kn.build || 0) >= 1;
+  if (toolName === "望遠鏡") return (kn.star || 0) >= 2;
+  if (toolName === "測量の竿") return (kn.star || 0) >= 1;
   return true; }
 function pickaxeCount(settleName) { return countTools(settleName, "つるはし") + countTools(settleName, "鉄のつるはし"); }
 function bridgeAt(region) { if (!S.bridges) return false; var k; for (k in S.bridges) { if (!S.bridges.hasOwnProperty(k) || !S.bridges[k]) continue; var pp = k.substring(1).split("_"); if (parseInt(pp[0], 10) === region || parseInt(pp[1], 10) === region) return true; } return false; }
@@ -9129,10 +10679,10 @@ function liveBrowse(dir) {
   var list = liveAreaList(); if (!list.length) return;
   var cur = liveViewLoc(), idx = list.indexOf(cur); if (idx < 0) idx = 0;
   idx = (idx + dir + list.length) % list.length;
-  liveView = list[idx]; liveLoc = -1; liveMode = "";
+  liveView = list[idx]; liveLoc = -1; liveMode = ""; clearJump();
   var bk = el("liveBack"); if (bk) bk.className = (liveView === S.loc) ? "sub2 hidden" : "sub2";
 }
-function liveFollow() { S.pinUid = 0; S.replayFx = null; liveView = -1; liveLoc = -1; liveMode = ""; var bk = el("liveBack"); if (bk) bk.className = "sub2 hidden"; } /* STORY PACK 9/10) returning to Kuu also lets go of the pin and the replay */
+function liveFollow() { S.pinUid = 0; S.replayFx = null; clearJump(); liveView = -1; liveLoc = -1; liveMode = ""; var bk = el("liveBack"); if (bk) bk.className = "sub2 hidden"; } /* STORY PACK 9/10) returning to Kuu also lets go of the pin and the replay; LOG JUMP) and of any jump focus/note */
 function renderVillageBgInto(cv, loc, st) {
   var c = ctxOf(cv);
   c.setTransform(cv.width / 320, 0, 0, cv.width / 320, 0, 0);
@@ -9466,9 +11016,9 @@ el("stLoc").innerHTML = esc(locName(S.loc));
 el("stStamps").innerHTML = stampCount() + "地域";
 el("stCmp").innerHTML = travFriends().length;
 el("worldMini").innerHTML = "世界：約" + totalPop() + "体 ／ 群れ " + S.groups.length + " ／ 集落・町 " + S.settlements.length + " ／ 時代：" + ERAS[S.civStage] + " ／ まだ見ぬ大地と海が広がっている";
-var feed = "", j;
+var feed = "", j, ljIdx = logNameIndex();
 for (j = S.journal.length - 1; j >= 0 && j >= S.journal.length - 15; j--) {
-feed += '<div><span class="ic">' + esc(S.journal[j].ic || "・") + "</span>" + S.journal[j].d + "日目 " + esc(S.journal[j].t) + "</div>";
+feed += '<div><span class="ic">' + esc(S.journal[j].ic || "・") + "</span>" + S.journal[j].d + "日目 " + linkLogText(S.journal[j].t, null, S.journal[j].d, ljIdx) + "</div>";
 }
 el("feedList").innerHTML = feed || "<div>まだ記録がありません。</div>";
 if (S.fresh &&!S.introSeen) {
@@ -9516,8 +11066,8 @@ function digestHTML() {
 var d = S.pendingDigest, h = "", i;
 for (i = 0; i < d.lines.length; i++) {
 var L = d.lines[i];
-if (typeof L === "string") h += '<span class="ic">・</span> ' + esc(L) + "<br>";
-else h += '<span class="ic">' + esc(L.ic || "・") + "</span> " + esc(L.t) + "<br>";
+if (typeof L === "string") h += '<span class="ic">・</span> ' + linkLogText(L, null, null) + "<br>";
+else h += '<span class="ic">' + esc(L.ic || "・") + "</span> " + linkLogText(L.t, null, null) + "<br>";
 }
 if (!d.big) { try { d.big = digestBigEvent(d.days); } catch (e) { d.big = null; } }
 if (d.big) h += '<div style="margin:4px 0"><button class="sub2" onclick="startReplay()">▶ いちばん大きな出来事を場面で見る（再演）</button><div class="small dim">' + d.big.day + "日目：" + esc(d.big.text) + " ― 再演は今の町の姿での再現です</div></div>";
@@ -9530,8 +11080,8 @@ function renderMap() {
 el("worldStats").innerHTML = "◉ 世界年齢：" + worldAgeText() + "（" + SEASON_ICONS[seasonNow()] + SEASONS[seasonNow()] + "・" + ERAS[S.civStage] + "）<br>♥ 人口：約" + totalPop() + " ／ 群れ：" + S.groups.length + " ／ 集落・町：" + S.settlements.length + " ／ 遺跡：" + S.ruins.length + "<br>▲ 文明：<b>" + ERAS[S.civStage] + "</b>(発展 " + S.devPts + ")" + (S.moonOutpost? " ／ ☆ 月の前哨地あり": "") + (S.caravan? " ／ ● キャラバン巡回中": "") + "<br>★ クー" + S.gen + "世の家系 ／ 先代：" + S.lineage.length + "人 ／ 死亡記録：" + S.stats.deaths + "(病気 " + S.stats.illDeaths + "・災害 " + S.stats.disDeaths + "）" + civListText() + "<br>🧭 いまのクーは、故郷「" + esc(S.homeSettle || "はじまりの地") + "」から " + compassDir() + " の方にいる";
 var ch = "";
 if (!S.chronicle.length) ch = "<div>まだ大きな出来事はありません。世界は静かに育っています。</div>";
-var i;
-for (i = 0; i < S.chronicle.length; i++) ch += "<div>" + S.chronicle[i].d + "日目： " + esc(S.chronicle[i].t) + "</div>";
+var i, chIdx = logNameIndex();
+for (i = 0; i < S.chronicle.length; i++) ch += "<div>" + S.chronicle[i].d + "日目： " + linkLogText(S.chronicle[i].t, null, S.chronicle[i].d, chIdx) + "</div>";
 el("chronList").innerHTML = ch;
 }
 function friendStatusGlyph(f) {
@@ -9584,7 +11134,7 @@ function personCard(p) {
   if (!p.diedDay) h += '<div style="margin-top:3px"><button class="ghost" onclick="togglePinPerson(' + p.uid + ')">' + (S.pinUid === p.uid ? "📌 この子を追跡中（やめる）" : "📌 この子を追う（あの子カメラ）") + "</button></div>";
   h += '<div class="hist">';
   var hi;
-  for (hi = 0; hi < p.hist.length; hi++) h += p.hist[hi].d + "日目 " + esc(p.hist[hi].t) + "<br>";
+  for (hi = 0; hi < p.hist.length; hi++) h += p.hist[hi].d + "日目 " + linkLogText(p.hist[hi].t, p.settle || null, p.hist[hi].d) + "<br>";
   h += "</div></div>";
   return h;
 }
@@ -9645,9 +11195,9 @@ function sibToggle() { var d = el("sibList"); if (d) d.className = (d.className.
 function showPlaceJournal() {
   var ph = el("peekHist"); if (!ph || !peek) return;
   var nm = locName(peek.region), st = settlementAt(peek.region), lines = [], i;
-  for (i = S.journal.length - 1; i >= 0; i--) { var t = S.journal[i].t; if (t.indexOf(nm) >= 0 || (st && t.indexOf(st.name) >= 0)) lines.push(S.journal[i].d + "日目： " + t); if (lines.length >= 30) break; }
+  for (i = S.journal.length - 1; i >= 0; i--) { var t = S.journal[i].t; if (t.indexOf(nm) >= 0 || (st && t.indexOf(st.name) >= 0)) lines.push({ d: S.journal[i].d, t: t }); if (lines.length >= 30) break; }
   var h = '<div class="small dim" style="margin-top:4px">― 「' + esc(nm) + '」の日誌（表示だけの絞り込み）―</div>';
-  if (lines.length) { for (i = 0; i < lines.length; i++) h += '<div class="small">' + esc(lines[i]) + "</div>"; } else h += '<div class="small">この場所に触れた日誌は、まだありません。</div>';
+  if (lines.length) { for (i = 0; i < lines.length; i++) h += '<div class="small">' + lines[i].d + "日目： " + linkLogText(lines[i].t, st ? st.name : null, lines[i].d) + "</div>"; } else h += '<div class="small">この場所に触れた日誌は、まだありません。</div>';
   h += '<div style="margin-top:4px"><button class="ghost" onclick="openPeek(peek)">▶ もどす</button></div>';
   ph.innerHTML = h;
 }
@@ -10189,7 +11739,7 @@ function showGraves(region) {
   if (!st || !ph || !S.graves || !S.graves[st.name]) return;
   var list = S.graves[st.name];
   var hh = '<div class="small dim" style="margin-top:4px">■ 「' + esc(st.name) + '」の墓地</div>', i;
-  for (i = list.length - 1; i >= 0; i--) { hh += '<div class="small">† ' + esc(list[i].name) + ' ― ' + list[i].deathAge + '歳没・' + esc(list[i].occ) + '（' + (CAUSES[list[i].cause] || "寿命") + '）</div>'; var cj; for (cj = 0; cj < S.chronicle.length; cj++) if (S.chronicle[cj].t.indexOf(list[i].name) >= 0) { hh += '<div class="small dim">　あゆみにも記録あり（' + S.chronicle[cj].d + '日目：' + esc(S.chronicle[cj].t) + '）</div>'; break; } }
+  for (i = list.length - 1; i >= 0; i--) { hh += '<div class="small">† ' + esc(list[i].name) + ' ― ' + list[i].deathAge + '歳没・' + esc(list[i].occ) + '（' + (CAUSES[list[i].cause] || "寿命") + '）</div>'; var cj; for (cj = 0; cj < S.chronicle.length; cj++) if (S.chronicle[cj].t.indexOf(list[i].name) >= 0) { hh += '<div class="small dim">　あゆみにも記録あり（' + S.chronicle[cj].d + '日目：' + linkLogText(S.chronicle[cj].t, st.name, S.chronicle[cj].d) + '）</div>'; break; } }
   ph.innerHTML = hh;
   if (ph.scrollIntoView) { try { ph.scrollIntoView(); } catch (e) {} }
 }
