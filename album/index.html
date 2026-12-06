@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>画像保管庫</title>
+<style>
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:#14101a;color:#eee;font-family:-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;padding:10px}
+ h1{font-size:19px;text-align:center;color:#f0a6c8;margin:8px 0 2px}
+ .sub{text-align:center;color:#9a8fa8;font-size:12px;margin-bottom:10px}
+ .grid{text-align:center}
+ .cell{display:inline-block;width:31%;margin:1%;vertical-align:top}
+ .cell img{width:100%;border-radius:8px;display:block}
+ .cap{font-size:11px;color:#cbb8d4;margin-top:3px}
+ #viewer{position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(8,5,12,.97);display:none;z-index:9}
+ #vimg{display:block;margin:26px auto 4px;max-height:76%;max-width:96%;border-radius:8px}
+ #vcap{text-align:center;font-size:15px;color:#f0a6c8}
+ .vbtns{text-align:center;margin-top:10px}
+ .vbtns button{background:#3a2440;color:#fff;border:1px solid #7a4a86;border-radius:8px;padding:12px 18px;font-size:15px;margin:0 4px}
+ #vclose{position:absolute;right:10px;top:8px;background:#3a2440;color:#fff;border:1px solid #7a4a86;border-radius:8px;padding:8px 14px;font-size:15px}
+ .foot{text-align:center;color:#6a5f78;font-size:11px;margin:14px 0 4px}
+</style>
+</head>
+<body>
+<h1>🗄 画像保管庫</h1>
+<div class="sub">タップで大きく表示 ・ <span id="cnt"></span></div>
+<div class="grid" id="grid"></div>
+<div class="foot">画像保管庫 ver 1.0</div>
+
+<div id="viewer">
+ <button id="vclose">✕ 閉じる</button>
+ <img id="vimg" src="" alt="">
+ <div id="vcap"></div>
+ <div class="vbtns">
+  <button id="vprev">◀ 前</button>
+  <button id="vnext">次 ▶</button>
+ </div>
+</div>
+
+<script>
+var PHOTOS=[
+ {f:"real_main.jpg",n:"元画像（黒ミニドレス）"},
+ {f:"real_casual.jpg",n:"普段着"},
+ {f:"real_maid.jpg",n:"メイド"},
+ {f:"real_yukata.jpg",n:"浴衣"},
+ {f:"real_gown.jpg",n:"赤のイブニングドレス"},
+ {f:"real_knight.jpg",n:"女騎士"},
+ {f:"real_swim.jpg",n:"水着"},
+ {f:"real_purple.jpg",n:"紫レースドレス"},
+ {f:"real_china.jpg",n:"チャイナドレス"},
+ {f:"real_nurse.jpg",n:"ナース"},
+ {f:"real_miko.jpg",n:"巫女"},
+ {f:"real_santa.jpg",n:"サンタ"}
+];
+function $(i){return document.getElementById(i)}
+var cur=0;
+function build(){
+ var g=$("grid"),h="";
+ for(var i=0;i<PHOTOS.length;i++){
+  h+='<div class="cell" onclick="openV('+i+')"><img src="t_'+PHOTOS[i].f+'" alt=""><div class="cap">'+PHOTOS[i].n+'</div></div>';
+ }
+ g.innerHTML=h;
+ $("cnt").textContent="全"+PHOTOS.length+"枚";
+}
+function openV(i){
+ cur=i;
+ $("vimg").src=PHOTOS[i].f;
+ $("vcap").textContent=PHOTOS[i].n+"（"+(i+1)+"/"+PHOTOS.length+"）";
+ $("viewer").style.display="block";
+}
+function closeV(){$("viewer").style.display="none";$("vimg").src=""}
+function step(d){openV((cur+d+PHOTOS.length)%PHOTOS.length)}
+$("vclose").onclick=closeV;
+$("vprev").onclick=function(){step(-1)};
+$("vnext").onclick=function(){step(1)};
+build();
+</script>
+</body>
+</html>
